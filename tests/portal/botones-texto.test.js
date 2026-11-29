@@ -40,9 +40,9 @@ t('Agregar canción (Canciones del admin): en teléfono botón primario con Plus
 t('Agregar persona (líder, dos pantallas): botón primario con Plus (ya lo llevaban en una; la otra no tenía ícono)', () => {
   assert.match(plano(leer('components/lider-movil/PantallaEquipo.tsx')), boton('anc-bt anc-bt--p', 'Plus', '\\{TE\\.agregarPersona\\}'))
   assert.match(plano(leer('components/lider-movil/PersonasEquipoPropio.tsx')), boton('anc-bt anc-bt--p', 'Plus', '\\{TP\\.agregar\\}')) })
-t('no se inventó ningún ícono: solo Plus, SlidersHorizontal y LogOut (más la X de «Cancelar» desde el grupo e), que ya usaban estas pantallas', () => {
+t('no se inventó ningún ícono: solo Plus, SlidersHorizontal y LogOut (más la X de «Cancelar» desde el grupo e y el Lock de «Bloquear fecha»), que ya usaban estas pantallas', () => {
   const archivos = ['components/orden/OrdenTelefono.tsx', 'components/servicio-movil/ChecklistLider.tsx', 'app/portal/_components/disponibilidad/Disponibilidad.tsx', 'components/lider-movil/EquipoPropio.tsx', 'app/portal/_components/perfil/Perfil.tsx', 'components/admin-movil/PantallaAdmin.tsx', 'components/canciones/SongList.tsx']
-  const usados = new Set(); for (const f of archivos) for (const m of leer(f).matchAll(/<(\w+) className="anc-bt__ico"/g)) usados.add(m[1]); assert.deepEqual([...usados].sort(), ['LogOut', 'Plus', 'SlidersHorizontal', 'X'])  /* la X llega con el grupo (e): «Cancelar» de la hoja del equipo del líder */ })
+  const usados = new Set(); for (const f of archivos) for (const m of leer(f).matchAll(/<(\w+) className="anc-bt__ico"/g)) usados.add(m[1]); assert.deepEqual([...usados].sort(), ['Lock', 'LogOut', 'Plus', 'SlidersHorizontal', 'X'])  /* la X llega con el grupo (e): «Cancelar» de la hoja del equipo del líder; el candado (Lock, ya existente en la app) llega con la hoja «Bloquear fecha» de Disponibilidad (29 nov 2026): Disponibilidad.tsx es uno de estos archivos */ })
 
 // Grupo (c): pastillas de herramientas del equipo → cuadrícula de 2 columnas de botones secundarios con su ícono; «Añadir herramienta» en fila ancha con Plus.
 t('Herramientas del equipo (VistaEquipo): botones secundarios con su ícono en cuadrícula de 2 columnas; la herramienta de solo lectura es un <span> con la misma forma; «Añadir» ocupa la fila entera', () => {

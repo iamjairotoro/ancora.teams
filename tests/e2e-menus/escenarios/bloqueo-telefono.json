@@ -1,0 +1,110 @@
+[
+ {
+  "id": "bq01-recien-abierta",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=3",
+   "e:2500",
+   "j:[...document.querySelectorAll('nav button')].find(b=>b.textContent.includes('Servicios')).click()",
+   "e:1200",
+   "t:Disponibilidad",
+   "e:1200",
+   "j:[...document.querySelectorAll('button')].find(b=>/^\\d{1,2}$/.test(b.textContent.trim())&&!b.disabled&&+b.textContent.trim()>=20).click()",
+   "e:900"
+  ]
+ },
+ {
+  "id": "bq02-lista-todos",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=3",
+   "e:2500",
+   "j:[...document.querySelectorAll('nav button')].find(b=>b.textContent.includes('Servicios')).click()",
+   "e:1200",
+   "t:Disponibilidad",
+   "e:1200",
+   "j:[...document.querySelectorAll('button')].find(b=>/^\\d{1,2}$/.test(b.textContent.trim())&&!b.disabled&&+b.textContent.trim()>=20).click()",
+   "e:900",
+   "j:(()=>{const el=document.getElementById('disp-motivo');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'Viaje');el.dispatchEvent(new Event('input',{bubbles:true}));return 1})()",
+   "e:500"
+  ]
+ },
+ {
+  "id": "bq03-elegir-2-de-6",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=6",
+   "e:2500",
+   "j:[...document.querySelectorAll('nav button')].find(b=>b.textContent.includes('Servicios')).click()",
+   "e:1200",
+   "t:Disponibilidad",
+   "e:1200",
+   "j:[...document.querySelectorAll('button')].find(b=>/^\\d{1,2}$/.test(b.textContent.trim())&&!b.disabled&&+b.textContent.trim()>=20).click()",
+   "e:900",
+   "j:(()=>{const el=document.getElementById('disp-motivo');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'Viaje');el.dispatchEvent(new Event('input',{bubbles:true}));return 1})()",
+   "j:[...document.querySelectorAll('[role=radio]')].find(b=>b.textContent.trim()==='Elegir').click()",
+   "e:500",
+   "j:(()=>{const f=[...document.querySelectorAll('button[aria-pressed]')].filter(b=>b.getBoundingClientRect().height<40&&b.getBoundingClientRect().height>0);f.slice(2).forEach(b=>b.click());return f.length})()",
+   "e:500"
+  ]
+ },
+ {
+  "id": "bq04-un-equipo",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=1",
+   "e:2500",
+   "j:[...document.querySelectorAll('nav button')].find(b=>b.textContent.includes('Servicios')).click()",
+   "e:1200",
+   "t:Disponibilidad",
+   "e:1200",
+   "j:[...document.querySelectorAll('button')].find(b=>/^\\d{1,2}$/.test(b.textContent.trim())&&!b.disabled&&+b.textContent.trim()>=20).click()",
+   "e:900",
+   "j:(()=>{const el=document.getElementById('disp-motivo');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'Viaje');el.dispatchEvent(new Event('input',{bubbles:true}));return 1})()",
+   "e:500"
+  ]
+ },
+ {
+  "id": "bq05-seis-sin-motivo",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=6",
+   "e:2500",
+   "j:[...document.querySelectorAll('nav button')].find(b=>b.textContent.includes('Servicios')).click()",
+   "e:1200",
+   "t:Disponibilidad",
+   "e:1200",
+   "j:[...document.querySelectorAll('button')].find(b=>/^\\d{1,2}$/.test(b.textContent.trim())&&!b.disabled&&+b.textContent.trim()>=20).click()",
+   "e:900",
+   "j:[...document.querySelectorAll('[role=radio]')].find(b=>b.textContent.trim()==='Elegir').click()",
+   "e:500"
+  ]
+ },
+ {
+  "id": "bq06-teclado-abierto",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=6",
+   "e:2500",
+   "j:[...document.querySelectorAll('nav button')].find(b=>b.textContent.includes('Servicios')).click()",
+   "e:1200",
+   "t:Disponibilidad",
+   "e:1200",
+   "j:[...document.querySelectorAll('button')].find(b=>/^\\d{1,2}$/.test(b.textContent.trim())&&!b.disabled&&+b.textContent.trim()>=20).click()",
+   "e:900",
+   "j:(()=>{const el=document.getElementById('disp-motivo');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'Viaje');el.dispatchEvent(new Event('input',{bubbles:true}));return 1})()",
+   "j:[...document.querySelectorAll('[role=radio]')].find(b=>b.textContent.trim()==='Elegir').click()",
+   "e:500",
+   "j:(()=>{const f=[...document.querySelectorAll('button[aria-pressed]')].filter(b=>b.getBoundingClientRect().height<40&&b.getBoundingClientRect().height>0);f.slice(2).forEach(b=>b.click());return f.length})()",
+   "e:500",
+   "j:(()=>{const h=document.querySelector('[role=dialog]');h.style.bottom='336px';h.style.maxHeight='496px';document.getElementById('disp-motivo').focus();return 1})()",
+   "e:600"
+  ]
+ }
+]

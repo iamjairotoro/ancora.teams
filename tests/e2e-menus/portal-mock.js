@@ -50,7 +50,12 @@ exports.MOCK = `(() => {
     if (u.startsWith('/api/all-services')) return j({ services: L('__vacio') === '1' ? [] : [S1, S2, E1, S3] })
     if (u.startsWith('/api/all-songs')) return j({ songs })
     if (u.startsWith('/api/portal/favoritos')) return j({ songIds: L('__sinfav') === '1' ? [] : ['sg1', 'sg2', 'sg3'] })
-    if (u.startsWith('/api/portal/bloqueos')) return j({ blocks: [{ id: 'b1', blocked_date: diaChile(1), team_id: 'tA', member_id: 'm1' }], teams: [tA, tM] })
+    if (u.startsWith('/api/portal/bloqueos')) {
+      // __equipos=N (1, 3 o 6): cuántos equipos tiene la persona en la hoja «Bloquear fecha»; sin él, los dos de siempre
+      const N = +L('__equipos', '0'), mas = [{ id: 'tX1', name: 'Multimedia', color: 'naranja' }, { id: 'tX2', name: 'Sonido', color: 'violeta' }, { id: 'tX3', name: 'Bienvenida', color: 'fucsia' }, { id: 'tX4', name: 'Cámaras', color: 'cielo' }]
+      const equiposB = N === 1 ? [tA] : N === 3 ? [tA, tM, tP] : N === 6 ? [tA, tM, tP, mas[0], mas[1], mas[2]] : [tA, tM]
+      return j({ blocks: [{ id: 'b1', blocked_date: diaChile(1), team_id: 'tA', member_id: 'm1' }], teams: equiposB })
+    }
     if (u.startsWith('/api/portal/cancion?')) return j({ song: { id: 'sg1', nombre: 'Cuán grande es Él', original_title: 'How Great Is Our God', autor: 'Chris Tomlin', traductor: 'Ana Ruiz', ccli: '4348399', copyright: '© 2004 Alletrop Music', letra: 'VERSO 1:\\nEl esplendor de un rey\\nvestido en majestad\\nla tierra alegre está\\n\\nCORO:\\nCuán grande es Él\\ncuán grande es Él\\ncantará mi corazón\\n\\nVERSO 2:\\nDía a día él nos da\\nsu luz y su verdad' }, adjuntos: [], audios: [], acordes: acordesMock() })
     // Chats (estilo de chats): resumen, hilos, envío y presencia, con datos de ejemplo. Sin esto la pestaña Chats saldría vacía en las capturas.
     if (u.startsWith('/api/portal/chat/presencia')) return j({ ok: true })
