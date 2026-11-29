@@ -2260,6 +2260,15 @@ S0 a S6 están hechos (lectura, lógica, servidor, tira, hoja «Agregar a la est
 
 **Si el arreglo del viewport ya salió de lo que muestre el panel,** va en su propio commit antes de sacar el panel, con sus pruebas.
 
+## Panel de diagnóstico del viewport: se queda en la mezcla a main (decidido el 29 nov 2026)
+
+**Decisión:** `dev` se mezcla a `main` CON el panel dentro (inerte en `main`: `decidirDiagnostico` lo apaga si `NEXT_PUBLIC_ANC_RAMA` es `main`, cubierto por `tests/portal/diagnostico-viewport.test.js`). No se retira hasta tener las capturas del iPhone.
+
+**Condición de retiro:** cuando Claudia entregue las capturas del iPhone instalado (hojas, franja superior y menú inferior) y el fallo del viewport quede resuelto o descartado. Entonces: un commit (con tag previo y `verificar.sh` en 0) que siga los pasos de la nota «ANTES DE MEZCLAR dev A main» de más arriba, más las dos menciones sueltas en `tests/portal/personas-tarjetas.test.js` y `tests/e2e-menus/inventario-botones.js`; y borrar esta nota y aquella. Si el arreglo del viewport sale de lo que muestre el panel, va en su propio commit antes del retiro.
+
+**Qué muestra (revisado el 29 nov 2026; solo lee, no escribe nada en la página):** medidas de pantalla en píxeles (`innerHeight`, `visualViewport` alto/desplazamientos/escala, desfase), `bottom` del menú inferior, alto de `.statusFade`, `--safe-top` y `env(safe-area-inset-top)`, si la app está instalada (`standalone`), número de hojas abiertas y `top`/alto/opacidad/`bottom`/`maxHeight` de la primera, `scrollY` y alto de la página, la ETIQUETA HTML del elemento con foco (p. ej. `input`, nunca su contenido), el nombre del último evento del viewport y la rama (`main`/`dev`/`local`).
+**Qué NO muestra ni toca:** ni tokens ni llaves, ni correos, ni ids de usuario o de servicio, ni textos de la app, ni URL ni parámetros de la página, ni cookies. No hace peticiones de red. Lo único que guarda es la clave `anc-debug-viewport` = `1` en `localStorage` del propio teléfono. «Copiar» solo pone en el portapapeles esas mismas filas de números (y la posición del panel). Lo encienden `?debug=viewport` o 5 toques seguidos en el título de Perfil; el mismo enlace sin la rama `main` es lo único que lo activa.
+
 ## Chats por sala: en pausa (25 nov 2026)
 
 Chats por sala: en pausa. Hoy messages sigue abierta al rol público (lectura y escritura): cerrarla antes de abrir la app a usuarios reales.
