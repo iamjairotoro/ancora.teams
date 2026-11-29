@@ -728,6 +728,7 @@ function AdminPageInner() {
     const noAccess = gate.status === 'ready' && !isOrgAdmin
 
     return (
+      <>
       <div className={darkMode?'dark':''} style={{minHeight:'100vh',background:'var(--anc-bg)'}}>
         <AppShell
           orgName="Iglesia Áncora" userInitials="··" memberItems={[]}
@@ -752,8 +753,9 @@ function AdminPageInner() {
             </div>
           )}
         </AppShell>
-        {verifying && <PantallaArranque />}
       </div>
+      <PantallaArranque key="arranque" activa={verifying} />
+      </>
     )
   }
 
@@ -825,6 +827,7 @@ function AdminPageInner() {
   }
 
   return (
+    <>
     <div className={darkMode?'dark':''} style={{minHeight:'100vh',background:'var(--anc-bg)',backgroundAttachment:'fixed',
       // Base tipográfica del mockup (body{font-size:.8125rem}) — sin esto,
       // todo lo que no fija su propio tamaño hereda el default del
@@ -905,5 +908,7 @@ function AdminPageInner() {
           onDismiss={()=>setAvisosFail(null)} />
       )}</Presente>
     </div>
+    <PantallaArranque key="arranque" activa={false} />
+    </>
   )
 }

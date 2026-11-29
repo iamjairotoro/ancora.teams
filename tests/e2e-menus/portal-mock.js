@@ -46,7 +46,7 @@ exports.MOCK = `(() => {
       else e.invitation = { ...e.invitation, status: 'declinado', declined_reason: null }
       return j({ ok: true })
     }
-    if (u.startsWith('/api/portal/me')) return j({ member: { id: 'm1', nombre: 'Claudia', apellido: 'Ruiz', email: "c@x.cl" }, services: servicios, ensayos, equipos: [{ ...tA, posiciones: ['Voces'] }, { ...tM, posiciones: ['Montaje'] }], libraryAccess: L('__sinbiblioteca') !== '1', administracion: L('__modo') === 'admin' ? { destino: '/admin', rol: 'admin' } : L('__modo') === 'lider' ? { destino: '/home', rol: 'lider' } : null, cumpleanos })
+    if (u.startsWith('/api/portal/me')) { const lento = +L('__lento', '0'); if (lento) await new Promise(r => setTimeout(r, lento)); return j({ member: { id: 'm1', nombre: 'Claudia', apellido: 'Ruiz', email: "c@x.cl" }, services: servicios, ensayos, equipos: [{ ...tA, posiciones: ['Voces'] }, { ...tM, posiciones: ['Montaje'] }], libraryAccess: L('__sinbiblioteca') !== '1', administracion: L('__modo') === 'admin' ? { destino: '/admin', rol: 'admin' } : L('__modo') === 'lider' ? { destino: '/home', rol: 'lider' } : null, cumpleanos }) }      // __lento=ms: la respuesta tarda (pantalla de arranque)
     if (u.startsWith('/api/all-services')) return j({ services: L('__vacio') === '1' ? [] : [S1, S2, E1, S3] })
     if (u.startsWith('/api/all-songs')) return j({ songs })
     if (u.startsWith('/api/portal/favoritos')) return j({ songIds: L('__sinfav') === '1' ? [] : ['sg1', 'sg2', 'sg3'] })

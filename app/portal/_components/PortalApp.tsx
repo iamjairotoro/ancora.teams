@@ -431,8 +431,9 @@ export default function PortalApp({ token }: { token: string | null }) {
   // «Del domingo»: el orden del próximo servicio confirmado que aún no termina (hora de fin en America/Santiago).
   const delDomingo=useMemo(()=>cancionesDelProximoServicio<Song>(services as any, allSongs),[services,allSongs])
 
+  // La pantalla de arranque (teléfono) va SIEMPRE en el mismo lugar, fuera de la raíz, para que al terminar la carga pueda hacer su salida animada (components/arranque/PantallaArranque.tsx).
   if(loading) return(
-    <div className={`portal-root ${ui.cargando}`}><div className={ui.giro} role="status" aria-label="Cargando"/><PantallaArranque /></div>
+    <><div className={`portal-root ${ui.cargando}`}><div className={ui.giro} role="status" aria-label="Cargando"/></div><PantallaArranque key="arranque" activa /></>
   )
 
   // Menú: cuatro ítems sin acceso a la biblioteca (punto 59) y cinco con ella. Orden del punto 53.
@@ -457,7 +458,7 @@ export default function PortalApp({ token }: { token: string | null }) {
 
   // ── RENDER ──
   return(
-    <div className={`portal-root ${ui.raiz}${tab==='chats'&&chatOpen?` ${ui.raizChat}`:''}`}>
+    <><div className={`portal-root ${ui.raiz}${tab==='chats'&&chatOpen?` ${ui.raizChat}`:''}`}>
       <PortalStatusFade/>
 
       {/* Sin barra superior en el teléfono (punto 54, commit 7): cada pantalla lleva su título grande, el saludo vive en Inicio y el perfil es una pestaña del menú; el margen de la muesca lo pone `.contenido`. En escritorio la marca y el perfil son piezas del menú. */}
@@ -529,6 +530,6 @@ export default function PortalApp({ token }: { token: string | null }) {
       <PortalNav items={navItems} active={tab} onSelect={k=>setTab(k as Tab)} hidden={menuOculto}
         profile={member?.avatar_url?<img src={member.avatar_url} alt=""/>:<span aria-hidden="true">{member?.nombre?.[0]}</span>}
         onProfile={()=>setTab('perfil')} modo={<BotonModo modo={botonDelPortal(administracion)}/>}/>
-    </div>
+    </div><PantallaArranque key="arranque" activa={false} /></>
   )
 }

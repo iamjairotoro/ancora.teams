@@ -632,6 +632,7 @@ function HomePageInner() {
     const verifying = gate.status === 'idle' || gate.status === 'loading'
     const noAccess = gate.status === 'ready' && !allowed
     return (
+    <>
     <div className={darkMode?'dark':''} style={{minHeight:'100vh',background:'var(--anc-bg)'}}>
       <div className="anc">
         <AppShell
@@ -658,8 +659,9 @@ function HomePageInner() {
           )}
         </AppShell>
       </div>
-      {verifying && <PantallaArranque />}
     </div>
+    <PantallaArranque key="arranque" activa={verifying} />
+    </>
     )
   }
 
@@ -730,6 +732,7 @@ function HomePageInner() {
   )
 
   return (
+    <>
     <div className={darkMode?'dark':''} style={{minHeight:'100vh',background:'var(--anc-bg)'}}>
       <div className="anc">
         <AppShell
@@ -744,6 +747,8 @@ function HomePageInner() {
         </AppShell>
       </div>
     </div>
+    <PantallaArranque key="arranque" activa={false} />
+    </>
   )
 }
 
