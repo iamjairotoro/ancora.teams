@@ -26,6 +26,7 @@ const COMPROBAR = sel => `(()=>{
 
 
 // DESBORDE=1: antes de cada captura busca texto cortado o fuera de la pantalla (se compara el antes con el después: lo que aparece solo en el después es un problema nuevo).
+// CONTRASTE=1: junto a cada captura guarda las mediciones de contraste de cada texto, placeholder, borde e ícono visibles (<id>__<ancho>__<tema>.contraste.json); las resume tests/e2e-menus/contraste.js.
 // TEXTO=1: junto a cada captura guarda el texto visible de la página (<id>__<ancho>__<tema>.txt), para buscar pantallas vacías o con error («No encontramos…», «No se pudo…») con revisar-estados.js.
 // ANIM_HOJA=1: anota, de cada hoja (clase hoja_hoja / hoja_velo de hoja.module.css) que aparece, sus animaciones activas un cuadro después de montarse (nombre, duración, curva: la de los fotogramas, que es donde una animación CSS guarda su animation-timing-function) y si usa la presencia (data-hoja). Se lee en `anim` de resultados.json.
 const OBS_HOJA = `window.__an = []; new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType !== 1) continue
@@ -53,7 +54,7 @@ const ESC = JSON.parse(fs.readFileSync(process.env.ESC_JSON, 'utf8')).map(e => (
       await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: tema }, ...(process.env.REDUCIR ? [{ name: 'prefers-reduced-motion', value: 'reduce' }] : [])] }); await send('Page.navigate', { url: B + '/portal/t65' }); await sleep(/^(portal|tira)$/.test(grupo) ? 900 : 350)
       await ev(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem('__rol','admin')`); await send('Emulation.setDeviceMetricsOverride', { width: W, height: process.env.ESCRITORIO ? 900 : 844, deviceScaleFactor: process.env.ESCRITORIO ? 1 : 2, mobile: !process.env.ESCRITORIO }); await send('Page.navigate', { url: B + e.ruta }); await sleep(2800)
       let paso = 'ok'
-      for (const p of e.pasos) { const [k, ...r] = p.split(':'), v = r.join(':')
+      for (const p of (e.pasos || [])) { const [k, ...r] = p.split(':'), v = r.join(':')
         if (k === 'e') { await sleep(+v); continue }
         if (k === 'j') { await ev(v).catch(() => {}); await sleep(500); continue }
         if (k === 'l') { const [kk, vv] = v.split('='); await ev(`localStorage.setItem(${JSON.stringify(kk)}, ${JSON.stringify(vv)}); location.reload()`).catch(() => {}); await sleep(2500); continue }
@@ -69,6 +70,7 @@ const ESC = JSON.parse(fs.readFileSync(process.env.ESC_JSON, 'utf8')).map(e => (
       const foto = async () => { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(SHOTS, `${e.id}__${W}__${tema}.png`), Buffer.from(r.data, 'base64')) }
       if (process.env.ANIM_HOJA) res.anim = JSON.parse(await ev('JSON.stringify(window.__an || [])').catch(() => '[]'))
       const desborde = process.env.DESBORDE ? JSON.parse(await ev(DESBORDE).catch(() => '[]')) : undefined
+      if (process.env.CONTRASTE) fs.writeFileSync(path.join(SHOTS, `${e.id}__${W}__${tema}.contraste.json`), String(await ev(require('./contraste-medir.js')).catch(() => '{}')))      // auditoría de contraste (docs/auditoria-contraste-…): ver contraste-medir.js
       if (process.env.TEXTO) fs.writeFileSync(path.join(SHOTS, `${e.id}__${W}__${tema}.txt`), String(await ev('document.body.innerText').catch(() => '')))
       await foto(); resultados.push({ id: e.id, W, tema, ...res, ...(desborde ? { desborde } : {}) })
       console.log(`${res.encontrado ? (res.ok ? 'OK    ' : 'FALLA ') : 'NO-HAY'} ${e.id.padEnd(28)} ${W} ${tema.padEnd(5)}`, res.encontrado ? (res.ok ? `caja ${res.caja} alto ${res.alto}` : res.fallos.join(' | ')) : res.motivo || 'el menú no se abrió')
