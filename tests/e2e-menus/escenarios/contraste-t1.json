@@ -1,0 +1,53 @@
+[
+ {
+  "id": "ct1-rango-hoja",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "e:2500",
+   "j:[...document.querySelectorAll('nav button')].find(b=>b.textContent.includes('Servicios')).click()",
+   "e:1200",
+   "t:Disponibilidad",
+   "e:1200",
+   "j:[...document.querySelectorAll('button')].find(b=>/Bloquear un rango/.test(b.textContent)).click()",
+   "e:900"
+  ]
+ },
+ {
+  "id": "ct1-rango-lleno",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "e:2500",
+   "j:[...document.querySelectorAll('nav button')].find(b=>b.textContent.includes('Servicios')).click()",
+   "e:1200",
+   "t:Disponibilidad",
+   "e:1200",
+   "j:[...document.querySelectorAll('button')].find(b=>/Bloquear un rango/.test(b.textContent)).click()",
+   "e:900",
+   "j:(()=>{const i=document.getElementById('disp-rango-motivo');const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(i,'Viaje');i.dispatchEvent(new Event('input',{bubbles:true}))})()",
+   "e:400"
+  ]
+ },
+ {
+  "id": "ct1-disp-boton",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "e:2500",
+   "j:[...document.querySelectorAll('nav button')].find(b=>b.textContent.includes('Servicios')).click()",
+   "e:1200",
+   "t:Disponibilidad",
+   "e:1200",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Bloquear un rango')).scrollIntoView({block:'center'})",
+   "e:500"
+  ]
+ },
+ {
+  "id": "ct1-persona-ficha",
+  "ruta": "/admin?tab=personas&person=m1",
+  "pasos": [
+   "e:900"
+  ]
+ }
+]

@@ -28,6 +28,6 @@
   .ficha[aria-pressed="true"]{ background:var(--anc-ink); color:var(--anc-panel-solid); font-weight:var(--w-boton); }
   .ficha:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
 
-  /* Botón apagado: legible, no desaparecido (texto secundario oscuro sobre --anc-sunk, con su candado); gana a `.anc-bt:disabled{opacity:.55}` por especificidad. */
-  .pie .boton:global(.anc-bt):disabled{ opacity:1; background:var(--anc-sunk); color:var(--anc-ink-2); cursor:not-allowed; }
+  /* Botón apagado: legible, no desaparecido (texto secundario oscuro sobre --anc-sunk, con su candado; vale para «Bloquear fecha» y «Guardar bloqueo» del rango); gana a `.anc-bt:disabled{opacity:.55}` por especificidad. */
+  .boton:global(.anc-bt):disabled{ opacity:1; background:var(--anc-sunk); color:var(--anc-ink-2); cursor:not-allowed; }
 }

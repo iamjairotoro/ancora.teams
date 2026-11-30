@@ -15,9 +15,9 @@ t('Añadir ítem y Nueva sección (Checklist del líder): dos botones secundario
   const x = plano(leer('components/servicio-movil/ChecklistLider.tsx')), c = plano(leer('components/servicio-movil/checklist-lider.module.css'))
   assert.match(x, boton('anc-bt anc-bt--s', 'Plus', '\\{T\\.anadirItem\\}')); assert.match(x, boton('anc-bt anc-bt--s', 'Plus', '\\{T\\.nuevaSeccion\\}'))
   assert.ok(!/\.anadir\b/.test(c) && c.includes('.pie{ display:flex; flex-wrap:wrap; gap:var(--anc-btn-sep); }')) })
-t('Bloquear un rango de fechas (Disponibilidad): en teléfono un botón secundario con Plus (el «+» deja de ser un carácter); en escritorio, el botón de siempre con su «+» escrito', () => {
+t('Bloquear un rango de fechas (Disponibilidad): en teléfono un botón secundario con Plus y etiqueta corta «Bloquear un rango» (la larga se recortaba a 320 px; auditoría de contraste, tanda 1) (el «+» deja de ser un carácter); en escritorio, el botón de siempre con su «+» escrito', () => {
   const x = plano(leer('app/portal/_components/disponibilidad/Disponibilidad.tsx'))
-  assert.match(x, /\{telefono \? <button ref=\{rangoBtnRef\} type="button" className="anc-bt anc-bt--s" onClick=\{[\s\S]*?\}><Plus className="anc-bt__ico" aria-hidden="true" \/><span className="anc-bt__txt">Bloquear un rango de fechas \(ej\. vacaciones\)<\/span><\/button> : <button ref=\{rangoBtnRef\} type="button" className=\{ui\.rango\}/)
+  assert.match(x, /\{telefono \? <button ref=\{rangoBtnRef\} type="button" className="anc-bt anc-bt--s" onClick=\{[\s\S]*?\}><Plus className="anc-bt__ico" aria-hidden="true" \/><span className="anc-bt__txt">Bloquear un rango<\/span><\/button> : <button ref=\{rangoBtnRef\} type="button" className=\{ui\.rango\}/)
   assert.match(x, /\+ Bloquear un rango de fechas \(ej\. vacaciones\)/); assert.ok(/const telefono = useTelefonoYa\(\)/.test(x) && /import \{ useTelefonoYa \} from '@\/lib\/useTelefonoYa'/.test(x)) })
 t('Gestionar equipo del líder: botón secundario con SlidersHorizontal; la cabecera de «Voluntarios» deja que baje a su propia línea (flex-wrap) en vez de apretar el título; ya no existe el enlace .enlaceGestionar', () => {
   const x = plano(leer('components/lider-movil/EquipoPropio.tsx')), c = plano(leer('components/servicio-movil/pantallas.module.css')), l = plano(leer('components/lider-movil/lider-movil.module.css'))

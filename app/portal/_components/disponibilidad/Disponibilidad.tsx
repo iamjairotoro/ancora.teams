@@ -382,7 +382,7 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
       </section>
 
       {telefono
-        ? <button ref={rangoBtnRef} type="button" className="anc-bt anc-bt--s" onClick={()=>{setSelTeams(allTeamIds);setRangeForm({reason:'',start:'',end:''});setFallidos([]);setShowRange(true)}}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">Bloquear un rango de fechas (ej. vacaciones)</span></button>
+        ? <button ref={rangoBtnRef} type="button" className="anc-bt anc-bt--s" onClick={()=>{setSelTeams(allTeamIds);setRangeForm({reason:'',start:'',end:''});setFallidos([]);setShowRange(true)}}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">Bloquear un rango</span></button>
         : <button ref={rangoBtnRef} type="button" className={ui.rango} onClick={()=>{setSelTeams(allTeamIds);setRangeForm({reason:'',start:'',end:''});setFallidos([]);setShowRange(true)}}>
         + Bloquear un rango de fechas (ej. vacaciones)
       </button>}
@@ -487,16 +487,16 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
             <label htmlFor="disp-rango-motivo" style={{fontSize:'max(11px, 0.625rem)',fontWeight:500,color:MUTED,display:'block',marginBottom:'0.25rem',textTransform:'uppercase',letterSpacing:'0.5px'}}>Razón (obligatoria)</label>
             <input id="disp-rango-motivo" placeholder="Ej: Viaje familiar..." value={rangeForm.reason} onChange={e=>setRangeForm({...rangeForm,reason:e.target.value})}
               style={{width:'100%',boxSizing:'border-box',minHeight:'max(44px, 2.75rem)',border:`0.5px solid ${BORDER}`,borderRadius:'0.5rem',padding:'0.5625rem 0.6875rem',fontSize:16,fontFamily:'inherit',outline:'none',color:TXT,background:BG,marginBottom:'0.625rem'}}/>
-            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0.5rem',marginBottom:'1rem'}}>
+            <div style={{display:'grid',gridTemplateColumns:telefono?'minmax(0,1fr) minmax(0,1fr)':'1fr 1fr',gap:'0.5rem',marginBottom:'1rem'}}>
               <div>
                 <label htmlFor="disp-rango-ini" style={{fontSize:'max(11px, 0.625rem)',fontWeight:500,color:MUTED,display:'block',marginBottom:'0.25rem',textTransform:'uppercase',letterSpacing:'0.5px'}}>Comienza</label>
                 <input id="disp-rango-ini" type="date" value={rangeForm.start} onChange={e=>{setRangeForm({...rangeForm,start:e.target.value});setFallidos([])}}
-                  style={{width:'100%',boxSizing:'border-box',minHeight:'max(44px, 2.75rem)',border:`0.5px solid ${BORDER}`,borderRadius:'0.5rem',padding:'0.5625rem 0.5rem',fontSize:16,fontFamily:'inherit',outline:'none',color:TXT,background:BG}}/>
+                  style={{width:'100%',...(telefono?{minWidth:0}:{}),boxSizing:'border-box',minHeight:'max(44px, 2.75rem)',border:`0.5px solid ${BORDER}`,borderRadius:'0.5rem',padding:'0.5625rem 0.5rem',fontSize:16,fontFamily:'inherit',outline:'none',color:TXT,background:BG}}/>
               </div>
               <div>
                 <label htmlFor="disp-rango-fin" style={{fontSize:'max(11px, 0.625rem)',fontWeight:500,color:MUTED,display:'block',marginBottom:'0.25rem',textTransform:'uppercase',letterSpacing:'0.5px'}}>Termina</label>
                 <input id="disp-rango-fin" type="date" value={rangeForm.end} onChange={e=>{setRangeForm({...rangeForm,end:e.target.value});setFallidos([])}}
-                  style={{width:'100%',boxSizing:'border-box',minHeight:'max(44px, 2.75rem)',border:`0.5px solid ${BORDER}`,borderRadius:'0.5rem',padding:'0.5625rem 0.5rem',fontSize:16,fontFamily:'inherit',outline:'none',color:TXT,background:BG}}/>
+                  style={{width:'100%',...(telefono?{minWidth:0}:{}),boxSizing:'border-box',minHeight:'max(44px, 2.75rem)',border:`0.5px solid ${BORDER}`,borderRadius:'0.5rem',padding:'0.5625rem 0.5rem',fontSize:16,fontFamily:'inherit',outline:'none',color:TXT,background:BG}}/>
               </div>
             </div>
             {multi&&(<>
@@ -510,10 +510,12 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
                   style={{background:'none',border:'none',padding:'0 2px',minHeight:'max(44px, 2.75rem)',font:'inherit',fontWeight:700,color:'inherit',textDecoration:'underline',cursor:'pointer'}}>Reintentar</button>
               </div>
             )}
-            <button onClick={()=>saveRange()} disabled={!rangeForm.start||!rangeForm.end||!rangeForm.reason.trim()||(multi&&selTeams.length===0)}
+            {telefono
+              ? <button type="button" className={`anc-bt anc-bt--p ${bq.boton}`} style={{marginBottom:'0.5rem'}} onClick={()=>saveRange()} disabled={!rangeForm.start||!rangeForm.end||!rangeForm.reason.trim()||(multi&&selTeams.length===0)}><Lock className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">Guardar bloqueo</span></button>
+              : <button onClick={()=>saveRange()} disabled={!rangeForm.start||!rangeForm.end||!rangeForm.reason.trim()||(multi&&selTeams.length===0)}
               style={{width:'100%',minHeight:'max(44px, 2.75rem)',background:rangeForm.start&&rangeForm.end&&rangeForm.reason.trim()?ACCENT:C.sunk,color:C.onAccent,border:'none',borderRadius:'0.5625rem',padding:11,fontSize:'0.8125rem',fontWeight:500,fontFamily:'inherit',cursor:rangeForm.start&&rangeForm.end&&rangeForm.reason.trim()?'pointer':'default',marginBottom:'0.5rem'}}>
               Guardar bloqueo
-            </button>
+            </button>}
             <button onClick={intentarCerrar}
               style={{width:'100%',minHeight:'max(44px, 2.75rem)',background:'none',color:MUTED,border:'none',padding:6,fontSize:'max(11px, 0.75rem)',fontFamily:'inherit',cursor:'pointer',marginTop:'0.25rem'}}>Cancelar</button>
           </div>

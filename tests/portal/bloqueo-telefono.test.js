@@ -37,7 +37,7 @@ t('medidas: filas de 44 px, fichas de 36 px, esquinas de --anc-btn-esq, zona tá
   assert.ok(/\.solo, \.resumen\{[^}]*min-height:max\(44px, 2\.75rem\)[^}]*border-radius:var\(--anc-btn-esq\)/.test(c))
   assert.ok(/\.ficha\{[^}]*height:2\.25rem;/.test(c) && /\.ficha::after\{[^}]*top:-0\.25rem; bottom:-0\.25rem;/.test(c))
   assert.ok(/\.ficha\[aria-pressed="true"\]\{ background:var\(--anc-ink\); color:var\(--anc-panel-solid\);/.test(c), 'la ficha elegida va en negro con texto claro')
-  assert.ok(/\.pie \.boton:global\(\.anc-bt\):disabled\{ opacity:1; background:var\(--anc-sunk\); color:var\(--anc-ink-2\);/.test(c))
+  /* motivo (contraste, tanda 1): el selector ya no cuelga de .pie para servir también a «Guardar bloqueo» del rango */ assert.ok(/(^|[^.\w-])\.boton:global\(\.anc-bt\):disabled\{ opacity:1; background:var\(--anc-sunk\); color:var\(--anc-ink-2\);/.test(c))
   assert.ok(/\.campo\{[^}]*font-size:var\(--fs-16px\);/.test(c), 'el campo mantiene 16 px (sin zoom en iOS)')
   assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(c), 'sin colores escritos') })
 console.log(`${n} comprobaciones OK`)

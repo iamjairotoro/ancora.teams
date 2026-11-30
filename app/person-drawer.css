@@ -127,3 +127,9 @@
   .anc-drawer[data-open="true"]{ transform:translateY(0); }
   .anc-dBody{ padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Teléfono (≤ 768 px) — auditoría de contraste, tanda 1: los títulos, el nombre y los valores de la ficha no fijan color y heredaban el del <body> (--ancora-txt ya resuelto: #1A1A1A también en oscuro,
+   porque el `.dark` del portal cambia la variable pero no re-resuelve el color heredado). Aquí se fija con el token que sí cambia con el tema. Escritorio no cambia. */
+@media (max-width:768px){
+  .anc-dHead, .anc-dBody{ color:var(--anc-ink); }
+}
