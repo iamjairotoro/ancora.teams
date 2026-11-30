@@ -15,6 +15,8 @@ const PARES = [
   ['--anc-ink', '--anc-panel-solid', 4.5, 'texto principal sobre tarjeta'], ['--anc-ink', '--anc-bg', 4.5, 'texto principal sobre la página'],
   ['--anc-ink-2', '--anc-panel-solid', 4.5, 'texto secundario sobre tarjeta'], ['--anc-ink-3', '--anc-panel-solid', 4.5, 'texto terciario sobre tarjeta'],
   ['--anc-ink-2', '--anc-sunk', 4.5, 'botón APAGADO (texto --anc-ink-2 sobre --anc-sunk), tanda 1'], ['--anc-ink', '--anc-sunk', 4.5, 'texto sobre fondo hundido'],
+  ['--anc-ink-3', '--anc-sunk', 4.5, 'botón secundario APAGADO sobre fondo hundido, tanda 2'], ['--anc-ink-3', '--anc-bg', 4.5, 'botón secundario APAGADO sobre la página'],
+  ['--anc-ink-2', '--anc-no-bg', 4.5, 'botón de peligro APAGADO (texto --anc-ink-2 sobre --anc-no-bg), tanda 2'],
   ['--anc-panel-solid', '--anc-ink', 4.5, 'opción elegida del selector (texto del color de la tarjeta sobre la pieza --anc-ink)'],
 ]
 for (const tema of ['claro', 'oscuro']) for (const [fg, bg, min, para] of PARES) t(`${tema}: ${fg} sobre ${bg} ≥ ${min} · ${para}`, () => { const r = razon(val(tema, fg), val(tema, bg)); assert.ok(r >= min, `${r.toFixed(2)}:1 < ${min}`) })
@@ -25,5 +27,14 @@ t('tanda 1: la ficha de persona fija su color con --anc-ink SOLO en teléfono (�
   assert.ok(d.includes('className={`anc-bt anc-bt--p ${bq.boton}`} style={{marginBottom:\'0.5rem\'}} onClick={()=>saveRange()}') && d.includes('<span className="anc-bt__txt">Guardar bloqueo</span>'))
   assert.ok(d.includes("telefono?'minmax(0,1fr) minmax(0,1fr)':'1fr 1fr'") && d.includes('<span className="anc-bt__txt">Bloquear un rango</span>') && !d.includes('(ej. vacaciones)</span>'))
   assert.match(leer('app/portal/_components/disponibilidad/bloqueo-telefono.module.css'), /\.boton:global\(\.anc-bt\):disabled\{ opacity:1; background:var\(--anc-sunk\); color:var\(--anc-ink-2\)/)
+})
+t('tanda 2: `.anc-bt:disabled` ya no usa `opacity`; primario (--anc-sunk + --anc-ink-2), secundario (aro + --anc-ink-3), peligro y hero con sus propios colores apagados; todo dentro de @media (max-width:768px)', () => {
+  const b = leer('app/ancora-boton.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  assert.ok(!/opacity\s*:/.test(b), 'ancora-boton.css no debe usar opacity')
+  assert.ok(b.includes('.anc-bt.anc-bt.anc-bt--p:disabled { background:var(--bt-p-off-bg, var(--anc-sunk)); color:var(--bt-p-off-fg, var(--anc-ink-2)); }'))
+  assert.ok(b.includes('.anc-bt.anc-bt.anc-bt--s:disabled { background:transparent; color:var(--bt-s-off-fg, var(--anc-ink-3)); box-shadow:inset 0 0 0 1px var(--anc-ring); }'))
+  assert.ok(b.lastIndexOf('@media (max-width:768px)') < b.indexOf(':disabled') && b.trim().endsWith('}'))
+  assert.ok(leer('components/ventanas/ventanas.module.css').includes('--bt-p-off-bg:var(--anc-no-bg); --bt-p-off-fg:var(--anc-ink-2);'))
+  assert.ok(leer('app/portal/_components/convocatorias/convocatorias.module.css').includes('--bt-p-off-bg:color-mix(in srgb, var(--anc-on-hero) 14%, transparent)'))
 })
 console.log(`${n} comprobaciones OK`)

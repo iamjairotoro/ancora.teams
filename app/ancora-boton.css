@@ -7,11 +7,15 @@
   .anc-bt.anc-bt { position:relative; box-sizing:border-box; display:flex; align-items:center; justify-content:flex-start; gap:var(--anc-btn-sep); width:100%; min-width:0; min-height:var(--anc-btn-alto); height:var(--anc-btn-alto); padding:0 var(--anc-btn-pad);
     border:0; border-radius:var(--anc-btn-esq); font:inherit; font-size:var(--fs-p9375rem); font-weight:var(--w-boton); line-height:1; text-align:left; white-space:nowrap; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   .anc-bt.anc-bt::after { content:''; position:absolute; left:0; right:0; top:calc((var(--anc-btn-alto) - var(--anc-btn-toque)) / 2); height:var(--anc-btn-toque); }
-  .anc-bt.anc-bt:disabled { opacity:.55; cursor:default; }
+  .anc-bt.anc-bt:disabled { cursor:default; }   /* sin `opacity`: el estado apagado usa colores explícitos (más abajo), todos ≥ 4,5:1; auditoría de contraste, tanda 2 */
   .anc-bt.anc-bt:focus-visible { outline:2px solid var(--anc-ink); outline-offset:2px; }
   .anc-bt.anc-bt.anc-bt--c { justify-content:center; }   /* texto centrado: para los botones SIN ícono (Asignar, Generar enlace, Revocar, Abrir servicio) */
   .anc-bt .anc-bt__ico { flex:none; width:var(--anc-btn-ico); height:var(--anc-btn-ico); stroke-width:1.7; }
   .anc-bt .anc-bt__txt { min-width:0; overflow:hidden; text-overflow:ellipsis; line-height:1.3; } /* con el recorte, line-height:1 cortaba las colas de g, q y p */
   .anc-bt.anc-bt--p { background:var(--bt-p-bg, var(--anc-ink)); color:var(--bt-p-fg, var(--anc-panel-solid)); }
   .anc-bt.anc-bt--s { background:var(--bt-s-bg, var(--anc-sunk)); color:var(--bt-s-fg, var(--anc-ink)); }
+  /* Apagado (auditoría de contraste, tanda 2): colores explícitos en lugar de `opacity:.55` (que dejaba el texto en 2,8–3,3:1). Primario: --anc-sunk con --anc-ink-2 (9,5:1 claro, 10,5:1 oscuro). Secundario: sin relleno, con aro y --anc-ink-3.
+     Cada variante puede cambiarlos con --bt-p-off-bg/fg y --bt-s-off-fg (el botón de peligro y el del hero lo hacen). Mismo aspecto que «Bloquear fecha» y «Guardar bloqueo» apagados, que no cambian. */
+  .anc-bt.anc-bt.anc-bt--p:disabled { background:var(--bt-p-off-bg, var(--anc-sunk)); color:var(--bt-p-off-fg, var(--anc-ink-2)); }
+  .anc-bt.anc-bt.anc-bt--s:disabled { background:transparent; color:var(--bt-s-off-fg, var(--anc-ink-3)); box-shadow:inset 0 0 0 1px var(--anc-ring); }
 }

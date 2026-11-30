@@ -14,7 +14,7 @@
 .cuerpo b{ color:var(--anc-ink); font-weight:var(--w-negrita); }
 .error{ margin:calc(10px * var(--esc, 1)) 0 0; padding:calc(9px * var(--esc, 1)) calc(11px * var(--esc, 1)); border-radius:calc(12px * var(--esc, 1)); background:var(--anc-no-bg); color:var(--anc-no); font-size:var(--fs-max-11px-calc-13px-esc); font-weight:var(--w-fuerte); }
 .botones{ display:flex; flex-direction:column-reverse; gap:var(--anc-btn-sep); margin-top:calc(16px * var(--esc, 1)); }   /* apilados con el primario ARRIBA; el orden en el documento (foco y Tab) no cambia */
-.peligroBtn{ --bt-p-bg:var(--anc-no); --bt-p-fg:var(--anc-on-hero); }   /* el botón de peligro conserva su rojo sobre el botón primario nuevo */
+.peligroBtn{ --bt-p-bg:var(--anc-no); --bt-p-fg:var(--anc-on-hero); --bt-p-off-bg:var(--anc-no-bg); --bt-p-off-fg:var(--anc-ink-2); }   /* el botón de peligro conserva su rojo sobre el botón primario nuevo */
 /* Entrada de la ventana: la de Presente (data-ventana, en app/ancora-movimiento.css: fundido con escala de .96 a 1, entrada y salida) o, si quien la usa aún no pasa por <Presente>, esta de siempre, con los tokens. */
 .velo:not([data-ventana-velo]){ animation:v-velo var(--anc-dur-fast) var(--ease-out); }
 .ventana:not([data-ventana]){ animation:v-aparece var(--anc-dur-sheet) var(--ease-out); }

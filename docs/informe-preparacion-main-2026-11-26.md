@@ -12,6 +12,7 @@ No se tocó `main`. Solo `git fetch` y lecturas. `origin/main` = `3efc4e9` (igua
 | Chats (21–25 nov) | `679b0a2`, `10da195` | Lista y conversación de Chats con el estilo nuevo, solo teléfono |
 | Botones de texto, grupos b–i (25–26 nov) | `4339afe` … `f709d8a`, `6753a93`, `4a29e51`, `096d42d` | Botones con ícono, cuadrícula de herramientas, ventanas centradas, Cronograma (incl. subir/bajar), Notas |
 | Capas y pruebas | `8cdc6ec`, `c5f5763`, `3ae0b35`, `eaab409` | Escala de z-index, escenarios del inventario, generador de galería |
+| Bloqueo, carga y contraste (29–30 nov) | `1cfe0df`, `403c515`, `1396ec9`, `1f9a020` … | Hoja «Bloquear fecha» del teléfono, pantalla de carga «Se dibuja», auditoría de contraste y sus tandas. **Corrige error visible de ficha en oscuro:** en teléfono con tema oscuro, la ficha de persona mostraba nombre, títulos y valores casi invisibles (1,25:1); `main` lo tiene hoy (comprobado con un build de `origin/main`) y la mezcla lo arregla (12,8:1). |
 | Documentos | `28b5b96`, `ab0d62c`, `0af9e27`, `02a95a5` | Referencias visuales, plan de chats por sala (EN PAUSA), inventario |
 
 Casi todo es CSS y componentes del teléfono. Tocan también ambos tamaños, por lo que importa la prueba de escritorio: `app/globals.css` (+32/−4), `app/layout.tsx` (+6) y las hojas nuevas `ancora-movimiento.css` y `ancora-boton.css`; sus reglas viven dentro de `@media (max-width:768px)` y las capturas de escritorio salieron idénticas en cada tanda.
@@ -22,8 +23,8 @@ Casi todo es CSS y componentes del teléfono. Tocan también ambos tamaños, por
 - `package.json`: solo cambia la lista de `test:portal`. No hay dependencias nuevas.
 - **Pendiente que NO depende de esta mezcla pero sigue vigente:** `messages` está abierta al rol público (chats por sala en pausa, ver `docs/PENDIENTES-code.md`).
 
-## 3. Tags que solo están en local (hay que subir)
-Cinco: `pre-botones-texto-2026-11-25`, `pre-chats-estilo-2026-11-25`, `pre-diagnostico-viewport-2026-11-21`, `pre-franja-sin-blur-2026-11-21`, `pre-personas-tarjetas-2026-11-21`. Los otros 58 ya están en origin. Subirlos no cambia ningún despliegue; son los puntos de vuelta atrás de las tandas más recientes y conviene subirlos ANTES de mezclar. (Los de después, como el que se cree antes de retirar el panel, también.)
+## 3. Tags que solo están en local (hay que subir ANTES de mezclar)
+Ocho (actualizado el 30 nov): `pre-botones-texto-2026-11-25`, `pre-chats-estilo-2026-11-25`, `pre-diagnostico-viewport-2026-11-21`, `pre-franja-sin-blur-2026-11-21`, `pre-personas-tarjetas-2026-11-21`, `pre-bloqueo-carga-2026-11-29`, `pre-contraste-t1-2026-11-30`, `pre-contraste-t2-2026-11-30`. Los de las tandas de contraste que vengan (t3, t4…) se agregan aquí. Los demás ya están en origin. Subirlos no cambia ningún despliegue; son los puntos de vuelta atrás de las tandas recientes. Todavía NO se han subido.
 
 ## 4. Panel de diagnóstico: estado y qué retirar
 **DECISIÓN (29 nov 2026): el panel NO se retira todavía; se mezcla con el panel dentro hasta que haya capturas del iPhone.** Lo que muestra y por qué no es sensible está en `docs/PENDIENTES-code.md` (nota «Panel de diagnóstico del viewport»). La lista de abajo queda para cuando llegue ese momento.
