@@ -335,3 +335,15 @@
 @media (max-width:768px){
   :root[data-theme="dark"]{ --anc-borrar-disco:var(--anc-campo-borrar-bg); --anc-no-texto:#FF8A8A; }
 }
+
+/* ── Auditoría de contraste, tanda 6 (cierre, 1-dic-2026): «Agregar letra» (.anc-fichaVacia__letra), SOLO TELÉFONO y SOLO tema claro ──
+   Azul #4060E8 con texto #FFFFFF = 5,18:1 (antes #4C6EF5 con #FAFAFA = 4,14:1). En oscuro se mantiene --anc-campo-foco con --anc-on-accent (6,9:1). Solo este botón: --anc-campo-foco no cambia. */
+@media (max-width:768px){
+  :root{ --anc-ficha-letra-bg:#4060E8; --anc-ficha-letra-fg:#FFFFFF; }
+}
+@media (max-width:768px) and (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --anc-ficha-letra-bg:var(--anc-campo-foco); --anc-ficha-letra-fg:var(--anc-on-accent); }
+}
+@media (max-width:768px){
+  :root[data-theme="dark"]{ --anc-ficha-letra-bg:var(--anc-campo-foco); --anc-ficha-letra-fg:var(--anc-on-accent); }
+}
