@@ -18,4 +18,7 @@
      Cada variante puede cambiarlos con --bt-p-off-bg/fg y --bt-s-off-fg (el botón de peligro y el del hero lo hacen). Mismo aspecto que «Bloquear fecha» y «Guardar bloqueo» apagados, que no cambian. */
   .anc-bt.anc-bt.anc-bt--p:disabled { background:var(--bt-p-off-bg, var(--anc-sunk)); color:var(--bt-p-off-fg, var(--anc-ink-2)); }
   .anc-bt.anc-bt.anc-bt--s:disabled { background:transparent; color:var(--bt-s-off-fg, var(--anc-ink-3)); box-shadow:inset 0 0 0 1px var(--anc-ring); }
+  /* Tanda 6: el resto de botones y filas que se apagaban con `opacity` (.btn, filas de plantillas, de hojas, «Crear», etc., fuera de .anc-bt): mismos colores explícitos que .anc-bt--p:disabled.
+     Quedan fuera: los de ícono solo (flechas y steppers en el tope: inhabilitados, WCAG los exime), los de color de equipo (data-team) y el interruptor (role=switch, que solo se atenúa mientras guarda). */
+  button:disabled:not(.anc-bt):not([data-team]):not([role="switch"]):not(:has(> svg:only-child)) { opacity:1 !important; background-color:var(--anc-sunk); color:var(--anc-ink-2); }
 }

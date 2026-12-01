@@ -262,7 +262,7 @@ export default function ScheduleTool({ teamId, teamToolId, service, onRemoveTool
             <div key={t.id} className={tel && renamingId === t.id ? ui.columna : undefined} style={{display:'flex', alignItems:'center', gap:6, padding:'6px 0'}}>
               {renamingId === t.id ? (
                 <>
-                  <input autoFocus style={{...input, flex:1, fontSize:12, padding:'5px 8px'}} value={renameValue}
+                  <input autoFocus className="anc-borde-plantilla" style={{...input, flex:1, fontSize:12, padding:'5px 8px'}} value={renameValue}
                     onChange={e => setRenameValue(e.target.value)} onKeyDown={e => e.key === 'Enter' && renameTemplate(t.id)} />
                   {tel ? (
                     <div className={ui.pila}>
@@ -331,7 +331,7 @@ export default function ScheduleTool({ teamId, teamToolId, service, onRemoveTool
         <div style={{padding:'12px 16px', borderBottom:'1px solid var(--card-border)', background:C.crema}}>
           <p style={{fontSize:10, fontWeight:700, color:C.muted, textTransform:'uppercase', letterSpacing:0.5, marginBottom:8}}>Guardar como plantilla</p>
           <div className={tel ? ui.columna : undefined} style={{display:'flex', gap:6}}>
-            <input autoFocus className="anc-borde-ctl" style={{...input, flex:1}} placeholder="Nombre (ej. Domingo regular)" value={saveAsName}
+            <input autoFocus className="anc-borde-plantilla" style={{...input, flex:1}} placeholder="Nombre (ej. Domingo regular)" value={saveAsName}
               onChange={e => setSaveAsName(e.target.value)} onKeyDown={e => e.key === 'Enter' && saveAsTemplate()} />
             {tel ? (
               <div className={ui.pila}>

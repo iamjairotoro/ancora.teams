@@ -322,3 +322,16 @@
 @media (max-width:768px){
   :root[data-theme="dark"], :root[data-theme="dark"] [data-team]{ --anc-team-ink:#0A0A0A; }
 }
+
+/* ── Auditoría de contraste, tanda 6 (1-dic-2026): SOLO TELÉFONO ──
+   --anc-borrar-disco (nuevo): disco de «Borrar el texto». Claro #8E8E93 (la × blanca da 3,26:1; --anc-campo-borrar-bg daba 2,2–2,5); en oscuro es --anc-campo-borrar-bg, sin cambio (3,6–4,1).
+   --anc-no-texto oscuro: #FF8A8A para el texto de error sobre --anc-no-bg (4,96:1; #F87171 daba 4,07). En claro se usa --anc-no (5,42:1), sin cambio. */
+@media (max-width:768px){
+  :root{ --anc-borrar-disco:#8E8E93; }
+}
+@media (max-width:768px) and (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --anc-borrar-disco:var(--anc-campo-borrar-bg); --anc-no-texto:#FF8A8A; }
+}
+@media (max-width:768px){
+  :root[data-theme="dark"]{ --anc-borrar-disco:var(--anc-campo-borrar-bg); --anc-no-texto:#FF8A8A; }
+}

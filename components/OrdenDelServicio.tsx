@@ -513,7 +513,7 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
               <div style={{padding:'12px 16px',borderBottom:'1px solid var(--ring)',background:'var(--sunk)'}}>
                 <p style={{fontSize:10,fontWeight:700,color:'var(--v3-ink-3)',textTransform:'uppercase',letterSpacing:0.5,marginBottom:8}}>Guardar como plantilla</p>
                 <div style={{display:'flex',gap:6}}>
-                  <input autoFocus className="anc-borde-ctl" style={{...input,flex:1}} placeholder="Nombre (ej. Domingo regular)" value={saveAsOrderName}
+                  <input autoFocus className="anc-borde-plantilla" style={{...input,flex:1}} placeholder="Nombre (ej. Domingo regular)" value={saveAsOrderName}
                     onChange={e=>setSaveAsOrderName(e.target.value)} onKeyDown={e=>e.key==='Enter'&&saveAsTemplateOrder()} />
                   <button onClick={saveAsTemplateOrder} disabled={!saveAsOrderName.trim()} className={`${styles.btn} ${styles.btnAccent}`} style={{opacity:saveAsOrderName.trim()?1:0.5}}>Guardar</button>
                   <button onClick={()=>setShowSaveAsOrder(false)} style={{background:'none',border:'none',cursor:'pointer',color:'var(--v3-ink-3)'}}>Cancelar</button>

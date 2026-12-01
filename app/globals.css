@@ -671,3 +671,6 @@ h1.anc-hero, .anc-hero h1{
 
 /* Borde de control para campos con estilo en línea (ChecklistTool, fechas del rango de bloqueo): clase .anc-borde-ctl, solo ≤768 px. */
 @media (max-width:768px){ .anc-borde-ctl{ border-color:var(--anc-borde-control) !important; } }
+
+/* Tanda 6: «Guardar como plantilla» y «Renombrar» del Cronograma/Orden/Checklist viven sobre fondos heredados (#F2F1EE claro, #383838 oscuro) donde --anc-borde-control no llega a 3:1: borde propio #858585 (3,27:1 y 3,18:1). Excepción documentada en tests/portal/contraste-tokens.test.js. Solo ≤768 px. */
+@media (max-width:768px){ .anc-borde-plantilla{ border-color:#858585 !important; } }

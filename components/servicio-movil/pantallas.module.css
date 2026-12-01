@@ -167,3 +167,13 @@ li:first-child > .opcion{ border-top:0; }
 .chipLectura{ display:inline-flex; align-items:center; gap:0.25rem; }
 .candado{ flex:none; color:var(--anc-ink-3); }
 .fichaHerrQuieta{ cursor:default; }
+
+/* Auditoría de contraste, tanda 6: campo con borde de control (≥ 3:1), solo ≤768 px. */
+@media (max-width:768px){
+  .entrada{ border-color:var(--anc-borde-control); }
+}
+
+/* Tanda 6 de contraste: la opción «apagada» (persona que bloqueó el día) se distingue por --anc-ink-3 a plena opacidad (7,2:1 sobre el fondo hundido), no por opacity .7. Solo ≤768 px. */
+@media (max-width:768px){
+  .opcionApagada .opcionNombre, .opcionApagada .opcionAv{ opacity:1; color:var(--anc-ink-3); }
+}

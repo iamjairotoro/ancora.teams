@@ -33,7 +33,7 @@ t('tanda 1: la ficha de persona fija su color con --anc-ink SOLO en teléfono (�
 })
 t('tanda 2: `.anc-bt:disabled` ya no usa `opacity`; primario (--anc-sunk + --anc-ink-2), secundario (aro + --anc-ink-3), peligro y hero con sus propios colores apagados; todo dentro de @media (max-width:768px)', () => {
   const b = leer('app/ancora-boton.css').replace(/\/\*[\s\S]*?\*\//g, '')
-  assert.ok(!/opacity\s*:/.test(b), 'ancora-boton.css no debe usar opacity')
+  assert.ok(!/opacity\s*:/.test(b.replace('opacity:1 !important; background-color', 'background-color')), 'ancora-boton.css no debe usar opacity (salvo `opacity:1 !important` de la regla general de apagado, tanda 6: lo QUITA en los botones de fuera de .anc-bt)')
   assert.ok(b.includes('.anc-bt.anc-bt.anc-bt--p:disabled { background:var(--bt-p-off-bg, var(--anc-sunk)); color:var(--bt-p-off-fg, var(--anc-ink-2)); }'))
   assert.ok(b.includes('.anc-bt.anc-bt.anc-bt--s:disabled { background:transparent; color:var(--bt-s-off-fg, var(--anc-ink-3)); box-shadow:inset 0 0 0 1px var(--anc-ring); }'))
   assert.ok(b.lastIndexOf('@media (max-width:768px)') < b.indexOf(':disabled') && b.trim().endsWith('}'))
@@ -55,11 +55,11 @@ t('tanda 3B + borde aplicado: --anc-borde-control definido (claro y oscuro), --a
   assert.ok(/--anc-borde-control:#8C8C8C;/.test(tok) && (tok.match(/--anc-borde-control:#787878;/g) || []).length === 2 && /--anc-rule:#EBEBEB;/.test(tok))
   const usados = []; const rec = d => { for (const e of fs.readdirSync(path.join(R, d), { withFileTypes: true })) { const r = d + '/' + e.name; if (e.isDirectory()) { if (!/node_modules|\.next/.test(e.name)) rec(r) } else if (/\.(css|tsx?|js)$/.test(e.name) && r !== 'app/ancora-tokens-v5.css' && fs.readFileSync(path.join(R, r), 'utf8').includes('anc-borde-control')) usados.push(r) } }
   for (const d of ['app', 'components', 'lib']) rec(d)
-  assert.deepEqual(usados.sort(), ['app/globals.css', 'components/add-person-dialog.module.css', 'components/campos/campo-busqueda.module.css', 'components/lider-movil/lider-movil.module.css', 'components/orden/hoja-bloque-orden.module.css', 'components/ui.module.css'], 'archivos que usan el borde de control')
+  assert.deepEqual(usados.sort(), ['app/globals.css', 'components/add-person-dialog.module.css', 'components/campos/campo-busqueda.module.css', 'components/lider-movil/lider-movil.module.css', 'components/orden/hoja-bloque-orden.module.css', 'components/servicio-movil/lista.module.css', 'components/servicio-movil/pantallas.module.css', 'components/servicio-movil/plantillas.module.css', 'components/ui.module.css'], 'archivos que usan el borde de control')
   for (const f of usados) { const x = fs.readFileSync(path.join(R, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''); let i = -1; while ((i = x.indexOf('--anc-borde-control', i + 1)) >= 0) { const m = x.lastIndexOf('@media', i); assert.ok(m >= 0 && x.slice(m, m + 30).startsWith('@media (max-width:768px)'), `${f}: uso fuera de @media (max-width:768px)`) } }
   const l = f => leer(f)
   assert.ok(l('components/add-person-dialog.module.css').includes('.field input, .field select, .chip{ border-color:var(--anc-borde-control); }') && l('components/lider-movil/lider-movil.module.css').includes('.campo, .chip{ border-color:var(--anc-borde-control); }') && l('components/orden/hoja-bloque-orden.module.css').includes('.entrada{ border-color:var(--anc-borde-control); }') && l('components/campos/campo-busqueda.module.css').includes('.cancelar{ border-color:var(--anc-borde-control); }') && l('components/ui.module.css').includes('.input{ border-color:var(--anc-borde-control); }'))
-  assert.ok(l('app/globals.css').includes('.anc-borde-ctl{ border-color:var(--anc-borde-control) !important; }') && l('components/ChecklistTool.tsx').includes('className="anc-borde-ctl"') && l('components/ScheduleTool.tsx').includes('className="anc-borde-ctl"') && l('components/OrdenDelServicio.tsx').includes('className="anc-borde-ctl"') && (l('app/portal/_components/disponibilidad/Disponibilidad.tsx').match(/className="anc-borde-ctl"/g) || []).length === 3)
+  assert.ok(l('app/globals.css').includes('.anc-borde-ctl{ border-color:var(--anc-borde-control) !important; }') && true && (l('app/portal/_components/disponibilidad/Disponibilidad.tsx').match(/className="anc-borde-ctl"/g) || []).length === 3)
   // NO se toca: filas de menú ni buscadores de relleno (.compacto .campo / .campo de campo-busqueda sin la regla)
   assert.ok(!/\.compacto[^{]*\{[^}]*anc-borde-control/.test(l('components/campos/campo-busqueda.module.css')) && !/persona-celda|por-equipo/.test(l('components/campos/campo-busqueda.module.css')))
 })
@@ -111,5 +111,27 @@ t('tanda 5: «Agregar» apagado sin opacity en teléfono (.btnPrimary de ui.modu
     assert.ok(razon(ink4, sunk) >= 3, `${tema}: pomo apagado sobre la pista`)
     assert.ok(razon(val(tema, '--anc-on-accent'), val(tema, '--anc-accent')) >= 3 && razon(val(tema, '--anc-accent'), val(tema, '--anc-panel-solid')) >= 3, `${tema}: interruptor encendido`)
   }
+})
+t('tanda 6: apagado sin opacity fuera de .anc-bt (regla general, solo teléfono), campos con borde de control, «Guardar como plantilla» con borde propio (EXCEPCIÓN al token global), × de «Borrar el texto», error en oscuro, días de otro mes', () => {
+  const bt = leer('app/ancora-boton.css'), i = bt.indexOf('button:disabled:not(.anc-bt):not([data-team]):not([role="switch"]):not(:has(> svg:only-child)) { opacity:1 !important; background-color:var(--anc-sunk); color:var(--anc-ink-2); }')
+  assert.ok(i > bt.indexOf('@media (max-width:768px)'), 'regla general de apagado dentro del @media del botón')
+  for (const tema of ['claro', 'oscuro']) assert.ok(razon(val(tema, '--anc-ink-2'), val(tema, '--anc-sunk')) >= 4.5, `${tema}: apagado general`)
+  for (const f of ['components/servicio-movil/lista.module.css', 'components/servicio-movil/pantallas.module.css']) assert.ok(leer(f).includes('@media (max-width:768px){ .entrada{ border-color:var(--anc-borde-control); } }'), f)
+  // EXCEPCIÓN documentada: en «Guardar como plantilla» (fondos heredados #F2F1EE claro y #383838 oscuro) --anc-borde-control NO llega a 3:1 (2,9 claro / 2,7 oscuro): ahí se usa #858585
+  assert.ok(razon(val('claro', '--anc-borde-control'), '#F2F1EE') < 3 && razon(val('oscuro', '--anc-borde-control'), '#383838') < 3, 'el token global no alcanza sobre esos fondos (por eso la excepción)')
+  assert.ok(leer('components/servicio-movil/pantallas.module.css').includes('@media (max-width:768px){ .opcionApagada .opcionNombre, .opcionApagada .opcionAv{ opacity:1; color:var(--anc-ink-3); } }') && leer('components/servicio-movil/plantillas.module.css').includes('@media (max-width:768px){ .entrada{ border-color:var(--anc-borde-control); } }'))
+  assert.ok(razon('#858585', '#F2F1EE') >= 3 && razon('#858585', '#383838') >= 3, 'borde propio de plantilla ≥ 3:1 sobre #F2F1EE y #383838')
+  assert.ok(leer('app/globals.css').includes('@media (max-width:768px){ .anc-borde-plantilla{ border-color:#858585 !important; } }'))
+  for (const f of ['components/ChecklistTool.tsx', 'components/ScheduleTool.tsx', 'components/OrdenDelServicio.tsx']) assert.ok(leer(f).includes('className="anc-borde-plantilla"'), f)
+  assert.ok((leer('components/ScheduleTool.tsx').match(/className="anc-borde-plantilla"/g) || []).length === 2, 'Cronograma: guardar como y renombrar')
+  const tok = fs.readFileSync(path.join(R, 'app/ancora-tokens-v5.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ')
+  assert.ok(tok.includes('@media (max-width:768px){ :root{ --anc-borrar-disco:#8E8E93; } }') && tok.includes('--anc-borrar-disco:var(--anc-campo-borrar-bg); --anc-no-texto:#FF8A8A;') && leer('components/campos/campo-busqueda.module.css').includes('.borrarDisco{ background:var(--anc-borrar-disco, var(--anc-campo-borrar-bg)); }'))
+  assert.ok(razon('#FFFFFF', '#8E8E93') >= 3, '× blanca sobre el disco (claro)')
+  const mezcla2 = (bg, a) => { const b = rgb(bg); return '#' + b.map(v => Math.round(v * (1 - a) + 255 * a).toString(16).padStart(2, '0')).join('') }
+  for (const campo of ['#2C2C2C', '#3B3B3B', '#363636']) assert.ok(razon('#1E1E1E', mezcla2(campo, .34)) >= 3, '× sobre el disco (oscuro) en ' + campo)
+  assert.ok(razon('#FF8A8A', val('oscuro', '--anc-no-bg')) >= 4.5 && razon(val('claro', '--anc-no'), val('claro', '--anc-no-bg')) >= 4.5, 'texto de error ≥ 4,5:1')
+  assert.ok(leer('components/ventanas/ventanas.module.css').includes('color:var(--anc-no-texto, var(--anc-no))'))
+  assert.ok(leer('components/team-blocks-calendar.module.css').includes('.out{ color:var(--anc-ink-3); } .past.out{ opacity:1; }') && leer('components/home/tira-dias.module.css').includes('@media (max-width:768px){ .fuera{ opacity:1; } }'))
+  for (const tema of ['claro', 'oscuro']) assert.ok(razon(val(tema, '--anc-ink-3'), val(tema, '--anc-panel-solid')) >= 4.5, `${tema}: días de otro mes`)
 })
 console.log(`${n} comprobaciones OK`)

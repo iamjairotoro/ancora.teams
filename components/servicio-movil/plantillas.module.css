@@ -16,3 +16,8 @@
 .etiqueta{ font-size:var(--fs-max-11px-p8125rem); font-weight:var(--w-fuerte); color:var(--anc-ink-3); }
 .entrada{ box-sizing:border-box; width:100%; min-height:max(44px, 2.75rem); padding:0 .75rem; border:1px solid var(--anc-rule); border-radius:.75rem; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-size:var(--fs-16px); }
 .entrada:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:1px; }
+
+/* Tanda 6 de contraste: campo con borde de control (≥ 3:1), solo ≤768 px. */
+@media (max-width:768px){
+  .entrada{ border-color:var(--anc-borde-control); }
+}

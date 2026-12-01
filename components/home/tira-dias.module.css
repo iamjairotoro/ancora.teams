@@ -102,3 +102,6 @@
   .tarjetaIn[data-animar]{ animation:tira-fundido var(--anc-dur-reduced) linear !important; }
 }
 @keyframes tira-fundido{ from{ opacity:0 } to{ opacity:1 } }
+
+/* Tanda 6 de contraste: los días de otro mes en --anc-ink-3 a plena opacidad (era .55). Solo ≤768 px. */
+@media (max-width:768px){ .fuera{ opacity:1; } }
