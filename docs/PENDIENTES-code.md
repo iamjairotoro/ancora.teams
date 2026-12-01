@@ -2284,3 +2284,11 @@ El plan (`docs/plan-chats-por-sala.md`) y sus SQL (`docs/plan-chats-por-sala/`, 
 - **Cerrarlo de verdad** exige pasar esas escrituras por rutas `/api` (o RLS por entorno), junto con el recorte de datos por rol en servidor que ya está pendiente. No se hizo: sin migraciones y sin escrituras nuevas en esta etapa.
 - **Sin candado a propósito:** `/api/service-blocks` y `/api/setlist-notify` (Setlist; `service-blocks` también lo usa la biblioteca de Canciones para el tono por servicio, que queda siempre disponible).
 - Los datos de las herramientas apagadas no se tocan: siguen en la base y reaparecen al encenderlas.
+
+
+## Rendimiento: tanda 1 hecha; lo demás va DESPUÉS del merge (2 dic 2026, rama `dev`)
+Diagnóstico: `docs/diagnostico-rendimiento-2026-12-02.md`. **Tanda 1 hecha** (tag previo `pre-tanda1-rendimiento-2026-12-02`): cliente de Supabase bajo demanda, fondo de `/login` en WebP y sin la dependencia `motion`. **`dev` queda CONGELADO** hasta la prueba en iPhone y el merge, salvo correcciones de errores.
+- **Corrección al diagnóstico (B1):** además de `Perfil` y `PortalLogin`, el layout raíz (`AuthGateProvider` y `findMemberByEmail`) importaba el cliente de Supabase de forma estática y lo metía en TODAS las rutas. Se arregló también: sin eso el ahorro era cero. Un test (`tests/portal/supabase-bajo-demanda.test.js`) vigila el recorrido del layout y `app/portal`.
+- **Antes/después (Slow 4G, CPU ×4, simuladores):** `/portal` contenido visible 5,3 s → 2,6 s, JS 270 → 202 KB, bloqueo del hilo (TBT) 2 220 → 291 ms; `/login` carga 4,0 → 2,2 s, imágenes 504 → 162 KB; `/admin` sin cambio de JS (354 KB).
+- **NO hacer antes del merge (servidor/red/datos):** tanda 0 (medir con `Server-Timing`, correr la consulta de tamaños e índices del informe), B2 (Inicio del portal sin esperar 4 etapas), B3 (`armarPortal`: rondas en serie, ventana de fechas), B4 (middleware con `auth.getUser()` en cada petición), B5 (sondeo del chat), B6/B7 (dividir el código del portal y el admin), B12/B13 (índices y ventanas de fechas). B8 (CSS por ruta) y B10 (importaciones dinámicas de herramientas) no se recomiendan.
+- **Sin hacer a propósito (red):** caché larga (`immutable`) para `bg-ancora-1280.webp` y `bg-ancora-1920.webp` (hoy `max-age=0`, igual que el JPG anterior); va con la tanda de red.
