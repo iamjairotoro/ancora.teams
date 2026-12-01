@@ -19,6 +19,7 @@ const PARES = [
   ['--anc-ink-2', '--anc-no-bg', 4.5, 'botón de peligro APAGADO (texto --anc-ink-2 sobre --anc-no-bg), tanda 2'],
   ['--anc-on-no', '--anc-no', 4.5, 'texto del botón de peligro sobre --anc-no, tanda 3 (oscuro era 2,5:1)'],
   ['--anc-ink-3', '--anc-panel-solid', 4.5, 'placeholder (--anc-ink-3) sobre tarjeta, tanda 3'],
+  ['--anc-borde-control', '--anc-panel-solid', 3, 'borde de control (token nuevo, tanda 3B) sobre tarjeta'], ['--anc-borde-control', '--anc-bg', 3, 'borde de control sobre la página'], ['--anc-borde-control', '--anc-sunk', 3, 'borde de control sobre fondo hundido'],
   ['--anc-panel-solid', '--anc-ink', 4.5, 'opción elegida del selector (texto del color de la tarjeta sobre la pieza --anc-ink)'],
 ]
 for (const tema of ['claro', 'oscuro']) for (const [fg, bg, min, para] of PARES) t(`${tema}: ${fg} sobre ${bg} ≥ ${min} · ${para}`, () => { const r = razon(val(tema, fg), val(tema, bg)); assert.ok(r >= min, `${r.toFixed(2)}:1 < ${min}`) })
@@ -48,5 +49,12 @@ t('tanda 3A: --ancora-muted y placeholder dentro de @media (max-width:768px): cl
   assert.ok(razon(sobre(0.6, '#FFFFFF', '#2C2C2C'), '#2C2C2C') >= 4.5)
   assert.ok(leer('components/ventanas/ventanas.module.css').includes('--bt-p-fg:var(--anc-on-no)'))
   for (const f of ['AdminsPanel', 'ChatModerationPanel', 'AvailabilityPanel']) { const x = leer(`components/${f}.tsx`); assert.ok(!x.includes("muted:'#AAAAAA'") && !x.includes("muted:'rgba(255,255,255,0.45)'") && x.includes("muted:'var(--ancora-muted)'"), f + ': el gris secundario debe salir del token --ancora-muted (en escritorio vale lo mismo que antes; en teléfono, el valor nuevo)') }
+})
+t('tanda 3B: --anc-borde-control está definido (claro y oscuro) y --anc-rule se queda como filo decorativo; el token NO se aplica todavía (solo aparece en el archivo de tokens)', () => {
+  const tok = fs.readFileSync(path.join(R, 'app/ancora-tokens-v5.css'), 'utf8')
+  assert.ok(/--anc-borde-control:#8C8C8C;/.test(tok) && (tok.match(/--anc-borde-control:#787878;/g) || []).length === 2 && /--anc-rule:#EBEBEB;/.test(tok))
+  const usados = []; const rec = d => { for (const e of fs.readdirSync(path.join(R, d), { withFileTypes: true })) { const r = d + '/' + e.name; if (e.isDirectory()) { if (!/node_modules|\.next/.test(e.name)) rec(r) } else if (/\.(css|tsx?|js)$/.test(e.name) && r !== 'app/ancora-tokens-v5.css' && fs.readFileSync(path.join(R, r), 'utf8').includes('anc-borde-control')) usados.push(r) } }
+  for (const d of ['app', 'components', 'lib']) rec(d)
+  assert.deepEqual(usados, [], 'se aplicó --anc-borde-control antes del OK: ' + usados.join(', '))
 })
 console.log(`${n} comprobaciones OK`)
