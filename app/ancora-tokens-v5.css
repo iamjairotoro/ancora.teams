@@ -288,3 +288,17 @@
   --on-accent:var(--anc-on-accent);
   --signal:var(--anc-signal);
 }
+
+/* ── Auditoría de contraste, tanda 3C (1-dic-2026): SOLO TELÉFONO (≤768 px); en escritorio los tokens no cambian ──
+   --anc-ink-3 oscuro #A3A3A3 → #B8B8B8: ≥ 4,9:1 sobre campo, campo enfocado, #444 de «plantilla» y los fondos teñidos (era 3,9–4,5).
+   --anc-ink-4 claro #737373 → #666666: ≥ 4,56:1 sobre blanco, #FAFAFA, #F5F5F5, campo (con y sin foco) y los fondos ok/aviso/error (era 3,8–4,7).
+   El orden importa: se repite el valor de oscuro de --anc-ink-4 después del de claro para que el tema oscuro forzado siga ganando. */
+@media (max-width:768px){
+  :root{ --anc-ink-4:#666666; }
+}
+@media (max-width:768px) and (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --anc-ink-3:#B8B8B8; --anc-ink-4:#9E9E9E; }
+}
+@media (max-width:768px){
+  :root[data-theme="dark"]{ --anc-ink-3:#B8B8B8; --anc-ink-4:#9E9E9E; }
+}

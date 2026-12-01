@@ -57,4 +57,20 @@ t('tanda 3B: --anc-borde-control está definido (claro y oscuro) y --anc-rule se
   for (const d of ['app', 'components', 'lib']) rec(d)
   assert.deepEqual(usados, [], 'se aplicó --anc-borde-control antes del OK: ' + usados.join(', '))
 })
+t('tanda 3C: en teléfono --anc-ink-3 oscuro = #B8B8B8 y --anc-ink-4 claro = #666666, ambos en @media (max-width:768px) (escritorio sin cambio); razones ≥ 4,5 sobre las superficies de campo y los fondos teñidos; ink-4 sigue por debajo de ink-3 y por encima del decorativo', () => {
+  const tok = fs.readFileSync(path.join(R, 'app/ancora-tokens-v5.css'), 'utf8').replace(/\s+/g, ' ')
+  assert.ok(tok.includes('@media (max-width:768px){ :root{ --anc-ink-4:#666666; } }'), 'ink-4 claro de teléfono')
+  assert.ok(tok.includes('@media (max-width:768px) and (prefers-color-scheme:dark){ :root:not([data-theme="light"]){ --anc-ink-3:#B8B8B8; --anc-ink-4:#9E9E9E; } }'))
+  assert.ok(tok.includes('@media (max-width:768px){ :root[data-theme="dark"]{ --anc-ink-3:#B8B8B8; --anc-ink-4:#9E9E9E; } }'))
+  assert.equal(CLARO['--anc-ink-4'], '#737373'); assert.equal(OSCURO['--anc-ink-3'], '#A3A3A3') // escritorio: valores de siempre
+  const mezcla = (bg, c, a) => { const b = rgb(bg); return '#' + b.map((v, i) => Math.round(v * (1 - a) + c[i] * a).toString(16).padStart(2, '0')).join('') }
+  const GR = [120, 120, 128], BL = [255, 255, 255]
+  const claras = ['#FFFFFF', '#FAFAFA', '#F5F5F5', mezcla('#FFFFFF', GR, .12), mezcla('#FFFFFF', GR, .16), mezcla('#FAFAFA', GR, .12), mezcla('#FAFAFA', GR, .16), mezcla('#FFFFFF', GR, .10), CLARO['--anc-ok-bg'], CLARO['--anc-pe-bg'], CLARO['--anc-no-bg']]
+  for (const f of claras) assert.ok(razon('#666666', f) >= 4.5, `ink-4 claro sobre ${f}: ${razon('#666666', f).toFixed(2)}`)
+  const O = { ...CLARO, ...OSCURO }, P = O['--anc-panel-solid']
+  const oscuras = [O['--anc-bg'], O['--anc-sunk'], P, O['--anc-hover'], mezcla(P, BL, .07), mezcla(P, BL, .12), '#444444', O['--anc-ok-bg'], O['--anc-pe-bg'], O['--anc-no-bg'], '#' + [0x2B, 0x3A, 0x3B].map(v => v.toString(16).padStart(2, '0')).join('')]
+  for (const f of oscuras) assert.ok(razon('#B8B8B8', f) >= 4.5, `ink-3 oscuro sobre ${f}: ${razon('#B8B8B8', f).toFixed(2)}`)
+  assert.ok(razon('#666666', '#FFFFFF') < razon('#525252', '#FFFFFF') && razon('#666666', '#FFFFFF') > razon('#A3A3A3', '#FFFFFF'), 'ink-4 entre ink-3 y el gris decorativo')
+  assert.ok(razon('#B8B8B8', P) < razon(O['--anc-ink-2'], P), 'ink-3 oscuro sigue por debajo de ink-2')
+})
 console.log(`${n} comprobaciones OK`)
