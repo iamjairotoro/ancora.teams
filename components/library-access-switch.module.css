@@ -19,3 +19,8 @@
 .row[aria-checked="true"] .sw::after{ transform:translateX(14px); background:var(--anc-on-accent); }
 .help{ margin:0; font-size:.75rem; color:var(--anc-ink-3); }
 .err{ margin:0; font-size:.75rem; font-weight:600; color:var(--anc-no); }
+
+/* Auditoría de contraste, tanda 5: pista APAGADA con aro --anc-ink-4 (5,5:1 sobre tarjeta y página, claro y oscuro; el aro .12 daba 1,4:1). Solo ≤768 px. Encendido no cambia. */
+@media (max-width:768px){
+  .sw{ box-shadow:inset 0 0 0 1.5px var(--anc-ink-4); }
+}

@@ -38,7 +38,7 @@ module.exports = `(()=>{
     const par = el.parentElement ? fondo(el.parentElement) : { c: pagina }, bcol = over({ ...bc, a: bc.a * opacidad(el) }, par.c)
     filas.push({ el: desc(el), txt: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30), kind: 'borde', fg: hex(bcol), bg: hex(par.c), ratio: +ratio(bcol, par.c).toFixed(2), min: 3, size: 0, bold: false, estado: estado(el) }) }
   for (const sv of document.querySelectorAll('button svg,[role=button] svg,a[href] svg')) { if (!visible(sv)) continue
-    const s = getComputedStyle(sv), st = parse(s.stroke), fi = parse(s.fill), c = (st && st.a > 0 && s.stroke !== 'none') ? st : (fi && fi.a > 0 && s.fill !== 'none') ? fi : parse(s.color); if (!c) continue
+    const pint = [...sv.querySelectorAll('path,circle,line,polyline,polygon,rect,ellipse')].map(e => getComputedStyle(e)).find(q => (q.stroke !== 'none' && parse(q.stroke) && parse(q.stroke).a > 0) || (q.fill !== 'none' && parse(q.fill) && parse(q.fill).a > 0)), s = pint || getComputedStyle(sv), st = parse(s.stroke), fi = parse(s.fill), c = (st && st.a > 0 && s.stroke !== 'none') ? st : (fi && fi.a > 0 && s.fill !== 'none') ? fi : parse(s.color); if (!c) continue
     const fo = fondo(sv.parentElement || sv), fg = over({ ...c, a: c.a * opacidad(sv) }, fo.c)
     filas.push({ el: desc(sv.closest('button,[role=button],a') || sv), txt: '(ícono)', kind: 'ícono', fg: hex(fg), bg: hex(fo.c), ratio: +ratio(fg, fo.c).toFixed(2), min: 3, size: 0, bold: false, estado: estado(sv), imagen: fo.img || undefined }) }
   // tokens: color calculado → nombres de variables CSS de :root con ese valor (para proponer ajustes por token)

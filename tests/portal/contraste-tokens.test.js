@@ -74,22 +74,36 @@ t('tanda 3C: en teléfono --anc-ink-3 oscuro = #B8B8B8 y --anc-ink-4 claro = #66
   assert.ok(razon('#B8B8B8', P) < razon(O['--anc-ink-2'], P), 'ink-3 oscuro sigue por debajo de ink-2')
 })
 t('tanda 4: letra sobre el color de equipo (--anc-team-ink, solo teléfono): cada color con la letra de mayor razón entre #FAFAFA y #0A0A0A; los colores de equipo NO cambian; las tres piezas (monograma, cuadrito, palomita) la usan con fallback --anc-on-hero', () => {
-  const tok = fs.readFileSync(path.join(R, 'app/ancora-tokens-v5.css'), 'utf8').replace(/\s+/g, ' ')
-  assert.ok(tok.includes('@media (max-width:768px){ :root{ --anc-team-ink:var(--anc-on-hero); } [data-team="cobalto"], [data-team="violeta"]{ --anc-team-ink:var(--anc-on-hero); } [data-team="rosa"], [data-team="turquesa"], [data-team="cielo"], [data-team="naranja"], [data-team="fucsia"]{ --anc-team-ink:#0A0A0A; } }'), 'claro: cada color lleva su letra explícita (un [data-team] hijo heredaría la del ancestro)')
+  const tok = fs.readFileSync(path.join(R, 'app/ancora-tokens-v5.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ')
+  assert.ok(tok.includes('@media (max-width:768px){ :root{ --anc-team-ink:var(--anc-on-hero); } [data-team="cobalto"], [data-team="violeta"]{ --anc-team-ink:var(--anc-on-hero); } [data-team="rosa"], [data-team="turquesa"], [data-team="cielo"], [data-team="naranja"]{ --anc-team-ink:#0A0A0A; } [data-team="fucsia"]{ --anc-team-ink:#000000; } }'), 'claro: cada color lleva su letra explícita (un [data-team] hijo heredaría la del ancestro)')
   assert.ok(tok.includes('@media (max-width:768px) and (prefers-color-scheme:dark){ :root:not([data-theme="light"]), :root:not([data-theme="light"]) [data-team]{ --anc-team-ink:#0A0A0A; } }') && tok.includes('@media (max-width:768px){ :root[data-theme="dark"], :root[data-theme="dark"] [data-team]{ --anc-team-ink:#0A0A0A; } }'))
   // colores de equipo: los de siempre (identidad)
   const base = { cobalto: '#2D67E4', rosa: '#E43F8B', violeta: '#824AE4', turquesa: '#16A7A3', cielo: '#15A5DD', naranja: '#F0772D', fucsia: '#C930C2' }
   for (const [k, v] of Object.entries(base)) assert.ok(tok.includes(`[data-team="${k}"]{ --anc-team-a:${v};`), 'cambió el color de equipo ' + k)
-  const claro = { cobalto: '#FAFAFA', rosa: '#0A0A0A', violeta: '#FAFAFA', turquesa: '#0A0A0A', cielo: '#0A0A0A', naranja: '#0A0A0A', fucsia: '#0A0A0A' }
+  const claro = { cobalto: '#FAFAFA', rosa: '#0A0A0A', violeta: '#FAFAFA', turquesa: '#0A0A0A', cielo: '#0A0A0A', naranja: '#0A0A0A', fucsia: '#000000' }
   const oscuro = { cobalto: '#4A7CE8', rosa: '#E43F8B', violeta: '#9667E8', turquesa: '#16A7A3', cielo: '#15A5DD', naranja: '#F0772D', fucsia: '#CE45C8' }
   for (const k of Object.keys(base)) {
     const mejor = Math.max(razon('#FAFAFA', base[k]), razon('#0A0A0A', base[k]))
-    assert.ok(razon(claro[k], base[k]) === mejor, `${k} claro: la letra elegida no es la mejor`)
-    if (k !== 'fucsia') assert.ok(mejor >= 4.5, `${k} claro: ${mejor.toFixed(2)}`)
+    if (k !== 'fucsia') assert.ok(razon(claro[k], base[k]) === mejor, `${k} claro: la letra elegida no es la mejor de #FAFAFA/#0A0A0A`)
+    assert.ok(razon(claro[k], base[k]) >= 4.5, `${k} claro: ${razon(claro[k], base[k]).toFixed(2)}`)
     assert.ok(razon('#0A0A0A', oscuro[k]) >= 4.5, `${k} oscuro: ${razon('#0A0A0A', oscuro[k]).toFixed(2)}`)
   }
-  assert.ok(razon('#0A0A0A', base.fucsia) < 4.5 && razon('#FAFAFA', base.fucsia) < 4.5, 'fucsia claro: documentado como el único que no llega con ninguna de las dos (si cambia, actualizar el informe)')
+  assert.ok(razon('#0A0A0A', base.fucsia) < 4.5 && razon('#FAFAFA', base.fucsia) < 4.5 && razon('#000000', base.fucsia) >= 4.5, 'fucsia claro: solo llega con negro puro (tanda 5)')
   assert.ok(razon('#FAFAFA', '#666666') >= 4.5 && razon('#0A0A0A', '#A3A3A3') >= 4.5, 'equipo sin color (neutro)')
   for (const f of ['components/home/home-admin-movil.module.css', 'components/servicio-movil/ficha.module.css', 'components/team-color.module.css']) assert.ok(leer(f).includes('color:var(--anc-team-ink, var(--anc-on-hero))'), f)
+})
+t('tanda 5: «Agregar» apagado sin opacity en teléfono (.btnPrimary de ui.module.css y .am-ad-agregar de admin-movil.css), interruptor apagado con aro --anc-ink-4 (≥ 3:1), todo en @media (max-width:768px)', () => {
+  const ui = leer('components/ui.module.css'), i = ui.indexOf('tanda 5'); assert.ok(i > 0)
+  assert.ok(ui.slice(i).includes('@media (max-width:768px){ .btnPrimary:disabled{ opacity:1; background:var(--anc-sunk); color:var(--anc-ink-2); box-shadow:none; } }'))
+  const am = leer('app/admin-movil.css'), j = am.indexOf('.am-ad-agregar:disabled{ opacity:1 !important; background:var(--anc-sunk) !important; color:var(--anc-ink-2) !important; }'); assert.ok(j > am.indexOf('@media (max-width:768px)'), 'dentro del @media del admin móvil')
+  const sw = leer('components/library-access-switch.module.css'); assert.ok(sw.includes('@media (max-width:768px){ .sw{ box-shadow:inset 0 0 0 1.5px var(--anc-ink-4); } }'))
+  for (const tema of ['claro', 'oscuro']) {
+    const ink2 = val(tema, '--anc-ink-2'), sunk = val(tema, '--anc-sunk')
+    assert.ok(razon(ink2, sunk) >= 4.5, `${tema}: «Agregar» apagado ${razon(ink2, sunk).toFixed(2)}`)
+    const ink4 = tema === 'claro' ? '#666666' : val(tema, '--anc-ink-4')   // el de teléfono en claro; en oscuro no cambia
+    for (const sup of ['--anc-panel-solid', '--anc-bg']) assert.ok(razon(ink4, val(tema, sup)) >= 3, `${tema}: aro del interruptor apagado sobre ${sup}`)
+    assert.ok(razon(ink4, sunk) >= 3, `${tema}: pomo apagado sobre la pista`)
+    assert.ok(razon(val(tema, '--anc-on-accent'), val(tema, '--anc-accent')) >= 3 && razon(val(tema, '--anc-accent'), val(tema, '--anc-panel-solid')) >= 3, `${tema}: interruptor encendido`)
+  }
 })
 console.log(`${n} comprobaciones OK`)

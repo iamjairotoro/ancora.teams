@@ -307,13 +307,14 @@
    Los colores de equipo NO cambian (son identidad). Cambia la letra/ícono que va encima (monograma, cuadrito, palomita del selector):
    --anc-team-ink = #FAFAFA (--anc-on-hero) o #0A0A0A según el color. Se ve en claro y oscuro:
      claro  cobalto 4,82 · violeta 4,97 · neutro 4,54 con blanco; rosa 5,07 · turquesa 6,68 · cielo 7,03 · naranja 6,96 con oscuro
-            fucsia #C930C2: blanco 4,29 y oscuro 4,42 → NINGUNO llega a 4,5 (con negro puro daría 4,69; sin decidir)
+            fucsia #C930C2: blanco 4,29 y #0A0A0A 4,42 no llegan; negro puro #000 da 4,69 (tanda 5, aprobado)
      oscuro todos con #0A0A0A: 5,0 a 7,9
    Fuera del teléfono la variable no existe y las reglas usan su fallback (--anc-on-hero): igual que antes. */
 @media (max-width:768px){
   :root{ --anc-team-ink:var(--anc-on-hero); }
   [data-team="cobalto"], [data-team="violeta"]{ --anc-team-ink:var(--anc-on-hero); }
-  [data-team="rosa"], [data-team="turquesa"], [data-team="cielo"], [data-team="naranja"], [data-team="fucsia"]{ --anc-team-ink:#0A0A0A; }
+  [data-team="rosa"], [data-team="turquesa"], [data-team="cielo"], [data-team="naranja"]{ --anc-team-ink:#0A0A0A; }
+  [data-team="fucsia"]{ --anc-team-ink:#000000; }   /* tanda 5: #C930C2 con negro puro 4,69:1 (con #0A0A0A 4,42) */
 }
 @media (max-width:768px) and (prefers-color-scheme:dark){
   :root:not([data-theme="light"]), :root:not([data-theme="light"]) [data-team]{ --anc-team-ink:#0A0A0A; }

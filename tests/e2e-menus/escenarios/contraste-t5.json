@@ -1,0 +1,56 @@
+[
+ {
+  "id": "a-admins",
+  "ruta": "/admin?tab=admins",
+  "pasos": [
+   "e:2500"
+  ]
+ },
+ {
+  "id": "cb-a-gestion-equipos",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "e:2500"
+  ]
+ },
+ {
+  "id": "t5-equipo-ajustes",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "e:2500",
+   "j:(()=>{const b=[...document.querySelectorAll('button')].find(x=>/font-weight: 600/.test(x.getAttribute('style')||'')&&/text-align: left/.test(x.getAttribute('style')||''));if(b)b.click()})()",
+   "e:900",
+   "t:Ajustes",
+   "e:900"
+  ]
+ },
+ {
+  "id": "homeadmin",
+  "mock": "homeadmin",
+  "ruta": "/home",
+  "pasos": [
+   "e:3500"
+  ]
+ },
+ {
+  "id": "inicio",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "e:3000"
+  ]
+ },
+ {
+  "id": "t5-interruptor-apagado",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "e:2500",
+   "j:(()=>{const b=[...document.querySelectorAll('button')].find(x=>/font-weight: 600/.test(x.getAttribute('style')||'')&&/text-align: left/.test(x.getAttribute('style')||''));if(b)b.click()})()",
+   "e:900",
+   "t:Ajustes",
+   "e:900",
+   "j:(()=>{const r=document.querySelector('[aria-checked]');if(r)r.setAttribute('aria-checked','false')})()",
+   "e:400"
+  ]
+ }
+]

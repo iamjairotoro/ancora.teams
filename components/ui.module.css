@@ -216,6 +216,12 @@
 
 /* Teléfono: la letra del panel de Equipos y del detalle de un equipo con la MISMA escala y los MISMOS colores que Personas (personas-list / personas-panel): la familia ya era la misma (ui-rounded); lo que difería eran los tamaños en rem de escritorio
    (× el 13,6 px de la raíz del teléfono: 8,5 a 10,6 px), los tonos de texto v3 (--ink-*) y el título. Tamaños en px de diseño × --esc con piso de 11 px reales (como el resto del teléfono) y tonos --anc-ink-*. El escritorio no cambia. */
+/* Auditoría de contraste, tanda 5 (1-dic-2026): botón primario APAGADO en teléfono. Antes: opacity .5 sobre el relleno (texto a 3,2:1 en oscuro).
+   Ahora los mismos colores explícitos que .anc-bt--p:disabled (fondo hundido + --anc-ink-2, ≥ 4,5:1). Solo ≤768 px. */
+@media (max-width:768px){
+  .btnPrimary:disabled{ opacity:1; background:var(--anc-sunk); color:var(--anc-ink-2); box-shadow:none; }
+}
+
 @media (max-width:768px){
   .pageHead h1{ font-size:2.125rem; line-height:1.1; letter-spacing:-.02em; color:var(--anc-ink); overflow-wrap:anywhere; }
   .sub{ font-size:max(11px, calc(13px * var(--esc, 1))); color:var(--anc-ink-3); }
