@@ -1,5 +1,6 @@
 // /api/lider/horario — el horario (cronograma) de SU equipo en un servicio. El equipo sale de la HERRAMIENTA de tipo «schedule» (team_tools.team_id), y cada fila pedida debe ser de ese servicio y de esa herramienta.
 // GET lee las filas; POST crea, edita o elimina UNA fila. Escribe SOLO service_schedule_items: hora (texto libre, opcional), texto y sort_order.
+import { herramientaActiva, respuestaApagada } from '@/lib/portal/herramientas'
 import { NextRequest, NextResponse } from 'next/server'
 import { cerrado, entrar, entrarLectura, esId, falloDeBase, herramientaDe, limpio, listo, NO_STORE, prohibido, rechazo, registrar, servicioDe } from '@/lib/lider/escritura'
 import { ERRORES_LIDER as E } from '@/lib/textos/servicioLider'
@@ -9,6 +10,7 @@ const CAMPOS = ['servicio', 'herramienta', 'accion', 'fila', 'hora', 'texto'] as
 const ACCIONES = ['crear', 'editar', 'eliminar']
 
 export async function GET(req: NextRequest) {
+  if (!herramientaActiva('schedule')) return respuestaApagada()      // herramienta apagada en este entorno: 404 (lib/portal/herramientas.ts)
   const e = await entrarLectura(); if ('fallo' in e) return e.fallo
   const { a } = e
   const p = req.nextUrl.searchParams
@@ -21,6 +23,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!herramientaActiva('schedule')) return respuestaApagada()      // herramienta apagada en este entorno: 404 (lib/portal/herramientas.ts)
   const e = await entrar(req, CAMPOS); if ('fallo' in e) return e.fallo
   const { a, b } = e; const { admin } = a
   if (!esId(b.servicio) || !esId(b.herramienta) || !ACCIONES.includes(b.accion)) return rechazo(400, E.pedido)

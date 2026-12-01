@@ -2,6 +2,7 @@
 //   GET  ?servicio=<id>&herramienta=<id de team_tools>  → la vista completa del equipo (posiciones, estado, grupos, ítems).
 //   POST { accion, … }  → crear-checklist · crear-grupo · renombrar-grupo · eliminar-grupo · crear-item · editar-item · mover-item · eliminar-item · marcar · plantillas-listar · plantilla-previsualizar · plantilla-aplicar · plantilla-guardar; cada una responde con la vista fresca.
 // Se autoriza con requireTeamAccess sobre el equipo del RECURSO (un líder solo toca su equipo; el admin, cualquiera de su organización). La persona sale de la sesión. Respuestas no-store; errores genéricos.
+import { herramientaActiva, respuestaApagada } from '@/lib/portal/herramientas'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabase } from '@/lib/supabase/admin'
 import { requireTeamAccess } from '@/lib/auth/authorize'
@@ -32,11 +33,13 @@ async function atender(entrada: any) {
 }
 
 export async function GET(req: NextRequest) {
+  if (!herramientaActiva('checklist')) return respuestaApagada()      // herramienta apagada en este entorno: 404 (lib/portal/herramientas.ts)
   const p = req.nextUrl.searchParams
   return atender({ accion: 'leer', servicio: p.get('servicio'), herramienta: p.get('herramienta') })
 }
 
 export async function POST(req: NextRequest) {
+  if (!herramientaActiva('checklist')) return respuestaApagada()      // herramienta apagada en este entorno: 404 (lib/portal/herramientas.ts)
   const b = await req.json().catch(() => null)
   if (!b || typeof b !== 'object') return NextResponse.json({ error: MSG.noSePudoGuardar }, { status: 400, headers: NO_STORE })
   return atender(b)
