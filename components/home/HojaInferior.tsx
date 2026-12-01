@@ -7,7 +7,8 @@ import { atributosHoja, elementoQueAbrio, usePresencia } from '@/lib/usePresenci
 import { useTecladoHoja } from '../useTecladoHoja'
 import ui from './tira-dias.module.css'
 
-export default function HojaInferior({ abierta, etiqueta, onCerrar, children }: { abierta: boolean; etiqueta: string; onCerrar: () => void; children: ReactNode }) {
+/** `columna`: la hoja pasa a columna (cabecera fija, cuerpo que se desplaza, pie fijo; solo teléfono, ver .hojaColumna en tira-dias.module.css). */
+export default function HojaInferior({ abierta, etiqueta, onCerrar, columna = false, children }: { abierta: boolean; etiqueta: string; onCerrar: () => void; columna?: boolean; children: ReactNode }) {
   const p = usePresencia(abierta)
   const ref = useRef<HTMLDivElement>(null), volverA = useRef<HTMLElement | null>(null)
   useTecladoHoja(ref, p.montado)
@@ -32,7 +33,7 @@ export default function HojaInferior({ abierta, etiqueta, onCerrar, children }: 
   return (
     <>
       <div className={ui.velo} {...atributosHoja(p, true)} onClick={onCerrar} aria-hidden="true" />
-      <div ref={ref} className={ui.hoja} {...atributosHoja(p)} role="dialog" aria-modal="true" aria-label={etiqueta} tabIndex={-1} onKeyDown={teclas}>
+      <div ref={ref} className={columna ? `${ui.hoja} ${ui.hojaColumna}` : ui.hoja} {...atributosHoja(p)} role="dialog" aria-modal="true" aria-label={etiqueta} tabIndex={-1} onKeyDown={teclas}>
         <div className={ui.asa} aria-hidden="true" />
         {children}
       </div>

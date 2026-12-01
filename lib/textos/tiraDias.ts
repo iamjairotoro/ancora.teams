@@ -33,6 +33,7 @@ export const TEXTOS_TIRA = {
   hojaBloqueoAviso: 'Tu motivo lo ven los líderes de tu equipo.',
   motivos: 'Motivos',
   otroMotivo: 'Otro motivo (opcional)',
+  equiposEtiqueta: 'Equipos en los que estás bloqueado',
   cancelar: 'Cancelar',
   guardando: 'Guardando…',
   noSePudoBloquear: 'No se pudo guardar el bloqueo. Intenta de nuevo.',

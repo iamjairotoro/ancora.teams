@@ -7,8 +7,9 @@ import { useTecladoHoja } from '@/components/useTecladoHoja'
 import { atributosHoja, useCongelado, usePresencia } from '@/lib/usePresencia'
 import { avisar } from '@/lib/ventanas/ventanas'
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { MapPin, ChevronLeft, ChevronRight, Plus, Lock, Users, SlidersHorizontal } from 'lucide-react'
-import Segmentado from '../segmentado/Segmentado'
+import { MapPin, ChevronLeft, ChevronRight, Plus, Lock } from 'lucide-react'
+import SelectorEquipos from '../selector-equipos/SelectorEquipos'
+import { ayudaEquipos, equiposAGuardar, equiposListos } from '@/lib/portal/selectorEquipos'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
 import { C } from '@/lib/portal/theme'
 import { portalFetch } from '@/lib/portal/portalFetch'
@@ -144,7 +145,7 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
   const allTeamIds = teams.map(t=>t.id)
   const multi = teams.length>1
   // null = todos (también con un solo equipo); si no, la lista de equipos marcados.
-  const teamsPayload = (sel:string[]):string[]|null => (!multi || sel.length===teams.length) ? null : sel
+  const teamsPayload = (sel:string[]):string[]|null => equiposAGuardar(allTeamIds, sel)
   const isPartial = (b?:Block) => !!b && multi && b.teamIds!==null && b.teamIds.length<teams.length
   // Cambios sin guardar: solo el formulario de un día LIBRE (motivo escrito o equipos desmarcados). Los interruptores de un día bloqueado guardan al tocarlos.
   const hayCambios = () => showRange ? (rangeForm.reason.trim()!=='' || !!rangeForm.start || !!rangeForm.end || (multi && selTeams.length!==teams.length)) : !!selectedDay && !dateBlocks[selectedDay] && (reasonInput.trim()!=='' || (multi && selTeams.length!==teams.length))
@@ -309,12 +310,10 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
 )
 
   // Hoja «Bloquear fecha» (teléfono): lo que falta para poder bloquear y la línea de ayuda del pie (la etiqueta del botón es fija; el conteo va solo aquí).
-  const puedeBloquear = !!reasonInput.trim() && !savingBlock && (!multi || selTeams.length>0)
+  const puedeBloquear = !!reasonInput.trim() && !savingBlock && equiposListos(teams.length, selTeams.length)
   const ayudaBloqueo = !reasonInput.trim() ? 'Escribe el motivo para continuar.'
     : savingBlock ? 'Guardando…'
-    : multi && selTeams.length===0 ? 'Elige al menos un equipo.'
-    : multi ? (selTeams.length===allTeamIds.length ? 'Se bloqueará en todos tus equipos.' : `Se bloqueará en ${selTeams.length} ${selTeams.length===1?'equipo':'equipos'}.`) : ''
-  const listaNombres = (n:string[]) => n.length>1 ? `${n.slice(0,-1).join(', ')} y ${n[n.length-1]}` : (n[0]||'')
+    : ayudaEquipos(teams.length, selTeams.length)
 
   function fmtSelected(fecha:string){ return fechaConDia(fecha) }
   const resumen=(d:string)=>{
@@ -382,8 +381,8 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
       </section>
 
       {telefono
-        ? <button ref={rangoBtnRef} type="button" className="anc-bt anc-bt--s" onClick={()=>{setSelTeams(allTeamIds);setRangeForm({reason:'',start:'',end:''});setFallidos([]);setShowRange(true)}}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">Bloquear un rango</span></button>
-        : <button ref={rangoBtnRef} type="button" className={ui.rango} onClick={()=>{setSelTeams(allTeamIds);setRangeForm({reason:'',start:'',end:''});setFallidos([]);setShowRange(true)}}>
+        ? <button ref={rangoBtnRef} type="button" className="anc-bt anc-bt--s" onClick={()=>{setSelTeams(allTeamIds);setModoEq('todos');setRangeForm({reason:'',start:'',end:''});setFallidos([]);setShowRange(true)}}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">Bloquear un rango</span></button>
+        : <button ref={rangoBtnRef} type="button" className={ui.rango} onClick={()=>{setSelTeams(allTeamIds);setModoEq('todos');setRangeForm({reason:'',start:'',end:''});setFallidos([]);setShowRange(true)}}>
         + Bloquear un rango de fechas (ej. vacaciones)
       </button>}
 
@@ -421,31 +420,7 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
                   <input id="disp-motivo" className={bq.campo} placeholder="Ej: Viaje, examen, otro compromiso..." value={reasonInput} onChange={e=>setReasonInput(e.target.value)}
                     onKeyDown={e=>{if(e.key==='Enter'&&puedeBloquear)blockDate(diaVisto,reasonInput.trim())}} />
                   <p className={bq.etiqueta} id="disp-equipos-etiqueta">Equipos en los que estás bloqueado</p>
-                  {!multi ? (
-                    <div className={bq.solo}>
-                      <span {...(teams[0]?.color?{'data-team':teams[0].color}:{})} className={bq.punto} aria-hidden="true"/>
-                      <span className={bq.nombre}>{teams[0]?.name}</span><em>tu equipo</em>
-                    </div>
-                  ) : (
-                    <>
-                      <Segmentado idEtiqueta="disp-equipos-etiqueta" valor={modoEq} onCambio={m=>{ setModoEq(m); if(m==='todos') setSelTeams(allTeamIds) }}
-                        opciones={[{valor:'todos',texto:'Todos',icono:Users},{valor:'elegir',texto:'Elegir',icono:SlidersHorizontal}]} className={bq.selector} />
-                      {modoEq==='todos' ? (
-                        <div className={bq.resumen}>
-                          <span className={bq.puntos} aria-hidden="true">{teams.slice(0,4).map(t=><i key={t.id} {...(t.color?{'data-team':t.color}:{})}/>)}</span>
-                          <span className={bq.nombres}>{listaNombres(teams.map(t=>t.name))}</span>
-                        </div>
-                      ) : (
-                        <div className={bq.fichas}>
-                          {teams.map(t=>(
-                            <button key={t.id} type="button" className={bq.ficha} aria-pressed={selTeams.includes(t.id)} onClick={()=>toggleSel(t.id)}>
-                              <span {...(t.color?{'data-team':t.color}:{})} className={bq.punto} aria-hidden="true"/><span className={bq.nombre}>{t.name}</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </>
-                  )}
+                  <SelectorEquipos equipos={teams} modo={modoEq} onModo={m=>{ setModoEq(m); if(m==='todos') setSelTeams(allTeamIds) }} marcados={selTeams} onAlternar={toggleSel} idEtiqueta="disp-equipos-etiqueta"/>
                 </div>
                 <div className={bq.pie}>
                   <p className={bq.ayuda} aria-live="polite">{ayudaBloqueo}</p>
@@ -499,7 +474,10 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
                   style={{width:'100%',...(telefono?{minWidth:0}:{}),boxSizing:'border-box',minHeight:'max(44px, 2.75rem)',border:`0.5px solid ${BORDER}`,borderRadius:'0.5rem',padding:'0.5625rem 0.5rem',fontSize:16,fontFamily:'inherit',outline:'none',color:TXT,background:BG}}/>
               </div>
             </div>
-            {multi&&(<>
+            {telefono ? (<>
+              <p className={bq.etiqueta} id="disp-rango-equipos-etiqueta">Equipos en los que estás bloqueado</p>
+              <SelectorEquipos equipos={teams} modo={modoEq} onModo={m=>{ setModoEq(m); if(m==='todos') setSelTeams(allTeamIds) }} marcados={selTeams} onAlternar={toggleSel} idEtiqueta="disp-rango-equipos-etiqueta"/>
+            </>) : multi&&(<>
               <label style={{fontSize:'max(11px, 0.625rem)',fontWeight:500,color:MUTED,display:'block',marginBottom:2,textTransform:'uppercase',letterSpacing:'0.5px'}}>Equipos en los que estás bloqueado</label>
               <div style={{marginBottom:'0.75rem'}}><TeamSwitches teams={teams} selected={selTeams} onToggle={toggleSel} TXT={TXT} MUTED={MUTED} BORDER={BORDER} ACCENT={ACCENT}/></div>
             </>)}
@@ -510,6 +488,7 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
                   style={{background:'none',border:'none',padding:'0 2px',minHeight:'max(44px, 2.75rem)',font:'inherit',fontWeight:700,color:'inherit',textDecoration:'underline',cursor:'pointer'}}>Reintentar</button>
               </div>
             )}
+            {telefono && multi && <p className={bq.ayuda} style={{marginTop:'0.5rem'}} aria-live="polite">{ayudaEquipos(teams.length, selTeams.length)}</p>}
             {telefono
               ? <button type="button" className={`anc-bt anc-bt--p ${bq.boton}`} style={{marginBottom:'0.5rem'}} onClick={()=>saveRange()} disabled={!rangeForm.start||!rangeForm.end||!rangeForm.reason.trim()||(multi&&selTeams.length===0)}><Lock className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">Guardar bloqueo</span></button>
               : <button onClick={()=>saveRange()} disabled={!rangeForm.start||!rangeForm.end||!rangeForm.reason.trim()||(multi&&selTeams.length===0)}

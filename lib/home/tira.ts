@@ -86,8 +86,9 @@ export const reemplazarFecha = <T extends FilaBloqueo>(filas: T[], fecha: string
 /** El motivo que se guarda: lo escrito pesa más que el chip; recortado y sin pasar de 500. Vacío = sin motivo (la base guarda null). */
 export const motivoFinal = (chip: string, texto: string): string => (texto.trim() || chip).slice(0, MOTIVO_MAXIMO)
 
-/** El cuerpo del POST a /api/portal/bloqueos para bloquear UN día: sin `teamIds` = todos sus equipos (así queda cubierto también un equipo que se sume después). Los rangos siguen en Disponibilidad. */
-export const cuerpoDeBloqueo = (fecha: string, motivo: string): { date: string; reason: string } => ({ date: fecha, reason: motivo.slice(0, MOTIVO_MAXIMO) })
+/** El cuerpo del POST a /api/portal/bloqueos para bloquear UN día: sin `teamIds` = todos sus equipos (así queda cubierto también un equipo que se sume después); con `teamIds` (lista no vacía), solo esos. Los rangos siguen en Disponibilidad. */
+export const cuerpoDeBloqueo = (fecha: string, motivo: string, teamIds: string[] | null = null): { date: string; reason: string; teamIds?: string[] } =>
+  (teamIds ? { date: fecha, reason: motivo.slice(0, MOTIVO_MAXIMO), teamIds } : { date: fecha, reason: motivo.slice(0, MOTIVO_MAXIMO) })
 /** El cuerpo del DELETE: quita la fecha completa (todos sus equipos), como el botón «Quitar» de Disponibilidad. */
 export const cuerpoDeQuitar = (fecha: string): { date: string } => ({ date: fecha })
 

@@ -9,18 +9,20 @@ const COMUN = `
   const original = window.fetch.bind(window)`
 exports.SESION = portal.SESION
 exports.PORTAL = portal.MOCK + `;(() => {${COMUN}
-  const tA = { id: 'tA', name: 'Alabanza', color: 'rosa' }, tM = { id: 'tM', name: 'Montaje', color: 'turquesa' }
+  const tA = { id: 'tA', name: 'Alabanza', color: 'rosa' }, tM = { id: 'tM', name: 'Montaje', color: 'turquesa' }, tP = { id: 'tP', name: 'Producción', color: 'cobalto' }
+  // __equipos=N (1, 3 o 6): cuántos equipos tiene la persona (selector «Todos / Elegir» de la hoja «Bloquear»); sin él, los dos de siempre
+  const N = +L('__equipos', '0'), equiposB = N === 1 ? [tA] : N === 3 ? [tA, tM, tP] : N === 6 ? [tA, tM, tP, { id: 'tX1', name: 'Multimedia', color: 'naranja' }, { id: 'tX2', name: 'Sonido', color: 'violeta' }, { id: 'tX3', name: 'Bienvenida', color: 'fucsia' }] : [tA, tM]
   const filas = L('__sinbloqueos') === '1' ? [] : [{ id: 'b1', blocked_date: dia(1), team_id: 'tA', member_id: 'm1', reason: 'Viaje' }, { id: 'b2', blocked_date: dia(11), team_id: null, member_id: 'm1', reason: 'Familia' }]
   const log = (window.__bloqueosLog = [])
   window.fetch = async (input, init) => {
     const u = typeof input === 'string' ? input : (input.url || String(input)), m = ((init && init.method) || 'GET').toUpperCase()
     if (u.startsWith('/api/portal/bloqueos')) {
       if (L('__bloqueoserror') === '1' && m === 'GET') return j({ error: 'x' }, 500)
-      if (m === 'GET') return j({ blocks: filas, teams: [tA, tM] })
+      if (m === 'GET') return j({ blocks: filas, teams: equiposB })
       const b = JSON.parse(init.body || '{}'); log.push({ m, b })
       if (L('__falla') === '1') return j({ error: 'No se pudo guardar el bloqueo' }, 500)
       for (let i = filas.length - 1; i >= 0; i--) if (filas[i].blocked_date === b.date) filas.splice(i, 1)
-      if (m === 'POST') { filas.push({ id: 'n' + log.length, blocked_date: b.date, team_id: null, member_id: 'm1', reason: b.reason || null }); return j({ block: filas[filas.length - 1], blocks: filas.filter(x => x.blocked_date === b.date) }) }
+      if (m === 'POST') { for (const t of (b.teamIds || [null])) filas.push({ id: 'n' + log.length + '-' + t, blocked_date: b.date, team_id: t, member_id: 'm1', reason: b.reason || null }); return j({ block: filas[filas.length - 1], blocks: filas.filter(x => x.blocked_date === b.date) }) }
       return j({ ok: true })
     }
     return original(input, init)

@@ -1,6 +1,6 @@
 'use client'
 // La tarjeta del día del Home de usuario (tira de días): SU servicio de ese día (solo convocatorias enviadas y en pie, con el estado de siempre) y SUS bloqueos. Bloquear y quitar usan lo que ya existe, /api/portal/bloqueos
-// (set_date_blocks: por equipo, motivo visible para los líderes de ese equipo): bloquear desde aquí es de UN día y para todos sus equipos; los rangos y los equipos sueltos siguen en Disponibilidad. Las filas viven en PortalApp, así
+// (set_date_blocks: por equipo, motivo visible para los líderes de ese equipo): bloquear desde aquí es de UN día, en «Todos» sus equipos o en los que elija (mismo selector que Disponibilidad); los rangos siguen en Disponibilidad. Las filas viven en PortalApp, así
 // Servicios y Disponibilidad ven lo mismo sin volver a pedirlas. Si los bloqueos no cargaron, no se ofrece bloquear ni quitar (no se sabe si el día está libre) y se dice, con «Reintentar».
 import { useState } from 'react'
 import PanelDia, { AvisoReintentar, type EventoDia } from '@/components/home/PanelDia'
@@ -39,8 +39,8 @@ export default function PanelDiaUsuario({ fecha, hoy, entradas, token, bloqueos,
   const nombresEquipos = b?.parcial ? bloqueos.equipos.filter(e => b.equipoIds!.includes(e.id)).map(e => e.name).join(', ') : null
 
   const aplicar = (rows: any[] | null) => { if (rows) onFilas(prev => reemplazarFecha(prev, fecha, rows)); else onRecargar() }
-  const guardar = async (motivo: string): Promise<boolean> => {
-    const res = await portalFetch(token, '/api/portal/bloqueos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpoDeBloqueo(fecha, motivo)) }).catch(() => null)
+  const guardar = async (motivo: string, teamIds: string[] | null): Promise<boolean> => {
+    const res = await portalFetch(token, '/api/portal/bloqueos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpoDeBloqueo(fecha, motivo, teamIds)) }).catch(() => null)
     const cuerpo = res ? await res.json().catch(() => null) : null
     if (!res?.ok) { console.error('[bloqueos]', res?.status ?? 'sin respuesta', cuerpo); return false }
     aplicar(Array.isArray(cuerpo?.blocks) ? cuerpo.blocks : null); setHoja(false); return true
@@ -60,7 +60,7 @@ export default function PanelDiaUsuario({ fecha, hoy, entradas, token, bloqueos,
         bloqueo={b ? { motivo: b.motivo, soloEquipos: nombresEquipos } : null}
         onAbrir={e => onAbrirServicio(e.servicioId, e.equipoId)} onBloquear={() => setHoja(true)} onQuitar={quitar} />
       {bloqueos.estado === 'error' && <AvisoReintentar reintentando={reintentando} onReintentar={async () => { setReintentando(true); await onRecargar(); setReintentando(false) }} />}
-      <HojaBloqueo abierta={hoja} fecha={fecha} onGuardar={guardar} onCerrar={() => setHoja(false)} />
+      <HojaBloqueo abierta={hoja} fecha={fecha} equipos={bloqueos.equipos} onGuardar={guardar} onCerrar={() => setHoja(false)} />
     </>
   )
 }
