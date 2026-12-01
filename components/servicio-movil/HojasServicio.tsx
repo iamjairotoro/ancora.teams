@@ -111,15 +111,15 @@ export function HojaDuplicar({ onDuplicar, onCerrar }: { onDuplicar: (fecha: str
   )
 }
 
-const HERRAMIENTAS_OFRECIDAS: ToolType[] = ['setlist', 'schedule', 'checklist', 'notes']
-/** Las herramientas que se pueden añadir a un equipo (la misma lista de escritorio, sin «Subir archivo»). */
-export function HojaAnadirHerramienta({ onElegir, onCerrar }: { onElegir: (tipo: ToolType) => void; onCerrar: () => void }) {
+export const HERRAMIENTAS_OFRECIDAS: ToolType[] = ['setlist', 'schedule', 'checklist', 'notes']
+/** Las herramientas que se pueden añadir a un equipo (la misma lista de escritorio, sin «Subir archivo»); `tipos` = las que el entorno enciende y el equipo aún no tiene (lib/portal/herramientas.ts: tiposParaAnadir). */
+export function HojaAnadirHerramienta({ tipos = HERRAMIENTAS_OFRECIDAS, onElegir, onCerrar }: { tipos?: ToolType[]; onElegir: (tipo: ToolType) => void; onCerrar: () => void }) {
   const id = useId()
   return (
     <HojaBase idTitulo={id} onCerrar={onCerrar} cabeza={<Titulo id={id}>{T.anadirHerramientaTitulo}</Titulo>}>
       {cerrar => (
         <ul className={ui.listaHoja}>
-          {HERRAMIENTAS_OFRECIDAS.map(t => <li key={t}><button type="button" className={ui.filaHoja} onClick={() => cerrar(() => onElegir(t))}>{nombreDeHerramienta(t)}<ChevronRight size={16} aria-hidden="true" style={{ marginLeft: 'auto' }} /></button></li>)}
+          {tipos.map(t => <li key={t}><button type="button" className={ui.filaHoja} onClick={() => cerrar(() => onElegir(t))}>{nombreDeHerramienta(t)}<ChevronRight size={16} aria-hidden="true" style={{ marginLeft: 'auto' }} /></button></li>)}
         </ul>
       )}
     </HojaBase>

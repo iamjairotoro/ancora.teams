@@ -1,4 +1,5 @@
 'use client'
+import { tiposParaAnadir } from '@/lib/portal/herramientas'
 import MenuFlotante from '@/components/MenuFlotante'
 import { TEXTOS } from '@/lib/textos/comun'
 import { useState, useEffect, useRef } from 'react'
@@ -32,6 +33,9 @@ const ALL_TOOLS: { type: ToolType; label: string }[] = [
   { type: 'notes', label: 'Notas' },
   { type: 'file_upload', label: 'Subir archivo' },
 ]
+
+/** Lo que ofrece «Herramienta»: todo lo de siempre; con el entorno recortado (lib/portal/herramientas.ts), solo lo encendido que el equipo aún no tiene (si no queda nada, el botón no aparece). */
+const herramientasParaAnadir = (s: { tools: { tool_type: ToolType }[] }) => { const t = tiposParaAnadir(ALL_TOOLS.map(x => x.type), s.tools.map(x => x.tool_type)); return ALL_TOOLS.filter(x => t.includes(x.type)) }
 
 // mes con mayúscula inicial, para dateHeadline/pickerLabel (regla v3)
 function cap(s: string) { return s.charAt(0).toUpperCase() + s.slice(1) }
@@ -621,7 +625,7 @@ export default function AdminServiceView({
               </button>
             ))}
             <span className={styles.tabsSpacer}/>
-            {currentSection && (
+            {currentSection && herramientasParaAnadir(currentSection).length>0 && (
               <div style={{position:'relative'}}>
                 <button className={`${styles.btn} ${styles.btnQuiet} ${styles.btnXs}`} onClick={()=>setShowAddToolMenu(v=>!v)}>
                   <Plus size={12} style={{marginRight:4,verticalAlign:-2}}/>Herramienta
@@ -630,7 +634,7 @@ export default function AdminServiceView({
                   <>
                     <div onClick={()=>setShowAddToolMenu(false)} style={{position:'fixed',inset:0,zIndex:'var(--z-captura-menu)'}}/>
                     <div style={{position:'absolute',right:0,top:'calc(100% + 4px)',background:'var(--panel-solid)',borderRadius:'var(--r)',boxShadow:'0 10px 22px -14px rgba(10,14,18,.4), inset 0 0 0 1px var(--ring)',zIndex:20,width:180,padding:4}}>
-                      {ALL_TOOLS.map(t=>(
+                      {herramientasParaAnadir(currentSection).map(t=>(
                         <button key={t.type} onClick={()=>{addTeamTool(currentSection.teamId, t.type); setShowAddToolMenu(false)}}
                           style={{width:'100%',textAlign:'left',padding:'8px 10px',fontSize:12.5,fontFamily:'inherit',background:'none',border:'none',cursor:'pointer',color:'var(--v3-ink)',borderRadius:'var(--r-s)'}}>
                           {t.label}

@@ -1,4 +1,5 @@
 'use client'
+import { herramientaActiva, soloActivas } from '@/lib/portal/herramientas'
 import { confirmar } from '@/lib/ventanas/ventanas'
 import { VISTA_VACIA, servicioDeUrl } from '@/lib/admin/urlServicio'
 import { useServicioUrl } from '@/lib/admin/useServicioUrl'
@@ -218,7 +219,7 @@ function AdminPageInner() {
       failed: !!(teamsRes.error || secRes.error || posRes.error || tmRes.error || tmpRes.error || toolsRes.error),
       esencialFallo: fallaEsencial(teamsRes, posRes, tmRes),      // equipos, posiciones y membresías; secciones, posiciones por persona y herramientas son secundarias
       teams: teamsRes.data || [], sections: secRes.data || [], positions: posRes.data || [],
-      tm: tmRes.data || [], tmp: tmpRes.data || [], tools: toolsRes.data || [],
+      tm: tmRes.data || [], tmp: tmpRes.data || [], tools: soloActivas(toolsRes.data || []),   // herramientas apagadas en este entorno: ninguna pantalla las ve (lib/portal/herramientas.ts; los datos no se tocan)
     }
   }
   function applyTeamsAndMemberships(r: Awaited<ReturnType<typeof fetchTeamsAndMemberships>>) {
@@ -269,6 +270,7 @@ function AdminPageInner() {
   // repetidas (ej. 2 checklists distintos) — cada una es su propia
   // instancia con sus propios datos.
   async function addTeamTool(teamId: string, toolType: ToolType) {
+    if (!herramientaActiva(toolType)) return      // una herramienta apagada en este entorno no se agrega
     const nextOrder = teamTools.filter(t => t.team_id === teamId).length
     await supabase.from('team_tools').insert({ team_id: teamId, tool_type: toolType, sort_order: nextOrder })
     await loadTeamsAndMemberships()
@@ -546,14 +548,15 @@ function AdminPageInner() {
       return chosen
     }
 
-    for (const [teamId, tt] of Array.from(firstByTeam('schedule').entries())) {
+    // Herramientas apagadas en este entorno: no se aplica su plantilla por defecto (no se escribe nada en ellas; lib/portal/herramientas.ts).
+    for (const [teamId, tt] of Array.from((herramientaActiva('schedule') ? firstByTeam('schedule') : new Map<string, TeamTool>()).entries())) {
       try {
         const { data: tmpl } = await supabase.from('tool_templates').select('*')
           .eq('tool','schedule').eq('team_id', teamId).eq('default_for_kind', kind).is('archived_at', null).maybeSingle()
         if (tmpl) await applyScheduleTemplate(supabase, { serviceId: service.id, teamId, teamToolId: tt.id, horaInicio: service.hora_inicio, template: tmpl, mode: 'reemplazar' })
       } catch (e:any) { fails.push(`Cronograma de ${teamName(teamId)}`) }
     }
-    for (const [teamId, tt] of Array.from(firstByTeam('checklist').entries())) {
+    for (const [teamId, tt] of Array.from((herramientaActiva('checklist') ? firstByTeam('checklist') : new Map<string, TeamTool>()).entries())) {
       try {
         const { data: tmpl } = await supabase.from('tool_templates').select('*')
           .eq('tool','checklist').eq('team_id', teamId).eq('default_for_kind', kind).is('archived_at', null).maybeSingle()

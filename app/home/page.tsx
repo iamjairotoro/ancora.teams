@@ -19,6 +19,7 @@
    para no agrandar esta pasada.
    ════════════════════════════════════════════════════════════════════════ */
 
+import { soloActivas } from '@/lib/portal/herramientas'
 import { urlServicioAdmin } from '@/lib/admin/urlServicio'
 import { exigirCarga, textoDeFallaDeCarga } from '@/lib/admin/cargaConError'
 import { useState, useEffect, useCallback, useMemo, Suspense } from 'react'
@@ -189,7 +190,7 @@ function HomePageInner() {
       setTeamPositions(tpRes.data||[])
       setTeamMembersFlat(tmRes.data||[])
       setTeamMemberPositions(tmpRes.data||[])
-      setTeamTools(ttRes.data||[])
+      setTeamTools(soloActivas(ttRes.data||[]))
       setServices(sRes.data||[])
       setDateBlocks((dbRes.data||[]) as TeamBlockRow[])
       setRoleByMember(rolesRes.error ? null : new Map((rolesRes.data||[]).map((r:any) => [r.person_id, r.role] as [string,'owner'|'admin'])))

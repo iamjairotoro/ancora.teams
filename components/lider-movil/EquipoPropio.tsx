@@ -2,6 +2,7 @@
 // SU equipo en el servicio, para el líder: la MISMA pantalla del administrador (servicio-movil/VistaEquipo) con los permisos del líder sobre su propio equipo: abrir sus herramientas, añadir las que falten, «Gestionar equipo» y tocar una
 // posición para abrir su ventana (HojaPosicionLider: cupos, personas y asignar). Es el ÚNICO bloque que escribe (por lib/lider/cliente → /api/lider/*, que decide en el servidor si puede); la ventana solo le avisa. «Notificar» no
 // está: la convocatoria la envía quien administra.
+import { herramientaActiva } from '@/lib/portal/herramientas'
 import { SlidersHorizontal, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import HojaBase from '../admin-movil/HojaBase'
@@ -42,7 +43,7 @@ export default function EquipoPropio({ equipo, servicioId, fecha, subtitulo, cer
   const [hojaHerr, setHojaHerr] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
-  const tiene = new Set(equipo.herramientas.map(h => h.tipo)), faltan = TIPOS_HERRAMIENTA.filter(t => !tiene.has(t))
+  const tiene = new Set(equipo.herramientas.map(h => h.tipo)), faltan = TIPOS_HERRAMIENTA.filter(t => herramientaActiva(t) && !tiene.has(t))
   const hacer = async (r: ReturnType<typeof enviar>) => { setOcupado(true); setError(null); const x = await r; setOcupado(false); if (x.ok) onCambio(); else { setError(x.error); onCambio() } }
   const c = cuentasDe(equipo)
   const posicion = abierta ? equipo.posiciones.find(p => p.id === abierta) ?? null : null

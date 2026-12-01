@@ -20,7 +20,8 @@ import EsqueletoServicio from './EsqueletoServicio'
 import HojaNuevoServicio from './HojaNuevoServicio'
 import { HojaPosicion } from './HojasEquipo'
 import { fichasDeEquipo } from './fichas'
-import { HojaAccionesServicio, HojaAnadirHerramienta, HojaCambiarServicio, HojaConfirmarNotificar, HojaDuplicar, HojaHorario } from './HojasServicio'
+import { hayRecorte, tiposParaAnadir } from '@/lib/portal/herramientas'
+import { HERRAMIENTAS_OFRECIDAS, HojaAccionesServicio, HojaAnadirHerramienta, HojaCambiarServicio, HojaConfirmarNotificar, HojaDuplicar, HojaHorario } from './HojasServicio'
 import PantallaEquipo from './PantallaEquipo'
 import PantallaHerramienta from './PantallaHerramienta'
 import PantallaServicio from './PantallaServicio'
@@ -88,7 +89,7 @@ export default function ServicioMovil({ p, viewer, vista, irA, volver, onIrAPers
   if (esEnsayo) {
     barra = <BarraSuperior atras={{ etiqueta: T.volverA, onClick: volver }} selector={{ texto: etiquetaDeServicio(servicio), onClick: () => setHoja('cambiar') }} onMas={mas} />
     cuerpo = <EnsayoPanel ensayo={servicio} members={p.members} darkMode={p.darkMode} C={C} />
-  } else if (vista.herramienta) {
+  } else if (vista.herramienta && (hayRecorte() ? !!herramientaDeClave(secciones, vista.equipo, vista.herramienta) : true)) {      // con herramientas apagadas, el enlace a una que no se ve se ignora (cae en el equipo o el servicio)
     const r = herramientaDeClave(secciones, vista.equipo, vista.herramienta)
     barra = <BarraSuperior atras={{ texto: r && vista.equipo ? r.seccion.nombre : fechaMedia(servicio.fecha), etiqueta: T.volverAlServicio, onClick: volver }} />
     cuerpo = r ? <PantallaHerramienta key={r.tool.id} p={p} seccion={r.seccion} tool={r.tool} /> : <Mensaje titulo={T.herramientaNoEncontrada} ayuda={T.herramientaNoEncontradaAyuda} boton={T.volverAlServicio} onClick={volver} />
@@ -116,7 +117,7 @@ export default function ServicioMovil({ p, viewer, vista, irA, volver, onIrAPers
       <Presente abierta={hoja === 'horario'}>{() => <HojaHorario servicio={servicio} onCerrar={cerrarHoja} onGuardado={p.onBlocksChange} />}</Presente>
       <Presente abierta={hoja === 'duplicar'}>{() => <HojaDuplicar onCerrar={cerrarHoja} onDuplicar={fecha => p.duplicateService(servicio.id, fecha)} />}</Presente>
       <Presente abierta={hoja === 'nuevo'}>{() => <HojaNuevoServicio services={p.services} crear={p.createService} onCerrar={cerrarHoja} onCreado={id => irA({ servicio: id, equipo: null, herramienta: null })} />}</Presente>
-      <Presente abierta={hoja === 'herramientas' && !!equipo}>{() => equipo && <HojaAnadirHerramienta onCerrar={cerrarHoja} onElegir={(tipo: ToolType) => p.addTeamTool(equipo.teamId, tipo)} />}</Presente>
+      <Presente abierta={hoja === 'herramientas' && !!equipo}>{() => equipo && <HojaAnadirHerramienta tipos={tiposParaAnadir(HERRAMIENTAS_OFRECIDAS, equipo.tools.map(t => t.tool_type))} onCerrar={cerrarHoja} onElegir={(tipo: ToolType) => p.addTeamTool(equipo.teamId, tipo)} />}</Presente>
       <Presente abierta={typeof hoja === 'object' && !!hoja && 'posicion' in hoja && !!equipo}>{() => typeof hojaVista === 'object' && hojaVista && 'posicion' in hojaVista && equipo && (() => {
         const hoja = hojaVista
         const pos = posicionesDeEquipo(equipo, datos, miembro).find(x => x.posicionId === hoja.posicion), def = equipo.posiciones.find(x => x.id === hoja.posicion)

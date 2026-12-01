@@ -3,6 +3,8 @@
 // de ninguna tabla) y UNA TARJETA POR POSICIÓN con quién la ocupa y cuántos cupos faltan; tocarla abre la hoja de posición (Equipo-G/H), donde se asigna y se cambian los cupos. Conserva lo que el panel de
 // escritorio ya muestra: el «!» del correo con «Reintentar correo», «Su rol cambió», el bloqueo de la fecha, «Aceptó en {equipo}» y «Aceptaron en otro equipo». El estado de cada persona es un punto de color
 // CON etiqueta de lectura (nunca solo el color). Quién declinó solo lo ve quien puede. «Notificar a N nuevos» es de ESTE equipo.
+import { tiposParaAnadir } from '@/lib/portal/herramientas'
+import { HERRAMIENTAS_OFRECIDAS } from './HojasServicio'
 import type { EstadoEquipoServicio } from '@/lib/admin/estadoEquipoServicio'
 import { claveDeHerramienta, cuposLlenos, herramientasDeTelefono, posicionesDeEquipo, rangoDeHoras, type FichaDePersona, type SeccionEquipo } from '@/lib/admin/servicioMovil'
 import { textoAceptoEn } from '@/lib/convocatoriaEstado'
@@ -49,7 +51,7 @@ export default function PantallaEquipo({ p, seccion, estado, fichaDe, onAbrirHer
   return (
     <VistaEquipo nombre={seccion.nombre} color={seccion.color} subtitulo={<>{fechaLarga(servicio.fecha)} · {rangoDeHoras(servicio.hora_inicio, servicio.hora_fin)}</>}
       resumen={estado.asignados > 0 ? confirmadosDe(estado.porAsignado.confirmados, estado.asignados) : T.sinAsignar} vacantes={estado.vacantes}
-      herramientas={herramientas.map(t => ({ clave: claveDeHerramienta(t), tipo: t.tool_type, nombre: nombreDeHerramienta(t.tool_type) }))} onAbrirHerramienta={onAbrirHerramienta} onAnadirHerramienta={onAnadirHerramienta}
+      herramientas={herramientas.map(t => ({ clave: claveDeHerramienta(t), tipo: t.tool_type, nombre: nombreDeHerramienta(t.tool_type) }))} onAbrirHerramienta={onAbrirHerramienta} onAnadirHerramienta={tiposParaAnadir(HERRAMIENTAS_OFRECIDAS, seccion.tools.map(t => t.tool_type)).length > 0 ? onAnadirHerramienta : undefined}
       tituloVoluntarios={voluntariosN(llenos, total)} ayudaPosiciones={T.ayudaPosiciones} sinPosiciones={T.sinPosiciones} onAbrirPosicion={puedeAsignar ? onAbrirPosicion : undefined}
       posiciones={posiciones.map(pos => ({
         id: pos.posicionId, nombre: pos.nombre, asignadas: pos.asignadas, cupos: pos.cupos, libres: pos.libres.length,

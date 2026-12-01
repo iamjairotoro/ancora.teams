@@ -4,6 +4,7 @@
 //   · paraSesion(datos) → services (todos los servicios que no cerraron; los ensayos van dentro; sin convocatoria = tarjeta vacía con `nominaSent`).
 //   · paraEnlace(datos) → { services (solo donde la persona tiene asignaciones), ensayos (aparte, con su lista de canciones) }, con la invitación recortada.
 // Las pantallas del 54 irán pasando a la forma de sesión; cuando ya nadie lea la del enlace, la proyección paraEnlace se borra. Solo servidor (cliente de servicio).
+import { herramientaActiva, soloActivas } from '@/lib/portal/herramientas'
 import type { HerramientaPortal } from '@/lib/portal/panelesServicio'
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -124,7 +125,8 @@ export async function armarPortal(admin: SupabaseClient, memberId: string, o: Op
     // Equipo (commit 5): quién confirmó (solo se deriva «confirmó» / «sin confirmar»), los cupos pedidos y el cronograma de cada equipo.
     leerPorLotes(idsConfirmados, lote => admin.from('invitations').select('service_id, member_id, team_id, status, needs_reassignment_confirm').in('service_id', lote)),
     leerPorLotes(idsConfirmados, lote => admin.from('service_position_slots').select('service_id, team_position_id, slots_needed').in('service_id', lote), 50),
-    leerPorLotes(idsConfirmados, lote => admin.from('service_schedule_items').select('service_id, team_id, hora, texto, sort_order').in('service_id', lote).order('sort_order'), 50),
+    // Cronograma apagado en este entorno (lib/portal/herramientas.ts): no se lee ni se manda (los datos quedan en la base).
+    herramientaActiva('schedule') ? leerPorLotes(idsConfirmados, lote => admin.from('service_schedule_items').select('service_id, team_id, hora, texto, sort_order').in('service_id', lote).order('sort_order'), 50) : Promise.resolve([] as any[]),
   ])
   // Las posiciones activas de los equipos que aparecen en esas nóminas (una consulta: son pocas), para saber qué falta.
   const idsEquipos = Array.from(new Set((bandaFilas as any[]).map(f => { const tp = Array.isArray(f.team_position) ? f.team_position[0] : f.team_position; return tp?.team_id as string | undefined }).filter(Boolean))) as string[]
@@ -135,7 +137,7 @@ export async function armarPortal(admin: SupabaseClient, memberId: string, o: Op
   const herramientasDe = new Map<string, HerramientaPortal[]>()
   if (idsEquiposConfirmados.length) {
     const { data: tools } = await admin.from('team_tools').select('id, team_id, tool_type, label, sort_order').in('team_id', idsEquiposConfirmados).order('sort_order')
-    for (const t of (tools || []) as any[]) herramientasDe.set(t.team_id, [...(herramientasDe.get(t.team_id) || []), { id: t.id, tipo: t.tool_type, nombre: t.label ?? null }])
+    for (const t of soloActivas((tools || []) as any[])) herramientasDe.set(t.team_id, [...(herramientasDe.get(t.team_id) || []), { id: t.id, tipo: t.tool_type, nombre: t.label ?? null }])
   }
   const conNomina = new Set(nominaFilas.map((r: any) => r.service_id as string))
   const bandaDe = porServicio(bandaFilas as any[])
