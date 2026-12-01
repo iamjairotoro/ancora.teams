@@ -11,7 +11,7 @@ const SUPABASE = (() => {
 //   script-src  'self' 'unsafe-inline'        el JS de Next y su arranque en línea (sin nonce). En desarrollo, además 'unsafe-eval' (lo exige el recargado en caliente).
 //   style-src   'self' 'unsafe-inline'        los estilos en línea de React/Next (style="…") · https://fonts.googleapis.com: globals.css importa «Dancing Script».
 //   font-src    'self' data:                  las fuentes de next/font (alojadas aquí) · https://fonts.gstatic.com: los archivos de «Dancing Script».
-//   img-src     'self' data: blob:            logos, bg-ancora.jpg, íconos · https://i.ytimg.com: miniatura del video de YouTube ·
+//   img-src     'self' data: blob:            logos, fondo de /login (bg-ancora-*.webp), íconos · https://i.ytimg.com: miniatura del video de YouTube ·
 //               SUPABASE                      avatares y portadas de canciones (almacenamiento público).
 //   media-src   'self' data: blob:            el WAV de silencio del reproductor (data:) · SUPABASE: el audio propio (URL firmada, 60 min).
 //   connect-src 'self' SUPABASE               /api/* y auth/datos de Supabase · la descarga del PDF (URL firmada, 5 min) con fetch.
