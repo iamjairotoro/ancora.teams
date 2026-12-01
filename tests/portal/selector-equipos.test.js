@@ -36,5 +36,9 @@ correr(async () => {
     assert.ok(/columna \? `\$\{ui\.hoja\} \$\{ui\.hojaColumna\}`/.test(i)); assert.ok(/onCerrar=\{props\.onCerrar\} columna>/.test(h))
     const m = c.slice(c.indexOf('.hojaColumna')); assert.ok(/@media \(max-width:768px\)\{\s*\.hojaColumna/.test(c) && /\.hojaColumna\{ display:flex; flex-direction:column; overflow:hidden; \}/.test(m) && /\.hojaCuerpo\{ flex:1 1 auto; min-height:0; overflow-y:auto;/.test(m) && /\.hojaPie\{ flex:none;/.test(m), 'cuerpo que se desplaza y pie fijo, solo teléfono')
     assert.ok(/\.campo\{ border:1px solid var\(--anc-borde-control\)/.test(m) && /\.chip\{ box-sizing:border-box; border:1px solid var\(--anc-borde-control\)/.test(m), 'campo y fichas de motivo con el borde de control') })
+  await prueba('el aviso de la hoja del Inicio se adapta: un solo equipo en singular, «Todos» → «de tus equipos», «Elegir» → «de los equipos elegidos»', async () => {
+    const h = leer('components/home/HojaBloqueo.tsx'), X = require(resolver(path.join(RAIZ, 'lib/textos/tiraDias'))).TEXTOS_TIRA
+    assert.ok(/equipos\.length < 2 \? T\.hojaBloqueoAviso : sel\.modo === 'todos' \? T\.hojaBloqueoAvisoTodos : T\.hojaBloqueoAvisoElegidos/.test(h))
+    assert.equal(X.hojaBloqueoAvisoTodos, 'Tu motivo lo ven los líderes de tus equipos.'); assert.equal(X.hojaBloqueoAvisoElegidos, 'Tu motivo lo ven los líderes de los equipos elegidos.'); assert.equal(X.hojaBloqueoAviso, 'Tu motivo lo ven los líderes de tu equipo.') })
   terminar()
 })

@@ -32,7 +32,7 @@ function ContenidoBloqueo({ fecha, equipos, onGuardar, onCerrar }: Props) {
     <>
       <div className={ui.hojaCabeza}>
         <h3 className={ui.hojaTitulo}>{T.hojaBloqueoTitulo(tituloDelDia(fecha).toLowerCase())}</h3>
-        <p className={ui.hojaAviso}>{T.hojaBloqueoAviso}</p>
+        <p className={ui.hojaAviso}>{equipos.length < 2 ? T.hojaBloqueoAviso : sel.modo === 'todos' ? T.hojaBloqueoAvisoTodos : T.hojaBloqueoAvisoElegidos}</p>
       </div>
       <div className={ui.hojaCuerpo}>
         <div className={ui.chips} role="group" aria-label={T.motivos}>

@@ -31,6 +31,8 @@ export const TEXTOS_TIRA = {
   // hoja de bloqueo
   hojaBloqueoTitulo: (dia: string) => `Bloquear ${dia}`,
   hojaBloqueoAviso: 'Tu motivo lo ven los líderes de tu equipo.',
+  hojaBloqueoAvisoTodos: 'Tu motivo lo ven los líderes de tus equipos.',
+  hojaBloqueoAvisoElegidos: 'Tu motivo lo ven los líderes de los equipos elegidos.',
   motivos: 'Motivos',
   otroMotivo: 'Otro motivo (opcional)',
   equiposEtiqueta: 'Equipos en los que estás bloqueado',
