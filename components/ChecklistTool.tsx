@@ -300,7 +300,7 @@ export default function ChecklistTool({ teamId, teamToolId, service, assignedMem
         <div style={{padding:'12px 16px', borderBottom:'1px solid var(--card-border)', background:C.crema}}>
           <p style={{fontSize:10, fontWeight:700, color:C.muted, textTransform:'uppercase', letterSpacing:0.5, marginBottom:8}}>Guardar como plantilla</p>
           <div style={{display:'flex', gap:6}}>
-            <input autoFocus style={{...input, flex:1}} placeholder="Nombre (ej. Domingo regular)" value={saveAsName}
+            <input autoFocus className="anc-borde-ctl" style={{...input, flex:1}} placeholder="Nombre (ej. Domingo regular)" value={saveAsName}
               onChange={e => setSaveAsName(e.target.value)} onKeyDown={e => e.key === 'Enter' && saveAsTemplate()} />
             <button onClick={saveAsTemplate} disabled={!saveAsName.trim()} style={{...btnDark, opacity:saveAsName.trim()?1:0.5}}>Guardar</button>
             <button onClick={() => setShowSaveAs(false)} style={{background:'none', border:'none', cursor:'pointer', color:C.muted}}>Cancelar</button>

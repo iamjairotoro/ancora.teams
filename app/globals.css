@@ -668,3 +668,6 @@ h1.anc-hero, .anc-hero h1{
 @media (max-width:768px) and (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){ --ancora-muted:rgba(255,255,255,0.6); }
 }
+
+/* Borde de control para campos con estilo en línea (ChecklistTool, fechas del rango de bloqueo): clase .anc-borde-ctl, solo ≤768 px. */
+@media (max-width:768px){ .anc-borde-ctl{ border-color:var(--anc-borde-control) !important; } }

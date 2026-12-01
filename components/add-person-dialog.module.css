@@ -203,3 +203,7 @@
   .extra, .extra > div, .more i, .sw, .sw::after, .field input, .field select, .chip, .save, .x, .cancel{ transition:none; }
   .save:active:not(:disabled){ transform:none; }
 }
+/* Auditoría de contraste, borde de control (1-dic-2026): borde de campos/fichas con --anc-borde-control (≥ 3:1), solo ≤768 px. --anc-rule queda como filo decorativo. */
+@media (max-width:768px){
+  .field input, .field select, .chip{ border-color:var(--anc-borde-control); }
+}

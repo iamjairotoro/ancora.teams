@@ -50,12 +50,18 @@ t('tanda 3A: --ancora-muted y placeholder dentro de @media (max-width:768px): cl
   assert.ok(leer('components/ventanas/ventanas.module.css').includes('--bt-p-fg:var(--anc-on-no)'))
   for (const f of ['AdminsPanel', 'ChatModerationPanel', 'AvailabilityPanel']) { const x = leer(`components/${f}.tsx`); assert.ok(!x.includes("muted:'#AAAAAA'") && !x.includes("muted:'rgba(255,255,255,0.45)'") && x.includes("muted:'var(--ancora-muted)'"), f + ': el gris secundario debe salir del token --ancora-muted (en escritorio vale lo mismo que antes; en teléfono, el valor nuevo)') }
 })
-t('tanda 3B: --anc-borde-control está definido (claro y oscuro) y --anc-rule se queda como filo decorativo; el token NO se aplica todavía (solo aparece en el archivo de tokens)', () => {
+t('tanda 3B + borde aplicado: --anc-borde-control definido (claro y oscuro), --anc-rule queda decorativo; se usa SOLO en campos/fichas/«Cancelar la búsqueda» y siempre dentro de @media (max-width:768px)', () => {
   const tok = fs.readFileSync(path.join(R, 'app/ancora-tokens-v5.css'), 'utf8')
   assert.ok(/--anc-borde-control:#8C8C8C;/.test(tok) && (tok.match(/--anc-borde-control:#787878;/g) || []).length === 2 && /--anc-rule:#EBEBEB;/.test(tok))
   const usados = []; const rec = d => { for (const e of fs.readdirSync(path.join(R, d), { withFileTypes: true })) { const r = d + '/' + e.name; if (e.isDirectory()) { if (!/node_modules|\.next/.test(e.name)) rec(r) } else if (/\.(css|tsx?|js)$/.test(e.name) && r !== 'app/ancora-tokens-v5.css' && fs.readFileSync(path.join(R, r), 'utf8').includes('anc-borde-control')) usados.push(r) } }
   for (const d of ['app', 'components', 'lib']) rec(d)
-  assert.deepEqual(usados, [], 'se aplicó --anc-borde-control antes del OK: ' + usados.join(', '))
+  assert.deepEqual(usados.sort(), ['app/globals.css', 'components/add-person-dialog.module.css', 'components/campos/campo-busqueda.module.css', 'components/lider-movil/lider-movil.module.css', 'components/orden/hoja-bloque-orden.module.css', 'components/ui.module.css'], 'archivos que usan el borde de control')
+  for (const f of usados) { const x = fs.readFileSync(path.join(R, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''); let i = -1; while ((i = x.indexOf('--anc-borde-control', i + 1)) >= 0) { const m = x.lastIndexOf('@media', i); assert.ok(m >= 0 && x.slice(m, m + 30).startsWith('@media (max-width:768px)'), `${f}: uso fuera de @media (max-width:768px)`) } }
+  const l = f => leer(f)
+  assert.ok(l('components/add-person-dialog.module.css').includes('.field input, .field select, .chip{ border-color:var(--anc-borde-control); }') && l('components/lider-movil/lider-movil.module.css').includes('.campo, .chip{ border-color:var(--anc-borde-control); }') && l('components/orden/hoja-bloque-orden.module.css').includes('.entrada{ border-color:var(--anc-borde-control); }') && l('components/campos/campo-busqueda.module.css').includes('.cancelar{ border-color:var(--anc-borde-control); }') && l('components/ui.module.css').includes('.input{ border-color:var(--anc-borde-control); }'))
+  assert.ok(l('app/globals.css').includes('.anc-borde-ctl{ border-color:var(--anc-borde-control) !important; }') && l('components/ChecklistTool.tsx').includes('className="anc-borde-ctl"') && l('components/ScheduleTool.tsx').includes('className="anc-borde-ctl"') && l('components/OrdenDelServicio.tsx').includes('className="anc-borde-ctl"') && (l('app/portal/_components/disponibilidad/Disponibilidad.tsx').match(/className="anc-borde-ctl"/g) || []).length === 3)
+  // NO se toca: filas de menú ni buscadores de relleno (.compacto .campo / .campo de campo-busqueda sin la regla)
+  assert.ok(!/\.compacto[^{]*\{[^}]*anc-borde-control/.test(l('components/campos/campo-busqueda.module.css')) && !/persona-celda|por-equipo/.test(l('components/campos/campo-busqueda.module.css')))
 })
 t('tanda 3C: en teléfono --anc-ink-3 oscuro = #B8B8B8 y --anc-ink-4 claro = #666666, ambos en @media (max-width:768px) (escritorio sin cambio); razones ≥ 4,5 sobre las superficies de campo y los fondos teñidos; ink-4 sigue por debajo de ink-3 y por encima del decorativo', () => {
   const tok = fs.readFileSync(path.join(R, 'app/ancora-tokens-v5.css'), 'utf8').replace(/\s+/g, ' ')
@@ -94,7 +100,7 @@ t('tanda 4: letra sobre el color de equipo (--anc-team-ink, solo teléfono): cad
 })
 t('tanda 5: «Agregar» apagado sin opacity en teléfono (.btnPrimary de ui.module.css y .am-ad-agregar de admin-movil.css), interruptor apagado con aro --anc-ink-4 (≥ 3:1), todo en @media (max-width:768px)', () => {
   const ui = leer('components/ui.module.css'), i = ui.indexOf('tanda 5'); assert.ok(i > 0)
-  assert.ok(ui.slice(i).includes('@media (max-width:768px){ .btnPrimary:disabled{ opacity:1; background:var(--anc-sunk); color:var(--anc-ink-2); box-shadow:none; } }'))
+  assert.ok(ui.slice(i).includes('@media (max-width:768px){ .btnPrimary:disabled{ opacity:1; background:var(--anc-sunk); color:var(--anc-ink-2); box-shadow:none; }'))
   const am = leer('app/admin-movil.css'), j = am.indexOf('.am-ad-agregar:disabled{ opacity:1 !important; background:var(--anc-sunk) !important; color:var(--anc-ink-2) !important; }'); assert.ok(j > am.indexOf('@media (max-width:768px)'), 'dentro del @media del admin móvil')
   const sw = leer('components/library-access-switch.module.css'); assert.ok(sw.includes('@media (max-width:768px){ .sw{ box-shadow:inset 0 0 0 1.5px var(--anc-ink-4); } }'))
   for (const tema of ['claro', 'oscuro']) {

@@ -73,4 +73,7 @@ button.cab:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:-2px;
 .puntoInactiva{ background:var(--anc-hero, var(--anc-ink)); }
 
 .notaEquipo{ margin:0; font-size:var(--fs-p8125rem); color:var(--anc-ink-3); line-height:1.4; }
-
+/* Auditoría de contraste, borde de control (1-dic-2026): borde de campos/fichas con --anc-borde-control (≥ 3:1), solo ≤768 px. --anc-rule queda como filo decorativo. */
+@media (max-width:768px){
+  .campo, .chip{ border-color:var(--anc-borde-control); }
+}

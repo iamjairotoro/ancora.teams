@@ -34,3 +34,7 @@
 .compacto .borrar{ height:var(--anc-btn-alto); }
 .compacto .cancelar{ width:var(--anc-btn-alto); height:var(--anc-btn-alto); border:0; background:var(--anc-sunk); box-shadow:none; }
 .compacto .cancelar::after{ inset:-3px; }
+/* Auditoría de contraste, borde de control (1-dic-2026): borde de campos/fichas con --anc-borde-control (≥ 3:1), solo ≤768 px. --anc-rule queda como filo decorativo. */
+@media (max-width:768px){
+  .cancelar{ border-color:var(--anc-borde-control); }      /* la variante compacta (.compacto .cancelar) no lleva borde y queda igual */
+}

@@ -485,17 +485,17 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
             </div>
             <p style={{fontSize:'max(11px, 0.6875rem)',fontWeight:400,color:MUTED,margin:'0 0 1rem'}}>Indica las fechas en que no podrás servir.</p>
             <label htmlFor="disp-rango-motivo" style={{fontSize:'max(11px, 0.625rem)',fontWeight:500,color:MUTED,display:'block',marginBottom:'0.25rem',textTransform:'uppercase',letterSpacing:'0.5px'}}>Razón (obligatoria)</label>
-            <input id="disp-rango-motivo" placeholder="Ej: Viaje familiar..." value={rangeForm.reason} onChange={e=>setRangeForm({...rangeForm,reason:e.target.value})}
+            <input id="disp-rango-motivo" className="anc-borde-ctl" placeholder="Ej: Viaje familiar..." value={rangeForm.reason} onChange={e=>setRangeForm({...rangeForm,reason:e.target.value})}
               style={{width:'100%',boxSizing:'border-box',minHeight:'max(44px, 2.75rem)',border:`0.5px solid ${BORDER}`,borderRadius:'0.5rem',padding:'0.5625rem 0.6875rem',fontSize:16,fontFamily:'inherit',outline:'none',color:TXT,background:BG,marginBottom:'0.625rem'}}/>
             <div style={{display:'grid',gridTemplateColumns:telefono?'minmax(0,1fr) minmax(0,1fr)':'1fr 1fr',gap:'0.5rem',marginBottom:'1rem'}}>
               <div>
                 <label htmlFor="disp-rango-ini" style={{fontSize:'max(11px, 0.625rem)',fontWeight:500,color:MUTED,display:'block',marginBottom:'0.25rem',textTransform:'uppercase',letterSpacing:'0.5px'}}>Comienza</label>
-                <input id="disp-rango-ini" type="date" value={rangeForm.start} onChange={e=>{setRangeForm({...rangeForm,start:e.target.value});setFallidos([])}}
+                <input id="disp-rango-ini" type="date" className="anc-borde-ctl" value={rangeForm.start} onChange={e=>{setRangeForm({...rangeForm,start:e.target.value});setFallidos([])}}
                   style={{width:'100%',...(telefono?{minWidth:0}:{}),boxSizing:'border-box',minHeight:'max(44px, 2.75rem)',border:`0.5px solid ${BORDER}`,borderRadius:'0.5rem',padding:'0.5625rem 0.5rem',fontSize:16,fontFamily:'inherit',outline:'none',color:TXT,background:BG}}/>
               </div>
               <div>
                 <label htmlFor="disp-rango-fin" style={{fontSize:'max(11px, 0.625rem)',fontWeight:500,color:MUTED,display:'block',marginBottom:'0.25rem',textTransform:'uppercase',letterSpacing:'0.5px'}}>Termina</label>
-                <input id="disp-rango-fin" type="date" value={rangeForm.end} onChange={e=>{setRangeForm({...rangeForm,end:e.target.value});setFallidos([])}}
+                <input id="disp-rango-fin" type="date" className="anc-borde-ctl" value={rangeForm.end} onChange={e=>{setRangeForm({...rangeForm,end:e.target.value});setFallidos([])}}
                   style={{width:'100%',...(telefono?{minWidth:0}:{}),boxSizing:'border-box',minHeight:'max(44px, 2.75rem)',border:`0.5px solid ${BORDER}`,borderRadius:'0.5rem',padding:'0.5625rem 0.5rem',fontSize:16,fontFamily:'inherit',outline:'none',color:TXT,background:BG}}/>
               </div>
             </div>

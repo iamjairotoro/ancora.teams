@@ -36,3 +36,7 @@
 .artista{ font-size:var(--fs-p8125rem); color:var(--anc-ink-3); }
 .check{ flex:none; color:var(--anc-modo-ink, var(--anc-ink)); }
 .vacio{ margin:0.5rem 0; text-align:center; font-size:var(--fs-p875rem); color:var(--anc-ink-3); }
+/* Auditoría de contraste, borde de control (1-dic-2026): borde de campos/fichas con --anc-borde-control (≥ 3:1), solo ≤768 px. --anc-rule queda como filo decorativo. */
+@media (max-width:768px){
+  .entrada{ border-color:var(--anc-borde-control); }
+}

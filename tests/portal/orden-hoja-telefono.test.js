@@ -27,6 +27,6 @@ correr(async () => {
     const c = sinCom(leer('components/orden/hoja-bloque-orden.module.css')), r = s => { const i = ('\n' + c).indexOf('\n' + s + '{'); assert.ok(i >= 0, s); return c.slice(i, c.indexOf('}', i)) }
     const e = r('.entrada'); assert.ok(/border:1px solid var\(--anc-rule\)/.test(e) && /border-radius:0\.75rem/.test(e) && /font-size:16px/.test(e) && /min-height:max\(44px, 3rem\)/.test(e)); const l = r('.etiqueta'); assert.ok(/font-size:\.8125rem/.test(l) && /font-weight:600/.test(l) && /--anc-ink-3/.test(l))
     assert.ok(/border-radius:0\.8125rem/.test(r('.guardar, .quitar')) && /min-height:max\(44px, 2\.875rem\)/.test(r('.guardar, .quitar'))); assert.ok(/color:var\(--anc-no\)/.test(r('.quitar'))); assert.ok(/position:sticky; bottom:0/.test(r('.pie'))); assert.ok(/font-size:16px/.test(fs.readFileSync(path.join(RAIZ, 'components/campos/campo-busqueda.module.css'), 'utf8')), 'el buscador (CampoBusqueda) también 16 px')
-    assert.ok(!/px/.test(c.replace(/\b(44|16)px/g, '').replace(/1px solid/g, '').replace(/2px solid/g, '').replace(/outline-offset:-?\dpx/g, '')), 'solo rem, salvo 16 px de los campos, 44 px táctiles y líneas de 1–2 px') })
+    assert.ok(!/px/.test(c.replace(/\b(44|16)px/g, '').replace(/max-width:768px/g, '').replace(/1px solid/g, '').replace(/2px solid/g, '').replace(/outline-offset:-?\dpx/g, '')), 'solo rem, salvo 16 px de los campos, 44 px táctiles y líneas de 1–2 px') })
   terminar()
 })

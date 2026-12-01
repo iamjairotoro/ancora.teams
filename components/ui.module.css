@@ -220,6 +220,7 @@
    Ahora los mismos colores explícitos que .anc-bt--p:disabled (fondo hundido + --anc-ink-2, ≥ 4,5:1). Solo ≤768 px. */
 @media (max-width:768px){
   .btnPrimary:disabled{ opacity:1; background:var(--anc-sunk); color:var(--anc-ink-2); box-shadow:none; }
+  .input{ border-color:var(--anc-borde-control); }   /* borde de control */
 }
 
 @media (max-width:768px){
