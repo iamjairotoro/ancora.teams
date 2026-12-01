@@ -2275,3 +2275,12 @@ Chats por sala: en pausa. Hoy messages sigue abierta al rol público (lectura y 
 
 El plan (`docs/plan-chats-por-sala.md`) y sus SQL (`docs/plan-chats-por-sala/`, a propósito fuera de `migrations/`) quedan versionados con la marca «EN PAUSA desde 2026-11-25: no ejecutar». Nada de eso está corrido y el código de los chats no cambió; la única obra de chats en curso es el ajuste visual de la lista y de la conversación (solo teléfono).
 
+
+
+## Recorte de herramientas por entorno: en el administrador de escritorio y en `/home` es solo de interfaz (2 dic 2026, rama `dev`)
+**Pendiente de seguridad, junto al recorte de datos por rol en servidor.** En producción (`main`) solo están encendidas Setlist y Checklist (`lib/portal/herramientas.ts`; variable `NEXT_PUBLIC_TOOLS_ENABLED`, que Claudia pone en Vercel al final). Dónde manda el servidor y dónde no:
+- **Con candado en servidor (404 antes de leer o escribir):** `/api/lider/horario`, `/api/lider/notas`, `/api/lider/herramientas` (rechaza tipos apagados), `/api/admin/checklist`, `/api/portal/checklist` y `/marcar`. `armarPortal` y `/api/lider/servicio` no mandan las herramientas apagadas ni el cronograma.
+- **Solo de interfaz (SIN candado en servidor):** el administrador de escritorio (`/admin`) y `/home` escriben directo a Supabase con el cliente del navegador y RLS (`ChecklistTool`, `ScheduleTool`, `FreeTextTool`, `OrdenDelServicio`, `team_tools`). Ahí lo apagado solo se esconde (se filtra `teamTools` al cargar y se bloquean «Añadir» y las plantillas por defecto). Quien conozca la API de Supabase y tenga sesión de administrador podría escribir en las tablas de lo apagado.
+- **Cerrarlo de verdad** exige pasar esas escrituras por rutas `/api` (o RLS por entorno), junto con el recorte de datos por rol en servidor que ya está pendiente. No se hizo: sin migraciones y sin escrituras nuevas en esta etapa.
+- **Sin candado a propósito:** `/api/service-blocks` y `/api/setlist-notify` (Setlist; `service-blocks` también lo usa la biblioteca de Canciones para el tono por servicio, que queda siempre disponible).
+- Los datos de las herramientas apagadas no se tocan: siguen en la base y reaparecen al encenderlas.
