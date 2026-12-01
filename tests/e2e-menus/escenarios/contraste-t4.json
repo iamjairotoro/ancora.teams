@@ -1,0 +1,56 @@
+[
+ {
+  "id": "homeadmin",
+  "mock": "homeadmin",
+  "ruta": "/home",
+  "pasos": [
+   "e:3500"
+  ]
+ },
+ {
+  "id": "homeadmin-mes",
+  "mock": "homeadmin",
+  "ruta": "/home",
+  "pasos": [
+   "e:3500",
+   "c:[aria-label=\"Vista del calendario\"] button:last-child",
+   "e:500"
+  ]
+ },
+ {
+  "id": "inicio",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "e:3000"
+  ]
+ },
+ {
+  "id": "servicios-portal",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "e:3000",
+   "c:nav div button:nth-of-type(2)",
+   "e:1500"
+  ]
+ },
+ {
+  "id": "inicio-admin",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__modo=admin",
+   "e:1500"
+  ]
+ },
+ {
+  "id": "inicio-lider",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__modo=lider",
+   "e:1500"
+  ]
+ }
+]

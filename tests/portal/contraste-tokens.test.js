@@ -73,4 +73,23 @@ t('tanda 3C: en teléfono --anc-ink-3 oscuro = #B8B8B8 y --anc-ink-4 claro = #66
   assert.ok(razon('#666666', '#FFFFFF') < razon('#525252', '#FFFFFF') && razon('#666666', '#FFFFFF') > razon('#A3A3A3', '#FFFFFF'), 'ink-4 entre ink-3 y el gris decorativo')
   assert.ok(razon('#B8B8B8', P) < razon(O['--anc-ink-2'], P), 'ink-3 oscuro sigue por debajo de ink-2')
 })
+t('tanda 4: letra sobre el color de equipo (--anc-team-ink, solo teléfono): cada color con la letra de mayor razón entre #FAFAFA y #0A0A0A; los colores de equipo NO cambian; las tres piezas (monograma, cuadrito, palomita) la usan con fallback --anc-on-hero', () => {
+  const tok = fs.readFileSync(path.join(R, 'app/ancora-tokens-v5.css'), 'utf8').replace(/\s+/g, ' ')
+  assert.ok(tok.includes('@media (max-width:768px){ :root{ --anc-team-ink:var(--anc-on-hero); } [data-team="cobalto"], [data-team="violeta"]{ --anc-team-ink:var(--anc-on-hero); } [data-team="rosa"], [data-team="turquesa"], [data-team="cielo"], [data-team="naranja"], [data-team="fucsia"]{ --anc-team-ink:#0A0A0A; } }'), 'claro: cada color lleva su letra explícita (un [data-team] hijo heredaría la del ancestro)')
+  assert.ok(tok.includes('@media (max-width:768px) and (prefers-color-scheme:dark){ :root:not([data-theme="light"]), :root:not([data-theme="light"]) [data-team]{ --anc-team-ink:#0A0A0A; } }') && tok.includes('@media (max-width:768px){ :root[data-theme="dark"], :root[data-theme="dark"] [data-team]{ --anc-team-ink:#0A0A0A; } }'))
+  // colores de equipo: los de siempre (identidad)
+  const base = { cobalto: '#2D67E4', rosa: '#E43F8B', violeta: '#824AE4', turquesa: '#16A7A3', cielo: '#15A5DD', naranja: '#F0772D', fucsia: '#C930C2' }
+  for (const [k, v] of Object.entries(base)) assert.ok(tok.includes(`[data-team="${k}"]{ --anc-team-a:${v};`), 'cambió el color de equipo ' + k)
+  const claro = { cobalto: '#FAFAFA', rosa: '#0A0A0A', violeta: '#FAFAFA', turquesa: '#0A0A0A', cielo: '#0A0A0A', naranja: '#0A0A0A', fucsia: '#0A0A0A' }
+  const oscuro = { cobalto: '#4A7CE8', rosa: '#E43F8B', violeta: '#9667E8', turquesa: '#16A7A3', cielo: '#15A5DD', naranja: '#F0772D', fucsia: '#CE45C8' }
+  for (const k of Object.keys(base)) {
+    const mejor = Math.max(razon('#FAFAFA', base[k]), razon('#0A0A0A', base[k]))
+    assert.ok(razon(claro[k], base[k]) === mejor, `${k} claro: la letra elegida no es la mejor`)
+    if (k !== 'fucsia') assert.ok(mejor >= 4.5, `${k} claro: ${mejor.toFixed(2)}`)
+    assert.ok(razon('#0A0A0A', oscuro[k]) >= 4.5, `${k} oscuro: ${razon('#0A0A0A', oscuro[k]).toFixed(2)}`)
+  }
+  assert.ok(razon('#0A0A0A', base.fucsia) < 4.5 && razon('#FAFAFA', base.fucsia) < 4.5, 'fucsia claro: documentado como el único que no llega con ninguna de las dos (si cambia, actualizar el informe)')
+  assert.ok(razon('#FAFAFA', '#666666') >= 4.5 && razon('#0A0A0A', '#A3A3A3') >= 4.5, 'equipo sin color (neutro)')
+  for (const f of ['components/home/home-admin-movil.module.css', 'components/servicio-movil/ficha.module.css', 'components/team-color.module.css']) assert.ok(leer(f).includes('color:var(--anc-team-ink, var(--anc-on-hero))'), f)
+})
 console.log(`${n} comprobaciones OK`)

@@ -15,7 +15,7 @@
 .horario{ font-size:var(--fs-calc-13px-esc); color:var(--anc-ink-3); }
 .etiquetas{ display:flex; flex-wrap:wrap; align-items:center; gap:calc(6px * var(--esc, 1)); }
 .cuadritos{ display:inline-flex; align-items:center; gap:calc(4px * var(--esc, 1)); }
-.cuadrito{ display:inline-grid; place-items:center; width:calc(22px * var(--esc, 1)); height:calc(22px * var(--esc, 1)); border-radius:calc(6px * var(--esc, 1)); background:var(--anc-team-a); color:var(--anc-on-hero); font-size:var(--fs-max-11px-calc-11px-esc); font-weight:var(--w-negrita); line-height:1; }
+.cuadrito{ display:inline-grid; place-items:center; width:calc(22px * var(--esc, 1)); height:calc(22px * var(--esc, 1)); border-radius:calc(6px * var(--esc, 1)); background:var(--anc-team-a); color:var(--anc-team-ink, var(--anc-on-hero)); font-size:var(--fs-max-11px-calc-11px-esc); font-weight:var(--w-negrita); line-height:1; }
 .masEquipos{ font-size:var(--fs-max-11px-calc-11px-esc); font-weight:var(--w-negrita); color:var(--anc-ink-3); }
 .cuerpo > .etiquetas, .cuerpo > .cuadritos{ margin-top:calc(4px * var(--esc, 1)); }
 .chip{ display:inline-flex; align-items:center; padding:calc(4px * var(--esc, 1)) calc(10px * var(--esc, 1)); border-radius:999px; background:var(--anc-sunk); color:var(--anc-ink-2); font-size:var(--fs-max-11px-calc-12px-esc); font-weight:var(--w-fuerte); line-height:1.25; white-space:nowrap; }

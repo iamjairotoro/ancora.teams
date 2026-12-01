@@ -13,7 +13,7 @@
 /* cobertura por equipo dentro de la ficha grande */
 .cobertura{ list-style:none; margin:calc(4px * var(--esc, 1)) 0 0; padding:0; display:flex; flex-direction:column; gap:calc(12px * var(--esc, 1)); width:100%; }
 .cob{ display:flex; align-items:center; gap:calc(10px * var(--esc, 1)); }
-.mono{ flex:none; display:grid; place-items:center; width:calc(26px * var(--esc, 1)); height:calc(26px * var(--esc, 1)); border-radius:calc(8px * var(--esc, 1)); background:var(--anc-team-a); color:var(--anc-on-hero); font-size:var(--fs-max-11px-calc-12px-esc); font-weight:var(--w-negrita); }
+.mono{ flex:none; display:grid; place-items:center; width:calc(26px * var(--esc, 1)); height:calc(26px * var(--esc, 1)); border-radius:calc(8px * var(--esc, 1)); background:var(--anc-team-a); color:var(--anc-team-ink, var(--anc-on-hero)); font-size:var(--fs-max-11px-calc-12px-esc); font-weight:var(--w-negrita); }
 .cobNombre{ flex:none; min-width:calc(88px * var(--esc, 1)); font-size:var(--fs-max-12px-calc-16px-esc--nombre); font-weight:var(--w-nombre); color:var(--anc-ink); }
 .pista{ flex:1; min-width:0; height:calc(8px * var(--esc, 1)); border-radius:999px; background:var(--anc-sunk); overflow:hidden; }
 .relleno{ display:block; height:100%; border-radius:999px; background:var(--anc-pe); }
