@@ -654,3 +654,17 @@ h1.anc-hero, .anc-hero h1{
   transition:background 140ms var(--anc-ease), color 140ms var(--anc-ease);
 }
 .anc-chip:hover{ background:var(--anc-hover); color:var(--anc-ink); }
+
+/* ── Contraste en TELÉFONO (≤ 768 px) — auditoría de contraste, tanda 3, paso A ─────────────────────────────────────────────────────────────────────────────────────────────────────
+   --ancora-muted (texto secundario legacy: «Guardado», «Cada punto es un equipo…», flechas del calendario): claro #AAAAAA (2,3:1 sobre blanco) → #6B6B6B (5,3:1 sobre blanco, 4,7:1 sobre #F2F1EE);
+   oscuro blanco al 45 % (4,1:1 sobre #2C2C2C) → al 60 % (≈ #AAAAAA, 6,0:1). El oscuro se declara para `.dark` (/home y /admin), para data-theme="dark" y para «Sistema» oscuro, porque el portal no pone `.dark`.
+   Placeholder: el gris fijo de Tailwind (#9CA3AF, 2,3–2,5:1) pasa a --anc-ink-3 (claro 7,8:1 sobre blanco; oscuro 5,6:1 sobre --anc-panel). Un campo que ya fija su propio placeholder (clase + ::placeholder) gana por especificidad.
+   Escritorio no cambia: todo va dentro del @media. */
+@media (max-width:768px){
+  :root{ --ancora-muted:#6B6B6B; }
+  .dark, [data-theme="dark"]{ --ancora-muted:rgba(255,255,255,0.6); }
+  input::placeholder, textarea::placeholder{ color:var(--anc-ink-3); opacity:1; }
+}
+@media (max-width:768px) and (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --ancora-muted:rgba(255,255,255,0.6); }
+}

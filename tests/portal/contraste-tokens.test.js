@@ -17,6 +17,8 @@ const PARES = [
   ['--anc-ink-2', '--anc-sunk', 4.5, 'botón APAGADO (texto --anc-ink-2 sobre --anc-sunk), tanda 1'], ['--anc-ink', '--anc-sunk', 4.5, 'texto sobre fondo hundido'],
   ['--anc-ink-3', '--anc-sunk', 4.5, 'botón secundario APAGADO sobre fondo hundido, tanda 2'], ['--anc-ink-3', '--anc-bg', 4.5, 'botón secundario APAGADO sobre la página'],
   ['--anc-ink-2', '--anc-no-bg', 4.5, 'botón de peligro APAGADO (texto --anc-ink-2 sobre --anc-no-bg), tanda 2'],
+  ['--anc-on-no', '--anc-no', 4.5, 'texto del botón de peligro sobre --anc-no, tanda 3 (oscuro era 2,5:1)'],
+  ['--anc-ink-3', '--anc-panel-solid', 4.5, 'placeholder (--anc-ink-3) sobre tarjeta, tanda 3'],
   ['--anc-panel-solid', '--anc-ink', 4.5, 'opción elegida del selector (texto del color de la tarjeta sobre la pieza --anc-ink)'],
 ]
 for (const tema of ['claro', 'oscuro']) for (const [fg, bg, min, para] of PARES) t(`${tema}: ${fg} sobre ${bg} ≥ ${min} · ${para}`, () => { const r = razon(val(tema, fg), val(tema, bg)); assert.ok(r >= min, `${r.toFixed(2)}:1 < ${min}`) })
@@ -36,5 +38,15 @@ t('tanda 2: `.anc-bt:disabled` ya no usa `opacity`; primario (--anc-sunk + --anc
   assert.ok(b.lastIndexOf('@media (max-width:768px)') < b.indexOf(':disabled') && b.trim().endsWith('}'))
   assert.ok(leer('components/ventanas/ventanas.module.css').includes('--bt-p-off-bg:var(--anc-no-bg); --bt-p-off-fg:var(--anc-ink-2);'))
   assert.ok(leer('app/portal/_components/convocatorias/convocatorias.module.css').includes('--bt-p-off-bg:color-mix(in srgb, var(--anc-on-hero) 14%, transparent)'))
+})
+t('tanda 3A: --ancora-muted y placeholder dentro de @media (max-width:768px): claro #6B6B6B (≥ 4,5 sobre blanco y sobre #F2F1EE), oscuro blanco al 60 % (≥ 4,5 sobre #2C2C2C), placeholder = --anc-ink-3; el botón de peligro usa --anc-on-no', () => {
+  const g = leer('app/globals.css'), i = g.indexOf('Contraste en TELÉFONO'), blq = g.slice(g.indexOf('@media (max-width:768px){', i))
+  assert.ok(i > 0 && blq.includes(':root{ --ancora-muted:#6B6B6B; }') && blq.includes('.dark, [data-theme="dark"]{ --ancora-muted:rgba(255,255,255,0.6); }') && blq.includes('input::placeholder, textarea::placeholder{ color:var(--anc-ink-3); opacity:1; }'))
+  assert.ok(blq.includes(':root:not([data-theme="light"]){ --ancora-muted:rgba(255,255,255,0.6); }'))
+  assert.ok(razon('#6B6B6B', '#FFFFFF') >= 4.5 && razon('#6B6B6B', '#F2F1EE') >= 4.5)
+  const sobre = (a, f, b) => '#' + [0, 1, 2].map(k => Math.round(rgb(f)[k] * a + rgb(b)[k] * (1 - a)).toString(16).padStart(2, '0')).join('')
+  assert.ok(razon(sobre(0.6, '#FFFFFF', '#2C2C2C'), '#2C2C2C') >= 4.5)
+  assert.ok(leer('components/ventanas/ventanas.module.css').includes('--bt-p-fg:var(--anc-on-no)'))
+  for (const f of ['AdminsPanel', 'ChatModerationPanel', 'AvailabilityPanel']) { const x = leer(`components/${f}.tsx`); assert.ok(!x.includes("muted:'#AAAAAA'") && !x.includes("muted:'rgba(255,255,255,0.45)'") && x.includes("muted:'var(--ancora-muted)'"), f + ': el gris secundario debe salir del token --ancora-muted (en escritorio vale lo mismo que antes; en teléfono, el valor nuevo)') }
 })
 console.log(`${n} comprobaciones OK`)

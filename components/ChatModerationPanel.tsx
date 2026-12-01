@@ -7,8 +7,8 @@ import { MoreHorizontal } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { usePersonDrawer } from './persona/PersonDrawer'
 
-const LIGHT_C = { crema:'#F2F1EE', cremaDark:'#D6D5D1', txt:'#1A1A1A', muted:'#AAAAAA', card:'#FFFFFF' }
-const DARK_C  = { crema:'rgba(255,255,255,0.06)', cremaDark:'rgba(255,255,255,0.08)', txt:'#F5F0E6', muted:'rgba(255,255,255,0.45)', card:'rgba(255,255,255,0.06)' }
+const LIGHT_C = { crema:'#F2F1EE', cremaDark:'#D6D5D1', txt:'#1A1A1A', muted:'var(--ancora-muted)', card:'#FFFFFF' }
+const DARK_C  = { crema:'rgba(255,255,255,0.06)', cremaDark:'rgba(255,255,255,0.08)', txt:'#F5F0E6', muted:'var(--ancora-muted)', card:'rgba(255,255,255,0.06)' }
 
 type Msg = { id:string; content:string; created_at:string; member_id:string; service_id:string|null; recipient_member_id:string|null; member?:{nombre:string;apellido:string}; recipient?:{nombre:string;apellido:string}; service?:{fecha:string;titulo:string;tipo:string} }
 

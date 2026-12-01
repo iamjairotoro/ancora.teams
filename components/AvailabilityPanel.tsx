@@ -21,8 +21,8 @@ interface Props {
   teamMembers: { member_id: string; team_id: string }[]
 }
 
-const LIGHT_C = { crema:'#F2F1EE', cremaDark:'#D6D5D1', txt:'#1A1A1A', muted:'#AAAAAA', card:'#FFFFFF' }
-const DARK_C  = { crema:'rgba(255,255,255,0.06)', cremaDark:'rgba(255,255,255,0.08)', txt:'#F5F0E6', muted:'rgba(255,255,255,0.45)', card:'rgba(255,255,255,0.06)' }
+const LIGHT_C = { crema:'#F2F1EE', cremaDark:'#D6D5D1', txt:'#1A1A1A', muted:'var(--ancora-muted)', card:'#FFFFFF' }
+const DARK_C  = { crema:'rgba(255,255,255,0.06)', cremaDark:'rgba(255,255,255,0.08)', txt:'#F5F0E6', muted:'var(--ancora-muted)', card:'rgba(255,255,255,0.06)' }
 
 export default function AvailabilityPanel({ services, darkMode, positionsByMember, members, teams, teamMembers }: Props) {
   const C = darkMode ? DARK_C : LIGHT_C

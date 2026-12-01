@@ -1,0 +1,1 @@
+[{"id": "ad20-calendario", "mock": "inv5", "ruta": "/admin?tab=disponibilidad", "pasos": ["e:3200", "e:900"]}, {"id": "a-admins", "ruta": "/admin?tab=admins", "pasos": ["e:2500"]}, {"id": "p11-calendario", "ruta": "/admin?tab=disponibilidad", "pasos": ["e:2500"]}, {"id": "b7-admins", "ruta": "/admin?tab=admins", "pasos": ["e:900"]}]

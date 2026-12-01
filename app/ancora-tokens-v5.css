@@ -53,6 +53,7 @@
   --anc-pe-bg:#F3EBDA;
   --anc-no:#A63328;
   --anc-no-bg:#F5E3E0;
+  --anc-on-no:#FAFAFA;   /* texto sobre --anc-no (botón de peligro): claro 6,4:1; en oscuro el rojo es claro y el texto pasa a oscuro (--anc-on-no:#1E1E1E, 5,9:1) */
   /* botón y etiqueta de modo (Modo · D): chip translúcido con borde; ícono y etiqueta en un índigo legible sobre claro */
   --anc-modo-btn:rgba(0,0,0,.04); --anc-modo-btn-ring:rgba(0,0,0,.10); --anc-modo-ink:#3D4FC4; --anc-modo-chip-bg:rgba(61,79,196,.10);
   /* campos de escritura (Campos · A/B/C): píldora de vidrio sutil. --anc-campo-foco es el azul del mockup (en claro #4C6EF5, en oscuro #8DA2FB); --anc-accent es neutro (negro/blanco) y no sirve para el foco */
@@ -98,6 +99,7 @@
     --anc-pe-bg:#49412B;
     --anc-no:#F87171;
     --anc-no-bg:#493636;
+    --anc-on-no:#1E1E1E;
     --anc-modo-btn:rgba(255,255,255,.06); --anc-modo-btn-ring:rgba(255,255,255,.10); --anc-modo-ink:#8DA2FB; --anc-modo-chip-bg:rgba(141,162,251,.14);
     /* campos de escritura (Campos · A/B/C), tema oscuro */
     --anc-campo-bg:rgba(255,255,255,.07); --anc-campo-bg-foco:rgba(255,255,255,.10); --anc-campo-borde:rgba(255,255,255,.08); --anc-campo-brillo:inset 0 1px 0 rgba(255,255,255,.06);
@@ -140,6 +142,7 @@
   --anc-pe-bg:#49412B;
   --anc-no:#F87171;
   --anc-no-bg:#493636;
+  --anc-on-no:#1E1E1E;
   --anc-modo-btn:rgba(255,255,255,.06); --anc-modo-btn-ring:rgba(255,255,255,.10); --anc-modo-ink:#8DA2FB; --anc-modo-chip-bg:rgba(141,162,251,.14);
     /* campos de escritura (Campos · A/B/C), tema oscuro */
     --anc-campo-bg:rgba(255,255,255,.07); --anc-campo-bg-foco:rgba(255,255,255,.10); --anc-campo-borde:rgba(255,255,255,.08); --anc-campo-brillo:inset 0 1px 0 rgba(255,255,255,.06);
