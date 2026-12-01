@@ -11,7 +11,7 @@
 -- «Subir archivo» (file_upload) no tiene tabla de datos ni archivos: hoy es un marcador («Todavía no está disponible»), así que
 -- solo cuenta equipos que lo tienen activado. Los adjuntos de canciones (song_attachments) pertenecen a la biblioteca de
 -- Canciones, que queda siempre disponible: no se cuentan aquí.
--- La organización de cada fila sale de teams.organization_id (la de services.organization_id debería coincidir; ver la 2.ª consulta).
+-- La organización de cada fila sale de teams.organization_id (la de services.organization_id debería coincidir; ver la 4.ª consulta).
 
 -- ── 1. Resumen por organización y por herramienta ─────────────────────────────────────────────────────────────
 with activadas as (
@@ -93,7 +93,7 @@ where tt.tool_type in ('schedule', 'notes', 'file_upload')
 order by o.nombre, t.name, tt.tool_type;
 
 -- ── 4. Comprobación de consistencia: filas de herramientas cuya organización del servicio no coincide con la del equipo ──
--- (debe devolver 0 filas; si devuelve alguna, la organización del resumen 1 puede ser engañosa para esas filas)
+-- (devuelve dos filas, schedule y notes; las dos cuentas deben ser 0. Si alguna no lo es, la organización del resumen 1 puede ser engañosa para esas filas)
 select 'schedule' as herramienta, count(*) as filas_con_organizacion_distinta
 from service_schedule_items i
 join teams t on t.id = i.team_id
