@@ -19,6 +19,9 @@ import { nextFreeColor, type TeamColorKey } from '@/lib/teamColors'
 import { TeamColorPicker, TeamMono, TeamStripe } from './TeamColor'
 import LibraryAccessSwitch from './LibraryAccessSwitch'
 import { contar, plural } from '@/lib/textos/plural'
+import EquiposTelefono from './equipos/EquiposTelefono'
+import { planOrden, siguienteOrden } from '@/lib/admin/ordenEquipos'
+import { TEXTOS_EQUIPOS } from '@/lib/textos/equipos'
 
 interface Props {
   darkMode?: boolean
@@ -70,6 +73,8 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
   const [libErr, setLibErr] = useState<string | null>(null)
   const newTeamInputRef = useRef<HTMLInputElement>(null)
   const pendingFocusNewTeamRef = useRef(false)
+  // Teléfono: «+ → Equipo» (desde Personas) pide abrir la hoja «Nuevo equipo» de la lista nueva (components/equipos/EquiposTelefono.tsx); ella lo atiende al estar lista.
+  const [pedirNuevo, setPedirNuevo] = useState(false)
 
   const [teams, setTeams] = useState<Team[]>([])
   const [positions, setPositions] = useState<TeamPosition[]>([])
@@ -132,6 +137,7 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
   // ahí. pendingFocusNewTeamRef guarda ese pedido hasta que selectedTeamId
   // se limpia de verdad y el input vuelve a montarse.
   function requestNewTeam() {
+    if (telefonoYa) { setSelectedTeamId(null); setPedirNuevo(true); return }
     if (!selectedTeamId) {
       newTeamInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       newTeamInputRef.current?.focus()
@@ -228,27 +234,30 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
       .filter(Boolean) as string[]
   }
 
-  async function addTeam(leaderIds: string[] = []) {
-    if (!newName.trim()) return
+  // `nombreArg` y `colorArg` son OPCIONALES (la hoja «Nuevo equipo» del teléfono los pasa; el escritorio llama igual que siempre, con el campo de abajo y el color automático). Devuelve null si salió bien o el texto del error.
+  async function addTeam(leaderIds: string[] = [], nombreArg?: string, colorArg?: TeamColorKey): Promise<string | null> {
+    const nombre = (nombreArg ?? newName).trim()
+    if (!nombre) return null
     setSaving(true); setErr(''); setMsg('')
-    const nextOrder = teams.length ? Math.max(...teams.map(t => t.sort_order)) + 1 : 0
+    const nextOrder = siguienteOrden(teams)      // el máximo + 1 (0 si no hay): el equipo nuevo queda al final, también si hay sort_order repetidos
     // Color: el primero libre del orden, mirando SOLO equipos activos.
-    const color = nextFreeColor(teams.filter(t => !t.archived_at).map(t => t.color))
+    const color = colorArg ?? nextFreeColor(teams.filter(t => !t.archived_at).map(t => t.color))
     const { data, error } = await supabase.from('teams').insert({
-      name: newName.trim(),
+      name: nombre,
       organization_id: DEFAULT_ORGANIZATION_ID,
       sort_order: nextOrder,
       color,
     }).select().single()
-    if (error) { setErr(error.message); setSaving(false); return }
+    if (error) { setErr(error.message); setSaving(false); return error.message }
     if (leaderIds.length && data) {
       await supabase.from('team_members').insert(
         leaderIds.map(id => ({ member_id: id, team_id: data.id, organization_id: DEFAULT_ORGANIZATION_ID, is_leader: true }))
       )
     }
-    setMsg(`✓ "${newName}" agregado`); setNewName(''); setNewLeaderIds([])
+    setMsg(`✓ "${nombreArg ?? newName}" agregado`); setNewName(''); setNewLeaderIds([])
     await refresh()
     setSaving(false)
+    return null
   }
 
   // Guarda al pulsar. Si falla (o la política no deja escribir y el update
@@ -432,6 +441,17 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
     onMembersChanged?.() // la persona ya existe aunque falle agregarla al equipo
     if (data) await addPersonAndAssign(data.id)
     setSaving(false)
+  }
+
+  // Teléfono (hoja «Ordenar equipos»): el mismo intercambio de sort_order que moveTeam, pero comprobando cada escritura (RLS puede dejar 0 filas) y renumerando si hay sort_order repetidos (lib/admin/ordenEquipos.ts).
+  // Recarga siempre, para que la pantalla quede como quedó la base. Devuelve null si salió bien o el texto del aviso. moveTeam (escritorio) no cambia.
+  async function moverEquipoTelefono(id: string, direction: 'up' | 'down'): Promise<string | null> {
+    const cambios = planOrden(teams, id, direction)
+    if (!cambios.length) return null
+    const resultados = await Promise.all(cambios.map(c => supabase.from('teams').update({ sort_order: c.sort_order }).eq('id', c.id).select('id')))
+    const fallo = resultados.some(r => r.error || !r.data || r.data.length === 0)
+    await refresh()
+    return fallo ? TEXTOS_EQUIPOS.noSePudoOrdenar : null
   }
 
   // 'all' = sale del equipo entero (borra la fila de team_members, que en
@@ -898,6 +918,24 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
   }
 
   // ── VISTA LISTA ──
+  // Teléfono: la lista nueva de tarjetas (components/equipos/EquiposTelefono.tsx). El código de abajo es el del teléfono de antes y queda sin usarse en esa pantalla (se limpia después, ver docs/PENDIENTES-code.md); el escritorio sigue por aquí.
+  if (telefonoYa) {
+    return (
+      <div style={rootStyle}>
+        <EquiposTelefono
+          equipos={teams}
+          conteo={id => ({ integrantes: teamMembers.filter(tm => tm.team_id === id).length, posiciones: positions.filter(p => p.team_id === id).length, lideres: teamMembers.filter(tm => tm.team_id === id && tm.is_leader).length })}
+          colorPorDefecto={nextFreeColor(teams.filter(t => !t.archived_at).map(t => t.color))}
+          aviso={{ msg, err }}
+          onAbrir={openTeam}
+          onMover={moverEquipoTelefono}
+          onArchivar={id => { const t = teams.find(x => x.id === id); if (t) void archiveTeam(t) }}
+          onCrear={async (nombre, color) => { const fallo = await addTeam([], nombre, color); if (fallo) setErr(''); return fallo }}      // el error se muestra en la hoja, no también arriba
+          pedirNuevo={pedirNuevo}
+          onPedidoAtendido={() => setPedirNuevo(false)} />
+      </div>
+    )
+  }
   return (
     <div style={{maxWidth:760,...rootStyle}}>
       <div className={styles.card}>

@@ -2299,3 +2299,11 @@ Diagnóstico: `docs/diagnostico-rendimiento-2026-12-02.md`. **Tanda 1 hecha** (t
 1. **Vulnerabilidad conocida de Next.js** (aviso de diciembre de 2025; `main` y `dev` en `next@14.2.3`): actualizar es una tarea aparte, con su propio riesgo y pruebas.
 2. **Cierre de la tabla `messages`** (hoy abierta al rol público, lectura y escritura; ver «chats por sala», en pausa): migración con `organization_id` y RLS por sala/organización antes de cargar usuarios reales.
 Plan de merge: `docs/plan-merge-main-2026-12-02.md` (§8 lo repite).
+
+## Equipos en tarjetas (teléfono) — pendientes que dejó (2 dic 2026)
+1. **PRIORIDAD antes de usuarios reales — `is_any_team_leader` no mira `archived_at`.** Quien lidera SOLO equipos archivados conserva el acceso a /home. Archivar un equipo (soft delete, `teams.archived_at`) no le quita el acceso a su líder. Es una función de la base: tarea aparte, con migración y prueba (no se tocó aquí).
+2. **No hay pantalla para restaurar equipos archivados.** «Archivar equipo» solo oculta; volver a mostrarlo hoy exige SQL (`update teams set archived_at = null`). Pantalla de «Archivados» pendiente de diseño.
+3. **Código viejo del teléfono sin borrar.** En `components/TeamsAdminPanel.tsx` la lista de equipos del teléfono de antes (campo suelto «Agregar equipo», flechas ↑↓ por fila, `moveTeam`, `newName` en teléfono) quedó en su sitio, sin uso en teléfono (la rama `if (telefonoYa)` devuelve `EquiposTelefono` antes). Limpiar en otra tanda, con el escritorio comparado píxel a píxel.
+4. **«Líderes (opcional)» ya no está al crear un equipo en teléfono** (decisión de Claudia, Paso 0): los líderes se asignan dentro del equipo. Escritorio conserva el campo.
+5. **«Editar equipo»** (menú ···) abre el detalle del equipo, donde ya están el nombre y el color; no hay una hoja de edición propia.
+6. **Duplicados de `sort_order`:** `planOrden` (lib/admin/ordenEquipos.ts) los renumera en memoria al ordenar; no se corrigió ningún dato de producción.

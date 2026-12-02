@@ -10,15 +10,18 @@ import { X } from 'lucide-react'
 import hoja from '@/app/portal/_components/disponibilidad/hoja.module.css'
 import { atributosHoja } from '@/lib/usePresencia'
 import { usePresenciaActual } from '../Presente'
+import col from './hoja-columna.module.css'
 import { useTecladoHoja } from '../useTecladoHoja'
 
 const MARCA = 'ancHoja'
 
-export default function HojaBase({ idTitulo, cabeza, onCerrar, children }: {
+export default function HojaBase({ idTitulo, cabeza, onCerrar, columna = false, children }: {
   idTitulo: string
   /** El contenido de la cabecera (junto a la ✕). Debe llevar el elemento con id `idTitulo`. */
   cabeza: ReactNode
   onCerrar: () => void
+  /** Teléfono: la hoja pasa a columna (cabecera fija, cuerpo que se desplaza, pie fijo). Quien la pide dibuja el cuerpo y el pie. Sin esto la hoja es la de siempre. */
+  columna?: boolean
   children: (cerrar: (despues?: () => void) => void) => ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -55,7 +58,7 @@ export default function HojaBase({ idTitulo, cabeza, onCerrar, children }: {
   return (
     <>
       <div className={hoja.velo} {...(p ? atributosHoja(p, true) : {})} onClick={() => cerrar()} aria-hidden="true" />
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={idTitulo} tabIndex={-1} className={`${hoja.hoja} admin-movil`} {...(p ? atributosHoja(p) : {})} style={{ background: 'var(--anc-panel-solid)' }} onKeyDown={tecla}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={idTitulo} tabIndex={-1} className={`${hoja.hoja} admin-movil${columna ? ` ${col.columna}` : ''}`} {...(p ? atributosHoja(p) : {})} style={{ background: 'var(--anc-panel-solid)' }} onKeyDown={tecla}>
         <div className={hoja.asa} aria-hidden="true" />
         <div className={hoja.cabeza}>
           {cabeza}

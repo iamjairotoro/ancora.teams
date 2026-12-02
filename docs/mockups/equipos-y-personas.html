@@ -1,0 +1,240 @@
+<title>Equipos y Personas Ancora</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: sección 1 = lista de Equipos (variante A) en 4 estados; sección 2 = variante B con tarjetas; sección 3 = hoja «Agregar integrante». */
+:root{
+  --pg:#ecece9; --bg:#fafafa; --panel:#ffffff; --sunk:#f2f2f0; --ink:#1a1a1a; --ink2:#404040; --ink3:#666666;
+  --rule:#e4e4e1; --ctl:#8c8c8c; --btn:#1a1a1a; --btnfg:#ffffff; --blue:#3a4bc4; --shadow:0 0 0 1px rgba(0,0,0,.07);
+  --spring:cubic-bezier(.32,.72,0,1);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --pg:#0c0d0e; --bg:#1e1e1e; --panel:#2c2c2c; --sunk:#242424; --ink:#f5f5f5; --ink2:#d4d4d4; --ink3:#b8b8b8;
+  --rule:#3a3a3a; --ctl:#787878; --btn:#f5f5f5; --btnfg:#1a1a1a; --blue:#9fabff; --shadow:0 0 0 1px rgba(255,255,255,.08); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --pg:#0c0d0e; --bg:#1e1e1e; --panel:#2c2c2c; --sunk:#242424; --ink:#f5f5f5; --ink2:#d4d4d4; --ink3:#b8b8b8;
+  --rule:#3a3a3a; --ctl:#787878; --btn:#f5f5f5; --btnfg:#1a1a1a; --blue:#9fabff; --shadow:0 0 0 1px rgba(255,255,255,.08); color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--pg);color:var(--ink);font-family:-apple-system,system-ui,sans-serif;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:22px;font-weight:600;margin:0 0 6px;text-wrap:balance}
+h2{font-size:18px;font-weight:600;margin:34px 0 4px}
+.lead{color:var(--ink3);font-size:14.5px;line-height:1.5;margin:0 0 16px;max-width:70ch}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;text-align:left}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pill{height:34px;padding:0 12px;border-radius:12px;background:var(--panel);box-shadow:var(--shadow);font-size:13px;color:var(--ink3)}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px;align-items:start}
+.item{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cap{font-size:13.5px;color:var(--ink3);line-height:1.4}
+.cap b{color:var(--ink);font-weight:600;font-size:14.5px;display:block}
+@media (min-width:700px){.cap{min-height:5.6em}}
+.phone{position:relative;width:100%;max-width:360px;height:640px;border-radius:26px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 1px var(--rule)}
+.scr{position:absolute;inset:0;overflow:hidden;padding:14px 14px 0}
+.back{display:flex;align-items:center;gap:4px;height:36px;font-size:13px;color:var(--ink2)}
+.back .ic{width:16px;height:16px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 4px}
+.hd h3{margin:0;font-size:calc(34px*.8);font-weight:600;letter-spacing:-.02em}
+.plus{width:44px;height:44px;border-radius:50%;background:var(--btn);color:var(--btnfg);display:grid;place-items:center;flex:none}
+.plus .ic{width:20px;height:20px;stroke-width:2}
+.sub{font-size:13px;color:var(--ink3);line-height:1.4;margin:0 0 10px}
+.tools{display:flex;align-items:center;justify-content:space-between;margin:2px 0 8px}
+.sec{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:14px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--rule);font-size:calc(14.5px*.88);font-weight:500}
+.sec.on{background:var(--btn);color:var(--btnfg);box-shadow:none}
+.sec .ic{width:15px;height:15px}
+.cnt{font-size:12px;color:var(--ink3)}
+.list{background:var(--panel);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:68px;padding:8px 6px 8px 12px;border-top:1px solid var(--rule)}
+.row:first-child{border-top:0}
+.main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;align-self:stretch}
+.bd{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:600;font-size:16px;flex:none}
+.nm{font-size:calc(17px*.9);font-weight:500;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt{font-size:12.5px;color:var(--ink3);line-height:1.35;margin-top:1px}
+.mt b{font-weight:500;color:var(--ink2)}
+.col{min-width:0;flex:1}
+.act{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--ink2);flex:none}
+.act[disabled]{color:var(--ink3);opacity:.5;cursor:not-allowed}
+.chev{color:var(--ink3);margin-right:-2px}
+.nav{position:absolute;left:12px;right:12px;bottom:12px;height:64px;border-radius:24px;background:var(--panel);box-shadow:var(--shadow),0 6px 18px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:space-around;font-size:10.5px;color:var(--ink3)}
+.nav span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 8px;border-radius:16px}
+.nav span.on{color:var(--ink);background:var(--sunk)}
+.nav .ic{width:20px;height:20px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:92%;display:flex;flex-direction:column;background:var(--panel);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.2);overflow:hidden}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--rule);margin:8px auto 0;flex:none}
+.sh-h{display:flex;align-items:center;justify-content:space-between;padding:4px 8px 0 16px;flex:none}
+.sh-h h4{margin:0;font-size:calc(20px*.88);font-weight:500}
+.x{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--ink3)}
+.sh-b{flex:1 1 auto;min-height:0;overflow:hidden;padding:0 16px 10px}
+.sh-f{flex:none;padding:8px 16px 16px;border-top:1px solid var(--rule);background:var(--panel);display:flex;gap:8px}
+.bt{display:flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 14px;border-radius:14px;font-size:calc(14.5px*.88);font-weight:500;position:relative;flex:1;min-width:0}
+.bt::before{content:"";position:absolute;inset:-3px 0}
+.bt.p{background:var(--btn);color:var(--btnfg)}
+.bt.s{background:var(--sunk);color:var(--ink);box-shadow:inset 0 0 0 1px var(--rule)}
+.bt[disabled]{background:var(--sunk);color:var(--ink3);cursor:not-allowed;box-shadow:none}
+.bt .ic{width:17px;height:17px}
+.lab{font-size:11px;color:var(--ink3);letter-spacing:.05em;text-transform:uppercase;margin:12px 0 6px}
+.inp{display:flex;align-items:center;gap:8px;height:44px;border-radius:14px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--ctl);padding:0 12px;font-size:calc(15px*.9);color:var(--ink)}
+.inp .ph{color:var(--ink3)}
+.inp .ic{color:var(--ink3);width:17px;height:17px}
+.opt{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-top:1px solid var(--rule);width:100%}
+.opt:first-child{border-top:0}
+.opt .t{font-size:calc(16px*.9);font-weight:500}
+.opt .s{font-size:12.5px;color:var(--ink3)}
+.opt.act-row .ic{color:var(--ink2)}
+.opt.off{opacity:1}.opt.off .t{color:var(--ink3)}
+.tag{margin-left:auto;font-size:11.5px;color:var(--ink3);background:var(--sunk);border-radius:8px;padding:3px 8px;flex:none}
+.ini{width:36px;height:36px;border-radius:50%;background:var(--sunk);display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--ink2);flex:none;box-shadow:inset 0 0 0 1px var(--rule)}
+.ck{margin-left:auto;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ctl);display:grid;place-items:center;flex:none;color:transparent}
+.ck.on{background:var(--btn);box-shadow:none;color:var(--btnfg)}
+.ck .ic{width:14px;height:14px;stroke-width:2.4}
+.cols{display:flex;gap:10px;flex-wrap:wrap}
+.cc{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:15px;position:relative}
+.cc.sel::after{content:"";position:absolute;inset:-4px;border-radius:50%;box-shadow:0 0 0 2px var(--ink)}
+.prev{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12.5px;color:var(--ink3)}
+/* Variante B */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{position:relative;background:var(--panel);border-radius:18px;box-shadow:var(--shadow);padding:14px 12px 12px;overflow:hidden;min-height:128px;display:flex;flex-direction:column;gap:6px}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--c)}
+.card .big{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1}
+.card .big small{font-size:12.5px;font-weight:400;color:var(--ink3);margin-left:4px;letter-spacing:0}
+.card.add{background:transparent;box-shadow:inset 0 0 0 1.5px var(--ctl);align-items:center;justify-content:center;color:var(--ink2);font-size:calc(14.5px*.88);font-weight:500;gap:6px;text-align:center}
+.card.add::before{display:none}
+.sk{height:68px;border-top:1px solid var(--rule);display:flex;align-items:center;gap:12px;padding:0 12px}.sk i{display:block;width:40px;height:40px;border-radius:12px;background:var(--sunk)}.sk b{display:block;height:12px;width:40%;border-radius:6px;background:var(--sunk)}.sk:first-child{border-top:0}
+#fb .phone{height:720px}
+.lnk{position:relative;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;margin-right:-10px;border-radius:10px;font-size:13.5px;font-weight:500;color:var(--ink2)}
+.lnk::before{content:"";position:absolute;inset:-4px -2px}
+.lnk:active{background:var(--sunk)}
+.lnk .ic{width:15px;height:15px}
+.lnk.on{color:var(--ink);font-weight:600}
+.card .dots{position:absolute;top:2px;right:2px;z-index:1}
+.cardmain{display:flex;flex-direction:column;gap:6px;flex:1;text-align:left;padding:0;width:100%}
+.mini{display:flex;align-items:center;gap:10px;min-height:56px;border-top:1px solid var(--rule)}
+.mini:first-child{border-top:0}
+.nota{margin-top:26px;border-top:1px solid var(--rule);padding-top:14px;max-width:78ch;color:var(--ink3);font-size:13.5px;line-height:1.55}
+.nota b{color:var(--ink);font-weight:600}.nota ul{padding-left:18px;margin:6px 0}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <h1>Equipos y Personas · propuesta</h1>
+    <button class="pill" id="tema" type="button">Cambiar claro / oscuro</button>
+  </div>
+  <p class="lead">La vista de Equipos hoy es una tarjeta dentro de otra con cuatro íconos chicos por fila. Propongo dejarla como el resto de las pantallas nuevas (como Admins): título de página, filas grandes con flecha, acciones dentro de un menú y la creación en una hoja. Abajo, la hoja nueva para «Agregar integrante».</p>
+
+  <h2>1 · Equipos · variante A (lista, no elegida)</h2>
+  <p class="lead">Cuatro estados de la misma pantalla. Lo que cambia: el botón «+» sustituye al campo «Agregar equipo» del final; «Editar» y «Archivar» pasan al menú «···»; subir y bajar equipos solo aparece en el modo «Ordenar»; cada fila tiene una flecha porque se toca para entrar al equipo.</p>
+  <div class="frames" id="fa"></div>
+
+  <h2>2 · Equipos · variante B (tarjetas, elegida)</h2>
+  <p class="lead">La variante elegida: tarjetas de dos columnas con la franja de color del equipo, como en Inicio. «Ordenar» pasa a ser un texto pequeño junto al contador y abre una hoja con subir y bajar.</p>
+  <div class="frames" id="fb"></div>
+
+  <h2>3 · Agregar integrante · hoja nueva</h2>
+  <p class="lead">Reemplaza la lista flotante que se cruzaba con el menú inferior. Se puede elegir a varias personas y el botón de abajo siempre queda visible.</p>
+  <div class="frames" id="fc"></div>
+
+  <div class="nota">
+    <b>Notas para quien lo implemente.</b>
+    <ul>
+      <li><b>Patrón:</b> título de página + botón «+» circular como en Admins; hojas con cabecera fija, cuerpo con scroll y pie fijo con la zona segura; botones con las medidas ya definidas (38 px visibles, 44 px de zona táctil); íconos con trazo 1,7.</li>
+      <li><b>Fila de equipo:</b> altura mínima 68 px; insignia de 40 px con la letra en el color que da contraste (blanco u oscuro según el color del equipo, como en la tanda 4); la fila entera abre el equipo y «···» abre el menú. Nada de cuatro íconos en una línea.</li>
+      <li><b>Ordenar:</b> el modo muestra las flechas de subir y bajar en lugar de la flecha de entrar y el menú. La primera «subir» y la última «bajar» van apagadas.</li>
+      <li><b>Equipo vacío:</b> «Logística» no tiene posiciones ni integrantes; se muestra «Sin posiciones ni integrantes» en vez de tres ceros. También se ve que se llama «Logistica» sin tilde en los datos: se puede corregir desde «Editar».</li>
+      <li><b>Textos por confirmar:</b> lo que hace exactamente «Archivar» (si se puede restaurar) para poner la explicación correcta en el menú; en la maqueta no se afirma nada.</li>
+      <li><b>Contraste:</b> los grises y bordes usan los tokens ya aprobados (borde de control para campos). Los colores de equipo son aproximados.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(function(){
+  function svg(p,c){return '<svg class="ic'+(c?' '+c:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>'}
+  var I={
+    back:svg('<path d="m15 5-7 7 7 7"/>'),chev:svg('<path d="m9 5 7 7-7 7"/>','chev'),plus:svg('<path d="M12 5v14M5 12h14"/>'),
+    dots:svg('<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>'),
+    up:svg('<path d="m6 15 6-6 6 6"/>'),down:svg('<path d="m6 9 6 6 6-6"/>'),edit:svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
+    arch:svg('<rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18V9M10 13h4"/>'),
+    x:svg('<path d="M6 6l12 12M18 6 6 18"/>'),sort:svg('<path d="M8 5v14M5 8l3-3 3 3M16 19V5M13 16l3 3 3-3"/>'),
+    check:svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),search:svg('<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>'),
+    home:svg('<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/>'),
+    cal:svg('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>'),
+    ppl:svg('<circle cx="9" cy="9" r="3"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="10" r="2.3"/><path d="M16.5 14.6c2.3.2 3.7 1.5 4.2 3.9"/>'),
+    mus:svg('<circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="15" r="2.5"/><path d="M9.5 17V6l10-2v11"/>'),
+    shield:svg('<path d="M12 3 5 6v5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2.2 2.2L15 10.5"/>')
+  };
+  var T=[
+    {n:'Alabanza',l:'A',c:'#e8629a',f:'#1a1a1a',i:20,p:'5 posiciones',ld:'2 líderes'},
+    {n:'Producción',l:'P',c:'#4060e8',f:'#ffffff',i:3,p:'1 posición',ld:'1 líder'},
+    {n:'Logística',l:'L',c:'#7a55d6',f:'#ffffff',i:0,p:'',ld:''},
+    {n:'Montaje',l:'M',c:'#3fa6a0',f:'#1a1a1a',i:17,p:'3 posiciones',ld:'3 líderes'}
+  ];
+  function nav(on){var a=[['Home',I.home],['Servicios',I.cal],['Personas',I.ppl],['Canciones',I.mus],['Admin',I.shield]];
+    return '<div class="nav">'+a.map(function(x){return '<span'+(x[0]===on?' class="on"':'')+'>'+x[1]+x[0]+'</span>'}).join('')+'</div>'}
+  function bd(t,sz){return '<span class="bd" style="background:'+t.c+';color:'+t.f+(sz?';width:'+sz+'px;height:'+sz+'px':'')+'">'+t.l+'</span>'}
+  function meta(t){return t.i===0&&!t.p?'<div class="mt">Sin posiciones ni integrantes</div>':'<div class="mt"><b>'+t.i+' integrantes</b></div><div class="mt">'+t.p+' · '+t.ld+'</div>'}
+  function head(){return '<button class="back" type="button">'+I.back+'Personas</button>'}
+  function listA(mode){
+    var h='<div class="list">';
+    T.forEach(function(t,k){
+      var tail=mode==='sort'
+        ? '<button class="act" type="button" aria-label="Subir"'+(k===0?' disabled':'')+'>'+I.up+'</button><button class="act" type="button" aria-label="Bajar"'+(k===T.length-1?' disabled':'')+'>'+I.down+'</button>'
+        : '<button class="act" type="button" aria-label="Más acciones de '+t.n+'">'+I.dots+'</button>';
+      h+='<div class="row"><button class="main" type="button">'+bd(t)+'<span class="col"><span class="nm" style="display:block">'+t.n+'</span>'+meta(t)+'</span>'+(mode==='sort'?'':I.chev)+'</button>'+tail+'</div>';
+    });
+    return h+'</div>';
+  }
+  function pageA(mode,withSheet){
+    var tools='<div class="tools"><span class="cnt">'+T.length+' equipos</span><button class="lnk'+(mode==='sort'?' on':'')+'" type="button">'+(mode==='sort'?I.check+'Listo':I.sort+'Ordenar')+'</button></div>';
+    return head()+'<div class="hd"><h3>Equipos</h3><button class="plus" type="button" aria-label="Nuevo equipo">'+I.plus+'</button></div>'+
+      '<p class="sub">'+(mode==='sort'?'Usa las flechas para cambiar el orden. Toca «Listo» al terminar.':'Toca un equipo para ver sus posiciones e integrantes.')+'</p>'+tools+listA(mode);
+  }
+  function frame(inner,navOn,sheet){return '<div class="phone"><div class="scr">'+inner+'</div>'+nav(navOn)+(sheet?'<div class="scrim"></div>'+sheet:'')+'</div>'}
+  function item(t,d,f){return '<div class="item"><div class="cap"><b>'+t+'</b>'+d+'</div>'+f+'</div>'}
+  function sheet(title,body,foot,ico){return '<div class="sheet"><div class="grab"></div><div class="sh-h"><h4>'+title+'</h4><button class="x" type="button" aria-label="Cerrar">'+I.x+'</button></div><div class="sh-b">'+body+'</div><div class="sh-f">'+foot+'</div></div>'}
+
+  var menuBody='<div style="display:flex;align-items:center;gap:12px;padding:2px 0 8px">'+bd(T[3])+'<div><div class="nm">Montaje</div><div class="mt">17 integrantes · 3 posiciones · 3 líderes</div></div></div>'+
+    '<button class="opt act-row" type="button">'+I.edit+'<span><span class="t" style="display:block">Editar equipo</span><span class="s">Nombre y color</span></span></button>'+
+    '<button class="opt act-row" type="button">'+I.arch+'<span><span class="t" style="display:block">Archivar equipo</span><span class="s">Confirmará antes de hacerlo</span></span></button>';
+  var cols=['#e8629a','#4060e8','#7a55d6','#3fa6a0','#5bb4e8','#e8923a'],cf=['#1a1a1a','#fff','#fff','#1a1a1a','#1a1a1a','#1a1a1a'];
+  var newBody='<div class="lab">Nombre</div><div class="inp">Sonido</div><div class="lab">Color</div><div class="cols">'+cols.map(function(c,i){return '<span class="cc'+(i===2?' sel':'')+'" style="background:'+c+';color:'+cf[i]+'">'+(i===2?I.check:'')+'</span>'}).join('')+'</div>'+
+    '<div class="prev">'+bd({c:cols[2],f:cf[2],l:'S'},32)+'Así se verá en las listas</div>';
+  var fa=document.getElementById('fa');
+  fa.innerHTML=
+    item('1 · Reposo','Título de página, «+» para crear, filas grandes con flecha y menú «···».',frame(pageA('list'),'Personas'))+
+    item('2 · Modo Ordenar','Las flechas aparecen solo aquí. El botón pasa a «Listo».',frame(pageA('sort'),'Personas'))+
+    item('3 · Menú «···»','Editar y Archivar salen de la fila y quedan en una hoja con zona táctil grande.',frame(pageA('list'),'Personas',sheet('Montaje',menuBody,'<button class="bt s" type="button">Cerrar</button>')))+
+    item('4 · Nuevo equipo','Reemplaza el campo suelto del final. Nombre, color y vista previa.',frame(pageA('list'),'Personas',sheet('Nuevo equipo',newBody,'<button class="bt s" type="button">Cancelar</button><button class="bt p" type="button">Crear equipo</button>')));
+
+  var cardsB=T.map(function(t){return '<div class="card" style="--c:'+t.c+'"><button class="cardmain" type="button">'+bd(t,34)+'<span class="nm" style="margin-top:2px;white-space:normal">'+t.n+'</span>'+
+    (t.i===0&&!t.p?'<span class="mt">Sin posiciones ni integrantes</span>':'<span class="big">'+t.i+'<small>integrantes</small></span><span class="mt">'+t.p+' · '+t.ld+'</span>')+'</button><button class="act dots" type="button" aria-label="Más acciones de '+t.n+'">'+I.dots+'</button></div>'}).join('')+
+    '<button class="card add" type="button">'+I.plus+'Nuevo equipo</button>';
+  function pageB(){return head()+'<div class="hd"><h3>Equipos</h3><button class="plus" type="button" aria-label="Nuevo equipo">'+I.plus+'</button></div><p class="sub">Toca un equipo para ver sus posiciones e integrantes.</p><div class="tools"><span class="cnt">4 equipos</span><button class="lnk" type="button">'+I.sort+'Ordenar</button></div><div class="grid2">'+cardsB+'</div>'}
+  var ordBody='<p class="sub" style="margin:0 0 6px">Usa las flechas para cambiar el orden.</p>'+T.map(function(t,k){return '<div class="mini">'+bd(t,34)+'<span class="nm" style="flex:1">'+t.n+'</span><button class="act" type="button" aria-label="Subir"'+(k===0?' disabled':'')+'>'+I.up+'</button><button class="act" type="button" aria-label="Bajar"'+(k===T.length-1?' disabled':'')+'>'+I.down+'</button></div>'}).join('');
+  document.getElementById('fb').innerHTML=
+    item('1 · Reposo','Tarjetas con franja de color y número grande. «Ordenar» ahora es un texto discreto junto al contador, no un botón. Cada tarjeta tiene su «···».',frame(pageB(),'Personas'))+
+    item('2 · Hoja «Ordenar equipos»','Las tarjetas no se reordenan con flechas, así que «Ordenar» abre una lista corta con subir y bajar.',frame(pageB(),'Personas',sheet('Ordenar equipos',ordBody,'<button class="bt p" type="button">Listo</button>')))+
+    item('3 · Menú «···» de una tarjeta','Editar y Archivar, con zona táctil grande. Mismo menú que en la variante A.',frame(pageB(),'Personas',sheet('Montaje',menuBody,'<button class="bt s" type="button">Cerrar</button>')))+
+    item('4 · Nuevo equipo','Se abre desde el «+» y desde la última tarjeta. Es la hoja del marco 4 de la variante A.',frame(pageB(),'Personas',sheet('Nuevo equipo',newBody,'<button class="bt s" type="button">Cancelar</button><button class="bt p" type="button">Crear equipo</button>')));
+
+  function person(n,e,state){
+    var ini=n.split(' ').map(function(w){return w[0]}).slice(0,2).join('');
+    return '<button class="opt'+(state==='off'?' off':'')+'" type="button"><span class="ini">'+ini+'</span><span><span class="t" style="display:block">'+n+'</span><span class="s">'+e+'</span></span>'+
+      (state==='off'?'<span class="tag">En el equipo</span>':'<span class="ck'+(state==='on'?' on':'')+'">'+I.check+'</span>')+'</button>';
+  }
+  var s1='<div class="inp">'+I.search+'<span class="ph">Buscar o crear persona…</span></div><div style="margin-top:6px">'+
+    person('Manuel Burgos','burgosmu…@gmail.com','off')+person('Claudia Coilla','claudiacoi…@gmail.com','off')+
+    person('Aaron Poblete','aaronpobl…@gmail.com','on')+person('Alejandro Moreno','amorenoli…@gmail.com','')+person('Camila Peréz','camilaand…@gmail.com','on')+person('Carmen Alvarado','carmen…@gmail.com','')+'</div>';
+  var s2='<div class="inp">'+I.search+'<span>Zoe</span></div><div style="margin-top:6px"><button class="opt act-row" type="button">'+I.plus+'<span><span class="t" style="display:block">Crear persona nueva: «Zoe»</span><span class="s">No hay nadie con ese nombre</span></span></button></div>';
+  var bg=head()+'<div class="hd"><h3>Montaje</h3></div><div class="list" style="margin-top:8px"><div class="sk"><i></i><b></b></div><div class="sk"><i></i><b></b></div><div class="sk"><i></i><b></b></div></div>';
+  document.getElementById('fc').innerHTML=
+    item('Con resultados','Lista con scroll dentro de la hoja. Las personas que ya están salen apagadas con «En el equipo». Se eligen varias.',frame(bg,'Personas',sheet('Agregar integrante',s1,'<button class="bt s" type="button">Cancelar</button><button class="bt p" type="button">Agregar 2</button>')))+
+    item('Sin coincidencias','En vez de una lista vacía, se ofrece crear a la persona. El botón queda apagado y legible hasta elegir.',frame(bg,'Personas',sheet('Agregar integrante',s2,'<button class="bt s" type="button">Cancelar</button><button class="bt" type="button" disabled>'+'Agregar</button>')));
+
+  document.getElementById('tema').addEventListener('click',function(){
+    var r=document.documentElement,cur=r.getAttribute('data-theme');
+    var dark=cur?cur==='dark':window.matchMedia('(prefers-color-scheme:dark)').matches;
+    r.setAttribute('data-theme',dark?'light':'dark');
+  });
+})();
+</script>
