@@ -14,7 +14,7 @@
 .sun .n{ font-weight:var(--w-negra); color:var(--anc-ink); }
 .out{ color:var(--anc-ink-4); }
 .out:hover{ color:var(--anc-ink-3); }
-@media (max-width:768px){ .out .n{ font-weight:var(--w-normal); } }
+@media (max-width:768px){ .out .n{ font-weight:var(--w-normal); } .out{ color:var(--anc-ink-3); } .past.out{ opacity:1; } }   /* tanda 6 de contraste: días de otro mes en --anc-ink-3 y sin el opacity de «pasado» */
 .past{ opacity:.55; }
 .svc .n{ font-weight:var(--w-negrita); color:var(--anc-ink); }
 .svc::before{ content:''; position:absolute; top:4px; left:4px; width:4px; height:4px; border-radius:50%; background:var(--anc-ink); }

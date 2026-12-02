@@ -19,6 +19,7 @@
    para no agrandar esta pasada.
    ════════════════════════════════════════════════════════════════════════ */
 
+import { soloActivas } from '@/lib/portal/herramientas'
 import { urlServicioAdmin } from '@/lib/admin/urlServicio'
 import { exigirCarga, textoDeFallaDeCarga } from '@/lib/admin/cargaConError'
 import { useState, useEffect, useCallback, useMemo, Suspense } from 'react'
@@ -42,6 +43,7 @@ import { buildHistoryRaw, servedServiceCount } from '@/lib/personHistory'
 import { relativeSince } from '@/lib/relativeTime'
 import { blocksWindow, dayBlocks, type TeamBlockRow, type Viewer } from '@/lib/teamBlocks'
 import HomeAdminMovil from '@/components/home/HomeAdminMovil'
+import { fechasConBloqueoVisible, quienBloqueo } from '@/lib/home/tira'
 import { puedeAbrirAdministracion } from '@/lib/home/cifrasAdmin'
 import { useResumenServicios } from '@/components/home/useResumenServicios'
 import { resumenServicios } from '@/lib/admin/resumenServicios'
@@ -188,7 +190,7 @@ function HomePageInner() {
       setTeamPositions(tpRes.data||[])
       setTeamMembersFlat(tmRes.data||[])
       setTeamMemberPositions(tmpRes.data||[])
-      setTeamTools(ttRes.data||[])
+      setTeamTools(soloActivas(ttRes.data||[]))
       setServices(sRes.data||[])
       setDateBlocks((dbRes.data||[]) as TeamBlockRow[])
       setRoleByMember(rolesRes.error ? null : new Map((rolesRes.data||[]).map((r:any) => [r.person_id, r.role] as [string,'owner'|'admin'])))
@@ -631,6 +633,7 @@ function HomePageInner() {
     const verifying = gate.status === 'idle' || gate.status === 'loading'
     const noAccess = gate.status === 'ready' && !allowed
     return (
+    <>
     <div className={darkMode?'dark':''} style={{minHeight:'100vh',background:'var(--anc-bg)'}}>
       <div className="anc">
         <AppShell
@@ -657,8 +660,9 @@ function HomePageInner() {
           )}
         </AppShell>
       </div>
-      {verifying && <PantallaArranque />}
     </div>
+    <PantallaArranque key="arranque" activa={verifying} />
+    </>
     )
   }
 
@@ -720,6 +724,8 @@ function HomePageInner() {
       orgName="Iglesia Áncora" hoy={hoyEnSantiago()} servicios={viewerIsAdmin ? resumenAdmin.servicios : resumenLider} cargando={viewerIsAdmin ? resumenAdmin.cargando : !baseLoaded} actualizando={viewerIsAdmin ? resumenAdmin.actualizando : false} error={viewerIsAdmin ? resumenAdmin.error : (baseError ?? null)}
       onReintentar={viewerIsAdmin ? resumenAdmin.recargar : loadBase} viewer={viewer} equipos={teams.map(t => ({ id: t.id, name: t.name, color: t.color ?? null }))} personasPorEquipo={personasPorEquipo}
       personas={miembrosVisibles.map(m => ({ instaladaApp: !!m.instalado_pwa_at }))} cumples={cumplesMovil}
+      quienBloqueo={fecha => quienBloqueo({ filas: dateBlocks, fecha, viewer, personas: members, equipos: teams.map(t => ({ id: t.id, name: t.name })), equiposDe: viewerIsAdmin ? (m: string) => teamMembersFlat.filter(tm => tm.member_id === m).map(tm => tm.team_id) : undefined })}
+      fechasConBloqueo={fechasConBloqueoVisible(dateBlocks, viewer)}
       {...(puedeAbrirAdministracion(viewer) ? {
         onAbrirServicio: (id: string, teamId?: string | null) => abrirServicios(id, teamId ?? undefined), onVerServicios: () => abrirServicios(),
         onVerPersonas: () => router.push('/admin?tab=personas&vista=equipos'), onAbrirEquipo: (id: string) => router.push(`/admin?tab=personas&vista=equipos&team=${id}`),
@@ -727,6 +733,7 @@ function HomePageInner() {
   )
 
   return (
+    <>
     <div className={darkMode?'dark':''} style={{minHeight:'100vh',background:'var(--anc-bg)'}}>
       <div className="anc">
         <AppShell
@@ -741,6 +748,8 @@ function HomePageInner() {
         </AppShell>
       </div>
     </div>
+    <PantallaArranque key="arranque" activa={false} />
+    </>
   )
 }
 

@@ -2242,3 +2242,60 @@ S0 a S6 están hechos (lectura, lógica, servidor, tira, hoja «Agregar a la est
 - **Retiro de `lib/arregloCancion.ts`.** Sin uso en la app desde S5 (`conRepeticion`, `repeticionesDeLasPartes`, `arregloParaGuardar`, `Repeticiones`); solo lo ejercitan las pruebas del paso D y el servidor sigue aceptando el campo `arreglo` y usando `REPETICION_MAX`/`claveDeParte`. Al retirarlo: mover `claveDeParte`, `repeticionEntre` y `REPETICION_*` a `lib/estructuraCancion.ts`, quitar el campo `arreglo` del servidor (con su prueba) y las pruebas del paso D que solo cubren lo retirado.
 - **Eliminar y renombrar desde el modo Acordes.** El menú de la sección (tocar su nombre en el modo Acordes) también borra y cambia de tipo, pero no pide confirmar ni remapea la estructura: con dos partes de igual nombre las referencias pueden correrse. Conviene que ese menú use las mismas funciones (`eliminarSeccion`, y la de renombrar de S6-B) o se retire en el flujo de canción nueva.
 - **Mover entre iguales.** «Mover» ‹ › se apaga si la vecina es la misma parte; para mover un coro entre dos coros hay que mover el otro.
+
+## ANTES DE MEZCLAR dev A main: sacar el panel de diagnóstico del viewport (21 nov 2026, rama `dev`)
+
+**Qué es:** un panel de depuración (`components/DiagnosticoViewport.tsx`, `lib/diagnosticoViewport.ts`) que se enciende con `?debug=viewport` o con 5 toques seguidos sobre el título de «Perfil», y muestra en vivo `innerHeight`, `visualViewport`, el menú inferior, `.statusFade`, `--safe-top`, si la app está instalada y las hojas abiertas. Sirve para ubicar el fallo de las hojas y del menú inferior en el iPhone instalado.
+
+**Regla:** el panel debe **sacarse o quedar totalmente inerte antes de mezclar `dev` a `main`**. Hoy, en `main`, ya no se dibuja (el código decide por la rama con `NEXT_PUBLIC_ANC_RAMA`, que sale de `VERCEL_GIT_COMMIT_REF` en `next.config.js`), pero el código sigue dentro del paquete y el título de Perfil sigue contando toques. Lo correcto es quitarlo del todo.
+
+**Cómo sacarlo (un solo commit, con tag previo y `verificar.sh` en 0):**
+1. Borrar `components/DiagnosticoViewport.tsx` y `lib/diagnosticoViewport.ts`.
+2. En `app/layout.tsx` quitar el `import` y la línea `<DiagnosticoViewport />`.
+3. En `app/portal/_components/perfil/Perfil.tsx` quitar el `import { toqueEnTitulo }` y los dos `onClick={() => { toqueEnTitulo() }}` de los `<h1>`.
+4. En `next.config.js` quitar la clave `env: { NEXT_PUBLIC_ANC_RAMA … }` y su comentario.
+5. Borrar `tests/portal/diagnostico-viewport.test.js` y `tests/e2e-menus/diagnostico-viewport.js`, y quitar `node tests/portal/diagnostico-viewport.test.js` de `test:portal` en `package.json`.
+6. Quitar de `localStorage` la clave `anc-debug-viewport` no hace falta (solo existe en teléfonos donde se encendió) y no se lee más.
+7. Esta nota se borra con ese commit.
+
+**Si el arreglo del viewport ya salió de lo que muestre el panel,** va en su propio commit antes de sacar el panel, con sus pruebas.
+
+## Panel de diagnóstico del viewport: se queda en la mezcla a main (decidido el 29 nov 2026)
+
+**Decisión:** `dev` se mezcla a `main` CON el panel dentro (inerte en `main`: `decidirDiagnostico` lo apaga si `NEXT_PUBLIC_ANC_RAMA` es `main`, cubierto por `tests/portal/diagnostico-viewport.test.js`). No se retira hasta tener las capturas del iPhone.
+
+**Condición de retiro:** cuando Claudia entregue las capturas del iPhone instalado (hojas, franja superior y menú inferior) y el fallo del viewport quede resuelto o descartado. Entonces: un commit (con tag previo y `verificar.sh` en 0) que siga los pasos de la nota «ANTES DE MEZCLAR dev A main» de más arriba, más las dos menciones sueltas en `tests/portal/personas-tarjetas.test.js` y `tests/e2e-menus/inventario-botones.js`; y borrar esta nota y aquella. Si el arreglo del viewport sale de lo que muestre el panel, va en su propio commit antes del retiro.
+
+**Qué muestra (revisado el 29 nov 2026; solo lee, no escribe nada en la página):** medidas de pantalla en píxeles (`innerHeight`, `visualViewport` alto/desplazamientos/escala, desfase), `bottom` del menú inferior, alto de `.statusFade`, `--safe-top` y `env(safe-area-inset-top)`, si la app está instalada (`standalone`), número de hojas abiertas y `top`/alto/opacidad/`bottom`/`maxHeight` de la primera, `scrollY` y alto de la página, la ETIQUETA HTML del elemento con foco (p. ej. `input`, nunca su contenido), el nombre del último evento del viewport y la rama (`main`/`dev`/`local`).
+**Qué NO muestra ni toca:** ni tokens ni llaves, ni correos, ni ids de usuario o de servicio, ni textos de la app, ni URL ni parámetros de la página, ni cookies. No hace peticiones de red. Lo único que guarda es la clave `anc-debug-viewport` = `1` en `localStorage` del propio teléfono. «Copiar» solo pone en el portapapeles esas mismas filas de números (y la posición del panel). Lo encienden `?debug=viewport` o 5 toques seguidos en el título de Perfil; el mismo enlace sin la rama `main` es lo único que lo activa.
+
+## Chats por sala: en pausa (25 nov 2026)
+
+Chats por sala: en pausa. Hoy messages sigue abierta al rol público (lectura y escritura): cerrarla antes de abrir la app a usuarios reales.
+
+El plan (`docs/plan-chats-por-sala.md`) y sus SQL (`docs/plan-chats-por-sala/`, a propósito fuera de `migrations/`) quedan versionados con la marca «EN PAUSA desde 2026-11-25: no ejecutar». Nada de eso está corrido y el código de los chats no cambió; la única obra de chats en curso es el ajuste visual de la lista y de la conversación (solo teléfono).
+
+
+
+## Recorte de herramientas por entorno: en el administrador de escritorio y en `/home` es solo de interfaz (2 dic 2026, rama `dev`)
+**Pendiente de seguridad, junto al recorte de datos por rol en servidor.** En producción (`main`) solo están encendidas Setlist y Checklist (`lib/portal/herramientas.ts`; variable `NEXT_PUBLIC_TOOLS_ENABLED`, que Claudia pone en Vercel al final). Dónde manda el servidor y dónde no:
+- **Con candado en servidor (404 antes de leer o escribir):** `/api/lider/horario`, `/api/lider/notas`, `/api/lider/herramientas` (rechaza tipos apagados), `/api/admin/checklist`, `/api/portal/checklist` y `/marcar`. `armarPortal` y `/api/lider/servicio` no mandan las herramientas apagadas ni el cronograma.
+- **Solo de interfaz (SIN candado en servidor):** el administrador de escritorio (`/admin`) y `/home` escriben directo a Supabase con el cliente del navegador y RLS (`ChecklistTool`, `ScheduleTool`, `FreeTextTool`, `OrdenDelServicio`, `team_tools`). Ahí lo apagado solo se esconde (se filtra `teamTools` al cargar y se bloquean «Añadir» y las plantillas por defecto). Quien conozca la API de Supabase y tenga sesión de administrador podría escribir en las tablas de lo apagado.
+- **Cerrarlo de verdad** exige pasar esas escrituras por rutas `/api` (o RLS por entorno), junto con el recorte de datos por rol en servidor que ya está pendiente. No se hizo: sin migraciones y sin escrituras nuevas en esta etapa.
+- **Sin candado a propósito:** `/api/service-blocks` y `/api/setlist-notify` (Setlist; `service-blocks` también lo usa la biblioteca de Canciones para el tono por servicio, que queda siempre disponible).
+- Los datos de las herramientas apagadas no se tocan: siguen en la base y reaparecen al encenderlas.
+
+
+## Rendimiento: tanda 1 hecha; lo demás va DESPUÉS del merge (2 dic 2026, rama `dev`)
+Diagnóstico: `docs/diagnostico-rendimiento-2026-12-02.md`. **Tanda 1 hecha** (tag previo `pre-tanda1-rendimiento-2026-12-02`): cliente de Supabase bajo demanda, fondo de `/login` en WebP y sin la dependencia `motion`. **`dev` queda CONGELADO** hasta la prueba en iPhone y el merge, salvo correcciones de errores.
+- **Corrección al diagnóstico (B1):** además de `Perfil` y `PortalLogin`, el layout raíz (`AuthGateProvider` y `findMemberByEmail`) importaba el cliente de Supabase de forma estática y lo metía en TODAS las rutas. Se arregló también: sin eso el ahorro era cero. Un test (`tests/portal/supabase-bajo-demanda.test.js`) vigila el recorrido del layout y `app/portal`.
+- **Antes/después (Slow 4G, CPU ×4, simuladores):** `/portal` contenido visible 5,3 s → 2,6 s, JS 270 → 202 KB, bloqueo del hilo (TBT) 2 220 → 291 ms; `/login` carga 4,0 → 2,2 s, imágenes 504 → 162 KB; `/admin` sin cambio de JS (354 KB).
+- **NO hacer antes del merge (servidor/red/datos):** tanda 0 (medir con `Server-Timing`, correr la consulta de tamaños e índices del informe), B2 (Inicio del portal sin esperar 4 etapas), B3 (`armarPortal`: rondas en serie, ventana de fechas), B4 (middleware con `auth.getUser()` en cada petición), B5 (sondeo del chat), B6/B7 (dividir el código del portal y el admin), B12/B13 (índices y ventanas de fechas). B8 (CSS por ruta) y B10 (importaciones dinámicas de herramientas) no se recomiendan.
+- **Sin hacer a propósito (red):** caché larga (`immutable`) para `bg-ancora-1280.webp` y `bg-ancora-1920.webp` (hoy `max-age=0`, igual que el JPG anterior); va con la tanda de red.
+
+
+## Prioridad antes de usuarios reales (2 dic 2026, acordado con Claudia al aprobar el plan de merge)
+**Estas dos cosas son prioridad ANTES de abrir la app a usuarios reales** (el merge `dev` → `main` no las cambia):
+1. **Vulnerabilidad conocida de Next.js** (aviso de diciembre de 2025; `main` y `dev` en `next@14.2.3`): actualizar es una tarea aparte, con su propio riesgo y pruebas.
+2. **Cierre de la tabla `messages`** (hoy abierta al rol público, lectura y escritura; ver «chats por sala», en pausa): migración con `organization_id` y RLS por sala/organización antes de cargar usuarios reales.
+Plan de merge: `docs/plan-merge-main-2026-12-02.md` (§8 lo repite).

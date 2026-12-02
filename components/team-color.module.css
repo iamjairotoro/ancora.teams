@@ -33,7 +33,7 @@
 .pick{ display:flex; flex-wrap:wrap; gap:calc(10px * var(--esc, 1)); }
 .swatch{
   width:calc(28px * var(--esc, 1)); height:calc(28px * var(--esc, 1)); border-radius:50%; border:0; padding:0; cursor:pointer;
-  display:grid; place-items:center; background:var(--anc-team-a); color:var(--anc-on-hero);
+  display:grid; place-items:center; background:var(--anc-team-a); color:var(--anc-team-ink, var(--anc-on-hero));
   transition:transform 120ms var(--anc-ease);
 }
 .swatch:hover:not(:disabled){ transform:scale(1.08); }

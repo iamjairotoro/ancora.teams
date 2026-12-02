@@ -14,8 +14,8 @@ correr(async () => {
     assert.ok(!/function toMMSS|function fromMMSS/.test(leer('components/OrdenDelServicio.tsx')), 'ya no se repite en el componente') })
   await prueba('en teléfono se abre la hoja nueva y en escritorio el panel de siempre (que no cambia: «Eliminar» arriba, selector nativo)', async () => {
     const o = sinCom(leer('components/OrdenDelServicio.tsx'))
-    assert.ok(/const telefono = useTelefonoYa\(\)/.test(o)); assert.ok(/\{editingBlock && telefono && \(\s*<HojaBloqueOrden/.test(o)); assert.ok(/\{editingBlock && !telefono && \(\s*<EditPanel/.test(o), 'escritorio: EditPanel')
-    assert.ok(/onGuardar=\{async updates=>\{ await updateBlock\(editingBlock\.id, updates\) \}\}/.test(o) && /onQuitar=\{async \(\)=>\{ await deleteBlock\(editingBlock\.id\) \}\}/.test(o), 'guardar y quitar usan las mismas funciones')
+    assert.ok(/const telefono = useTelefonoYa\(\)/.test(o)); assert.ok(/<Presente abierta=\{!!\(editingBlock && telefono\)\} valor=\{editingBlock\}>\{bloque => \(\s*<HojaBloqueOrden/.test(o)); assert.ok(/\{editingBlock && !telefono && \(\s*<EditPanel/.test(o), 'escritorio: EditPanel')
+    assert.ok(/onGuardar=\{async updates=>\{ await updateBlock\(bloque!\.id, updates\) \}\}/.test(o) && /onQuitar=\{async \(\)=>\{ await deleteBlock\(bloque!\.id\) \}\}/.test(o), 'guardar y quitar usan las mismas funciones')
     assert.ok(/Eliminar/.test(o) && /— Seleccionar canción —/.test(o), 'el panel de escritorio sigue como estaba') })
   await prueba('la hoja: «Guardar» arriba y «Quitar del orden» abajo y en rojo, con confirmación peligrosa; «Canción» abre la lista con check; es una hoja (HojaBase), no una ventana centrada', async () => {
     const h = sinCom(leer('components/orden/HojaBloqueOrden.tsx')), T = real('lib/textos/ordenAdmin').TEXTOS_ORDEN_ADMIN
@@ -27,6 +27,6 @@ correr(async () => {
     const c = sinCom(leer('components/orden/hoja-bloque-orden.module.css')), r = s => { const i = ('\n' + c).indexOf('\n' + s + '{'); assert.ok(i >= 0, s); return c.slice(i, c.indexOf('}', i)) }
     const e = r('.entrada'); assert.ok(/border:1px solid var\(--anc-rule\)/.test(e) && /border-radius:0\.75rem/.test(e) && /font-size:16px/.test(e) && /min-height:max\(44px, 3rem\)/.test(e)); const l = r('.etiqueta'); assert.ok(/font-size:\.8125rem/.test(l) && /font-weight:600/.test(l) && /--anc-ink-3/.test(l))
     assert.ok(/border-radius:0\.8125rem/.test(r('.guardar, .quitar')) && /min-height:max\(44px, 2\.875rem\)/.test(r('.guardar, .quitar'))); assert.ok(/color:var\(--anc-no\)/.test(r('.quitar'))); assert.ok(/position:sticky; bottom:0/.test(r('.pie'))); assert.ok(/font-size:16px/.test(fs.readFileSync(path.join(RAIZ, 'components/campos/campo-busqueda.module.css'), 'utf8')), 'el buscador (CampoBusqueda) también 16 px')
-    assert.ok(!/px/.test(c.replace(/\b(44|16)px/g, '').replace(/1px solid/g, '').replace(/2px solid/g, '').replace(/outline-offset:-?\dpx/g, '')), 'solo rem, salvo 16 px de los campos, 44 px táctiles y líneas de 1–2 px') })
+    assert.ok(!/px/.test(c.replace(/\b(44|16)px/g, '').replace(/max-width:768px/g, '').replace(/1px solid/g, '').replace(/2px solid/g, '').replace(/outline-offset:-?\dpx/g, '')), 'solo rem, salvo 16 px de los campos, 44 px táctiles y líneas de 1–2 px') })
   terminar()
 })

@@ -1,5 +1,6 @@
 // GET /api/lider/servicio?id=… — el detalle de UN servicio para un LÍDER (Servicio-Lider-A): su equipo completo (con lo que hace falta para cambiarlo) y los demás equipos con lo mínimo (lib/lider/servicioLider.ts).
 // Un servicio que no existe, que es de otra organización o un id mal escrito responden lo MISMO que quien no tiene rol (403 genérico): no se puede averiguar qué ids existen. Solo lee. Cache-Control: no-store siempre.
+import { soloActivas } from '@/lib/portal/herramientas'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireLiderDeLaSesion } from '@/lib/auth/authorize'
 import { convocatoriaCerrada } from '@/lib/convocatoriaCerrada'
@@ -64,8 +65,8 @@ export async function GET(req: NextRequest) {
   const positions = [...(posAsig.data || []), ...(posPropias.data || []), ...(posTodas.data || [])].filter((p: any, i, todas: any[]) => todas.findIndex(q => q.id === p.id) === i)
   const equipos = armarEquipos({
     teams: (teams.data || []) as any, positions: positions as any, asignaciones: (asig.data || []) as any, invitaciones: (inv.data || []) as any, miembros: (personas.data || []) as any,
-    herramientas: (tools.data || []) as any, cupos: (cupos.data || []) as any, membresias: (membresias.data || []) as any, posicionesDeMembresia: (enlaces.data || []) as any, bloqueos,
-    posicionesDeTodos: (posTodas.data || []) as any, herramientasDeTodos: (toolsTodas.data || []) as any,
+    herramientas: soloActivas((tools.data || []) as any[]), cupos: (cupos.data || []) as any, membresias: (membresias.data || []) as any, posicionesDeMembresia: (enlaces.data || []) as any, bloqueos,
+    posicionesDeTodos: (posTodas.data || []) as any, herramientasDeTodos: soloActivas((toolsTodas.data || []) as any[]),
   }, a.equiposLiderados)
   return NextResponse.json({ servicio: servicioDeLista(sv.data as any), cerrado: convocatoriaCerrada((sv.data as any).fecha), equipos }, { headers: NO_STORE })
 }

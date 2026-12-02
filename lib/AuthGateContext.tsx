@@ -21,7 +21,7 @@
    propia decisión sin repetir las consultas.
    ════════════════════════════════════════════════════════════════════════ */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { supabase } from './supabase'
+import { cargarSupabase } from './supabaseBajoDemanda'
 import { DEFAULT_ORGANIZATION_ID } from './constants'
 import { findMemberByEmail } from './findMemberByEmail'
 
@@ -54,9 +54,14 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
   // Mientras siga en false (rutas públicas que nunca llaman al hook), ni
   // resolve() ni el listener de abajo disparan ninguna consulta.
   const startedRef = useRef(false)
+  const [armado, setArmado] = useState(false)      // true desde la primera vez que alguien pide la sesión: recién entonces se escucha el cambio de cuenta
 
+  // El cliente de Supabase se baja SOLO cuando alguna página pide la sesión (home/admin): el provider vive en el layout de toda la app y no debe cargarlo en /login ni en el portal.
+  // Si no se pudo bajar (sin conexión) se reintenta una vez; si sigue fallando, se informa «sin sesión» (cada página decide qué hacer, como con cualquier otra falta de sesión).
   const resolve = useCallback(async () => {
     setState({ status: 'loading' })
+    let supabase: Awaited<ReturnType<typeof cargarSupabase>>
+    try { supabase = await cargarSupabase() } catch { await new Promise(r => setTimeout(r, 800)); try { supabase = await cargarSupabase() } catch { setState({ status: 'denied' }); return } }
     const { data: { session } } = await supabase.auth.getSession()
     if (!session?.user?.email) { setState({ status: 'denied' }); return }
     const email = session.user.email
@@ -91,6 +96,7 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
   const ensureStarted = useCallback(() => {
     if (startedRef.current) return
     startedRef.current = true
+    setArmado(true)
     resolve()
   }, [resolve])
 
@@ -99,12 +105,16 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
   // memoria. Gateado por startedRef: en /login o /portal, donde nadie
   // llamó a useAuthGate(), este listener no hace nada aunque esté armado.
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (!startedRef.current) return
-      if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') resolve()
-    })
-    return () => subscription.unsubscribe()
-  }, [resolve])
+    if (!armado) return      // /login y el portal: nadie pidió la sesión, no se escucha nada ni se baja el cliente
+    let cancelado = false, suscripcion: { unsubscribe: () => void } | null = null
+    cargarSupabase().then(supabase => {
+      if (cancelado) return
+      suscripcion = supabase.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') resolve()
+      }).data.subscription
+    }).catch(() => {})
+    return () => { cancelado = true; suscripcion?.unsubscribe() }
+  }, [armado, resolve])
 
   return (
     <AuthGateContext.Provider value={{ state, ensureStarted }}>

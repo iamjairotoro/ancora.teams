@@ -23,7 +23,7 @@ correr(async () => {
     const o = sinCom(leer('components/OrdenDelServicio.tsx'))
     assert.ok(/async function actualizarConfirmando\(\) \{\s*if \(!\(await confirmar\(confirmarActualizarPlantilla\(plantillaAplicada\?\.name \|\| 'sin nombre'\)[^)]*\)\)\) return\s*await updateAppliedOrderTemplate\(\)/.test(o))
     for (const x of ['onAplicar={()=>setShowApplyOrder(true)}', 'onGuardarComo={()=>setShowSaveAsOrder(true)}', 'onActualizar={()=>{ void actualizarConfirmando() }}', 'onVaciar={()=>{ void vaciarOrder() }}', 'onQuitar={()=>onQuitar()}']) assert.ok(o.includes(x), x)
-    assert.ok(/\{telefono && menuAbierto && \(\s*<HojaMenuOrden/.test(o) && /\{telefono && showPresets && \(\s*<HojaAnadirOrden/.test(o), 'las hojas solo en teléfono')
+    assert.ok(/<Presente abierta=\{!!\(telefono && menuAbierto\)\}>\{\(\) => \(\s*<HojaMenuOrden/.test(o) && /<Presente abierta=\{!!\(telefono && showPresets\)\}>\{\(\) => \(\s*<HojaAnadirOrden/.test(o), 'las hojas solo en teléfono')
     assert.ok(/puedeGestionarPlantillas=\{!!canManageTemplates\}/.test(o), 'quien no administra plantillas solo ve «Quitar esta herramienta»') })
   await prueba('la hoja del ⋯: Aplicar, Guardar como, Actualizar (con línea gris), Vaciar y, aparte, Quitar; Cancelar al final; sobre HojaBase y con las filas compartidas', async () => {
     const h = sinCom(leer('components/orden/HojasOrden.tsx'))
@@ -38,7 +38,7 @@ correr(async () => {
     assert.ok(/ui\.numero/.test(t) && /<Icono size=\{18\} \/>/.test(t) && /<Pencil /.test(t) && /<ChevronRight /.test(t) && !/📝/.test(t) && !/draggable|onDrag/.test(t))
     const r = s => { const i = ('\n' + c).indexOf('\n' + s + '{'); assert.ok(i >= 0, s); return c.slice(i, c.indexOf('}', i)) }
     const nm = r('.nm'); assert.ok(/font-size:calc\(16px \* var\(--esc, 1\)\)/.test(nm) && /font-weight:600/.test(nm) && /font-style:normal/.test(nm)); assert.ok(/tabular-nums/.test(r('.dur')) && /tabular-nums/.test(r('.pieV')))
-    assert.ok(/min-height:max\(44px, calc\(64px \* var\(--esc, 1\)\)\)/.test(r('.fila')), 'fila mínima'); assert.ok(/max\(44px, calc\(52px \* var\(--esc, 1\)\)\)/.test(r('.anadir')) && /border-radius:999px/.test(r('.anadir')), 'Añadir de 44 px mínimo y píldora'); assert.ok(/border-radius:50%/.test(r('.mas')) && /max\(44px/.test(r('.mas')))
+    assert.ok(/min-height:max\(44px, calc\(64px \* var\(--esc, 1\)\)\)/.test(r('.fila')), 'fila mínima'); assert.ok(/^\.anadir\{ flex:1; min-width:0; \}/.test(r('.anadir') + '}') && /className=\{`\$\{ui\.anadir\} anc-bt anc-bt--p`\}[^>]*><Plus className="anc-bt__ico" aria-hidden="true" \/><span className="anc-bt__txt">\{T\.anadir\}<\/span>/.test(t), 'Añadir: ahora es el botón secundario del estilo nuevo (anc-bt--s, con Plus): su alto de 38 px, sus esquinas de 14 y su zona táctil de 44 salen de app/ancora-boton.css; aquí solo ocupa lo que deja el «⋯» (antes: una píldora negra de 44 px)'); assert.ok(/border-radius:50%/.test(r('.mas')) && /max\(44px/.test(r('.mas')))
     assert.ok(/border-top:1px solid var\(--anc-rule\)/.test(r('.pie')), 'línea fina arriba del pie'); assert.ok(!/#[0-9a-fA-F]{3,6}\b|rgba?\(/.test(c), 'solo tokens --anc-*') })
   await prueba('el ítem sin título y el sin duración no rompen la fila (título de respaldo y «—»)', async () => {
     const t = sinCom(leer('components/orden/OrdenTelefono.tsx')); assert.ok(/'Sin título'/.test(t) && /\|\| '— canción —'/.test(t) && /dur \? toMMSS\(dur\) : '—'/.test(t)) })

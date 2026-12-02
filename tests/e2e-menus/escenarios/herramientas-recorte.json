@@ -1,0 +1,65 @@
+[
+ {
+  "id": "h1-ficha-equipo-t1",
+  "ruta": "/admin?tab=setlist&servicio=conv&equipo=t1",
+  "pasos": [
+   "e:3500"
+  ]
+ },
+ {
+  "id": "h2-ficha-equipo-t2",
+  "ruta": "/admin?tab=setlist&servicio=conv&equipo=t2",
+  "pasos": [
+   "e:3500"
+  ]
+ },
+ {
+  "id": "h3-hoja-anadir-t2",
+  "ruta": "/admin?tab=setlist&servicio=conv&equipo=t2",
+  "pasos": [
+   "e:3500",
+   "t:Añadir",
+   "e:900"
+  ]
+ },
+ {
+  "id": "h4-tarjetas-servicio",
+  "ruta": "/admin?tab=setlist&servicio=conv",
+  "pasos": [
+   "e:3500"
+  ]
+ },
+ {
+  "id": "h5-enlace-herramienta-apagada",
+  "ruta": "/admin?tab=setlist&servicio=conv&equipo=t1&herramienta=k3",
+  "pasos": [
+   "e:3500"
+  ]
+ },
+ {
+  "id": "h6-portal-equipo",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "e:3000",
+   "c:nav div button:nth-of-type(2)",
+   "e:1200",
+   "c:ul li:nth-child(3) button",
+   "e:1500",
+   "t:Equipo",
+   "e:900"
+  ]
+ },
+ {
+  "id": "h6-portal-orden",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "e:3000",
+   "c:nav div button:nth-of-type(2)",
+   "e:1200",
+   "c:ul li:nth-child(3) button",
+   "e:1800"
+  ]
+ }
+]

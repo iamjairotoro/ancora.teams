@@ -20,6 +20,7 @@ import OrdenTelefono from './orden/OrdenTelefono'
 import { HojaAnadirOrden, HojaMenuOrden } from './orden/HojasOrden'
 import { TONOS } from '@/lib/tonos'
 import { TEXTOS_ORDEN_HERRAMIENTA as TOH, confirmarActualizarPlantilla } from '@/lib/textos/ordenHerramienta'
+import Presente from '@/components/Presente'
 
 const NOTAS = TONOS
 const BLOQUES_PRESET = [
@@ -96,7 +97,7 @@ function EditPanel({ block, songs, members, vozMemberIds, songCounter, onClose, 
     <>
       {/* Dimmer */}
       <div onClick={onClose} style={{
-        position:'fixed',inset:0,background:'rgba(0,0,0,0.4)',zIndex:200,
+        position:'fixed',inset:0,background:'rgba(0,0,0,0.4)',zIndex:'var(--z-modal-orden)',
         backdropFilter:'blur(2px)',WebkitBackdropFilter:'blur(2px)'
       }}/>
 
@@ -104,7 +105,7 @@ function EditPanel({ block, songs, members, vozMemberIds, songCounter, onClose, 
       <div style={{
         position:'fixed',bottom:0,left:0,right:0,
         background:'var(--card-bg)',borderRadius:'16px 16px 0 0',
-        border:'0.5px solid var(--crema-dark)',zIndex:201,
+        border:'0.5px solid var(--crema-dark)',zIndex:'var(--z-modal-orden-panel)',
         maxHeight:'85vh',overflowY:'auto',
         paddingBottom:'env(safe-area-inset-bottom, 12px)',
         fontFamily:'ui-rounded,-apple-system,"SF Pro Rounded","SF Pro Display",system-ui,sans-serif',
@@ -512,7 +513,7 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
               <div style={{padding:'12px 16px',borderBottom:'1px solid var(--ring)',background:'var(--sunk)'}}>
                 <p style={{fontSize:10,fontWeight:700,color:'var(--v3-ink-3)',textTransform:'uppercase',letterSpacing:0.5,marginBottom:8}}>Guardar como plantilla</p>
                 <div style={{display:'flex',gap:6}}>
-                  <input autoFocus style={{...input,flex:1}} placeholder="Nombre (ej. Domingo regular)" value={saveAsOrderName}
+                  <input autoFocus className="anc-borde-plantilla" style={{...input,flex:1}} placeholder="Nombre (ej. Domingo regular)" value={saveAsOrderName}
                     onChange={e=>setSaveAsOrderName(e.target.value)} onKeyDown={e=>e.key==='Enter'&&saveAsTemplateOrder()} />
                   <button onClick={saveAsTemplateOrder} disabled={!saveAsOrderName.trim()} className={`${styles.btn} ${styles.btnAccent}`} style={{opacity:saveAsOrderName.trim()?1:0.5}}>Guardar</button>
                   <button onClick={()=>setShowSaveAsOrder(false)} style={{background:'none',border:'none',cursor:'pointer',color:'var(--v3-ink-3)'}}>Cancelar</button>
@@ -803,7 +804,7 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
             )}
           </div>
       )}
-      {telefono && menuAbierto && (
+      <Presente abierta={!!(telefono && menuAbierto)}>{() => (
         <HojaMenuOrden
           puedeGestionarPlantillas={!!canManageTemplates}
           hayBloques={blocks.length>0}
@@ -816,26 +817,26 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
           onQuitar={()=>onQuitar()}
           onCerrar={()=>onCerrarMenu()}
         />
-      )}
-      {telefono && showPresets && (
+      )}</Presente>
+      <Presente abierta={!!(telefono && showPresets)}>{() => (
         <HojaAnadirOrden
           bloques={BLOQUES_PRESET}
           onCancion={()=>{ void addBlock('cancion') }}
           onBloque={preset=>{ void (preset ? addBlock('bloque',preset) : addBlock('bloque')) }}
           onCerrar={()=>setShowPresets(false)}
         />
-      )}
-      {editingBlock && telefono && (
+      )}</Presente>
+      <Presente abierta={!!(editingBlock && telefono)} valor={editingBlock}>{bloque => (
         <HojaBloqueOrden
-          block={editingBlock}
+          block={bloque!}
           songs={songs}
           vocalistas={members.filter(m => vozMemberIds.has(m.id)).map(m => ({ id: m.id, nombre: m.nombre }))}
           tonos={NOTAS}
           onCerrar={()=>setEditingBlock(null)}
-          onGuardar={async updates=>{ await updateBlock(editingBlock.id, updates) }}
-          onQuitar={async ()=>{ await deleteBlock(editingBlock.id) }}
+          onGuardar={async updates=>{ await updateBlock(bloque!.id, updates) }}
+          onQuitar={async ()=>{ await deleteBlock(bloque!.id) }}
         />
-      )}
+      )}</Presente>
       {editingBlock && !telefono && (
         <EditPanel
           block={editingBlock}

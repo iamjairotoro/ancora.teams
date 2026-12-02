@@ -11,11 +11,11 @@
 .dia > span:first-child{ text-transform:uppercase; }
 .dia b{ font-size:var(--fs-calc-24px-esc); font-weight:var(--w-negrita--cifra); color:var(--anc-ink); line-height:1.1; }
 .cuerpo{ display:flex; flex-direction:column; align-items:flex-start; gap:calc(4px * var(--esc, 1)); min-width:0; flex:1; }
-.nombre{ font-size:var(--fs-calc-16px-esc--nombre); font-weight:var(--w-fuerte); line-height:1.25; overflow-wrap:anywhere; }
+.nombre{ font-size:var(--fs-calc-16px-esc--nombre); font-weight:var(--w-nombre); line-height:1.25; overflow-wrap:anywhere; }
 .horario{ font-size:var(--fs-calc-13px-esc); color:var(--anc-ink-3); }
 .etiquetas{ display:flex; flex-wrap:wrap; align-items:center; gap:calc(6px * var(--esc, 1)); }
 .cuadritos{ display:inline-flex; align-items:center; gap:calc(4px * var(--esc, 1)); }
-.cuadrito{ display:inline-grid; place-items:center; width:calc(22px * var(--esc, 1)); height:calc(22px * var(--esc, 1)); border-radius:calc(6px * var(--esc, 1)); background:var(--anc-team-a); color:var(--anc-on-hero); font-size:var(--fs-max-11px-calc-11px-esc); font-weight:var(--w-negrita); line-height:1; }
+.cuadrito{ display:inline-grid; place-items:center; width:calc(22px * var(--esc, 1)); height:calc(22px * var(--esc, 1)); border-radius:calc(6px * var(--esc, 1)); background:var(--anc-team-a); color:var(--anc-team-ink, var(--anc-on-hero)); font-size:var(--fs-max-11px-calc-11px-esc); font-weight:var(--w-negrita); line-height:1; }
 .masEquipos{ font-size:var(--fs-max-11px-calc-11px-esc); font-weight:var(--w-negrita); color:var(--anc-ink-3); }
 .cuerpo > .etiquetas, .cuerpo > .cuadritos{ margin-top:calc(4px * var(--esc, 1)); }
 .chip{ display:inline-flex; align-items:center; padding:calc(4px * var(--esc, 1)) calc(10px * var(--esc, 1)); border-radius:999px; background:var(--anc-sunk); color:var(--anc-ink-2); font-size:var(--fs-max-11px-calc-12px-esc); font-weight:var(--w-fuerte); line-height:1.25; white-space:nowrap; }
@@ -27,6 +27,7 @@
 .posicion{ margin:0; font-size:var(--fs-calc-14px-esc); color:var(--anc-ink-2); }
 .posicion b{ color:var(--anc-ink); font-weight:var(--w-negrita); }
 .responder{ display:flex; align-items:center; justify-content:center; width:100%; box-sizing:border-box; min-height:max(44px, calc(46px * var(--esc, 1))); border:0; border-radius:calc(13px * var(--esc, 1)); background:var(--anc-accent); color:var(--anc-on-accent); font:inherit; font-size:var(--fs-calc-16px-esc); font-weight:var(--w-fuerte--principal); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.responderBt{ --bt-p-bg:var(--anc-accent); --bt-p-fg:var(--anc-on-accent); }   /* «Abrir servicio»: conserva su color de acento sobre el botón nuevo */
 .responder:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
 /* la ficha grande */
 .grande{ border-radius:calc(22px * var(--esc, 1)); border-left:calc(6px * var(--esc, 1)) solid var(--anc-team-a); box-shadow:var(--anc-e2); }

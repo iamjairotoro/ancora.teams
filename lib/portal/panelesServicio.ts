@@ -2,23 +2,27 @@
 //  · Equipo SIN herramienta de checklist: lo de siempre → Orden · Equipo · Mi cronograma, abre en Orden (nada cambia para esos equipos).
 //  · Equipo CON checklist: la herramienta del equipo primero, en el orden de sus herramientas: «Orden» solo si el equipo tiene la de setlist; el checklist con su nombre («Montaje»); y siempre Equipo y Mi cronograma.
 //    Abre en la primera herramienta del equipo (Producción en su checklist, Alabanza en Orden).
+import { herramientaActiva } from '@/lib/portal/herramientas'
 export type PanelServicio = 'orden' | 'equipo' | 'cronograma' | `checklist:${string}`
 export interface HerramientaPortal { id: string; tipo: string; nombre: string | null }
 export interface OpcionPanel { valor: PanelServicio; texto: string }
 
-const BASE: OpcionPanel[] = [{ valor: 'orden', texto: 'Orden' }, { valor: 'equipo', texto: 'Equipo' }, { valor: 'cronograma', texto: 'Mi cronograma' }]
+const CRONOGRAMA: OpcionPanel = { valor: 'cronograma', texto: 'Mi cronograma' }
+const BASE: OpcionPanel[] = [{ valor: 'orden', texto: 'Orden' }, { valor: 'equipo', texto: 'Equipo' }, CRONOGRAMA]
+/** «Mi cronograma» es la cara del Cronograma para el músico: con esa herramienta apagada (lib/portal/herramientas.ts) el panel no se ofrece. */
+const sinCronogramaSiApagado = (o: OpcionPanel[]): OpcionPanel[] => (herramientaActiva('schedule') ? o : o.filter(x => x.valor !== 'cronograma'))
 
 export const idDeChecklist = (p: PanelServicio): string | null => (p.startsWith('checklist:') ? p.slice('checklist:'.length) : null)
 
 export function panelesDelServicio(herramientas: HerramientaPortal[] | undefined | null): OpcionPanel[] {
   const hs = herramientas ?? []
-  if (!hs.some(h => h.tipo === 'checklist')) return BASE
+  if (!hs.some(h => h.tipo === 'checklist')) return sinCronogramaSiApagado(BASE)
   const propias: OpcionPanel[] = []
   for (const h of hs) {
     if (h.tipo === 'setlist' && !propias.some(o => o.valor === 'orden')) propias.push({ valor: 'orden', texto: 'Orden' })
     else if (h.tipo === 'checklist') propias.push({ valor: `checklist:${h.id}`, texto: h.nombre?.trim() || 'Checklist' })
   }
-  return [...propias, { valor: 'equipo', texto: 'Equipo' }, { valor: 'cronograma', texto: 'Mi cronograma' }]
+  return sinCronogramaSiApagado([...propias, { valor: 'equipo', texto: 'Equipo' }, CRONOGRAMA])
 }
 
 /** La pestaña con la que abre: la primera herramienta del equipo (o Orden, como siempre). */

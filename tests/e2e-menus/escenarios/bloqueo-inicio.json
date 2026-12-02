@@ -1,0 +1,282 @@
+[
+ {
+  "id": "bi1-todos",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=1",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900"
+  ]
+ },
+ {
+  "id": "bi3-todos",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=3",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900"
+  ]
+ },
+ {
+  "id": "bi3-elegir-2",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=3",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900",
+   "j:[...document.querySelectorAll('[role=radio]')].find(b=>b.textContent.trim()==='Elegir').click()",
+   "e:400",
+   "j:[...document.querySelectorAll('[role=dialog] button[class*=ficha]')].slice(2).forEach(b=>b.click())",
+   "e:500"
+  ]
+ },
+ {
+  "id": "bi3-ninguno",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=3",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900",
+   "j:[...document.querySelectorAll('[role=radio]')].find(b=>b.textContent.trim()==='Elegir').click()",
+   "e:400",
+   "j:[...document.querySelectorAll('[role=dialog] button[class*=ficha]')].slice(0).forEach(b=>b.click())",
+   "e:500"
+  ]
+ },
+ {
+  "id": "bi6-todos",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=6",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900"
+  ]
+ },
+ {
+  "id": "bi6-elegir-2",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=6",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900",
+   "j:[...document.querySelectorAll('[role=radio]')].find(b=>b.textContent.trim()==='Elegir').click()",
+   "e:400",
+   "j:[...document.querySelectorAll('[role=dialog] button[class*=ficha]')].slice(2).forEach(b=>b.click())",
+   "e:500"
+  ]
+ },
+ {
+  "id": "bi6-ninguno",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=6",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900",
+   "j:[...document.querySelectorAll('[role=radio]')].find(b=>b.textContent.trim()==='Elegir').click()",
+   "e:400",
+   "j:[...document.querySelectorAll('[role=dialog] button[class*=ficha]')].slice(0).forEach(b=>b.click())",
+   "e:500"
+  ]
+ },
+ {
+  "id": "bi6-teclado",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=6",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900",
+   "j:[...document.querySelectorAll('[role=radio]')].find(b=>b.textContent.trim()==='Elegir').click()",
+   "e:400",
+   "j:[...document.querySelectorAll('[role=dialog] button[class*=ficha]')].slice(2).forEach(b=>b.click())",
+   "e:300",
+   "j:(()=>{const h=document.querySelector('[role=dialog]');h.style.bottom='336px';h.style.maxHeight='496px';document.querySelector('[role=dialog] input').focus();return 1})()",
+   "e:600"
+  ]
+ },
+ {
+  "id": "bi6-teclado-bajo",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=6",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900",
+   "j:[...document.querySelectorAll('[role=radio]')].find(b=>b.textContent.trim()==='Elegir').click()",
+   "e:400",
+   "j:[...document.querySelectorAll('[role=dialog] button[class*=ficha]')].slice(2).forEach(b=>b.click())",
+   "e:300",
+   "j:(()=>{const h=document.querySelector('[role=dialog]');h.style.bottom='300px';h.style.maxHeight='268px';document.querySelector('[role=dialog] input').focus();return 1})()",
+   "e:600"
+  ]
+ },
+ {
+  "id": "bi3-teclado",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=3",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900",
+   "j:(()=>{const h=document.querySelector('[role=dialog]');h.style.bottom='336px';h.style.maxHeight='496px';document.querySelector('[role=dialog] input').focus();return 1})()",
+   "e:600"
+  ]
+ },
+ {
+  "id": "bi6-guardado",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=6",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900",
+   "j:[...document.querySelectorAll('[role=radio]')].find(b=>b.textContent.trim()==='Elegir').click()",
+   "e:400",
+   "j:[...document.querySelectorAll('[role=dialog] button[class*=ficha]')].slice(2).forEach(b=>b.click())",
+   "e:300",
+   "j:[...document.querySelectorAll('[role=dialog] button')].find(b=>b.textContent.trim()==='Bloquear esta fecha').click()",
+   "e:900",
+   "j:document.body.insertAdjacentHTML('beforeend','<pre style=\"position:fixed;top:0;left:0;right:0;z-index:99999;background:#fff;color:#000;font-size:10px;margin:0\">'+JSON.stringify(window.__bloqueosLog)+'</pre>')"
+  ]
+ },
+ {
+  "id": "bi6-guardado-todos",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=6",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900",
+   "e:300",
+   "j:[...document.querySelectorAll('[role=dialog] button')].find(b=>b.textContent.trim()==='Bloquear esta fecha').click()",
+   "e:900",
+   "j:document.body.insertAdjacentHTML('beforeend','<pre style=\"position:fixed;top:0;left:0;right:0;z-index:99999;background:#fff;color:#000;font-size:10px;margin:0\">'+JSON.stringify(window.__bloqueosLog)+'</pre>')"
+  ]
+ },
+ {
+  "id": "br1-rango",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=1",
+   "e:2500",
+   "j:[...document.querySelectorAll('nav button')].find(b=>b.textContent.includes('Servicios')).click()",
+   "e:1200",
+   "t:Disponibilidad",
+   "e:1200",
+   "t:Bloquear un rango",
+   "e:900"
+  ]
+ },
+ {
+  "id": "br3-rango",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=3",
+   "e:2500",
+   "j:[...document.querySelectorAll('nav button')].find(b=>b.textContent.includes('Servicios')).click()",
+   "e:1200",
+   "t:Disponibilidad",
+   "e:1200",
+   "t:Bloquear un rango",
+   "e:900"
+  ]
+ },
+ {
+  "id": "br3-rango-elegir",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=3",
+   "e:2500",
+   "j:[...document.querySelectorAll('nav button')].find(b=>b.textContent.includes('Servicios')).click()",
+   "e:1200",
+   "t:Disponibilidad",
+   "e:1200",
+   "t:Bloquear un rango",
+   "e:900",
+   "j:[...document.querySelectorAll('[role=radio]')].find(b=>b.textContent.trim()==='Elegir').click()",
+   "e:400",
+   "j:[...document.querySelectorAll('[role=dialog] button[class*=ficha]')].slice(1).forEach(b=>b.click())",
+   "e:500"
+  ]
+ },
+ {
+  "id": "br6-rango",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=6",
+   "e:2500",
+   "j:[...document.querySelectorAll('nav button')].find(b=>b.textContent.includes('Servicios')).click()",
+   "e:1200",
+   "t:Disponibilidad",
+   "e:1200",
+   "t:Bloquear un rango",
+   "e:900"
+  ]
+ },
+ {
+  "id": "br6-rango-elegir",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=6",
+   "e:2500",
+   "j:[...document.querySelectorAll('nav button')].find(b=>b.textContent.includes('Servicios')).click()",
+   "e:1200",
+   "t:Disponibilidad",
+   "e:1200",
+   "t:Bloquear un rango",
+   "e:900",
+   "j:[...document.querySelectorAll('[role=radio]')].find(b=>b.textContent.trim()==='Elegir').click()",
+   "e:400",
+   "j:[...document.querySelectorAll('[role=dialog] button[class*=ficha]')].slice(1).forEach(b=>b.click())",
+   "e:500"
+  ]
+ }
+]

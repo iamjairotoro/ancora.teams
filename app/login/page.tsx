@@ -1,4 +1,5 @@
 'use client'
+import ui from './login.module.css'
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -37,11 +38,8 @@ function LoginContent() {
   }
 
   return (
-    <div style={{
+    <div className={ui.fondo} style={{
       minHeight: '100vh',
-      backgroundImage: 'url(/bg-ancora.jpg)',
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
       position: 'relative',
     }}>

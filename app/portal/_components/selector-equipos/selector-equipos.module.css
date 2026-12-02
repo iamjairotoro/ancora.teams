@@ -1,0 +1,19 @@
+/* El selector de equipos «Todos / Elegir» (SelectorEquipos.tsx), compartido por las hojas de bloqueo del teléfono (≤ 768 px): Inicio, Disponibilidad (día) y rango. Sin escritorio: allí quedan los interruptores de siempre.
+   Medidas (en rem, con la escala --esc): filas de 44 px, fichas de 36 px con zona de toque de 44, esquinas de --anc-btn-esq. Las fichas llevan el borde de control (--anc-borde-control, ≥ 3:1) y la elegida pasa a tinta. Solo tokens --anc-*. */
+@media (max-width:768px) {
+  .selector{ margin-bottom:0.5rem; }
+  .punto{ display:block; flex:none; width:0.625rem; height:0.625rem; border-radius:50%; background:var(--anc-team-a, currentColor); }
+  .nombre{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .solo, .resumen{ display:flex; align-items:center; gap:0.625rem; min-height:max(44px, 2.75rem); padding:0.5rem 0.875rem; box-sizing:border-box; border-radius:var(--anc-btn-esq); background:var(--anc-sunk); color:var(--anc-ink); font-size:var(--fs-p9375rem); line-height:1.3; }
+  .solo .nombre{ flex:1; }
+  .solo em{ font-style:normal; color:var(--anc-ink-2); font-size:var(--fs-p8125rem); }
+  .puntos{ display:flex; flex:none; }
+  .puntos i{ display:block; width:0.75rem; height:0.75rem; margin-left:-0.25rem; border-radius:50%; background:var(--anc-team-a, currentColor); box-shadow:0 0 0 2px var(--anc-sunk); }
+  .puntos i:first-child{ margin-left:0; }
+  .nombres{ min-width:0; }
+  .fichas{ display:flex; flex-wrap:wrap; gap:0.375rem; }
+  .ficha{ position:relative; flex:none; max-width:100%; box-sizing:border-box; display:flex; align-items:center; gap:0.4375rem; height:2.25rem; padding:0 0.75rem; border:1px solid var(--anc-borde-control); border-radius:0.75rem; background:var(--anc-sunk); color:var(--anc-ink-2); font:inherit; font-size:var(--fs-p9375rem); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .ficha::after{ content:''; position:absolute; left:0; right:0; top:-0.25rem; bottom:-0.25rem; }          /* zona de toque de 44 px */
+  .ficha[aria-pressed="true"]{ border-color:var(--anc-ink); background:var(--anc-ink); color:var(--anc-panel-solid); font-weight:var(--w-boton); }
+  .ficha:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
+}

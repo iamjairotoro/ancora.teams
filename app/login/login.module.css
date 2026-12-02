@@ -1,0 +1,4 @@
+/* Fondo de /login. Antes era `bg-ancora.jpg` (1920×2560, 470 KB) para todos; ahora la MISMA foto en WebP, a la medida de cada pantalla (diagnóstico de rendimiento, B9):
+   teléfono y tableta (≤ 768 px) 1280 px de ancho (129 KB), escritorio 1920 px (222 KB). Se dibuja igual: `cover` y centrada, con el velo oscuro de la página encima. */
+.fondo{ background-image:url(/bg-ancora-1280.webp); background-size:cover; background-position:center; }
+@media (min-width:769px){ .fondo{ background-image:url(/bg-ancora-1920.webp); } }

@@ -16,14 +16,13 @@
 import ErrorDeCarga from './ErrorDeCarga'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { ChevronLeft, SlidersHorizontal } from 'lucide-react'
+import { ChevronLeft, SlidersHorizontal, User, Users } from 'lucide-react'
 import type { Member } from '@/lib/types'
 import TeamPanel from './TeamPanel'
 import TeamsAdminPanel from './TeamsAdminPanel'
 import AdminsPanel from './AdminsPanel'
 import BotonNuevo from './personas/BotonNuevo'
 import Segmentado from '@/app/portal/_components/segmentado/Segmentado'
-import PestanasTexto from './personas/PestanasTexto'
 import { PersonNotice, type MembersChangedInfo, type PartialTeamFailure } from './AddPersonDialog'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
@@ -32,6 +31,7 @@ import { TEXTOS_PERSONAS } from '@/lib/textos/personas'
 import { TEXTOS_ADMIN_MOVIL } from '@/lib/textos/adminMovil'
 import styles from './ui.module.css'
 import panel from './personas/personas-panel.module.css'
+import Presente from './Presente'
 
 export type PersonasTab = 'personas' | 'admins'
 
@@ -134,12 +134,14 @@ export default function PersonasPanel({ members, onRefreshMembers, onMembersChan
     irAGestion(only ? { modo: 'equipo', teamId: only } : { modo: 'equipos' })
   }
 
-  const aviso = notice && (
-    <PersonNotice
-      message={`La persona se creó, pero no se pudo agregar a ${listaNatural(notice.teams.map(t => t.name))}. Agrégala desde Gestionar equipos`}
-      actionLabel={notice.teams.length === 1 && notice.teams[0].name ? `Ir a ${notice.teams[0].name}` : 'Gestionar equipos'}
-      onAction={goToEquipos}
-      onDismiss={() => setNotice(null)} />
+  const aviso = (
+    <Presente abierta={!!notice} valor={notice}>{n => n && (
+      <PersonNotice
+        message={`La persona se creó, pero no se pudo agregar a ${listaNatural(n.teams.map(t => t.name))}. Agrégala desde Gestionar equipos`}
+        actionLabel={n.teams.length === 1 && n.teams[0].name ? `Ir a ${n.teams[0].name}` : 'Gestionar equipos'}
+        onAction={goToEquipos}
+        onDismiss={() => setNotice(null)} />
+    )}</Presente>
   )
 
   // ── Gestionar equipo(s): TeamsAdminPanel tal cual, con «‹ Personas» arriba ──
@@ -181,13 +183,15 @@ export default function PersonasPanel({ members, onRefreshMembers, onMembersChan
         {activeTab === 'personas' && (
           <div className={panel.fila}>
             {telefonoYa
-              ? <PestanasTexto etiqueta={TEXTOS_PERSONAS.comoVer} valor={vista} onCambio={setVistaElegida}
-                  pestanas={[{ valor: 'lista', texto: nombresDeVista[0] }, { valor: 'equipo', texto: nombresDeVista[1] }]} />
+              ? <div className={panel.selectorTel}><Segmentado etiqueta={TEXTOS_PERSONAS.comoVer} valor={vista} onCambio={setVistaElegida}
+                  opciones={[{ valor: 'lista', texto: nombresDeVista[0], icono: User }, { valor: 'equipo', texto: nombresDeVista[1], icono: Users }]} /></div>
               : <Segmentado className={panel.selector} etiqueta={TEXTOS_PERSONAS.comoVer} valor={vista} onCambio={setVistaElegida}
                   opciones={[{ valor: 'lista', texto: nombresDeVista[0] }, { valor: 'equipo', texto: nombresDeVista[1] }]} />}
             {/* teléfono: «Gestionar equipos» solo en la vista Equipos (en Personas sobra); el escritorio lo muestra siempre */}
             {(!telefonoYa || vista === 'equipo') && (
-              <button type="button" className={panel.gestionar} onClick={() => irAGestion({ modo: 'equipos' })}><SlidersHorizontal size={16} aria-hidden="true" />Gestionar equipos</button>
+              telefonoYa
+                ? <button type="button" className="anc-bt anc-bt--s" onClick={() => irAGestion({ modo: 'equipos' })}><SlidersHorizontal className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">Gestionar equipos</span></button>
+                : <button type="button" className={panel.gestionar} onClick={() => irAGestion({ modo: 'equipos' })}><SlidersHorizontal size={16} aria-hidden="true" />Gestionar equipos</button>
             )}
           </div>
         )}

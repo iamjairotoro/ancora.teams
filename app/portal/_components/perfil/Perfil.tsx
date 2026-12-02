@@ -3,10 +3,12 @@
 // servidor ya resolvió (equipos) y las acciones. Orden: título «Perfil» · tarjeta de la persona (foto de 60 px con la cámara, nombre y correo) · Mis equipos (solo el nombre,
 // tarjetas de alto fijo en dos columnas) · Apariencia (selector segmentado) · Cuenta («Mis datos»; el acceso a Admin/Líder ya no es una fila: es el botón de modo de Inicio y del menú de escritorio) · bloque final sin título (Notificaciones y Cerrar sesión).
 // Ya NO están: la tipografía de la letra (vive solo en el «Aa» de cada canción), la lista de posiciones, «Mis instrumentos» ni la fila transitoria «Mi disponibilidad» (su lugar es Servicios, commit 4).
-import { useId, useRef, useState } from 'react'
+import { toqueEnTitulo } from '@/lib/diagnosticoViewport'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Bell, ChevronRight, LogOut } from 'lucide-react'
-import { supabase } from '@/lib/supabase'
+import { cargarSupabase, precargarEnReposo, precargarSupabase } from '@/lib/supabaseBajoDemanda'
 import { portalFetch } from '@/lib/portal/portalFetch'
+import { avisar } from '@/lib/ventanas/ventanas'
 import type { ThemePref } from '@/lib/useDarkMode'
 import AparienciaControl from '../AparienciaControl'
 import BotonApariencia from './BotonApariencia'
@@ -60,18 +62,22 @@ export default function Perfil({ token, esSesion, persona, equipos, themePref, o
   const idDatos = useId()
   const nombreCompleto = `${persona.nombre || ''} ${persona.apellido || ''}`.trim()
 
+  // El cliente de Supabase solo hace falta para cerrar sesión: se baja en reposo y al enfocar o tocar el botón, así el primer toque no espera (lib/supabaseBajoDemanda.ts).
+  useEffect(() => precargarEnReposo(), [])
+
   async function cerrarSesion() {
     // Cierra la sesión del enlace de acceso (cookie + fila) y también la de Google.
     await portalFetch(token, '/api/portal/salir', { method: 'POST' }).catch(() => {})
-    await supabase.auth.signOut()
+    try { await (await cargarSupabase()).auth.signOut() }
+    catch { await avisar('No se pudo cerrar la sesión. Revisa tu conexión e intenta de nuevo.'); return }      // sin conexión el cliente no se pudo bajar: se queda aquí, sin dejar la sesión de Google a medias
     window.location.href = esSesion ? '/portal' : '/login'
   }
 
   return (
     <div className={ui.perfil}>
       {telefono
-        ? <div className={ui.cabecera}><h1 className={ui.titulo}>Perfil</h1><BotonApariencia pref={themePref} onChange={onThemePref} /></div>      // teléfono: Perfil-A
-        : <h1 className={ui.titulo}>Perfil</h1>}
+        ? <div className={ui.cabecera}><h1 className={ui.titulo} onClick={() => { toqueEnTitulo() }}>Perfil</h1><BotonApariencia pref={themePref} onChange={onThemePref} /></div>      // teléfono: Perfil-A
+        : <h1 className={ui.titulo} onClick={() => { toqueEnTitulo() }}>Perfil</h1>}
 
       <section className={`${ui.tarjeta} ${ui.persona}`} aria-label="Tu perfil">
         <FotoPerfil token={token} url={persona.avatar_url} nombre={persona.nombre || ''} apellido={persona.apellido} onFoto={onFoto} onError={setErrorFoto} />
@@ -104,9 +110,11 @@ export default function Perfil({ token, esSesion, persona, equipos, themePref, o
 
       <div className={ui.final}>
         <div className={ui.tarjeta}><FilaNotificaciones push={push} /></div>
-        <div className={ui.tarjeta}>
-          <button type="button" className={`${ui.fila} ${ui.centrada}`} onClick={cerrarSesion}><LogOut size={18} aria-hidden="true" />Cerrar sesión</button>
-        </div>
+        {telefono
+          ? <button type="button" className="anc-bt anc-bt--s" onClick={cerrarSesion} onPointerEnter={precargarSupabase} onFocus={precargarSupabase} onTouchStart={precargarSupabase}><LogOut className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">Cerrar sesión</span></button>
+          : <div className={ui.tarjeta}>
+              <button type="button" className={`${ui.fila} ${ui.centrada}`} onClick={cerrarSesion} onPointerEnter={precargarSupabase} onFocus={precargarSupabase} onTouchStart={precargarSupabase}><LogOut size={18} aria-hidden="true" />Cerrar sesión</button>
+            </div>}
       </div>
     </div>
   )

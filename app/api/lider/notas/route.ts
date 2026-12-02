@@ -1,4 +1,5 @@
 // /api/lider/notas — las notas de SU equipo en un servicio. El equipo sale de la HERRAMIENTA de tipo «notes». GET lee el texto; POST lo guarda (service_notes.texto, hasta 5000 caracteres). Escribe SOLO service_notes.
+import { herramientaActiva, respuestaApagada } from '@/lib/portal/herramientas'
 import { NextRequest, NextResponse } from 'next/server'
 import { cerrado, entrar, entrarLectura, esId, falloDeBase, herramientaDe, listo, NO_STORE, prohibido, rechazo, registrar, servicioDe } from '@/lib/lider/escritura'
 import { ERRORES_LIDER as E } from '@/lib/textos/servicioLider'
@@ -8,6 +9,7 @@ const CAMPOS = ['servicio', 'herramienta', 'texto'] as const
 const MAX = 5000
 
 export async function GET(req: NextRequest) {
+  if (!herramientaActiva('notes')) return respuestaApagada()      // herramienta apagada en este entorno: 404 (lib/portal/herramientas.ts)
   const e = await entrarLectura(); if ('fallo' in e) return e.fallo
   const { a } = e
   const p = req.nextUrl.searchParams
@@ -20,6 +22,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!herramientaActiva('notes')) return respuestaApagada()      // herramienta apagada en este entorno: 404 (lib/portal/herramientas.ts)
   const e = await entrar(req, CAMPOS); if ('fallo' in e) return e.fallo
   const { a, b } = e; const { admin } = a
   if (!esId(b.servicio) || !esId(b.herramienta) || typeof b.texto !== 'string' || b.texto.length > MAX) return rechazo(400, E.pedido)

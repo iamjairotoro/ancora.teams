@@ -359,14 +359,38 @@ html{ font-size:100%; }
    --safe-*: los cuatro márgenes del iPhone (muesca, isla dinámica, barra de inicio). Hay UN solo lugar donde se leen
    (env() exige viewport-fit=cover, que declara app/portal/layout.tsx); el resto del CSS usa var(--safe-*), y las
    pruebas sin un iPhone real los simulan sobreescribiendo estas variables (59/34, 47/34, 20/0).
-   --z-*: escala única de capas, de menor a mayor: menú 20 · visor de PDF 28 · reproductor flotante 29 · velo 30 ·
-   hoja 31 · avisos 40 · alertas 45. Nada usa un z-index suelto. */
+   --z-*: escala ÚNICA de capas, de menor a mayor. Cada capa tiene nombre; el valor de cada una es el que ya tenía (el orden no cambió). Un z-index suelto ≥ 19 no se escribe: se pone aquí.
+     19 captura-menu · 20 nav · 27 adjuntos (pantalla; capa por defecto de PantallaAdjuntos) · 28 pdf · 29 player y captura-picker · 30 scrim y popover (menús desplegables) · 31 sheet (hojas) ·
+     40 toast y popover-alto · 41 canciones-menu · 45 alert (hoja de confirmación del portal en escritorio) y dia-velo · 46 dia-panel · 50 encabezado y modal-canciones ·
+     60 panel-velo (ficha de persona), editor (editor de canción y Nueva canción) y popover-panel · 61 panel · 65 editor-paleta · 70 hoja-editor · 71 editor-hoja · 80 dialogo · 85 dialogo-alerta · 90 dialogo-aviso ·
+     200 modal-orden · 201 modal-orden-panel · 300 modal-equipos · 1000 ventana (la ventana centrada de confirmar/avisar: sobre TODO lo anterior, p. ej. la ficha de persona) · 2147483000 arranque (pantalla de arranque y panel de diagnóstico).
+   Quedan con el número escrito (sin token) porque su archivo está protegido por una prueba que exige que no cambie respecto del main anterior a la mezcla: app/songs.css (barras pegajosas 30 y 40, menú fijo 60),
+   components/TeamsAdminPanel.tsx (modal 300), components/personas/nuevo.module.css (menú 40) y components/canciones/CancionesPanel.tsx (menú 41, modales 50). Los valores de capas locales < 19 (1, 2, 3, 5, 10, 18) viven dentro de su componente.
+   También son números en JavaScript la capa por defecto de MenuFlotante (29/30) y la de PantallaAdjuntos (27). No hay un z-index por encima de --z-ventana salvo el arranque. */
 :root{
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
-  --z-nav: 20; --z-pdf: 28; --z-player: 29; --z-scrim: 30; --z-sheet: 31; --z-toast: 40; --z-alert: 45;
+  --z-captura-menu: 19; --z-nav: 20; --z-adjuntos: 27; --z-pdf: 28; --z-player: 29; --z-captura-picker: 29; --z-scrim: 30; --z-popover: 30; --z-sheet: 31;
+  --z-toast: 40; --z-popover-alto: 40; --z-alert: 45; --z-dia-velo: 45; --z-dia-panel: 46; --z-encabezado: 50;
+  --z-panel-velo: 60; --z-editor: 60; --z-popover-panel: 60; --z-panel: 61; --z-editor-paleta: 65; --z-hoja-editor: 70; --z-editor-hoja: 71;
+  --z-dialogo: 80; --z-dialogo-alerta: 85; --z-dialogo-aviso: 90; --z-modal-orden: 200; --z-modal-orden-panel: 201;
+  --z-ventana: 1000; --z-arranque: 2147483000;
+}
+
+/* Movimiento (plan de animaciones, etapa M0): las duraciones y la curva viven AQUÍ y en ningún otro archivo. Nada se anima con una duración suelta: se usa var(--anc-dur-…).
+   press = respuesta al toque (escala ~0,97) · fast = fundidos y cambios pequeños · sheet = entrada de hojas y menús · sheet-out = su salida, un poco más rápida que la entrada ·
+   screen = cambio de pantalla o de pestaña · reduced = con «reducir movimiento»: solo un fundido de opacidad, sin desplazamiento ni escala.
+   Se anima solo transform y opacity. La curva --anc-ease-drawer es la de las hojas inferiores (la misma del prototipo de la tira de días). Esta etapa solo define los tokens: nada los usa todavía. */
+:root{
+  --anc-dur-press: 120ms;
+  --anc-dur-fast: 160ms;
+  --anc-dur-sheet: 240ms;
+  --anc-dur-sheet-out: 200ms;
+  --anc-dur-screen: 280ms;
+  --anc-dur-reduced: 120ms;
+  --anc-ease-drawer: cubic-bezier(.32,.72,0,1);
 }
 
 /* Campos de texto en TELÉFONO: 16 px REALES, siempre. En iOS un campo con menos de 16 px de letra hace zoom a la sección al enfocarlo (y esconde botones). Con --esc = .85 un campo de «16 de diseño» en rem
@@ -591,7 +615,7 @@ h1.anc-hero, .anc-hero h1{
 .anc-rowMenu{
   position:absolute; top:100%; right:9px; margin-top:2px; background:var(--anc-panel-solid);
   box-shadow:0 10px 22px -14px rgba(10,14,18,.4), inset 0 0 0 1px var(--anc-ring);
-  border-radius:var(--anc-r); padding:4px; z-index:30; min-width:170px;
+  border-radius:var(--anc-r); padding:4px; z-index:var(--z-popover); min-width:170px;
 }
 .anc-rowMenu button{
   width:100%; text-align:left; padding:8px 10px; font-size:.78125rem; background:none;
@@ -630,3 +654,23 @@ h1.anc-hero, .anc-hero h1{
   transition:background 140ms var(--anc-ease), color 140ms var(--anc-ease);
 }
 .anc-chip:hover{ background:var(--anc-hover); color:var(--anc-ink); }
+
+/* ── Contraste en TELÉFONO (≤ 768 px) — auditoría de contraste, tanda 3, paso A ─────────────────────────────────────────────────────────────────────────────────────────────────────
+   --ancora-muted (texto secundario legacy: «Guardado», «Cada punto es un equipo…», flechas del calendario): claro #AAAAAA (2,3:1 sobre blanco) → #6B6B6B (5,3:1 sobre blanco, 4,7:1 sobre #F2F1EE);
+   oscuro blanco al 45 % (4,1:1 sobre #2C2C2C) → al 60 % (≈ #AAAAAA, 6,0:1). El oscuro se declara para `.dark` (/home y /admin), para data-theme="dark" y para «Sistema» oscuro, porque el portal no pone `.dark`.
+   Placeholder: el gris fijo de Tailwind (#9CA3AF, 2,3–2,5:1) pasa a --anc-ink-3 (claro 7,8:1 sobre blanco; oscuro 5,6:1 sobre --anc-panel). Un campo que ya fija su propio placeholder (clase + ::placeholder) gana por especificidad.
+   Escritorio no cambia: todo va dentro del @media. */
+@media (max-width:768px){
+  :root{ --ancora-muted:#6B6B6B; }
+  .dark, [data-theme="dark"]{ --ancora-muted:rgba(255,255,255,0.6); }
+  input::placeholder, textarea::placeholder{ color:var(--anc-ink-3); opacity:1; }
+}
+@media (max-width:768px) and (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --ancora-muted:rgba(255,255,255,0.6); }
+}
+
+/* Borde de control para campos con estilo en línea (ChecklistTool, fechas del rango de bloqueo): clase .anc-borde-ctl, solo ≤768 px. */
+@media (max-width:768px){ .anc-borde-ctl{ border-color:var(--anc-borde-control) !important; } }
+
+/* Tanda 6: «Guardar como plantilla» y «Renombrar» del Cronograma/Orden/Checklist viven sobre fondos heredados (#F2F1EE claro, #383838 oscuro) donde --anc-borde-control no llega a 3:1: borde propio #858585 (3,27:1 y 3,18:1). Excepción documentada en tests/portal/contraste-tokens.test.js. Solo ≤768 px. */
+@media (max-width:768px){ .anc-borde-plantilla{ border-color:#858585 !important; } }

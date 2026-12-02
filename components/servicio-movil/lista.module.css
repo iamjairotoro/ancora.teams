@@ -29,3 +29,8 @@
 .crear{ display:flex; align-items:center; justify-content:center; width:100%; box-sizing:border-box; min-height:max(44px, 3rem); border:0; border-radius:0.875rem; background:var(--anc-accent); color:var(--anc-on-accent); font:inherit; font-size:var(--fs-p9375rem); font-weight:var(--w-negrita); cursor:pointer; }
 .crear:disabled{ opacity:.45; cursor:default; }
 .crear:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
+
+/* Auditoría de contraste, tanda 6: campo con borde de control (≥ 3:1), solo ≤768 px. */
+@media (max-width:768px){
+  .entrada{ border-color:var(--anc-borde-control); }
+}

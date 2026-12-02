@@ -1,4 +1,5 @@
 'use client'
+import { herramientaActiva, soloActivas } from '@/lib/portal/herramientas'
 import { confirmar } from '@/lib/ventanas/ventanas'
 import { VISTA_VACIA, servicioDeUrl } from '@/lib/admin/urlServicio'
 import { useServicioUrl } from '@/lib/admin/useServicioUrl'
@@ -46,6 +47,7 @@ import { useRefreshOnVisible } from '@/lib/useRefreshOnVisible'
 import type { AvisoConvocatoria, ResultadoDestinatario } from '@/lib/convocatoriaTypes'
 import { juntarResultados } from '@/lib/problemasCorreo'
 import { soloPublicadas } from '@/lib/publicada'
+import Presente from '@/components/Presente'
 
 // punto 16 — "Ensayo" ya no es un tab propio: vive dentro de Servicio
 // (AdminServiceView), como cualquier otro kind de `services`.
@@ -217,7 +219,7 @@ function AdminPageInner() {
       failed: !!(teamsRes.error || secRes.error || posRes.error || tmRes.error || tmpRes.error || toolsRes.error),
       esencialFallo: fallaEsencial(teamsRes, posRes, tmRes),      // equipos, posiciones y membresías; secciones, posiciones por persona y herramientas son secundarias
       teams: teamsRes.data || [], sections: secRes.data || [], positions: posRes.data || [],
-      tm: tmRes.data || [], tmp: tmpRes.data || [], tools: toolsRes.data || [],
+      tm: tmRes.data || [], tmp: tmpRes.data || [], tools: soloActivas(toolsRes.data || []),   // herramientas apagadas en este entorno: ninguna pantalla las ve (lib/portal/herramientas.ts; los datos no se tocan)
     }
   }
   function applyTeamsAndMemberships(r: Awaited<ReturnType<typeof fetchTeamsAndMemberships>>) {
@@ -268,6 +270,7 @@ function AdminPageInner() {
   // repetidas (ej. 2 checklists distintos) — cada una es su propia
   // instancia con sus propios datos.
   async function addTeamTool(teamId: string, toolType: ToolType) {
+    if (!herramientaActiva(toolType)) return      // una herramienta apagada en este entorno no se agrega
     const nextOrder = teamTools.filter(t => t.team_id === teamId).length
     await supabase.from('team_tools').insert({ team_id: teamId, tool_type: toolType, sort_order: nextOrder })
     await loadTeamsAndMemberships()
@@ -545,14 +548,15 @@ function AdminPageInner() {
       return chosen
     }
 
-    for (const [teamId, tt] of Array.from(firstByTeam('schedule').entries())) {
+    // Herramientas apagadas en este entorno: no se aplica su plantilla por defecto (no se escribe nada en ellas; lib/portal/herramientas.ts).
+    for (const [teamId, tt] of Array.from((herramientaActiva('schedule') ? firstByTeam('schedule') : new Map<string, TeamTool>()).entries())) {
       try {
         const { data: tmpl } = await supabase.from('tool_templates').select('*')
           .eq('tool','schedule').eq('team_id', teamId).eq('default_for_kind', kind).is('archived_at', null).maybeSingle()
         if (tmpl) await applyScheduleTemplate(supabase, { serviceId: service.id, teamId, teamToolId: tt.id, horaInicio: service.hora_inicio, template: tmpl, mode: 'reemplazar' })
       } catch (e:any) { fails.push(`Cronograma de ${teamName(teamId)}`) }
     }
-    for (const [teamId, tt] of Array.from(firstByTeam('checklist').entries())) {
+    for (const [teamId, tt] of Array.from((herramientaActiva('checklist') ? firstByTeam('checklist') : new Map<string, TeamTool>()).entries())) {
       try {
         const { data: tmpl } = await supabase.from('tool_templates').select('*')
           .eq('tool','checklist').eq('team_id', teamId).eq('default_for_kind', kind).is('archived_at', null).maybeSingle()
@@ -727,6 +731,7 @@ function AdminPageInner() {
     const noAccess = gate.status === 'ready' && !isOrgAdmin
 
     return (
+      <>
       <div className={darkMode?'dark':''} style={{minHeight:'100vh',background:'var(--anc-bg)'}}>
         <AppShell
           orgName="Iglesia Áncora" userInitials="··" memberItems={[]}
@@ -751,8 +756,9 @@ function AdminPageInner() {
             </div>
           )}
         </AppShell>
-        {verifying && <PantallaArranque />}
       </div>
+      <PantallaArranque key="arranque" activa={verifying} />
+      </>
     )
   }
 
@@ -824,6 +830,7 @@ function AdminPageInner() {
   }
 
   return (
+    <>
     <div className={darkMode?'dark':''} style={{minHeight:'100vh',background:'var(--anc-bg)',backgroundAttachment:'fixed',
       // Base tipográfica del mockup (body{font-size:.8125rem}) — sin esto,
       // todo lo que no fija su propio tamaño hereda el default del
@@ -855,7 +862,7 @@ function AdminPageInner() {
           {telefono===null ? null : listaMovil ? (<>
             <ListaServicios servicios={resumenServicios.servicios} cargando={resumenServicios.cargando} actualizando={resumenServicios.actualizando} error={resumenServicios.error} onReintentar={resumenServicios.recargar}
               viewer={VIEWER_ADMIN} onAbrir={servicio=>irServicio({ servicio, equipo: null, herramienta: null })} onNuevo={()=>setNuevoAbierto(true)} />
-            {nuevoAbierto && <HojaNuevoServicio services={services} crear={createService} onCerrar={()=>setNuevoAbierto(false)} onCreado={id=>irServicio({ servicio: id, equipo: null, herramienta: null })} />}
+            <Presente abierta={nuevoAbierto}>{()=><HojaNuevoServicio services={services} crear={createService} onCerrar={()=>setNuevoAbierto(false)} onCreado={id=>irServicio({ servicio: id, equipo: null, herramienta: null })} />}</Presente>
           </>) : telefono===true ? (
             <ServicioMovil p={servicioProps} viewer={VIEWER_ADMIN} vista={urlSrv} irA={irServicio} volver={volverServicio} onIrAPersonas={()=>router.push('/admin?tab=personas&gestion=equipo')} onEditarPosiciones={teamId=>router.push(`/admin?tab=personas&gestion=equipo&team=${encodeURIComponent(teamId)}`)} />
           ) : (
@@ -896,13 +903,15 @@ function AdminPageInner() {
           onClose={()=>setEditPersonId(null)} />
       )}
       <PersonToast message={personToast} />
-      {avisosFail && (
+      <Presente abierta={!!avisosFail} valor={avisosFail}>{a => a && (
         <PersonNotice
-          message={`El rol se aplicó, pero no se sincronizaron los avisos de ${avisosFail.email}. ${avisosFail.detail}`}
+          message={`El rol se aplicó, pero no se sincronizaron los avisos de ${a.email}. ${a.detail}`}
           actionLabel="Reintentar avisos"
           onAction={retryAvisos}
           onDismiss={()=>setAvisosFail(null)} />
-      )}
+      )}</Presente>
     </div>
+    <PantallaArranque key="arranque" activa={false} />
+    </>
   )
 }

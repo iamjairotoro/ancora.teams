@@ -4,6 +4,7 @@
 // horario ni «⋯»: eso es de quien administra (y el líder no lo tiene hoy).
 // Los datos vienen de /api/lider/servicios y /api/lider/servicio, que recortan en el servidor. Un equipo ajeno se dibuja con EquipoAjeno, que no recibe ni importa nada que escriba; el único bloque que escribe es EquipoPropio,
 // y cada escritura la vuelve a autorizar el servidor.
+import { herramientaActiva } from '@/lib/portal/herramientas'
 import ErrorDeCarga from '../ErrorDeCarga'
 import ChecklistLider from '../servicio-movil/ChecklistLider'
 import BarraSuperior from '../servicio-movil/BarraSuperior'
@@ -59,7 +60,11 @@ function ListaServicios({ irA }: { irA: (d: DestinoLider) => void }) {
   )
 }
 
-function DetalleServicio({ id, equipoId, vista, refId, irA }: { id: string; equipoId: string | null; vista: Vista | null; refId: string | null; irA: (d: DestinoLider) => void }) {
+const TIPO_DE_VISTA: Record<Exclude<Vista, 'equipo'>, string> = { checklist: 'checklist', horario: 'schedule', notas: 'notes' }
+
+function DetalleServicio({ id, equipoId, vista: vistaPedida, refId, irA }: { id: string; equipoId: string | null; vista: Vista | null; refId: string | null; irA: (d: DestinoLider) => void }) {
+  // El enlace a una herramienta apagada en este entorno se ignora (cae en el equipo o el servicio; lib/portal/herramientas.ts).
+  const vista = vistaPedida && vistaPedida !== 'equipo' && !herramientaActiva(TIPO_DE_VISTA[vistaPedida]) ? null : vistaPedida
   const [c, recargar] = useCarga<{ servicio: ServicioDeLista; cerrado: boolean; equipos: EquipoLider[] }>(`/api/lider/servicio?id=${encodeURIComponent(id)}`)
   if (c.estado === 'cargando') return <EsqueletoServicio />
   if (c.estado !== 'ok') return <div className={pantallas.raiz}><BarraSuperior atras={{ etiqueta: T.volverAServicios, onClick: () => irA({}) }} /><Falla c={c} onReintentar={recargar} /></div>

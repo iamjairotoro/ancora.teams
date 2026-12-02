@@ -1,0 +1,98 @@
+/* Movimiento, etapa M1: respuesta al toque. En TELÉFONO (≤ 768 px) y solo si la persona no pidió «reducir movimiento» (con ese ajuste no se mueve nada: la regla global de globals.css ya apaga
+   las transiciones). Botones, tarjetas tocables y píldoras se encogen suavemente al presionar y vuelven al soltar. Se anima SOLO la propiedad `scale` (la propiedad de escala suelta, que no choca con
+   los `transform` que ya usan algunos elementos, como la píldora elegida de la tira de días), con los tokens de movimiento de globals.css: nunca una duración suelta. Una transición se puede
+   interrumpir: si la persona suelta o toca otra cosa a mitad de camino, vuelve desde donde estaba, sin esperar.
+   Escritorio: nada (todo vive dentro de la consulta de teléfono). Cero especificidad en la base (:where) para que un elemento con su propia transición no se pise; esos casos declaran `scale` en la suya.
+   NO responden (a propósito):
+   · el menú inferior (`nav *`): su indicador ya responde al toque;
+   · `.anc-btn` (botón heredado de globals.css), que ya tiene su propia escala al presionar;
+   · lo deshabilitado y los interruptores, casillas y deslizadores (`aria-checked`): se repiten muchas veces seguidas;
+   · el editor de canciones, «Nueva canción» y la lectura de canciones (`data-sin-toque` en su raíz y todo lo que lleva dentro): se usan con teclado, con prisa o muchas veces seguidas (más y menos del tono, tamaño de letra…). */
+@media (max-width:768px) and (prefers-reduced-motion:no-preference) {
+  :where(button, [role="button"], summary, li > a[href]):where(:not(:disabled, [aria-disabled="true"], [aria-checked], .anc-btn, nav *, [data-sin-toque], [data-sin-toque] *)) {
+    transition: scale var(--anc-dur-press) var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+  :where(button, [role="button"], summary, li > a[href]):where(:not(:disabled, [aria-disabled="true"], [aria-checked], .anc-btn, nav *, [data-sin-toque], [data-sin-toque] *)):active { scale:.97; }
+  /* filas y tarjetas anchas (hijas directas de una lista): un poco menos, porque 3 % de un ancho completo se nota más */
+  :where(li > button, li > a[href], li > [role="button"]):where(:not(:disabled, [aria-disabled="true"], [aria-checked], .anc-btn, nav *, [data-sin-toque], [data-sin-toque] *)):active { scale:.98; }
+  /* Botones heredados con su propia transición (opacidad, fondo, color): se les suma la escala, con los tokens (sus duraciones sueltas de antes pasan a --anc-dur-fast en teléfono; la diferencia es de ~20 ms). */
+  .anc-rowMore.anc-rowMore { transition: opacity var(--anc-dur-fast) var(--ease-out), background var(--anc-dur-fast) var(--ease-out), color var(--anc-dur-fast) var(--ease-out), scale var(--anc-dur-press) var(--ease-out); }
+  .anc-dClose.anc-dClose { transition: background var(--anc-dur-fast) var(--ease-out), color var(--anc-dur-fast) var(--ease-out), scale var(--anc-dur-press) var(--ease-out); }
+  .anc .anc-fav.anc-fav { transition: color var(--anc-dur-fast) var(--ease-out), scale var(--anc-dur-press) var(--ease-out); }
+  .anc-rowMore.anc-rowMore:active, .anc-dClose.anc-dClose:active, .anc .anc-fav.anc-fav:active { scale:.97; }
+}
+
+/* ── M2: hojas inferiores (entrada y salida) ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   Solo teléfono (≤ 768 px). El fondo oscuro (velo) aparece con un fundido y la hoja sube con la curva de drawer en --anc-dur-sheet; al cerrar baja en el mismo sentido, algo más rápido (--anc-dur-sheet-out), y el velo se desvanece.
+   Se anima solo transform (la propiedad `translate`) y opacity, con transiciones (no keyframes) para que se puedan interrumpir: si la hoja se reabre a mitad de la salida, vuelve desde donde iba.
+   Los atributos los pone lib/usePresencia.ts: data-hoja / data-hoja-velo, data-visible (true cuando está en su sitio), data-saliendo (mientras se va; entonces no recibe toques y está inert).
+   Con «reducir movimiento»: ni desplazamiento ni escala, solo un fundido de --anc-dur-reduced (y por eso lleva !important: la regla global de reducir movimiento apaga todas las transiciones). :where() deja la especificidad en cero. */
+@media (max-width:768px) and (prefers-reduced-motion:no-preference) {
+  :where([data-hoja-velo]) { opacity:0; transition:opacity var(--anc-dur-sheet) var(--ease-out); }
+  :where([data-hoja-velo][data-visible="true"]) { opacity:1; }
+  :where([data-hoja]) { translate:0 100%; transition:translate var(--anc-dur-sheet) var(--anc-ease-drawer); }
+  :where([data-hoja][data-visible="true"]) { translate:none; }       /* `none`, no `0 0`: un translate (aunque sea 0) haría de la hoja el bloque contenedor de lo que lleve dentro con position:fixed */
+  :where([data-hoja-velo][data-saliendo], [data-hoja][data-saliendo]) { transition-duration:var(--anc-dur-sheet-out); pointer-events:none; }
+}
+@media (max-width:768px) and (prefers-reduced-motion:reduce) {
+  [data-hoja-velo], [data-hoja] { opacity:0; transition:opacity var(--anc-dur-reduced) linear !important; }
+  [data-hoja-velo][data-visible="true"], [data-hoja][data-visible="true"] { opacity:1; }
+  [data-hoja] { translate:none !important; }
+  [data-hoja-velo][data-saliendo], [data-hoja][data-saliendo] { pointer-events:none; }
+}
+
+/* ── M3: ventanas centradas, pantallas, menús que crecen desde su botón ─────────────────────────────────────────────────────────────────────────────────────────────────────
+   Solo teléfono (≤ 768 px). Los atributos de las ventanas y pantallas los pone lib/usePresencia.ts (atributosHoja con `clase`); los de los menús los pone MenuFlotante.
+   · Ventanas centradas (avisar y confirmar): fundido con escala de .96 a 1 al entrar (--anc-dur-sheet) y una salida más corta (--anc-dur-sheet-out). El velo hace su fundido.
+   · Pantalla Adjuntos (admin móvil): sube como una hoja (--anc-ease-drawer) y baja al salir.
+   · Menús flotantes (⋯, Tipografía, saltar a sección): crecen desde su botón (transform-origin que calcula MenuFlotante; --anc-dur-fast). Solo entrada: quien los usa es dueño del estado y los desmonta al instante.
+   En reposo todo vuelve a `none` (un scale o translate, aunque sea la identidad, crearía un bloque contenedor para lo que lleve dentro con position:fixed, como el visor de PDF).
+   Con «reducir movimiento»: solo un fundido de --anc-dur-reduced, con !important (la regla global apaga todas las transiciones y animaciones). */
+@media (max-width:768px) and (prefers-reduced-motion:no-preference) {
+  :where([data-ventana-velo]) { opacity:0; transition:opacity var(--anc-dur-sheet) var(--ease-out); }
+  :where([data-ventana-velo][data-visible="true"]) { opacity:1; }
+  :where([data-ventana]) { opacity:0; scale:.96; transition:opacity var(--anc-dur-sheet) var(--ease-out), scale var(--anc-dur-sheet) var(--ease-out); }
+  :where([data-ventana][data-visible="true"]) { opacity:1; scale:none; }
+  :where([data-pantalla]) { translate:0 100%; transition:translate var(--anc-dur-sheet) var(--anc-ease-drawer); }
+  :where([data-pantalla][data-visible="true"]) { translate:none; }
+  :where([data-ventana-velo][data-saliendo], [data-ventana][data-saliendo], [data-pantalla][data-saliendo]) { transition-duration:var(--anc-dur-sheet-out); pointer-events:none; }
+  [data-crece] { animation:anc-menu-crece var(--anc-dur-fast) var(--ease-out); transform-origin:var(--origen, top right); }
+}
+@keyframes anc-menu-crece { from { opacity:0; scale:.9 } to { opacity:1; scale:1 } }
+@keyframes anc-menu-fundido { from { opacity:0 } to { opacity:1 } }
+@media (max-width:768px) and (prefers-reduced-motion:reduce) {
+  [data-ventana-velo], [data-ventana], [data-pantalla] { opacity:0; transition:opacity var(--anc-dur-reduced) linear !important; }
+  [data-ventana-velo][data-visible="true"], [data-ventana][data-visible="true"], [data-pantalla][data-visible="true"] { opacity:1; }
+  [data-ventana], [data-pantalla] { scale:none !important; translate:none !important; }
+  [data-ventana-velo][data-saliendo], [data-ventana][data-saliendo], [data-pantalla][data-saliendo] { pointer-events:none; }
+  [data-crece] { animation:anc-menu-fundido var(--anc-dur-reduced) linear !important; }
+}
+
+/* ── M5: los avisos que ya existían (el de TeamPanel y el de AddPersonDialog: PersonToast y PersonNotice) ───────────────────────────────────────────────────────────────────────────────────
+   Solo teléfono (≤ 768 px): entran desde abajo con un fundido (--anc-dur-sheet) y salen con un fundido, sin desplazamiento (--anc-dur-fast). Interrumpible: un aviso nuevo mientras sale cancela el desmontaje.
+   Se usa `translate` (se suma al transform: translateX(-50%) con el que el aviso se centra). Con «reducir movimiento»: solo un fundido de --anc-dur-reduced. No hay avisos nuevos en la tira de días. */
+@media (max-width:768px) and (prefers-reduced-motion:no-preference) {
+  :where([data-aviso]) { opacity:0; translate:0 0.875rem; transition:opacity var(--anc-dur-sheet) var(--ease-out), translate var(--anc-dur-sheet) var(--anc-ease-drawer); }
+  :where([data-aviso][data-visible="true"]) { opacity:1; translate:none; }
+  [data-aviso][data-saliendo] { translate:none; transition-duration:var(--anc-dur-fast); pointer-events:none; }
+}
+@media (max-width:768px) and (prefers-reduced-motion:reduce) {
+  [data-aviso] { opacity:0; transition:opacity var(--anc-dur-reduced) linear !important; translate:none !important; }
+  [data-aviso][data-visible="true"] { opacity:1; }
+  [data-aviso][data-saliendo] { pointer-events:none; }
+}
+
+/* ── M6: cambio de pestaña del portal del músico ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   Solo teléfono (≤ 768 px). Lo que se monta nuevo dentro del contenido del portal (la pantalla de la pestaña tocada) entra con un fundido corto (--anc-dur-fast, 160 ms) y un desplazamiento de 6 px. NO hay animación de salida de lo anterior:
+   se desmonta al instante, así nunca bloquea el toque; y si se tocan dos pestañas rápido, lo que no llegó a verse desaparece y gana la última (no hay nada que esperar). La entrada es una animación (no una transición) que corre al montarse.
+   El indicador (la lente del menú inferior) usa los mismos tokens en portal-nav.module.css. En reposo no queda translate (un translate, aunque sea 0, haría de la pantalla el bloque contenedor de sus hojas con position:fixed).
+   Con «reducir movimiento»: solo un fundido de --anc-dur-reduced. */
+@media (max-width:768px) and (prefers-reduced-motion:no-preference) {
+  .portal-content-wrap > * { animation:anc-pestana-entra var(--anc-dur-fast) var(--ease-out); }
+}
+@keyframes anc-pestana-entra { from { opacity:0; translate:0 6px } to { opacity:1; translate:none } }
+@keyframes anc-pestana-fundido { from { opacity:0 } to { opacity:1 } }
+@media (max-width:768px) and (prefers-reduced-motion:reduce) {
+  .portal-content-wrap > * { animation:anc-pestana-fundido var(--anc-dur-reduced) linear !important; }
+}

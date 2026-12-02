@@ -7,8 +7,8 @@ import { DEFAULT_ORGANIZATION_ID } from '@/lib/constants'
 import { setOrgRole, syncAdminNotices, type SetOrgRoleResult } from '@/lib/setOrgRole'
 import { findMemberByEmail } from '@/lib/findMemberByEmail'
 
-const LIGHT_C = { crema:'#F2F1EE', cremaDark:'#D6D5D1', txt:'#1A1A1A', muted:'#AAAAAA', card:'#FFFFFF' }
-const DARK_C  = { crema:'rgba(255,255,255,0.06)', cremaDark:'rgba(255,255,255,0.08)', txt:'#F5F0E6', muted:'rgba(255,255,255,0.45)', card:'rgba(255,255,255,0.06)' }
+const LIGHT_C = { crema:'#F2F1EE', cremaDark:'#D6D5D1', txt:'#1A1A1A', muted:'var(--ancora-muted)', card:'#FFFFFF' }
+const DARK_C  = { crema:'rgba(255,255,255,0.06)', cremaDark:'rgba(255,255,255,0.08)', txt:'#F5F0E6', muted:'var(--ancora-muted)', card:'rgba(255,255,255,0.06)' }
 const ACCENT = '#1A1A1A' // fijo — badges/botones sólidos, mismo color en ambos modos
 
 type Role = 'owner'|'admin'

@@ -11,7 +11,7 @@ const SUPABASE = (() => {
 //   script-src  'self' 'unsafe-inline'        el JS de Next y su arranque en línea (sin nonce). En desarrollo, además 'unsafe-eval' (lo exige el recargado en caliente).
 //   style-src   'self' 'unsafe-inline'        los estilos en línea de React/Next (style="…") · https://fonts.googleapis.com: globals.css importa «Dancing Script».
 //   font-src    'self' data:                  las fuentes de next/font (alojadas aquí) · https://fonts.gstatic.com: los archivos de «Dancing Script».
-//   img-src     'self' data: blob:            logos, bg-ancora.jpg, íconos · https://i.ytimg.com: miniatura del video de YouTube ·
+//   img-src     'self' data: blob:            logos, fondo de /login (bg-ancora-*.webp), íconos · https://i.ytimg.com: miniatura del video de YouTube ·
 //               SUPABASE                      avatares y portadas de canciones (almacenamiento público).
 //   media-src   'self' data: blob:            el WAV de silencio del reproductor (data:) · SUPABASE: el audio propio (URL firmada, 60 min).
 //   connect-src 'self' SUPABASE               /api/* y auth/datos de Supabase · la descarga del PDF (URL firmada, 5 min) con fetch.
@@ -37,6 +37,8 @@ const cspPortal = [
 ].join('; ')
 
 const nextConfig = {
+  // Panel de diagnóstico del viewport (components/DiagnosticoViewport.tsx): solo existe fuera de `main`. Vercel entrega la rama al construir; en local queda «local».
+  env: { NEXT_PUBLIC_ANC_RAMA: process.env.VERCEL_GIT_COMMIT_REF || 'local', NEXT_PUBLIC_ANC_ENTORNO: process.env.VERCEL_ENV || 'local' },   // el ENTORNO (production | preview | development | local) y la rama deciden qué herramientas de equipo están encendidas (lib/portal/herramientas.ts)
   async headers() {
     return [
       // Todo el sitio: la referencia de origen la pide YouTube (sin ella el video incrustado falla con «error 153»). Es el valor por defecto de los

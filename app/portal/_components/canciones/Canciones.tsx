@@ -2,8 +2,8 @@
 // La pestaña Canciones del portal (punto 54, commit 2). Referencia: docs/mockup-musico-v2.html (Canciones). Título «Canciones», buscador por título y artista, el selector Todas · Favoritas ·
 // Del domingo y la lista en una tarjeta: título, artista, tono, BPM y el corazón de favorita. «Del domingo» son las canciones del orden del próximo servicio al que ya confirmaste (con el tono
 // de ese día). Solo existe con acceso a la biblioteca (lo decide el servidor: sin él, ni la pestaña ni el catálogo). El estado del filtro vive en PortalApp, así que sobrevive a abrir una canción.
-import { Heart, Search } from 'lucide-react'
-import Segmentado from '../segmentado/Segmentado'
+import { CalendarDays, Heart, Music2, Search } from 'lucide-react'
+import Segmentado, { type OpcionSegmentada } from '../segmentado/Segmentado'
 import { filtrarCanciones } from '@/lib/portal/filtrarCanciones'
 import { fechaConDia } from '@/lib/portal/fechas'
 import type { DelDomingo } from '@/lib/portal/cancionesDelServicio'
@@ -14,11 +14,26 @@ import ui from './canciones.module.css'
 export type Segmento = 'todas' | 'favoritas' | 'domingo'
 export interface CancionLista { id: string; nombre: string; artista?: string | null; tono_original?: string | null; bpm?: number | null }
 
-const OPCIONES: { valor: Segmento; texto: string }[] = [
-  { valor: 'todas', texto: 'Todas' }, { valor: 'favoritas', texto: 'Favoritas' }, { valor: 'domingo', texto: 'Del domingo' },
+const OPCIONES: OpcionSegmentada<Segmento>[] = [
+  { valor: 'todas', texto: 'Todas', icono: Music2 }, { valor: 'favoritas', texto: 'Favoritas', icono: Heart }, { valor: 'domingo', texto: 'Del domingo', icono: CalendarDays },
 ]
 
-function Fila({ c, tono, favorita, onAbrir, onFavorita }: { c: CancionLista; tono: string | null; favorita: boolean; onAbrir: () => void; onFavorita: () => void }) {
+function Fila({ c, tono, favorita, telefono, onAbrir, onFavorita }: { c: CancionLista; tono: string | null; favorita: boolean; telefono: boolean; onAbrir: () => void; onFavorita: () => void }) {
+  // Teléfono (estilo, paso 6): una tarjeta por canción. Línea 1: el título; línea 2: «artista · 127 bpm» (sin artista, solo el bpm); a la derecha el acorde como ficha, junto al corazón.
+  if (telefono) {
+    const sub = [c.artista, c.bpm ? `${c.bpm} bpm` : ''].filter(Boolean).join(' · ')
+    return (
+      <li className={ui.fila}>
+        <button type="button" className={ui.abrir} onClick={onAbrir} aria-label={`Abrir ${c.nombre}`}>
+          <span className={ui.txt}><span className={ui.nombre}>{c.nombre}</span>{sub ? <span className={ui.artista}>{sub}</span> : null}</span>
+          {tono ? <span className={ui.acorde}>{tono}</span> : null}
+        </button>
+        <button type="button" className={ui.fav} aria-pressed={favorita} aria-label={`${favorita ? 'Quitar de favoritas' : 'Marcar como favorita'}: ${c.nombre}`} onClick={onFavorita}>
+          <Heart size={19} aria-hidden="true" fill={favorita ? 'currentColor' : 'none'} />
+        </button>
+      </li>
+    )
+  }
   return (
     <li className={ui.fila}>
       <button type="button" className={ui.abrir} onClick={onAbrir} aria-label={`Abrir ${c.nombre}`}>
@@ -63,7 +78,7 @@ export default function Canciones<C extends CancionLista>({ catalogo, favoritas,
       <h1 className={ui.titulo}>Canciones</h1>
 
       {telefono
-        ? <CampoBusqueda valor={texto} onCambio={onTexto} placeholder="Buscar por título o artista" etiqueta="Buscar por título o artista" />
+        ? <CampoBusqueda valor={texto} onCambio={onTexto} placeholder="Buscar por título o artista" etiqueta="Buscar por título o artista" compacto />
         : (
           <div className={ui.buscar}>
             <Search size={18} aria-hidden="true" className={ui.lupa} />
@@ -81,7 +96,7 @@ export default function Canciones<C extends CancionLista>({ catalogo, favoritas,
 
       {vacio ? <p className={ui.vacio}>{vacio}</p> : (
         <ul className={ui.lista}>
-          {visibles.map(f => <Fila key={f.c.id} c={f.c} tono={f.tono} favorita={favoritas.has(f.c.id)} onAbrir={() => onAbrir(f.c)} onFavorita={() => onFavorita(f.c.id)} />)}
+          {visibles.map(f => <Fila key={f.c.id} c={f.c} tono={f.tono} favorita={favoritas.has(f.c.id)} telefono={telefono} onAbrir={() => onAbrir(f.c)} onFavorita={() => onFavorita(f.c.id)} />)}
         </ul>
       )}
     </div>

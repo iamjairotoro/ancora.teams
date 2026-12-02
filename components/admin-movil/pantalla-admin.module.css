@@ -25,3 +25,4 @@
 .salir{ color:var(--anc-no); }
 .salir svg{ color:var(--anc-no); }
 .salir .ftxt{ flex-direction:row; }
+.salirBt{ --bt-s-fg:var(--anc-no); }      /* «Cerrar sesión» conserva su color de aviso (rojo) sobre el botón secundario */
