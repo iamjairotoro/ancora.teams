@@ -2292,3 +2292,10 @@ Diagnóstico: `docs/diagnostico-rendimiento-2026-12-02.md`. **Tanda 1 hecha** (t
 - **Antes/después (Slow 4G, CPU ×4, simuladores):** `/portal` contenido visible 5,3 s → 2,6 s, JS 270 → 202 KB, bloqueo del hilo (TBT) 2 220 → 291 ms; `/login` carga 4,0 → 2,2 s, imágenes 504 → 162 KB; `/admin` sin cambio de JS (354 KB).
 - **NO hacer antes del merge (servidor/red/datos):** tanda 0 (medir con `Server-Timing`, correr la consulta de tamaños e índices del informe), B2 (Inicio del portal sin esperar 4 etapas), B3 (`armarPortal`: rondas en serie, ventana de fechas), B4 (middleware con `auth.getUser()` en cada petición), B5 (sondeo del chat), B6/B7 (dividir el código del portal y el admin), B12/B13 (índices y ventanas de fechas). B8 (CSS por ruta) y B10 (importaciones dinámicas de herramientas) no se recomiendan.
 - **Sin hacer a propósito (red):** caché larga (`immutable`) para `bg-ancora-1280.webp` y `bg-ancora-1920.webp` (hoy `max-age=0`, igual que el JPG anterior); va con la tanda de red.
+
+
+## Prioridad antes de usuarios reales (2 dic 2026, acordado con Claudia al aprobar el plan de merge)
+**Estas dos cosas son prioridad ANTES de abrir la app a usuarios reales** (el merge `dev` → `main` no las cambia):
+1. **Vulnerabilidad conocida de Next.js** (aviso de diciembre de 2025; `main` y `dev` en `next@14.2.3`): actualizar es una tarea aparte, con su propio riesgo y pruebas.
+2. **Cierre de la tabla `messages`** (hoy abierta al rol público, lectura y escritura; ver «chats por sala», en pausa): migración con `organization_id` y RLS por sala/organización antes de cargar usuarios reales.
+Plan de merge: `docs/plan-merge-main-2026-12-02.md` (§8 lo repite).

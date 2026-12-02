@@ -27,7 +27,7 @@ Nada de esto se ha ejecutado. `main` no se ha tocado. Para cada paso que cambia 
 | Rutas `/api` | 7 modificadas (guardas del recorte de herramientas); **0 nuevas, 0 borradas** (51 en `main`, 51 en `dev`) |
 | `migrations/`, `supabase-schema*`, `vercel.json`, `middleware.ts`, `app/auth`, `lib/auth` | **0 cambios** |
 
-Los 14,6 MB de capturas en `docs/` son una decisión tuya: se pueden dejar (ya están en el historial de `dev`) o sacarlos antes del merge con un commit aparte. Mi recomendación: dejarlos.
+**Decidido (Claudia, 2 dic):** las capturas y los documentos de `docs/` (14,6 MB) viajan al merge tal cual, sin sacar nada.
 
 **Los cuatro archivos protegidos «igual que main»:**
 | Archivo | ¿Cambia con el merge? |
@@ -130,9 +130,14 @@ Lista de variables **solo en `dev` y no en `main`**: las cinco primeras filas (u
 ## 7. Despliegue, revisión inmediata y retorno
 **Cuándo:** fuera de horario de servicio (no sábado por la tarde ni domingo por la mañana). El cron de recordatorios (`vercel.json`, `/api/reminder`, 18:00 UTC) **no cambia**; no se prueba ninguna ruta de cron.
 
-**Secuencia (cada paso con tu OK):** (1) subir tags (§2.1) → (2) tag `pre-merge-main-…` (§2.2) → (3) `NEXT_PUBLIC_TOOLS_ENABLED` en Vercel (§5) → (4) verificación completa del resultado (§4) → (5) empujar `main` → (6) Vercel despliega; mirar el registro del build (si falla la descarga de Google Fonts, volver a desplegar).
+**Paso 0 (antes de cualquier otro; sin tocar nada, solo mirar en Vercel):**
+- **Confirmar que empujar a `main` dispara SOLO el proyecto de `ancorateams.vercel.app`.** En Vercel, revisar qué proyectos están enlazados a este repositorio y qué «Production Branch» tiene cada uno. CLAUDE.md dice que `dev` está conectada a «producción»: si dos proyectos escucharan la misma rama, o si otro proyecto desplegara `main`, se ordena **antes** de seguir.
+- **Confirmar que «Automatically expose System Environment Variables» está activo** en ese proyecto (Settings → Environment Variables). Sin eso `VERCEL_ENV` y `VERCEL_GIT_COMMIT_REF` no llegan al build (ver §5).
+- Si cualquiera de las dos falla, **se detiene todo** y se corrige primero.
 
-**Revisión inmediata (smoke test, en el iPhone y en un navegador, sobre `ancorateams.vercel.app`):**
+**Secuencia (cada paso con tu OK):** (0) paso 0 → (1) subir tags (§2.1) → (2) tag `pre-merge-main-…` (§2.2) → (3) `NEXT_PUBLIC_TOOLS_ENABLED` en Vercel (§5) → (4) verificación completa del resultado (§4) → (5) empujar `main` → (6) Vercel despliega; mirar el registro del build (si falla la descarga de Google Fonts, volver a desplegar).
+
+**Revisión inmediata (smoke test, en el iPhone y en un navegador, sobre `ancorateams.vercel.app`). Con el recorte activo, comprobar expresamente los puntos 3, 6, 9, 11 y 13:**
 1. **Entrar con Google** y quedarse dentro tras cerrar y reabrir la app.
 2. **Inicio:** carga, tira de días, bloquear una fecha (todos / elegir equipos) y quitarla.
 3. **Servicios** y un servicio: Orden, Equipo; **sin «Mi cronograma»**; Checklist del equipo si lo hay.
@@ -145,10 +150,15 @@ Lista de variables **solo en `dev` y no en `main`**: las cinco primeras filas (u
 10. **Administración** (`/admin`, `/home`): entrar, cambiar entre ambos, **abrir sin sesión → redirige a `/login`**.
 11. **Recorte en el servidor:** `GET https://ancorateams.vercel.app/api/lider/horario` debe responder **404** (sin sesión); si responde 401 o 200, el recorte **no** está activo → revisar la variable y redesplegar.
 12. En el registro de funciones de Vercel: sin errores 500 nuevos en los primeros 30 minutos.
+13. **Ficha de equipo y servicio con el recorte activo:** en la ficha de un equipo y en un servicio, **solo** aparecen «Orden del servicio» y «Checklist» (ni Cronograma, ni Notas, ni Subir archivo, ni «Mi cronograma»).
 
 **Retorno (descrito en texto; comandos solo si los pides):**
 - **Lo más rápido, en Vercel:** abrir Deployments, elegir el último despliegue de producción anterior al merge y «Promote to Production» (Instant Rollback). Devuelve el sitio en segundos sin tocar git. No revierte variables de entorno (la de herramientas queda, es inofensiva con el código viejo).
-- **En git (dejar `main` como estaba):** revertir el commit de fusión con un commit nuevo (se mantiene el historial y no se fuerza nada); como alternativa extrema, volver `main` al tag `pre-merge-main-2026-12-02`, que exige forzar el empuje y solo se hace con tu autorización expresa.
+- **En git (dejar `main` como estaba):** revertir el commit de fusión con un commit nuevo (se mantiene el historial y no se fuerza nada). **Solo con autorización expresa de Claudia.** Como el commit de fusión tiene dos padres, hay que indicar cuál se conserva: el **primero (`main` de antes)**, con `-m 1`:
+  ```
+  git revert -m 1 <hash-del-commit-de-fusión>
+  ```
+  (`<hash-del-commit-de-fusión>` se anota al hacer el merge; se comprueba con `git log --merges -1`.) Un revert sin `-m 1` falla. Después de revertir, `dev` ya no se puede volver a fusionar tal cual: habría que revertir el revert primero. Como alternativa extrema, volver `main` al tag `pre-merge-main-2026-12-02`, que exige forzar el empuje y solo se hace con tu autorización expresa.
 - **Base de datos:** no hay nada que revertir (sin cambios).
 
 ## 8. Condiciones previas, y lo que NO entra / pendientes declarados
