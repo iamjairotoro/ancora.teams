@@ -7,7 +7,7 @@ correr(async () => {
     assert.ok(/\{!telefonoYa && <button className=\{`\$\{styles\.btn\} \$\{styles\.btnGhost\}`\} onClick=\{\(\) => setPageTab\('settings'\)\}>Ajustes<\/button>\}/.test(x))
     assert.ok(/\{!telefonoYa && selectedFilter !== 'leaders' && \(\s*<button className=\{`\$\{styles\.btn\} \$\{styles\.btnPrimary\}`\} onClick=\{toggleAddPerson\}>Agregar integrante<\/button>/.test(x)) })
   await prueba('«+ Agregar integrante» al pie de la tarjeta (teléfono), mismo flujo (toggleAddPerson), misma condición que el de arriba (no con «Líderes») y ANTES del buscador que se despliega', async () => {
-    const i = x.indexOf("{telefonoYa && selectedFilter !== 'leaders' && ("), j = x.indexOf("{selectedFilter !== 'leaders' && showAddPerson && (")
+    const i = x.indexOf("{telefonoYa && selectedFilter !== 'leaders' && ("), j = x.indexOf("{!telefonoYa && selectedFilter !== 'leaders' && showAddPerson && (")      // 2-dic-2026: el buscador desplegable ahora es solo de escritorio (en teléfono lo reemplaza la hoja «Agregar integrante»); el botón sigue yendo antes
     assert.ok(i > 0 && j > i, 'el botón va antes del buscador'); const b = x.slice(i, j)
     assert.ok(/className=\{styles\.treeFoot\}/.test(b) && /onClick=\{toggleAddPerson\}/.test(b) && /<Plus size=\{13\}/.test(b) && /Agregar integrante/.test(b) && /aria-expanded=\{showAddPerson\}/.test(b), 'mismo estilo que «+ Posición» (treeFoot + btnGhost + Plus)') })
   await prueba('«⋯» de la tarjeta de la posición: «Renombrar» y «Archivar posición» (rojo), con las mismas funciones de antes; el lápiz queda solo en escritorio; el archivar del riel se oculta en teléfono (las asas se quedan)', async () => {

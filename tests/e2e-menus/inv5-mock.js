@@ -115,6 +115,12 @@ const MOCK = `(() => {
           if (init.method === 'PATCH') { const id = (u.searchParams.get('id') || '').replace('eq.', ''), f = tabla.teams.find(r => r.id === id); if (!f || (L('__falla_orden') === '1' && 'sort_order' in b)) return j([]); Object.assign(f, b); return j([{ id }]) }
         } catch { return j({}, 400) }
       }
+      // agregar integrantes (insert en team_members): se guarda en memoria. ?__falla_miembro=m3,m4: esas personas fallan como por RLS (permiso denegado).
+      if (t === 'team_members' && init && init.method === 'POST') {
+        try { const b = JSON.parse(init.body || '{}'), fila = Array.isArray(b) ? b[0] : b
+          if ((L('__falla_miembro') || '').split(',').includes(fila.member_id)) return j({ message: 'new row violates row-level security policy for table team_members', code: '42501' }, 403)
+          const nueva = { id: 'tmn' + Date.now() + Math.floor(Math.random() * 1000), is_leader: false, ...fila }; tabla.team_members.push(nueva); return j([nueva]) } catch { return j({}, 400) }
+      }
       if (t === 'services' && init && init.method === 'POST') {
         try { const b = JSON.parse(init.body); const fila = { id: 'nuevo-' + Date.now(), tipo: 'servicio', organization_id: ORG, created_at: '2026-10-21', ...(Array.isArray(b) ? b[0] : b) }; tabla.services.push(fila); return j(fila) } catch { return j({}, 400) }
       }

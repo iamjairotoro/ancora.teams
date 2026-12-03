@@ -41,3 +41,25 @@ export const TEXTOS_EQUIPOS = {
   creando: 'Creando…',
   noSePudoCrear: 'No se pudo crear el equipo. Intenta de nuevo.',
 } as const
+
+/** Hoja «Agregar integrante» (teléfono, dentro de un equipo o de una posición). */
+export const TEXTOS_AGREGAR = {
+  titulo: 'Agregar integrante',
+  destino: (nombre: string) => `Se agregan a ${nombre}`,
+  buscar: 'Buscar por nombre o correo',
+  enElEquipo: 'En el equipo',
+  enLaPosicion: 'En la posición',
+  seleccionar: (nombre: string) => `Seleccionar a ${nombre}`,
+  crearPersona: (texto: string) => `Crear persona nueva: "${texto}"`,
+  nadie: 'No hay nadie con ese nombre',
+  sinPersonas: 'No hay personas para agregar. Escribe un nombre arriba para crear una nueva.',
+  cancelar: 'Cancelar',
+  agregar: 'Agregar',
+  agregarN: (n: number) => `Agregar ${n}`,
+  agregando: 'Agregando…',
+  /** «Se agregaron 3 personas» / «Se agregó 1 persona». */
+  agregadas: (n: number) => (n === 1 ? 'Se agregó 1 persona' : `Se agregaron ${n} personas`),
+  /** Resultado parcial: quién entró y a quién no. */
+  parcial: (entraron: string[], fallaron: { nombre: string; motivo: string }[]) =>
+    `${entraron.length ? `Se agregó a: ${entraron.join(', ')}. ` : 'No se agregó a nadie. '}No se pudo agregar a: ${fallaron.map(f => `${f.nombre} (${f.motivo})`).join('; ')}.`,
+} as const

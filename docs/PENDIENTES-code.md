@@ -2307,3 +2307,9 @@ Plan de merge: `docs/plan-merge-main-2026-12-02.md` (§8 lo repite).
 4. **«Líderes (opcional)» ya no está al crear un equipo en teléfono** (decisión de Claudia, Paso 0): los líderes se asignan dentro del equipo. Escritorio conserva el campo.
 5. **«Editar equipo»** (menú ···) abre el detalle del equipo, donde ya están el nombre y el color; no hay una hoja de edición propia.
 6. **Duplicados de `sort_order`:** `planOrden` (lib/admin/ordenEquipos.ts) los renumera en memoria al ordenar; no se corrigió ningún dato de producción.
+
+## Hoja «Agregar integrante» (teléfono) — notas (2 dic 2026)
+- La hoja solo existe en teléfono; el desplegable «Buscar o crear persona…» de escritorio sigue igual. Otros selectores (AssignPicker, AdminServiceView:432, AdminsPanel) NO se tocaron: pendiente de decidir con Claudia (inventario en el informe del Paso 0).
+- En teléfono la lista va en orden alfabético y ya no marca «Sin equipo» ni pone primero a quien no tiene equipo (el escritorio sí lo hace). Si se echa de menos, es una línea en `components/TeamsAdminPanel.tsx` (orden de `personas`).
+- «Crear persona nueva» cierra la hoja y abre el alta de siempre; al terminar, la persona queda agregada al equipo (como antes), sin volver a abrir la hoja.
+- `agregarVarias` agrega de una en una (cada una con `addToTeam`) y refresca una vez al final; no es transaccional: si falla a la mitad, las anteriores quedan agregadas y el aviso lo dice.

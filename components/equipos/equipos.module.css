@@ -73,4 +73,27 @@
   .color[aria-checked="true"]::after{ content:''; position:absolute; inset:-4px; border-radius:50%; box-shadow:0 0 0 2px var(--anc-ink); }
   .color:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:3px; }
   .vista{ display:flex; align-items:center; gap:0.625rem; margin-top:0.875rem; font-size:var(--fs-p8125rem); color:var(--anc-ink-3); }
+
+  /* Hoja «Agregar integrante» (components/equipos/HojaAgregarIntegrante.tsx): buscador fijo arriba, filas de 56 px que se desplazan, pie fijo */
+  .agBusca{ flex:none; padding:0 0 0.5rem; }
+  .agDestino{ margin:0 0 0.5rem; font-size:var(--fs-p8125rem); color:var(--anc-ink-2); overflow-wrap:anywhere; }
+  .agCampoCaja{ position:relative; }
+  .agLupa{ position:absolute; left:0.75rem; top:50%; transform:translateY(-50%); color:var(--anc-ink-2); pointer-events:none; }
+  .agCampo{ padding-left:2.5rem; -webkit-appearance:none; appearance:none; }
+  .agCampo::-webkit-search-cancel-button{ -webkit-appearance:none; }
+  .agLista{ margin:0; padding:0; list-style:none; }
+  .agFila{ position:relative; display:flex; align-items:center; gap:0.75rem; width:100%; box-sizing:border-box; min-height:3.5rem; padding:0.25rem 0; border:0; background:none; color:var(--anc-ink); font:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .agLista li + li .agFila::before{ content:''; position:absolute; top:0; left:3rem; right:0; height:1px; background:var(--anc-rule); }
+  .agFila:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:-2px; }
+  .agFilaOff{ cursor:default; color:var(--anc-ink-3); }
+  .agIniciales{ flex:none; display:grid; place-items:center; width:2.25rem; height:2.25rem; border-radius:50%; background:var(--anc-sunk); color:var(--anc-ink-2); font-size:var(--fs-p8125rem); font-weight:var(--w-fuerte); }
+  .agTextos{ flex:1; min-width:0; display:flex; flex-direction:column; gap:0.125rem; }
+  .agNombre{ font-size:var(--fs-1rem--nombre); font-weight:var(--w-medio); overflow-wrap:anywhere; }
+  .agCorreo{ font-size:var(--fs-p8125rem); color:var(--anc-ink-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .agEtiqueta{ flex:none; padding:0.1875rem 0.5rem; border-radius:999px; background:var(--anc-sunk); color:var(--anc-ink-2); font-size:var(--fs-p78125rem); font-weight:var(--w-medio); }
+  .agCaja{ flex:none; display:grid; place-items:center; width:1.5rem; height:1.5rem; box-sizing:border-box; border:1.5px solid var(--anc-borde-control); border-radius:50%; color:var(--anc-on-accent); }
+  .agCaja[data-marcado]{ background:var(--anc-accent); border-color:var(--anc-accent); }
+  .agCrear .agNombre{ font-weight:var(--w-fuerte); }
+  .agCrear .agIniciales{ color:var(--anc-ink); }
+  .agVacio{ margin:0.5rem 0 0; font-size:var(--fs-p875rem); color:var(--anc-ink-3); }
 }

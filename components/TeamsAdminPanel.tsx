@@ -20,6 +20,9 @@ import { TeamColorPicker, TeamMono, TeamStripe } from './TeamColor'
 import LibraryAccessSwitch from './LibraryAccessSwitch'
 import { contar, plural } from '@/lib/textos/plural'
 import EquiposTelefono from './equipos/EquiposTelefono'
+import HojaAgregarIntegrante, { type ResultadoAgregar } from './equipos/HojaAgregarIntegrante'
+import Presente from './Presente'
+import { TEXTOS_AGREGAR } from '@/lib/textos/equipos'
 import { planOrden, siguienteOrden } from '@/lib/admin/ordenEquipos'
 import { TEXTOS_EQUIPOS } from '@/lib/textos/equipos'
 
@@ -416,6 +419,26 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
     await refresh()
   }
 
+  // Teléfono (hoja «Agregar integrante»): varias personas a la vez. Un solo refresh al final; si alguna falla se dice cuáles entraron y cuáles no (nada se pierde en silencio).
+  // Usa la misma addToTeam que addPersonAndAssign (esa, de una en una, sigue para el alta de persona nueva y para escritorio).
+  async function agregarVarias(ids: string[]): Promise<ResultadoAgregar> {
+    if (!selectedTeamId || addingMember) return { fallaron: ids, aviso: '' }
+    setErr(''); setMsg('')
+    const inPosition = selectedFilter !== 'all' && selectedFilter !== 'leaders'
+    setAddingMember(true)
+    const entraron: string[] = [], fallaron: { id: string; nombre: string; motivo: string }[] = []
+    for (const memberId of ids) {
+      const m = allMembers.find(x => x.id === memberId), nombre = m ? `${m.nombre} ${m.apellido}`.trim() : memberId
+      const existing = teamMembers.find(tm => tm.team_id === selectedTeamId && tm.member_id === memberId)
+      const res = await addToTeam(memberId, selectedTeamId, inPosition ? { positionId: selectedFilter, existingTeamMemberId: existing?.id } : undefined)
+      if (res.status === 'error') fallaron.push({ id: memberId, nombre, motivo: res.message }); else entraron.push(nombre)
+    }
+    setAddingMember(false)
+    await refresh()
+    if (!fallaron.length) { setMsg(TEXTOS_AGREGAR.agregadas(entraron.length)); return { fallaron: [], aviso: '' } }
+    return { fallaron: fallaron.map(f => f.id), aviso: TEXTOS_AGREGAR.parcial(entraron, fallaron) }
+  }
+
   function openCreatePerson(query: string) {
     setNewPerson({ ...emptyNewPerson, nombre: query.trim() })
     setCreatingPerson(true); setShowPersonDropdown(false); setErr('')
@@ -805,7 +828,7 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
               </div>
             )}
 
-            {selectedFilter !== 'leaders' && showAddPerson && (
+            {!telefonoYa && selectedFilter !== 'leaders' && showAddPerson && (
               <div style={{padding:'0 12px 12px'}}>
                 {isPositionScope && availableToAdd.length === 0 && (
                   <p style={{fontSize:11,color:'var(--ink-3)',marginBottom:8}}>
@@ -855,8 +878,24 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
                 })()}
               </div>
             )}
+
           </section>
         </div>
+        )}
+
+        {/* Teléfono: hoja «Agregar integrante». Fuera de la tarjeta del equipo (si no, su contenedor la encierra y la barra inferior queda encima). */}
+        {telefonoYa && (
+          <Presente abierta={showAddPerson && selectedFilter !== 'leaders'}>{() => (
+            <HojaAgregarIntegrante
+              destino={isPositionScope ? (selectedPosition?.name ?? team.name) : team.name}
+              esPosicion={isPositionScope}
+              personas={[...allMembers].filter(m => !isPositionScope || parentMemberIds.has(m.id))
+                .sort((a, b) => `${a.nombre} ${a.apellido}`.localeCompare(`${b.nombre} ${b.apellido}`, 'es'))
+                .map(m => ({ id: m.id, nombre: `${m.nombre} ${m.apellido}`.trim(), email: m.email, yaEsta: assignedIds.has(m.id) }))}
+              onAgregar={agregarVarias}
+              onCrear={texto => openCreatePerson(texto)}
+              onCerrar={() => setShowAddPerson(false)} />
+          )}</Presente>
         )}
 
         {/* Modal "Nueva persona" — se abre desde el buscador de "agregar integrante" */}
