@@ -4,7 +4,7 @@
 // para los líderes de ese equipo): este archivo no inventa tablas ni permisos; solo arma el cuerpo que ya recibe /api/portal/bloqueos.
 import { dayBlocks, personPhrase, type TeamBlockRow, type Viewer } from '@/lib/teamBlocks'
 import { estadoConvocatoria } from '@/lib/convocatoriaEstado'
-import { sumarDias, type EntradaMarca } from '@/lib/home/calendario'
+import { semanaDe, sumarDias, type EntradaMarca } from '@/lib/home/calendario'
 
 export const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
@@ -142,4 +142,10 @@ export function fechasConBloqueoVisible(filas: TeamBlockRow[], viewer: Viewer): 
   const out = new Set<string>()
   for (const r of filas) { if (viewer.kind === 'leader' && (!r.team_id || !viewer.teamIds.has(r.team_id))) continue; out.add(r.blocked_date) }
   return out
+}
+
+/** «Hoy» (el botón de la fila del mes) solo se ofrece cuando la tira está en otra semana: el día que queda al centro, o el día elegido, no cae en la semana de hoy (lunes a domingo). */
+export function mostrarHoy(a: { hoy: string; centro: string | null; elegido: string | null }): boolean {
+  const semana = new Set(semanaDe(a.hoy).map(d => d.fecha))
+  return !semana.has(a.centro ?? a.hoy) || (a.elegido !== null && !semana.has(a.elegido))
 }

@@ -9,7 +9,7 @@ import TiraDias from '@/components/home/TiraDias'
 import { FilaInformativa } from '@/components/servicio-movil/FichaServicio'
 import { botonDelPortal, type AdministracionDeModo } from '@/lib/modo'
 import { semanaDe } from '@/lib/home/calendario'
-import { diasConBloqueo, entradasVigentesPorDia, puntoDelDia } from '@/lib/home/tira'
+import { diasConBloqueo, entradasVigentesPorDia, puntoDelDia, tituloDelDia } from '@/lib/home/tira'
 import type { FichaFavorita } from '@/lib/home/favoritos'
 import { proximosServicios, bloqueFecha } from '@/lib/portal/inicio'
 import { filasDeServicios, type FilaPortal } from '@/lib/portal/listaServicios'
@@ -55,10 +55,11 @@ export default function InicioTelefono({ nombre, administracion, entradas, cumpl
   const boton = botonDelPortal(administracion)
   return (
     <div className={ui.pantalla}>
+      <h1 className={ui.soloLector}>{T.tituloUsuario}</h1>      {/* «Inicio» ya no se ve; el título de la pantalla es el saludo. Queda para lectores de pantalla. */}
       <div className={ui.cab}>
         <div className={ui.cabTxt}>
+          <p className={ui.fecha}>{tituloDelDia(hoy)}</p>
           <p className={ui.saludo}>{T.hola(nombre)}</p>
-          <h1 className={ui.titulo}>{T.tituloUsuario}</h1>
         </div>
         {boton && <BotonModo modo={boton} className={ui.modoBtn} />}
       </div>

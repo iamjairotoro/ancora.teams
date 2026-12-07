@@ -1,0 +1,17 @@
+[
+ {
+  "id": "inicio",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "new Promise(r=>setTimeout(r,2500))"
+  ]
+ },
+ {
+  "id": "inicio-admin",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "localStorage.setItem('__modo','admin'); location.reload()",
+   "new Promise(r=>setTimeout(r,2800))"
+  ]
+ }
+]
