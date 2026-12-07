@@ -17,7 +17,7 @@ const LETRAS_MES = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 const menosMovimiento = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 const etiquetaDe = (fecha: string, esHoy: boolean, punto: PuntoDia): string => `${tituloDelDia(fecha)}${esHoy ? ', hoy' : ''}${punto ? `, ${T.etiquetaPunto[punto]}` : ''}`
 
-export default function TiraDias({ hoy, titulo, ayuda, punto, panel, clavePanel, diaInicial }: {
+export default function TiraDias({ hoy, titulo, ayuda, punto, panel, clavePanel, diaInicial, cabecera }: {
   /** El día de hoy en Chile (AAAA-MM-DD). */
   hoy: string
   titulo: string
@@ -30,6 +30,8 @@ export default function TiraDias({ hoy, titulo, ayuda, punto, panel, clavePanel,
   clavePanel?: (fecha: string) => string
   /** Solo para pruebas (dibujo en el servidor): el día que arranca elegido. En la app nunca se pasa: la tarjeta nace escondida. */
   diaInicial?: string
+  /** La cabecera de la pantalla (fecha y saludo, o «Home»). Recibe los controles —«Hoy» y el selector de mes— para ponerlos en SU fila; sin esto se dibujan en una fila propia. */
+  cabecera?: (controles: ReactNode) => ReactNode
 }) {
   // Al abrir Inicio la tarjeta del día está escondida (null): aparece al tocar un día, se esconde al tocar el mismo día otra vez o cualquier otra zona de la pantalla.
   const [elegido, setElegido] = useState<string | null>(diaInicial ?? null)
@@ -145,17 +147,21 @@ export default function TiraDias({ hoy, titulo, ayuda, punto, panel, clavePanel,
     setMesAbierto(false); elegir(fecha)
   }
 
+  // «Hoy» a la izquierda del mes: el mes queda fijo a la derecha (no se mueve cuando «Hoy» aparece). «Hoy» siempre en el árbol para animar su entrada y salida; escondido (inert) no se puede tocar ni leer.
+  const controles = (
+    <div className={ui.controles}>
+      <button type="button" className={ui.hoyBtn} data-visible={verHoy ? 'true' : 'false'} onClick={() => elegir(hoy)} aria-label={T.volverAHoy} {...(verHoy ? {} : ({ inert: '' } as Record<string, string>))}>{T.hoy}</button>
+      <button type="button" className={ui.mes} onClick={abrirMes} aria-haspopup="dialog" aria-label={`${T.elegirMes}: ${nombreDelMes(vista)}`}>
+        <span>{nombreDelMes(vista)}</span>
+        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+    </div>
+  )
+
   return (
     <section ref={raiz} className={ui.raiz} aria-label={titulo}>
-      <div className={ui.cab}>
-        <div className={ui.cabTxt}><h2 className={ui.titulo}>{titulo}</h2><p className={ui.ayuda}>{ayuda}</p></div>
-        <button type="button" className={ui.mes} onClick={abrirMes} aria-haspopup="dialog" aria-label={`${T.elegirMes}: ${nombreDelMes(vista)}`}>
-          <span>{nombreDelMes(vista)}</span>
-          <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </button>
-        {/* «Hoy»: siempre en el árbol para animar su entrada y salida; escondido (inert) no se puede tocar ni leer */}
-        <button type="button" className={ui.hoyBtn} data-visible={verHoy ? 'true' : 'false'} onClick={() => elegir(hoy)} aria-label={T.volverAHoy} {...(verHoy ? {} : ({ inert: '' } as Record<string, string>))}>{T.hoy}</button>
-      </div>
+      <h2 className={ui.titulo}>{titulo}</h2><p className={ui.ayuda}>{ayuda}</p>
+      {cabecera ? cabecera(controles) : <div className={ui.cab}>{controles}</div>}
 
       <div ref={tira} className={ui.tira} role="group" aria-label={T.dias}>
         {dias.map(d => {

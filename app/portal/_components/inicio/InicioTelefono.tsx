@@ -56,15 +56,15 @@ export default function InicioTelefono({ nombre, administracion, entradas, cumpl
   return (
     <div className={ui.pantalla}>
       <h1 className={ui.soloLector}>{T.tituloUsuario}</h1>      {/* «Inicio» ya no se ve; el título de la pantalla es el saludo. Queda para lectores de pantalla. */}
-      <div className={ui.cab}>
-        <div className={ui.cabTxt}>
-          <p className={ui.fecha}>{tituloDelDia(hoy)}</p>
-          <p className={ui.saludo}>{T.hola(nombre)}</p>
-        </div>
-        {boton && <BotonModo modo={boton} className={ui.modoBtn} />}
-      </div>
-
       <TiraDias hoy={hoy} titulo={TT.tituloUsuario} ayuda={TT.ayudaUsuario}
+        cabecera={controles => (
+          <div className={`${ui.cab}${boton ? '' : ` ${ui.sinModo}`}`}>
+            <p className={ui.fecha}>{tituloDelDia(hoy)}</p>
+            {controles}
+            <p className={ui.saludo}>{T.hola(nombre)}</p>
+            {boton && <BotonModo modo={boton} className={ui.modoBtn} />}
+          </div>
+        )}
         punto={f => puntoDelDia({ servicio: porDia.has(f), bloqueado: bloqueados.has(f), prioridad: 'bloqueo' })}
         clavePanel={f => (bloqueados.has(f) ? 'bloqueado' : 'libre')}
         panel={f => <PanelDiaUsuario fecha={f} hoy={hoy} entradas={porDia.get(f) ?? []} token={token} bloqueos={bloqueos} onFilas={onFilasBloqueos} onRecargar={onRecargarBloqueos} onAbrirServicio={onAbrirServicio} />} />

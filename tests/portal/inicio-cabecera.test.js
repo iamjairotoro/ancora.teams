@@ -26,10 +26,17 @@ correr(async () => {
     assert.ok(/<h1 className=\{ui\.soloLector\}>\{T\.tituloUsuario\}<\/h1>/.test(tel) && require(resolver(path.join(RAIZ, 'lib/textos/homeNuevo'))).TEXTOS_HOME_NUEVO.tituloUsuario === 'Inicio')
     assert.ok(/clip-path:inset\(50%\)/.test(css.slice(css.indexOf('.soloLector{'), css.indexOf('}', css.indexOf('.soloLector{')))), 'oculto visualmente, no con display:none')
     assert.ok(/<p className=\{ui\.fecha\}>\{tituloDelDia\(hoy\)\}<\/p>/.test(tel) && /\{boton && <BotonModo/.test(tel)); assert.equal(T.tituloDelDia(HOY), 'Lunes 7 de diciembre') })
-  await prueba('estilos: «Hoy» entra con opacity/transform y tokens de movimiento; mes y «Hoy» de 44 táctil; sin colores fijos', async () => {
+  await prueba('estilos: «Hoy» entra con opacity/transform y tokens de movimiento; mes y «Hoy» de 44 táctil (32 visibles); sin colores fijos', async () => {
     const css = leer('components/home/tira-dias.module.css').replace(/\/\*[\s\S]*?\*\//g, ''), regla = s => css.slice(css.indexOf(s + '{'), css.indexOf('}', css.indexOf(s + '{')))
     assert.ok(/opacity:0/.test(regla('.hoyBtn')) && /transform:translateX/.test(regla('.hoyBtn')) && /var\(--anc-dur-sheet\)/.test(regla('.hoyBtn')) && /var\(--anc-ease-drawer\)/.test(regla('.hoyBtn')), 'opacity y transform con tokens')
-    assert.ok(/min-height:max\(44px/.test(regla('.mes')) && /min-height:max\(44px/.test(regla('.hoyBtn'))); assert.ok(/color:var\(--anc-ink-2\)/.test(regla('.hoyBtn')) && /color:var\(--anc-ink-3\)/.test(css.slice(css.indexOf('.mes svg{'), css.indexOf('}', css.indexOf('.mes svg{')))))
+    assert.ok(/min-height:2rem/.test(regla('.mes')) && /min-height:2rem/.test(regla('.hoyBtn')) && /min-width:max\(44px/.test(regla('.hoyBtn')), '32 visibles'); assert.ok(/inset:-\.375rem 0/.test(regla('.mes::before')) && /inset:-\.375rem 0/.test(regla('.hoyBtn::before')), '32 + 6 + 6 = 44 de zona táctil'); assert.ok(/color:var\(--anc-ink-2\)/.test(regla('.hoyBtn')) && /color:var\(--anc-ink-3\)/.test(css.slice(css.indexOf('.mes svg{'), css.indexOf('}', css.indexOf('.mes svg{')))))
     assert.ok(/prefers-reduced-motion:reduce\)\{[^@]*\.hoyBtn\{ transform:none; \}/.test(css), 'con reducir movimiento solo se funde') })
+  await prueba('mes y «Hoy» van en la fila del título de cada Home (sin fila propia): usuario junto a la fecha, administración junto a «Home»; el mes no se parte', async () => {
+    const tel = leer('app/portal/_components/inicio/InicioTelefono.tsx'), adm = leer('components/home/HomeAdminMovil.tsx'), tira = leer('components/home/TiraDias.tsx'), css = leer('components/home/tira-dias.module.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    assert.ok(/cabecera=\{controles =>/.test(tel) && /<p className=\{ui\.fecha\}>[^\n]*<\/p>\s*\{controles\}/.test(tel), 'usuario: los controles justo después de la fecha, no junto a «Modo Admin»')
+    assert.ok(/<h1 className=\{ui\.titulo\}>[^\n]*<\/h1>\{controles\}/.test(adm), 'admin: a la derecha de «Home»'); assert.ok(/cabecera\?\.|cabecera \? cabecera\(controles\)/.test(tira) || /cabecera \? cabecera\(controles\)/.test(tira))
+    assert.ok(/white-space:nowrap/.test(css.slice(css.indexOf('.controles{'), css.indexOf('}', css.indexOf('.controles{')))), 'el mes no se parte')
+    const html = renderToStaticMarkup(React.createElement(TiraDias, { hoy: HOY, titulo: 'Tu semana', ayuda: 'a', punto: () => null, panel: () => null, cabecera: c => React.createElement('div', { id: 'mia' }, c) }))
+    assert.equal((html.match(/class="mes"/g) || []).length, 1); assert.ok(/id="mia"><div class="controles">/.test(html), 'los controles caen dentro de la fila que pasa la pantalla') })
   terminar()
 })
