@@ -2313,3 +2313,13 @@ Plan de merge: `docs/plan-merge-main-2026-12-02.md` (§8 lo repite).
 - En teléfono la lista va en orden alfabético y ya no marca «Sin equipo» ni pone primero a quien no tiene equipo (el escritorio sí lo hace). Si se echa de menos, es una línea en `components/TeamsAdminPanel.tsx` (orden de `personas`).
 - «Crear persona nueva» cierra la hoja y abre el alta de siempre; al terminar, la persona queda agregada al equipo (como antes), sin volver a abrir la hoja.
 - `agregarVarias` agrega de una en una (cada una con `addToTeam`) y refresca una vez al final; no es transaccional: si falla a la mitad, las anteriores quedan agregadas y el aviso lo dice.
+
+## Detalle de equipo (teléfono) — notas y pendientes (4 dic 2026)
+- **Código viejo sin borrar.** En `components/TeamsAdminPanel.tsx` el detalle de antes (migas, tarjeta de Ajustes, tabla de integrantes) sigue en la rama `: (<>…</>)` de `{telefonoYa ? <DetalleEquipoTelefono/> : …}`; ahora solo lo usa el escritorio. Limpiar los restos `telefonoYa` de esa rama después.
+- **Escritorio sigue como estaba:** `removeRow` (sacar del equipo) y `toggleLeader` no piden confirmación ni revisan si la escritura tocó filas; el teléfono sí (`quitarDelEquipoTelefono`, `cambiarLiderTelefono`). Si se quiere lo mismo en escritorio, es un cambio aparte.
+- **Quitar del equipo no toca los servicios:** borra la fila de `team_members` (y en cascada sus posiciones), pero la persona sigue en las listas de servicios próximos (`banda_assignments`, invitaciones) hasta que alguien la cambie allí. El texto de la confirmación lo dice.
+- **Confirmación sobre una hoja:** `HojaBase` y `VentanaCentrada` usan `history.pushState`/`popstate`; al descartar una confirmación abierta SOBRE una hoja, la hoja de abajo también se cierra. En el detalle se evita cerrando la hoja antes de preguntar (quitar del equipo, archivar posición). Arreglo de fondo (aparte): que `HojaBase` ignore el `popstate` si `history.state` todavía lleva su marca.
+- **Filas de 56 px:** `.opcion`, `.agFila` y `.ordenFila` pasaron de `3.5rem` a `max(56px, 3.5rem)` (a 390 px medían 47,6 px porque el rem escala): también cambian el menú «···» de Equipos y la hoja «Agregar integrante».
+- **Líder** es `team_members.is_leader` por equipo (no `team_admins`). Con la ficha «Líderes» elegida, «+ Agregar integrante» agrega al equipo (no hay «agregar líder» directo).
+- **Botón redondo flotante** de las vistas previas: es la Vercel Toolbar, no es de la app; solo se dejó el margen inferior.
+- **Sin verificar:** teclado real de iPhone (en el simulador solo se enfoca el campo), Safari real, y escrituras contra la base real (las pruebas usan el simulador).

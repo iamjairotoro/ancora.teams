@@ -63,3 +63,87 @@ export const TEXTOS_AGREGAR = {
   parcial: (entraron: string[], fallaron: { nombre: string; motivo: string }[]) =>
     `${entraron.length ? `Se agregó a: ${entraron.join(', ')}. ` : 'No se agregó a nadie. '}No se pudo agregar a: ${fallaron.map(f => `${f.nombre} (${f.motivo})`).join('; ')}.`,
 } as const
+
+/** Detalle de un equipo (teléfono): cabecera, fichas, filas, hojas «de una persona», «Cambiar posiciones» y «Posiciones», y Ajustes. */
+export const TEXTOS_DETALLE = {
+  volver: 'Equipos',
+  integrantes: 'Integrantes',
+  ajustes: 'Ajustes',
+  fichaTodos: 'Todos',
+  fichaLideres: 'Líderes',
+  /** Contador de la fila de herramientas según la ficha elegida. */
+  cuenta: (n: number, filtro: 'all' | 'leaders' | 'pos', posicion?: string) =>
+    filtro === 'all' ? contar(n, 'integrante', 'integrantes') : filtro === 'leaders' ? contar(n, 'líder', 'líderes') : `${contar(n, 'integrante', 'integrantes')} en ${posicion ?? ''}`,
+  posiciones: 'Posiciones',
+  posicionesDe: (equipo: string) => `Posiciones de ${equipo}`,
+  agregar: 'Agregar integrante',
+  vacio: 'Aún no hay integrantes. Toca «Agregar integrante».',
+  vacioLideres: 'Aún no hay líderes en este equipo.',
+  vacioPosicion: 'Nadie tiene esta posición todavía.',
+  lider: 'Líder',
+  sinPosiciones: 'Sin posiciones',
+  abrirFicha: (nombre: string) => `Abrir la ficha de ${nombre}`,
+  opciones: (nombre: string) => `Más acciones de ${nombre}`,
+  fichaEtiqueta: (nombre: string, n: number) => `${nombre}, ${n}`,
+
+  // hoja de una persona
+  cambiarPosiciones: 'Cambiar posiciones',
+  cambiarPosicionesAyuda: 'Elige en qué posiciones está en este equipo',
+  hacerLider: 'Hacer líder',
+  hacerLiderAyuda: 'Podrá ver y gestionar este equipo',
+  quitarLider: 'Quitar como líder',
+  quitarLiderAyuda: 'Sigue en el equipo',
+  quitarDelEquipo: 'Quitar del equipo',
+  quitarDelEquipoAyuda: 'Sale del equipo y de sus posiciones',
+  cerrar: 'Cerrar',
+  /** Confirmación (misma ventana de siempre). El título es lo que va antes del primer «?». */
+  confirmarQuitar: (nombre: string, equipo: string) => `¿Quitar a ${nombre} del equipo ${equipo}? Sale del equipo y de sus posiciones. Si tiene asignaciones en servicios próximos, seguirá en esas listas hasta que lo cambies allí.`,
+  quitarAccion: 'Quitar del equipo',
+  quitado: (nombre: string) => `${nombre} salió del equipo`,
+  noSePudoLider: 'No se pudo cambiar el liderazgo. Revisa los permisos e intenta de nuevo.',
+  noSePudoQuitar: 'No se pudo quitar del equipo. Revisa los permisos e intenta de nuevo.',
+
+  // «Cambiar posiciones»
+  guardar: 'Guardar',
+  cancelar: 'Cancelar',
+  guardando: 'Guardando…',
+  sinPosicionesEquipo: 'Este equipo aún no tiene posiciones. Créalas en «Posiciones».',
+  posicionesGuardadas: (nombre: string) => `Posiciones de ${nombre} guardadas`,
+  parcialPosiciones: (hechas: string[], fallaron: { nombre: string; motivo: string }[]) =>
+    `${hechas.length ? `Se guardó: ${hechas.join(', ')}. ` : 'No se guardó ningún cambio. '}No se pudo guardar: ${fallaron.map(f => `${f.nombre} (${f.motivo})`).join('; ')}.`,
+
+  // hoja «Posiciones de [equipo]»
+  ordenAyuda: 'Usa las flechas para cambiar el orden. Toca el nombre para editarla.',
+  nuevaPosicionFila: 'Nueva posición',
+  integrantesN: (n: number) => contar(n, 'integrante', 'integrantes'),
+  subirPosicion: (n: string) => `Subir ${n}`,
+  bajarPosicion: (n: string) => `Bajar ${n}`,
+  editarPosicionDe: (n: string) => `Editar ${n}`,
+  listo: 'Listo',
+  volverPosiciones: 'Posiciones',
+  sinPosiciones2: 'Este equipo aún no tiene posiciones.',
+  nuevaPosicion: 'Nueva posición',
+  nombrePosicion: 'Nombre',
+  codigo: 'Código',
+  codigoChoque: (codigo: string) => `Ya hay una posición con un código parecido («${codigo}») en este equipo. Ajústalo.`,
+  crearPosicion: 'Crear posición',
+  creando: 'Creando…',
+  editarPosicion: 'Editar posición',
+  guardarNombre: 'Guardar nombre',
+  archivarPosicion: 'Archivar posición',
+  archivarPosicionAyuda: 'Deja de verse; no se borra ningún historial.',
+  posicionCreada: (n: string) => `«${n}» agregada`,
+  posicionArchivada: (n: string) => `«${n}» archivada`,
+  noSePudoOrdenarPosiciones: 'No se pudo guardar el nuevo orden. Revisa tu conexión e intenta de nuevo.',
+  noSePudoCrearPosicion: 'No se pudo crear la posición. Revisa los permisos e intenta de nuevo.',
+  noSePudoRenombrar: 'No se pudo guardar el nombre. Revisa los permisos e intenta de nuevo.',
+  noSePudoArchivar: 'No se pudo archivar la posición. Revisa los permisos e intenta de nuevo.',
+
+  // Ajustes
+  nombreEquipo: 'Nombre',
+  colorEquipo: 'Color',
+  guardarCambios: 'Guardar cambios',
+  cambiosGuardados: 'Cambios guardados',
+  noSePudoGuardar: 'No se pudo guardar. Revisa los permisos e intenta de nuevo.',
+  zonaArchivar: 'Archivar equipo',
+} as const

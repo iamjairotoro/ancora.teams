@@ -127,6 +127,7 @@ export default function PersonasPanel({ members, onRefreshMembers, onMembersChan
 
   // Fallo parcial del alta (punto 37): la persona se creó pero no se pudo agregar a algún equipo. Aviso PERSISTENTE, vive acá porque este panel es el que puede cambiar de pantalla.
   const [notice, setNotice] = useState<PartialTeamFailure | null>(null)
+  const [detalleAbierto, setDetalleAbierto] = useState(false)   // teléfono: TeamsAdminPanel tiene un equipo abierto
   function membersChangedFromPersonas(info?: MembersChangedInfo) {
     onMembersChanged?.()
     if (info?.partialTeamFailure) setNotice(info.partialTeamFailure)
@@ -151,8 +152,9 @@ export default function PersonasPanel({ members, onRefreshMembers, onMembersChan
   if (gestion) {
     return (
       <div>
-        <button type="button" className={panel.volver} onClick={() => irAGestion(null)}><ChevronLeft size={18} aria-hidden="true" />Personas</button>
-        <TeamsAdminPanel key={gestion.modo === 'equipo' ? gestion.teamId : 'lista'} darkMode={darkMode} onMembersChanged={onMembersChanged}
+        {/* teléfono con un equipo abierto: el detalle trae su único «‹ Equipos»; aquí no se repite «‹ Personas» */}
+        {!(telefonoYa && detalleAbierto) && <button type="button" className={panel.volver} onClick={() => irAGestion(null)}><ChevronLeft size={18} aria-hidden="true" />Personas</button>}
+        <TeamsAdminPanel key={gestion.modo === 'equipo' ? gestion.teamId : 'lista'} darkMode={darkMode} onMembersChanged={onMembersChanged} onDetalle={setDetalleAbierto}
           initialTeamId={gestion.modo === 'equipo' ? gestion.teamId : null}
           onRequestNew={fn => { requestNewRef.current = fn }} />
         {aviso}

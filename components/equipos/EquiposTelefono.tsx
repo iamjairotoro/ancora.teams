@@ -34,7 +34,7 @@ interface Props {
   onPedidoAtendido?: () => void
 }
 
-function Insignia({ nombre, color, grande }: { nombre: string; color?: string | null; grande?: boolean }) {
+export function Insignia({ nombre, color, grande }: { nombre: string; color?: string | null; grande?: boolean }) {
   return <span className={grande ? `${ui.insignia} ${ui.insigniaG}` : ui.insignia} aria-hidden="true" {...teamColorProps(color)}>{teamInitial(nombre)}</span>
 }
 
@@ -125,7 +125,7 @@ function HojaOrdenar({ equipos, onMover, onCerrar }: { equipos: EquipoVista[]; o
   )
 }
 
-function HojaMenu({ equipo, conteo, onCerrar, onEditar, onArchivar }: { equipo: EquipoVista; conteo: Conteo; onCerrar: () => void; onEditar: () => void; onArchivar: () => void }) {
+export function HojaMenu({ equipo, conteo, onCerrar, onEditar, onArchivar }: { equipo: EquipoVista; conteo: Conteo; onCerrar: () => void; onEditar: () => void; onArchivar: () => void }) {
   const id = useId()
   return (
     <HojaBase idTitulo={id} onCerrar={onCerrar} columna cabeza={

@@ -1,0 +1,6 @@
+[
+ {"id":"detalle","ruta":"/admin?tab=personas&gestion=equipo&team=t1","pasos":["localStorage.setItem('__equipos','4'); location.reload()","new Promise(r=>setTimeout(r,2600))"]},
+ {"id":"detalle-20","ruta":"/admin?tab=personas&gestion=equipo&team=t1","pasos":["localStorage.setItem('__equipos','4'); localStorage.setItem('__detalle','1'); location.reload()","new Promise(r=>setTimeout(r,2600))"]},
+ {"id":"detalle-ajustes","ruta":"/admin?tab=personas&gestion=equipo&team=t1","pasos":["localStorage.setItem('__equipos','4'); location.reload()","new Promise(r=>setTimeout(r,2600))","[...document.querySelectorAll('[role=tab]')].find(b=>b.textContent.trim()==='Ajustes').click()"]},
+ {"id":"detalle-vacio","ruta":"/admin?tab=personas&gestion=equipo&team=t3","pasos":["localStorage.setItem('__equipos','4'); location.reload()","new Promise(r=>setTimeout(r,2600))"]}
+]

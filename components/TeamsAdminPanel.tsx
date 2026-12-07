@@ -24,7 +24,10 @@ import HojaAgregarIntegrante, { type ResultadoAgregar } from './equipos/HojaAgre
 import Presente from './Presente'
 import { TEXTOS_AGREGAR } from '@/lib/textos/equipos'
 import { planOrden, siguienteOrden } from '@/lib/admin/ordenEquipos'
-import { TEXTOS_EQUIPOS } from '@/lib/textos/equipos'
+import { TEXTOS_EQUIPOS, TEXTOS_DETALLE } from '@/lib/textos/equipos'
+import DetalleEquipoTelefono, { type Resultado, type ResultadoNueva, type ResultadoPosiciones } from './equipos/DetalleEquipoTelefono'
+import { armarFilas, diffPosiciones, type FilaIntegrante } from '@/lib/admin/detalleEquipo'
+import { enOrden } from '@/lib/admin/ordenEquipos'
 
 interface Props {
   darkMode?: boolean
@@ -42,6 +45,8 @@ interface Props {
   // «Gestionar equipo» desde un bloque de Personas abre directo el detalle de ese equipo: PersonasPanel lo pasa aquí (no se espera a que useSearchParams refleje la URL).
   initialTeamId?: string | null
   initialFilter?: string
+  // Teléfono: avisa si hay un equipo abierto, para que PersonasPanel quite su «‹ Personas» (el detalle trae su único «‹ Equipos»).
+  onDetalle?: (abierto: boolean) => void
 }
 
 interface FlatTeamMember { id: string; member_id: string; team_id: string; is_leader: boolean }
@@ -62,7 +67,7 @@ function initials(nombre?: string, apellido?: string) {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChanged, initialTeamId, initialFilter }: Props) {
+export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChanged, initialTeamId, initialFilter, onDetalle }: Props) {
   const { open } = usePersonDrawer()
   const searchParams = useSearchParams()
   const gate = useAuthGate()
@@ -498,7 +503,101 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
     await refresh()
   }
 
+  // ── Teléfono: detalle de un equipo (components/equipos/DetalleEquipoTelefono.tsx). Las escrituras son las de siempre, pero cada una comprueba el error y que haya tocado al menos una fila (RLS puede dejar 0) y lo dice.
+  // Escritorio sigue con removeRow / toggleLeader / reorderPositions / addPosition de arriba, sin cambios.
+  const nombreEquipoActual = () => teams.find(t => t.id === selectedTeamId)?.name ?? ''
+  async function cambiarLiderTelefono(fila: FilaIntegrante): Promise<Resultado> {
+    setErr(''); setMsg('')
+    const { data, error } = await supabase.from('team_members').update({ is_leader: !fila.esLider }).eq('id', fila.id).select('id')
+    if (error || !data || data.length === 0) return TEXTOS_DETALLE.noSePudoLider
+    await refresh()
+    return null
+  }
+  async function quitarDelEquipoTelefono(fila: FilaIntegrante): Promise<void> {
+    if (!(await confirmar(TEXTOS_DETALLE.confirmarQuitar(fila.nombre, nombreEquipoActual()), { accion: TEXTOS_DETALLE.quitarAccion, peligro: true }))) return
+    setErr(''); setMsg('')
+    const { data, error } = await supabase.from('team_members').delete().eq('id', fila.id).select('id')
+    if (error || !data || data.length === 0) { setErr(TEXTOS_DETALLE.noSePudoQuitar); return }
+    setMsg(TEXTOS_DETALLE.quitado(fila.nombre))
+    await refresh()
+  }
+  // Mismas escrituras de hoy (addToTeam para agregar una posición; delete en team_member_positions para quitarla). Si una falla a mitad, sigue con las demás, dice cuáles quedaron y cuáles no, y refresca UNA sola vez.
+  async function guardarPosicionesPersona(fila: FilaIntegrante, ids: string[]): Promise<ResultadoPosiciones> {
+    if (!selectedTeamId) return { aviso: '', seleccion: ids }
+    setErr(''); setMsg('')
+    const { agregar, quitar } = diffPosiciones(fila.posiciones.map(x => x.id), ids)
+    const nombreDe = (id: string) => positions.find(x => x.id === id)?.name ?? id
+    const hechas: string[] = [], fallaron: { nombre: string; motivo: string }[] = []
+    let seleccion = fila.posiciones.map(x => x.id)
+    for (const pid of agregar) {
+      const res = await addToTeam(fila.memberId, selectedTeamId, { positionId: pid, existingTeamMemberId: fila.id })
+      if (res.status === 'error') fallaron.push({ nombre: nombreDe(pid), motivo: res.message }); else { hechas.push(nombreDe(pid)); seleccion = [...seleccion, pid] }
+    }
+    for (const pid of quitar) {
+      const { data, error } = await supabase.from('team_member_positions').delete().eq('team_member_id', fila.id).eq('team_position_id', pid).select('team_member_id')
+      if (error || !data || data.length === 0) fallaron.push({ nombre: nombreDe(pid), motivo: error?.message ?? 'no se modificó ninguna fila; revisa los permisos' }); else { hechas.push(nombreDe(pid)); seleccion = seleccion.filter(x => x !== pid) }
+    }
+    await refresh()
+    if (!fallaron.length) { setMsg(TEXTOS_DETALLE.posicionesGuardadas(fila.nombre)); return { aviso: '', seleccion } }
+    return { aviso: TEXTOS_DETALLE.parcialPosiciones(hechas, fallaron), seleccion }
+  }
+  // Orden de las posiciones: el mismo intercambio de sort_order que el arrastre de escritorio, renumerando si hay repetidos (lib/admin/ordenEquipos.ts) y comprobando cada escritura. Recarga siempre.
+  async function moverPosicionTelefono(posId: string, dir: 'up' | 'down'): Promise<string | null> {
+    const cambios = planOrden(positions.filter(x => x.team_id === selectedTeamId), posId, dir)
+    if (!cambios.length) return null
+    const rs = await Promise.all(cambios.map(c => supabase.from('team_positions').update({ sort_order: c.sort_order }).eq('id', c.id).select('id')))
+    const fallo = rs.some(r => r.error || !r.data || r.data.length === 0)
+    await refresh()
+    return fallo ? TEXTOS_DETALLE.noSePudoOrdenarPosiciones : null
+  }
+  async function crearPosicionTelefono(nombre: string, codigoManual?: string): Promise<ResultadoNueva> {
+    if (!selectedTeamId) return { estado: 'error', mensaje: TEXTOS_DETALLE.noSePudoCrearPosicion }
+    setErr(''); setMsg('')
+    const codigo = (codigoManual?.trim() || suggestCode(nombre)).toUpperCase()
+    const { error } = await supabase.from('team_positions').insert({
+      team_id: selectedTeamId, organization_id: DEFAULT_ORGANIZATION_ID, name: nombre, code: codigo, default_slots: 1,
+      sort_order: siguienteOrden(positions.filter(x => x.team_id === selectedTeamId)),
+    })
+    if (error) return error.code === '23505' ? { estado: 'choque', codigo } : { estado: 'error', mensaje: TEXTOS_DETALLE.noSePudoCrearPosicion }
+    setMsg(TEXTOS_DETALLE.posicionCreada(nombre))
+    await refresh()
+    return { estado: 'ok' }
+  }
+  async function renombrarPosicionTelefono(id: string, nombre: string): Promise<string | null> {
+    const { data, error } = await supabase.from('team_positions').update({ name: nombre }).eq('id', id).select('id')
+    if (error || !data || data.length === 0) return TEXTOS_DETALLE.noSePudoRenombrar
+    await refresh()
+    return null
+  }
+  async function archivarPosicionTelefono(id: string): Promise<void> {
+    const pos = positions.find(x => x.id === id)
+    if (!pos) return
+    const memberCount = memberPositions.filter(mp => mp.team_position_id === pos.id).length
+    const warning = `¿Archivar "${pos.name}"? Afecta a ${contar(memberCount, 'integrante', 'integrantes')} con esta posición — deja de verse aquí y en el selector de Servicio, pero no se borra ningún historial.`
+    if (!(await confirmar(warning, { accion: 'Archivar', peligro: true }))) return
+    setErr(''); setMsg('')
+    const { data, error } = await supabase.from('team_positions').update({ archived_at: new Date().toISOString() }).eq('id', pos.id).select('id')
+    if (error || !data || data.length === 0) { setErr(TEXTOS_DETALLE.noSePudoArchivar); return }
+    setMsg(TEXTOS_DETALLE.posicionArchivada(pos.name))
+    if (selectedFilter === pos.id) setSelectedFilter('all')
+    await refresh()
+  }
+  // Ajustes: nombre y (solo admin de la organización) color, en una sola escritura comprobada. «null» = salió bien.
+  async function guardarAjustesTelefono(nombre: string, color: TeamColorKey | null): Promise<string | null> {
+    const team = teams.find(t => t.id === selectedTeamId)
+    if (!team) return TEXTOS_DETALLE.noSePudoGuardar
+    const cambios: { name?: string; color?: TeamColorKey } = {}
+    if (nombre && nombre !== team.name) cambios.name = nombre
+    if (color && color !== team.color) cambios.color = color
+    if (!Object.keys(cambios).length) return null
+    const { data, error } = await supabase.from('teams').update(cambios).eq('id', team.id).select('id')
+    if (error || !data || data.length === 0) return TEXTOS_DETALLE.noSePudoGuardar
+    await refresh()
+    return null
+  }
+
   const telefonoYa = useTelefonoYa()
+  useEffect(() => { onDetalle?.(telefonoYa && !!selectedTeamId); return () => onDetalle?.(false) }, [telefonoYa, selectedTeamId]) // eslint-disable-line react-hooks/exhaustive-deps
   // Títulos del panel «Equipos». Teléfono: la misma escala y tono que el título de Personas (personas-panel.module.css); escritorio: lo de siempre (mismo estilo en línea, el HTML no cambia).
   const estiloTituloEquipos: React.CSSProperties = telefonoYa
     ? { fontSize:'2.125rem', lineHeight:1.1, fontWeight:700, color:'var(--anc-ink)', letterSpacing:'-.02em', marginBottom:2 }
@@ -584,6 +683,29 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
 
     return (
       <div style={rootStyle}>
+        {telefonoYa ? (
+          <DetalleEquipoTelefono
+            equipo={team}
+            filas={armarFilas({ equipoId: team.id, teamMembers, personas: allMembers, vinculos: memberPositions, posiciones: children })}
+            posiciones={enOrden(children).map(x => ({ id: x.id, name: x.name, integrantes: memberPositions.filter(mp => mp.team_position_id === x.id).length }))}
+            filtro={selectedFilter} onFiltro={setSelectedFilter}
+            aviso={{ msg, err }}
+            puedeColor={canEditColor}
+            biblioteca={{ value: team.library_access === true, busy: libBusy, error: libErr, onToggle: next => changeLibraryAccess(team, next) }}
+            onVolver={() => setSelectedTeamId(null)}
+            onAbrirPersona={open}
+            onAgregar={toggleAddPerson}
+            onCambiarLider={cambiarLiderTelefono}
+            onQuitar={quitarDelEquipoTelefono}
+            onGuardarPosiciones={guardarPosicionesPersona}
+            onMover={moverPosicionTelefono}
+            onCrearPosicion={crearPosicionTelefono}
+            onRenombrarPosicion={renombrarPosicionTelefono}
+            onArchivarPosicion={archivarPosicionTelefono}
+            onGuardarAjustes={guardarAjustesTelefono}
+            onArchivarEquipo={() => { void archiveTeam(team) }} />
+        ) : (
+        <>
         <nav className={styles.crumb}>
           Personas › <button onClick={() => setSelectedTeamId(null)} style={{background:'none',border:'none',cursor:'pointer',color:'inherit',font:'inherit',padding:0}}>Equipos</button> › <b>{team.name}</b>
         </nav>
@@ -882,10 +1004,12 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
           </section>
         </div>
         )}
+        </>
+        )}
 
         {/* Teléfono: hoja «Agregar integrante». Fuera de la tarjeta del equipo (si no, su contenedor la encierra y la barra inferior queda encima). */}
         {telefonoYa && (
-          <Presente abierta={showAddPerson && selectedFilter !== 'leaders'}>{() => (
+          <Presente abierta={showAddPerson && (selectedFilter !== 'leaders' || telefonoYa)}>{() => (
             <HojaAgregarIntegrante
               destino={isPositionScope ? (selectedPosition?.name ?? team.name) : team.name}
               esPosicion={isPositionScope}

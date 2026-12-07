@@ -21,6 +21,9 @@ const PARES = [
   ['--anc-ink-3', '--anc-panel-solid', 4.5, 'placeholder (--anc-ink-3) sobre tarjeta, tanda 3'],
   ['--anc-borde-control', '--anc-panel-solid', 3, 'borde de control (token nuevo, tanda 3B) sobre tarjeta'], ['--anc-borde-control', '--anc-bg', 3, 'borde de control sobre la página'], ['--anc-borde-control', '--anc-sunk', 3, 'borde de control sobre fondo hundido'],
   ['--anc-panel-solid', '--anc-ink', 4.5, 'opción elegida del selector (texto del color de la tarjeta sobre la pieza --anc-ink)'],
+  // detalle de equipo en teléfono (diciembre 2026): ficha elegida, texto de error y etiqueta «Líder»
+  ['--anc-on-accent', '--anc-accent', 4.5, 'ficha elegida del detalle de equipo (texto claro sobre --anc-accent)'], ['--anc-no', '--anc-bg', 4.5, 'texto de error (--anc-no) sobre la página'], ['--anc-no', '--anc-panel-solid', 4.5, 'texto de error (--anc-no) sobre tarjeta u hoja'],
+  ['--anc-ink-2', '--anc-sunk', 4.5, 'etiqueta «Líder» y círculo de iniciales (--anc-ink-2 sobre --anc-sunk)'],
 ]
 for (const tema of ['claro', 'oscuro']) for (const [fg, bg, min, para] of PARES) t(`${tema}: ${fg} sobre ${bg} ≥ ${min} · ${para}`, () => { const r = razon(val(tema, fg), val(tema, bg)); assert.ok(r >= min, `${r.toFixed(2)}:1 < ${min}`) })
 const leer = f => fs.readFileSync(path.join(R, f), 'utf8').replace(/\s+/g, ' ')
