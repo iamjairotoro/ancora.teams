@@ -1,0 +1,295 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<title>Editor de canciones B</title>
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{
+  --pg:#ecece9; --bg:#fafafa; --panel:#ffffff; --sunk:#f2f2f0; --ink:#1a1a1a; --ink2:#404040; --ink3:#666666;
+  --rule:#e4e4e1; --ctl:#8c8c8c; --btn:#1a1a1a; --btnfg:#ffffff; --blue:#3a4bc4; --warn:#8a5a00; --shadow:0 0 0 1px rgba(0,0,0,.07);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --pg:#0c0d0e; --bg:#1e1e1e; --panel:#2c2c2c; --sunk:#242424; --ink:#f5f5f5; --ink2:#d4d4d4; --ink3:#b8b8b8;
+  --rule:#3a3a3a; --ctl:#787878; --btn:#f5f5f5; --btnfg:#1a1a1a; --blue:#9fabff; --warn:#f0c060; --shadow:0 0 0 1px rgba(255,255,255,.08); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --pg:#0c0d0e; --bg:#1e1e1e; --panel:#2c2c2c; --sunk:#242424; --ink:#f5f5f5; --ink2:#d4d4d4; --ink3:#b8b8b8;
+  --rule:#3a3a3a; --ctl:#787878; --btn:#f5f5f5; --btnfg:#1a1a1a; --blue:#9fabff; --warn:#f0c060; --shadow:0 0 0 1px rgba(255,255,255,.08); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--pg);color:var(--ink);font-family:-apple-system,system-ui,sans-serif;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:22px;font-weight:600;margin:0 0 6px}
+h2{font-size:18px;font-weight:600;margin:38px 0 4px}
+.lead{color:var(--ink3);font-size:14.5px;line-height:1.5;margin:0 0 14px;max-width:78ch}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;text-align:left}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pill{height:34px;padding:0 12px;border-radius:12px;background:var(--panel);box-shadow:var(--shadow);font-size:13px;color:var(--ink3)}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cap{font-size:13.5px;color:var(--ink3);line-height:1.45;margin:0 0 8px;max-width:90ch}
+.cap b{color:var(--ink);font-weight:600;font-size:14.5px;display:block}
+.scroller{overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
+table.cmp{width:100%;border-collapse:collapse;font-size:13px;background:var(--panel);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.cmp th,.cmp td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+.cmp th{color:var(--ink3);font-weight:500;background:var(--sunk)}
+.cmp tr:last-child td{border-bottom:0}
+.cmp td b{font-weight:600}
+.rec{margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--panel);box-shadow:var(--shadow);font-size:14px;line-height:1.55;max-width:90ch}
+.rec b{font-weight:600}
+.nota{margin-top:26px;border-top:1px solid var(--rule);padding-top:14px;max-width:84ch;color:var(--ink3);font-size:13.5px;line-height:1.55}
+.nota b{color:var(--ink);font-weight:600}.nota ul{padding-left:18px;margin:6px 0}
+/* Escritorio */
+.dk{position:relative;width:1120px;height:640px;display:flex;background:var(--bg);border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--rule);font-size:13px}
+.side{width:168px;flex:none;background:var(--panel);border-right:1px solid var(--rule);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.logo{font-weight:600;font-size:15px;letter-spacing:-.01em;padding:4px 8px 14px}
+.nv{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:10px;color:var(--ink2);font-size:13px}
+.nv.on{background:var(--sunk);color:var(--ink);font-weight:600}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--rule);background:var(--panel);flex:none;min-height:52px}
+.bar .crumb{font-size:13px;color:var(--ink3)}
+.bar .crumb b{color:var(--ink);font-weight:600}
+.sp{flex:1}
+.b{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:500;white-space:nowrap}
+.b.p{background:var(--btn);color:var(--btnfg)}
+.b.s{background:var(--sunk);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ctl)}
+.b.g{color:var(--ink2)}
+.b[disabled]{background:var(--sunk);color:var(--ink3);box-shadow:none;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:8px;font-size:12px;font-weight:500;background:var(--sunk);color:var(--ink2);box-shadow:inset 0 0 0 1px var(--rule);white-space:nowrap}
+.chip .ic{width:13px;height:13px}
+.meta{display:grid;grid-template-columns:2.2fr 1.6fr .8fr .7fr .7fr 1.4fr;gap:10px;padding:12px 18px;border-bottom:1px solid var(--rule);background:var(--panel);flex:none}
+.fld label{display:block;font-size:11px;color:var(--ink3);letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+.fld .in{height:34px;border-radius:10px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--ctl);padding:0 10px;display:flex;align-items:center;font-size:13px;white-space:nowrap;overflow:hidden}
+.fld .in .ph{color:var(--ink3)}
+.body{flex:1;min-height:0;display:flex}
+.pane{flex:1;min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--rule)}
+.pane:last-child{border-right:0}
+.ph2{display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-bottom:1px solid var(--rule);flex:none;font-size:12px;color:var(--ink3)}
+.ph2 b{font-weight:600;color:var(--ink);font-size:12.5px}
+.seg2{display:inline-flex;border-radius:9px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--ctl);padding:2px;gap:2px}
+.seg2 span{height:26px;padding:0 10px;display:inline-flex;align-items:center;border-radius:7px;font-size:12px;font-weight:500;color:var(--ink2)}
+.seg2 span.on{background:var(--btn);color:var(--btnfg)}
+.code{flex:1;min-height:0;overflow:hidden;display:flex;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.7;background:var(--panel)}
+.gut{width:38px;flex:none;text-align:right;padding:12px 8px 0 0;color:var(--ink3);background:var(--sunk);border-right:1px solid var(--rule);user-select:none}
+.txt{padding:12px 14px;white-space:pre;overflow:hidden;flex:1;color:var(--ink)}
+.cb{color:var(--blue);font-weight:600}
+.hh{font-weight:700;color:var(--ink)}
+.cur{display:inline-block;width:1.5px;height:1.2em;background:var(--ink);vertical-align:-.2em}
+.chart{flex:1;min-height:0;overflow:hidden;padding:14px 18px;background:var(--panel);font-size:15px;line-height:1.35}
+.sec{margin:0 0 14px}
+.sh{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin-bottom:6px}
+.sh i{font-style:normal;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--rule);border-radius:6px;padding:1px 6px;color:var(--ink)}
+.cl{margin:2px 0 6px;white-space:nowrap}
+.sg{display:inline-flex;flex-direction:column;vertical-align:bottom}
+.ch{font-style:normal;font-weight:700;color:var(--blue);font-size:13px;line-height:1.35;min-height:1.35em;padding-right:4px}
+.tx{white-space:pre}
+.ban{margin:10px 14px 0;padding:10px 12px;border-radius:12px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--ctl);display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--ink);font-family:-apple-system,system-ui,sans-serif}
+.ban .ic{color:var(--ink2)}
+.hint{padding:8px 14px;border-top:1px solid var(--rule);font-size:12px;color:var(--ink3);background:var(--bg);flex:none}
+kbd{font-family:inherit;font-size:11px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--ctl);border-radius:5px;padding:1px 5px;color:var(--ink)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.42);display:grid;place-items:center}
+.dlg{width:460px;background:var(--panel);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3);padding:20px}
+.dlg h4{margin:0 0 4px;font-size:16px;font-weight:600}
+.dlg p{margin:0 0 12px;font-size:13px;color:var(--ink3);line-height:1.45}
+.ck{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--rule);font-size:13px}
+.ck .ic{margin-top:1px}
+.ck small{display:block;color:var(--ink3);font-size:12px;margin-top:1px}
+.ck.w b{color:var(--warn)}
+.dfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.lib{width:268px;flex:none;border-right:1px solid var(--rule);background:var(--bg);display:flex;flex-direction:column}
+.srch{margin:12px;height:34px;border-radius:10px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--ctl);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--ink3);font-size:13px}
+.sgl{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid var(--rule);min-height:50px}
+.sgl.on{background:var(--panel);box-shadow:inset 3px 0 0 var(--ink)}
+.sgl .t{font-size:13px;font-weight:500}
+.sgl .s{font-size:12px;color:var(--ink3)}
+.sgl .k{margin-left:auto;font-size:12px;font-weight:600;color:var(--ink2)}
+.menu{position:absolute;background:var(--panel);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.25),0 0 0 1px var(--rule);padding:6px;width:300px}
+.mi{display:flex;gap:10px;padding:8px 10px;border-radius:9px}
+.mi .ic{margin-top:2px;color:var(--ink2)}
+.mi b{display:block;font-weight:600;font-size:13px}
+.mi small{display:block;font-size:12px;color:var(--ink3);line-height:1.35}
+.mi.on{background:var(--sunk)}
+.slot{display:inline-block;width:0;position:relative}
+.gap{display:inline-block;width:2px;height:1.2em;vertical-align:-.25em;background:var(--blue)}
+.pal{display:flex;flex-wrap:wrap;gap:6px}
+.pc{height:30px;min-width:44px;padding:0 10px;border-radius:9px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--ctl);font-weight:700;font-size:13px;color:var(--blue);display:inline-flex;align-items:center;justify-content:center}
+.pop{position:absolute;background:var(--panel);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.28),0 0 0 1px var(--rule);padding:8px;display:flex;gap:6px;align-items:center}
+.dud{text-decoration:underline dashed;text-underline-offset:3px}
+.dud::after{content:" ?";color:var(--warn);font-weight:700}
+.stp{display:flex;gap:6px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--rule);background:var(--panel);flex:none}
+.stp .n{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--ink3)}
+.stp .n i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;box-shadow:inset 0 0 0 1.5px var(--ctl)}
+.stp .n.on{color:var(--ink)}.stp .n.on i{background:var(--btn);color:var(--btnfg);box-shadow:none}
+.stp .n.dn i{background:var(--sunk)}
+.stp .ln{width:36px;height:1px;background:var(--rule)}
+.iss{display:flex;gap:10px;padding:10px 12px;border-radius:12px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--rule);margin-bottom:8px;font-size:12.5px;line-height:1.4}
+.iss b{font-weight:600}
+.hl{background:var(--sunk);box-shadow:inset 0 0 0 1px var(--ctl);border-radius:4px;padding:0 3px;font-weight:700;color:var(--warn)}
+.okl{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;border-top:1px solid var(--rule)}
+.okl:first-child{border-top:0}
+
+.tb{display:flex;align-items:center;gap:10px;padding:8px 18px;border-bottom:1px solid var(--rule);background:var(--panel);flex:none}
+.cards{flex:1;min-width:0;overflow:hidden;padding:14px 18px;background:var(--panel)}
+.scard{position:relative;background:var(--bg);border-radius:14px;box-shadow:inset 0 0 0 1px var(--rule);padding:10px 16px 2px;margin-bottom:10px}
+.lnB{position:relative;padding-top:32px;margin:4px 0 12px;font-size:17px;line-height:1.3;white-space:nowrap}
+.lnB::before{content:"";position:absolute;left:-8px;right:-8px;top:2px;height:27px;border-radius:8px;background:var(--sunk);border-bottom:1.5px dotted var(--ctl)}
+.cx{display:inline-block;position:relative;white-space:pre}
+.cx .k{position:absolute;left:0;top:-29px;height:23px;padding:0 7px;border-radius:7px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--ctl);font-size:13px;font-weight:700;color:var(--blue);line-height:23px;z-index:2;white-space:nowrap}
+.cx.sel .k{box-shadow:inset 0 0 0 2px var(--ink)}
+.cx .gh{position:absolute;left:-8px;top:-30px;width:24px;height:24px;border-radius:50%;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--ink2);display:grid;place-items:center;color:var(--ink);z-index:2}
+.cx .gh .ic{width:14px;height:14px;stroke-width:2.2}
+.cx .gd{position:absolute;left:0;top:-6px;bottom:1px;width:0;border-left:1.5px dotted var(--ink2);z-index:1}
+.cx.hv{background:var(--sunk);border-radius:3px}
+.inpk{position:absolute;left:-6px;top:-33px;z-index:4;height:29px;min-width:64px;padding:0 9px;border-radius:8px;background:var(--panel);box-shadow:inset 0 0 0 2px var(--ink);font-weight:700;color:var(--blue);display:flex;align-items:center;font-size:13.5px;white-space:nowrap}
+.sug{position:absolute;left:-6px;top:30px;z-index:5;width:262px;background:var(--panel);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.28),0 0 0 1px var(--rule);padding:8px;white-space:normal}
+.sug .lb{font-size:11px;color:var(--ink3);letter-spacing:.04em;text-transform:uppercase;margin:0 0 6px;font-family:-apple-system,system-ui,sans-serif}
+.tip{position:absolute;left:-12px;top:-62px;z-index:6;background:var(--btn);color:var(--btnfg);font-size:12px;font-weight:500;padding:5px 9px;border-radius:8px;white-space:nowrap;font-family:-apple-system,system-ui,sans-serif}
+.sa{position:absolute;left:-10px;top:-64px;z-index:6;display:flex;gap:2px;background:var(--panel);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.28),0 0 0 1px var(--rule);padding:3px;font-family:-apple-system,system-ui,sans-serif;font-size:12.5px;font-weight:500;white-space:nowrap}
+.sa span{height:28px;padding:0 9px;display:inline-flex;align-items:center;border-radius:7px;color:var(--ink)}
+.sa span.bad{color:var(--bad)}
+.rp{width:252px;flex:none;border-left:1px solid var(--rule);background:var(--bg);padding:14px;overflow:hidden}
+.tipcard{margin-top:14px;padding:12px;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--rule);font-size:12.5px;line-height:1.45}
+.tipcard b{font-weight:600}
+.tipcard ol{margin:6px 0 0;padding-left:18px}
+.tipcard li{margin:5px 0}
+.big{width:100%;height:100%;border:0;background:var(--panel);padding:20px 26px;font-size:17px;line-height:1.7;white-space:pre;overflow:hidden}
+.big .sepl{display:block;height:8px}
+.sn{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--rule)}
+.sn:first-child{border-top:0}
+.sn .in2{flex:1;height:34px;border-radius:10px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--ctl);padding:0 10px;display:flex;align-items:center;font-size:13px}
+.sn .cd{min-width:44px;height:24px;border-radius:7px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--rule);display:grid;place-items:center;font-size:12px;font-weight:700}
+:root{--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bad:#ff8a80}}
+:root[data-theme="dark"]{--bad:#ff8a80}
+</style>
+
+<div class="wrap">
+  <div class="top"><h1>Editor de canciones · opción B</h1><button class="pill" id="tema" type="button">Cambiar claro / oscuro</button></div>
+  <p class="lead">Primero escribes la letra. Después, en una segunda pantalla, haces clic en la franja de arriba de cada línea, justo sobre la sílaba donde suena el acorde. Los acordes viven en su propia fila, nunca mezclados con la letra. La letra de ejemplo es inventada.</p>
+
+  <h2>1 · Escribir la letra</h2>
+  <p class="cap"><b>Un texto normal, sin acordes</b>Escribes o pegas. Una línea en blanco separa las secciones. A la derecha aparecen las secciones que se detectaron para que les pongas nombre. Cuando termines, «Pasar a acordes».</p>
+  <div class="scroller"><div class="dk" id="f1"></div></div>
+
+  <h2>2 · Poner los acordes</h2>
+  <p class="cap"><b>La franja de arriba es el lugar de los acordes</b>Cada línea de letra tiene encima una franja gris con borde punteado: ahí van. La primera vez aparece una guía a la derecha. Puedes pegar la letra desde otro lugar y seguir desde aquí.</p>
+  <div class="scroller"><div class="dk" id="f2"></div></div>
+
+  <h2>3 · Al pasar el ratón</h2>
+  <p class="cap"><b>Se ve dónde va a quedar el acorde</b>Aparece un «+» redondo sobre la letra y una línea punteada hacia la sílaba, con la letra resaltada. Un texto corto lo explica.</p>
+  <div class="scroller"><div class="dk" id="f3"></div></div>
+
+  <h2>4 · Escribir el acorde</h2>
+  <p class="cap"><b>Escribes o tocas uno de la lista</b>Al hacer clic se abre una cajita justo ahí. Escribes («Am», «D/F#») y Enter, o tocas uno de los acordes del tono. Tab salta a la siguiente sílaba; Esc cierra.</p>
+  <div class="scroller"><div class="dk" id="f4"></div></div>
+
+  <h2>5 · Mover o borrar un acorde</h2>
+  <p class="cap"><b>Clic sobre un acorde ya puesto</b>Se marca y aparecen sus opciones: moverlo una letra a la izquierda o a la derecha, editarlo o borrarlo. También se puede arrastrar.</p>
+  <div class="scroller"><div class="dk" id="f5"></div></div>
+
+  <h2>6 · Ver como lo verá el músico</h2>
+  <p class="cap"><b>La misma canción, ya limpia</b>Con el tono y la notación que elija cada persona (A B C o 1 4 5). Aquí no hay franjas ni puntos, solo la canción.</p>
+  <div class="scroller"><div class="dk" id="f6"></div></div>
+
+  <div class="nota">
+    <b>Cómo se guarda</b>
+    <ul>
+      <li>Por dentro, cada acorde queda como texto entre corchetes pegado a su sílaba (<code>[G]Cuando la noche se [D]hace larga</code>). Así se puede copiar toda la canción y pegarla en otro lugar, y los acordes no se pierden ni se mueven.</li>
+      <li>Un acorde que no se reconoce se guarda igual y se marca con «?».</li>
+      <li>Meta de diseño: si editas la letra después de poner acordes, cada acorde se queda con su sílaba. Code debe confirmar que es viable y cómo se comporta al borrar o partir una palabra.</li>
+    </ul>
+    <b>Por decidir</b>
+    <ul>
+      <li>Si «Pegar con acordes desde otro lugar» hace falta. Hoy no lo incluí: escribes la letra aquí.</li>
+      <li>Si quieres un «modo texto» para ver y editar los corchetes directamente. Es opcional y sirve para copiar y pegar la canción entera.</li>
+    </ul>
+  </div>
+</div>
+<script>
+(function(){
+  function svg(p){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>'}
+  var I={plus:svg('<path d="M12 5v14M5 12h14"/>'),eye:svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'),
+    home:svg('<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/>'),cal:svg('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>'),
+    ppl:svg('<circle cx="9" cy="9" r="3"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="10" r="2.3"/>'),mus:svg('<circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="15" r="2.5"/><path d="M9.5 17V6l10-2v11"/>'),
+    chat:svg('<path d="M5 6h14v10H10l-4 3v-3H5z"/>'),shield:svg('<path d="M12 3 5 6v5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/>'),arrow:svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+    check:svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),back:svg('<path d="m15 5-7 7 7 7"/>'),pen:svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>')};
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+  var S=[
+    {id:'V1',name:'Estrofa 1',lines:[['Cuando la noche se hace larga',{0:'G',19:'D'}],['tu luz me sale al encuentro',{0:'Em',10:'C'}]]},
+    {id:'PC',name:'Pre-coro',lines:[['Y aunque no entienda el camino',{0:'Am',24:'C'}],['sé que estás aquí',{0:'G/B',13:'D'}]]},
+    {id:'C',name:'Coro',lines:[['Firme en tu amor, firme en tu paz',{0:'G',18:'D'}],['no me soltarás, nunca jamás',{0:'Em',17:'C'}]]}
+  ];
+  function side(){return '<div class="side"><div class="logo">Áncora</div>'+[['Home',I.home],['Servicios',I.cal],['Personas',I.ppl],['Canciones',I.mus],['Chats',I.chat],['Admin',I.shield]].map(function(x){return '<div class="nv'+(x[0]==='Canciones'?' on':'')+'">'+x[1]+x[0]+'</div>'}).join('')+'</div>'}
+  function bar(right){return '<div class="bar"><span class="crumb">Canciones › <b>Firme en tu amor</b></span><span class="chip">'+I.pen+'Borrador</span><span class="chip">Tono G · 72 BPM · 4/4</span><span class="sp"></span>'+right+'</div>'}
+  function tb(on,right){return '<div class="tb"><span class="seg2"><span'+(on==='l'?' class="on"':'')+'>1 · Letra</span><span'+(on==='a'?' class="on"':'')+'>2 · Acordes</span></span><span class="sp"></span>'+right+'</div>'}
+  var endBtns='<button class="b g" type="button">Guardar borrador</button><button class="b p" type="button">Publicar</button>';
+  // línea con franja y acordes. opts: hover(index), edit({i,val}), sel(index)
+  function line(text,ch,o){
+    o=o||{};var h='<div class="lnB">';
+    for(var i=0;i<text.length;i++){
+      var c=text.charAt(i),cls='cx',inner=esc(c);
+      if(o.hover===i){cls+=' hv';inner+='<span class="gd"></span><span class="gh">'+I.plus+'</span><span class="tip">Clic para poner un acorde aquí</span>'}
+      if(o.sel===i)cls+=' sel';
+      if(ch[i]&&!(o.edit&&o.edit.i===i)){inner+='<span class="k">'+ch[i]+(o.dud===i?' ?':'')+'</span>'}
+      if(o.sel===i){inner+='<span class="sa"><span>‹ Mover</span><span>Mover ›</span><span>Editar</span><span class="bad">Borrar</span></span>'}
+      if(o.edit&&o.edit.i===i){
+        inner+='<span class="inpk">'+o.edit.val+'<span class="cur" style="margin-left:1px"></span></span>';
+        inner+='<span class="sug"><div class="lb">Acordes del tono G</div><div class="pal">'+['G','Am','Bm','C','D','Em','F#dim'].map(function(x){return '<span class="pc"'+(x==='Am'?' style="box-shadow:inset 0 0 0 2px var(--ink)"':'')+'>'+x+'</span>'}).join('')+'</div></span>';
+      }
+      h+='<span class="'+cls+'">'+inner+'</span>';
+    }
+    return h+'</div>';
+  }
+  function cards(opts){
+    opts=opts||{};var h='';
+    S.forEach(function(s,si){
+      h+='<div class="scard"><div class="sh"><i>'+s.id+'</i>'+s.name+'</div>';
+      s.lines.forEach(function(l,li){
+        var o={};var key=si+'-'+li;
+        if(opts.at&&opts.at.key===key){for(var k in opts.at.o)o[k]=opts.at.o[k]}
+        var ch=l[1];
+        if(opts.empty||(opts.emptyFrom!=null&&si>=opts.emptyFrom)){ch={}}
+        h+=line(l[0],ch,o);
+      });
+      h+='</div>';
+    });
+    return h;
+  }
+  var pal=['G','Am','Bm','C','D','Em','F#dim'].map(function(x){return '<span class="pc">'+x+'</span>'}).join('');
+  function rp(first){
+    return '<div class="rp"><div class="fld"><label>Acordes del tono G</label></div><div class="pal">'+pal+'</div>'+
+    (first?'<div class="tipcard"><b>Cómo se usa</b><ol><li>Haz clic en la franja gris de arriba, sobre la sílaba donde suena el acorde.</li><li>Escribe el acorde (o toca uno de la lista) y Enter.</li><li>Arrastra un acorde para moverlo.</li></ol></div>':'')+
+    '<div class="tipcard"><b>Con el teclado</b><br><kbd>←</kbd> <kbd>→</kbd> se mueve entre letras · <kbd>Enter</kbd> pone el acorde · <kbd>Tab</kbd> siguiente · <kbd>Esc</kbd> cierra · <kbd>Supr</kbd> borra</div></div>';
+  }
+  function acordes(opts,first,toolRight){
+    return side()+'<div class="main">'+bar(endBtns)+tb('a',toolRight||'<button class="b s" type="button">'+I.eye+'Ver como músico</button>')+'<div class="body"><div class="cards">'+cards(opts)+'</div>'+rp(first)+'</div></div>';
+  }
+  // 1 · letra
+  var raw=[];S.forEach(function(s){s.lines.forEach(function(l){raw.push(l[0])});raw.push('')});
+  var rawH=raw.map(function(l){return esc(l)}).join('\n').replace(/\n$/,'')+'<span class="cur"></span>';
+  var secs=S.map(function(s){return '<div class="sn"><span class="cd">'+s.id+'</span><div class="in2">'+s.name+'</div></div>'}).join('');
+  document.getElementById('f1').innerHTML=side()+'<div class="main">'+bar(endBtns)+tb('l','<span class="crumb">Una línea en blanco separa las secciones</span>')+
+    '<div class="body"><div class="big"><div class="code" style="all:unset"></div><div style="white-space:pre;font-size:17px;line-height:1.7">'+rawH+'</div></div>'+
+    '<div class="rp" style="width:290px"><div class="fld"><label>Secciones detectadas</label></div>'+secs+
+    '<div style="margin-top:16px"><button class="b p" type="button" style="width:100%;justify-content:center">Pasar a acordes '+I.arrow+'</button></div></div></div></div>';
+  // 2 · reposo con guía (algunos acordes ya puestos, otras líneas vacías)
+  document.getElementById('f2').innerHTML=acordes({emptyFrom:2},true);
+  // 3 · hover
+  document.getElementById('f3').innerHTML=acordes({at:{key:'1-1',o:{hover:7}}},false);
+  // 4 · escribiendo
+  document.getElementById('f4').innerHTML=acordes({at:{key:'1-0',o:{edit:{i:12,val:'Am'}}}},false);
+  // 5 · seleccionado
+  document.getElementById('f5').innerHTML=acordes({at:{key:'2-0',o:{sel:18}}},false);
+  // 6 · músico
+  function lineM(text,ch){var h='<div style="margin:4px 0 12px;white-space:nowrap">';
+    var idx=Object.keys(ch).map(Number).sort(function(a,b){return a-b});var last=0;
+    var segs=[];idx.forEach(function(i,k){if(k===0&&i>0)segs.push(['',text.slice(0,i)]);var e=k+1<idx.length?idx[k+1]:text.length;segs.push([ch[i],text.slice(i,e)])});
+    if(!idx.length)segs.push(['',text]);
+    segs.forEach(function(s){h+='<span class="sg"><i class="ch">'+(s[0]||'&nbsp;')+'</i><span class="tx" style="font-size:16px">'+esc(s[1])+'</span></span>'});return h+'</div>'}
+  var mus='';S.forEach(function(s){mus+='<div class="sec"><div class="sh"><i>'+s.id+'</i>'+s.name+'</div>';s.lines.forEach(function(l){mus+=lineM(l[0],l[1])});mus+='</div>'});
+  document.getElementById('f6').innerHTML=side()+'<div class="main"><div class="bar"><span class="crumb">Canciones › <b>Firme en tu amor</b></span><span class="chip">Vista del músico</span><span class="sp"></span><button class="b s" type="button">'+I.back+'Volver al editor</button></div>'+
+    '<div class="tb"><b style="font-size:12.5px">Vista</b><span class="seg2"><span class="on">Ambos</span><span>Acordes</span><span>Letras</span></span><span class="seg2"><span class="on">A B C</span><span>1 4 5</span></span><span class="sp"></span><span class="seg2" title="Tono"><span>−</span><span class="on">G</span><span>+</span></span></div>'+
+    '<div class="body"><div class="chart" style="padding:20px 28px">'+mus+'</div></div></div>';
+  document.getElementById('tema').addEventListener('click',function(){var r=document.documentElement,cur=r.getAttribute('data-theme');var dark=cur?cur==='dark':window.matchMedia('(prefers-color-scheme:dark)').matches;r.setAttribute('data-theme',dark?'light':'dark')});
+})();
+</script>
+
+</body></html>

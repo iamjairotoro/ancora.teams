@@ -19,6 +19,8 @@ const A = g => ({ g, cal: '' })
 const HOJA = { tono: 'G', secciones: [{ code: 'V1', name: 'Verso 1', repeat: 1, lineas: [{ kind: 'lyric', segments: [{ text: 'Línea de prueba ', acorde: A(1) }, { text: 'número uno', acorde: A(5) }] }] }, { code: 'INT', name: 'Interludio', repeat: 1, lineas: [{ kind: 'bars', items: [{ acorde: A(1) }, { acorde: A(4) }] }] }] }
 const TIPO = { fontFamily: 'serif', textScale: 1, lineHeightWide: false }
 const ficha = (o = {}) => R(h(Ficha, { title: 'Canción de prueba', hoja: HOJA, otrasVersiones: 0, desajuste: false, typography: TIPO, autor: 'Autora de prueba', ...o }))
+// El editor de escritorio: en escritorio con administración «Editar» y «Agregar letra» llaman a `editar(...)` en vez de `setEditing(...)`; este paso lo deshace para comparar el resto con main.
+const sinEditorNuevo = t => t && t.replace(/editar\(selectedSong\)/g, 'setEditing({...selectedSong})')
 const trozo = (t, ini, fin) => { const i = t.indexOf(ini); if (i < 0) return null; const j = t.indexOf(fin, i); return j < 0 ? null : t.slice(i, j + fin.length) }
 
 correr(async () => {
@@ -47,17 +49,17 @@ correr(async () => {
     assert.ok(p.includes("useFichaAcordes(selectedSong?.id ?? null, !!isAdmin && view === 'chart')") && p.includes('{ficha.hojaFicha?.hoja ? (') && p.includes('<FichaConAcordes') && p.includes('carga={ficha.cancion}'))
     if (!hayMain) return
     const m = deMain('components/canciones/CancionesPanel.tsx'), bloque = t => trozo(t, '<LyricSheet', 'attachmentsLoaded={attachmentsLoaded}\n            />')
-    assert.ok(bloque(m) && bloque(m) === bloque(p), 'las propiedades de LyricSheet son idénticas a las de main')
+    assert.ok(bloque(m) && bloque(m) === sinEditorNuevo(bloque(p)), 'las propiedades de LyricSheet son idénticas a las de main (salvo que en escritorio con administración «Agregar letra» abre el editor nuevo)')
     // «Editar con acordes» ahora llama a abrirEditorAcordes (abre el editor en su versión «nueva» si la canción es un borrador sin letra; para las demás es el mismo setEditorAcordes de siempre). El botón «Adjuntos» ahora abre la pantalla «Adjuntos – <canción>» y su texto sale de TEXTOS_ADJUNTOS (mismo texto: «Adjuntos» o «Adjuntos · N»); las otras tres acciones siguen idénticas a las de main.
     const ETIQUETA_MAIN = "Adjuntos{attachmentsCount>0 ? ` · ${attachmentsCount}` : ''}", ETIQUETA_NUEVA = '{attachmentsCount>0 ? TEXTOS_ADJUNTOS.botonConConteo(attachmentsCount) : TEXTOS_ADJUNTOS.boton}'
     const ini = "<div style={{display:'flex',gap:8,marginBottom:16,flexWrap:'wrap'}}>", botones = (t, etq) => trozo(t, ini, etq + '\n            </button>\n          </div>')
     assert.ok(botones(p, ETIQUETA_NUEVA), 'el bloque de botones sigue donde estaba')
     assert.equal(botones(m, ETIQUETA_MAIN).replace(ETIQUETA_MAIN, ETIQUETA_NUEVA).replace('setEditorAcordes(selectedSong)', 'abrirEditorAcordes(selectedSong)')
       // Admin móvil, paso 2: en teléfono «Editar» pasa a la cabecera de la ficha (FichaCabeceraMovil), así que en la barra solo queda en escritorio; el botón y su acción son los mismos.
-      .replace('<button className="anc-btn anc-btn--quiet" onClick={()=>{setEditing({...selectedSong})}}>Editar</button>\n', '{/* en teléfono «Editar» vive en la cabecera de la ficha */}\n            {!telefono && <button className="anc-btn anc-btn--quiet" onClick={()=>{setEditing({...selectedSong})}}>Editar</button>}\n'), botones(p, ETIQUETA_NUEVA), 'Tipografía, Editar y Editar con acordes son idénticos a los de main (salvo que en teléfono «Editar» está en la cabecera), y Adjuntos conserva su acción y su texto')
+      .replace('<button className="anc-btn anc-btn--quiet" onClick={()=>{setEditing({...selectedSong})}}>Editar</button>\n', '{/* en teléfono «Editar» vive en la cabecera de la ficha */}\n            {!telefono && <button className="anc-btn anc-btn--quiet" onClick={()=>{setEditing({...selectedSong})}}>Editar</button>}\n'), sinEditorNuevo(botones(p, ETIQUETA_NUEVA)), 'Tipografía, Editar y Editar con acordes son idénticos a los de main (salvo que en teléfono «Editar» está en la cabecera), y Adjuntos conserva su acción y su texto')
     const menu = t => trozo(t, '<MenuFlotante titulo={`Acciones para ${selectedSong.nombre}`}', '</MenuFlotante>').replace(/\n\s+/g, '\n'); // Corrección «Archivar»/«Eliminar»: la ficha vuelve a la lista solo cuando archivó o eliminó de verdad (antes volvía antes de terminar la pregunta).
       const corregido = menu(m).replace("onClick={()=>{archiveSong(selectedSong.id);setShowDetailMenu(false);setView('list')}}", "onClick={async()=>{setShowDetailMenu(false);if(await archiveSong(selectedSong.id))setView('list')}}").replace("onClick={()=>{deleteSong(selectedSong.id);setShowDetailMenu(false);setView('list')}}", "onClick={async()=>{setShowDetailMenu(false);if(await deleteSong(selectedSong.id))setView('list')}}")
-      assert.ok(corregido !== menu(m) && corregido === menu(p), 'el menú de acciones (Editar, Archivar, Eliminar) es el de main salvo que Archivar y Eliminar vuelven a la lista solo al terminar (y la sangría, del paso 2)')
+      assert.ok(corregido !== menu(m) && corregido === sinEditorNuevo(menu(p)), 'el menú de acciones (Editar, Archivar, Eliminar) es el de main salvo que Archivar y Eliminar vuelven a la lista solo al terminar (y la sangría, del paso 2)')
   })
   await prueba('la regla del portal no cambia: los commits de la ficha de administradora (31b8061..cdb2310) no tocaron los seis archivos de la lectura del portal', () => {
     // Rango FIJO, no `main`: otras ramas (p. ej. la lectura C3) cambian a propósito HojaAcordes.tsx y CancionPortal.tsx, y comparar contra `main` haría fallar esta prueba por algo ajeno a la ficha.
