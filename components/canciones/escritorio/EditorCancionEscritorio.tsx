@@ -18,6 +18,7 @@ import { esBorrador } from '@/lib/publicada'
 import { TEXTOS_EDITOR as TE, mensajeDeGuardado } from '@/lib/textos/editorAcordes'
 import { TEXTOS_EDITOR_ESCRITORIO as T } from '@/lib/textos/editorEscritorio'
 import { TEXTOS_NUEVA as TN } from '@/lib/nuevaCancion'
+import PasoAcordes from './PasoAcordes'
 import ui from './editor-escritorio.module.css'
 
 const COMPASES = ['4/4', '3/4', '6/8', '12/8', '2/4', '5/4', '7/8']
@@ -371,7 +372,7 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
               </aside>
             </div>
           ) : (
-            <div className={ui.cuerpo}><p className={ui.vacio}>{T.paso2Pronto}</p></div>
+            <PasoAcordes doc={doc} tono={tono} filas={filas} onCambiar={d => poner(d)} onVolverALetra={() => setPaso('letra')} onElegirTono={() => tonoRef.current?.focus()} />
           )}
         </>
       )}
