@@ -45,14 +45,15 @@ correr(async () => {
     const sin = E.docVacio('hola mundo\notra línea'), n = X.renombrarSeccionTexto(sin, 0, 'Verso 1'); assert.ok(n.doc.texto.startsWith('Verso 1:\nhola mundo')) })
   await prueba('el cuerpo del guardado lleva tono, letra exacta, secciones con sus códigos y la huella; «confirmarArreglo» solo si se pidió', () => {
     const d = conAcordes(), c = X.cuerpoDeGuardado({ songId: 's1', tono: 'G', doc: d, propios: { 'VERSO 1': 'EST' }, base: 'h'.repeat(32) })
-    assert.deepEqual(Object.keys(c).sort(), ['base', 'letra', 'secciones', 'songId', 'tono']); assert.equal(c.letra, d.texto); assert.equal(c.secciones[0].codigo, 'EST'); assert.ok(X.cuerpoDeGuardado({ songId: 's1', tono: 'G', doc: d, base: 'h', confirmarArreglo: true }).confirmarArreglo)
+    assert.deepEqual(Object.keys(c).sort(), ['base', 'conservarBorrador', 'letra', 'secciones', 'songId', 'tono']); assert.equal(c.conservarBorrador, true, 'guardar desde el editor de escritorio nunca publica'); assert.equal(c.letra, d.texto); assert.equal(c.secciones[0].codigo, 'EST'); assert.ok(X.cuerpoDeGuardado({ songId: 's1', tono: 'G', doc: d, base: 'h', confirmarArreglo: true }).confirmarArreglo)
     assert.equal(X.textoParaCopiar(d), d.texto, 'lo que se copia es la letra sin tocar') })
   await prueba('transponer no cambia lo que se guarda: los acordes se guardan en grados, así que cambiar el tono de la vista no altera las secciones', () => {
     const d = conAcordes(), antes = JSON.stringify(X.seccionesParaGuardar(d, {})); assert.equal(JSON.stringify(X.seccionesParaGuardar(d, {})), antes); assert.ok(d.anclas.every(a => typeof a.acorde.g === 'number'), 'grados, no nombres') })
   await prueba('contar: líneas con letra, secciones y acordes', () => { const c = X.contarDocumento(conAcordes()); assert.deepEqual(c, { lineas: 4, secciones: 2, acordes: 3 }) })
 
   await prueba('NADA se guarda solo: dos peticiones en todo el editor (leer y guardar), ninguna en manejadores de edición; sin almacenamiento local', () => {
-    assert.ok((fuente.match(/fetch\(/g) || []).length === 2 && /fetch\(`\/api\/admin\/canciones\/acordes\?id=/.test(fuente) && /fetch\('\/api\/admin\/canciones\/acordes', \{ method: 'POST'/.test(fuente)); assert.ok(!/localStorage|sessionStorage|sendBeacon/.test(fuente)) })
+    assert.ok((fuente.match(/fetch\(/g) || []).length === 2 && /fetch\(`\/api\/admin\/canciones\/acordes\?id=/.test(fuente) && /fetch\('\/api\/admin\/canciones\/acordes', \{ method: 'POST'/.test(fuente)); assert.ok(!/localStorage|sessionStorage|sendBeacon/.test(fuente))
+    assert.ok(/method: 'POST', headers: \{ 'Content-Type': 'application\/json' \}, body: JSON\.stringify\(cuerpoDeGuardado\(/.test(fuente), 'el único POST sale de cuerpoDeGuardado, que lleva conservarBorrador: true (guardar no publica)') })
   await prueba('un 409 no pierde el texto: el aviso trae «Copiar mi letra» (con respaldo seleccionable), «Usar la versión guardada» (registrada en el historial, se deshace) y «Guardar mi versión encima»', () => {
     for (const k of ['conflictoCopiar', 'conflictoUsarGuardada', 'conflictoGuardarMio']) assert.ok(fuente.includes('T.' + k), k)
     assert.ok(fuente.includes('navigator.clipboard') && /\.select\(\)/.test(fuente), 'copia, o deja el texto seleccionado')

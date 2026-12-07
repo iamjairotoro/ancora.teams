@@ -48,6 +48,9 @@ correr(async () => {
     assert.deepEqual(valoresSongs(estadoDe({ publicada: true }), cuerpo()), { letra: TEXTO, tono_original: 'G' })
     assert.deepEqual(valoresSongs(estadoDe({}), cuerpo()), { letra: TEXTO, tono_original: 'G' }, 'sin la columna')
     assert.deepEqual(valoresSongs(estadoDe({ publicada: null }), cuerpo()), { letra: TEXTO, tono_original: 'G' })
+    assert.deepEqual(valoresSongs(estadoDe({ publicada: false }), cuerpo({ conservarBorrador: true })), { letra: TEXTO, tono_original: 'G' }, 'el editor de escritorio manda conservarBorrador: guardar con letra NO publica')
+    assert.deepEqual(valoresSongs(estadoDe({ publicada: false }), cuerpo({ conservarBorrador: false })), { letra: TEXTO, tono_original: 'G', publicada: true }, 'sin la marca (teléfono) todo sigue igual')
+    assert.equal(G.validarCuerpo({ ...cuerpo(), conservarBorrador: 'si' }).ok, false, 'tiene que ser booleano')
     const sinLetra = valoresSongs(estadoDe({ publicada: false }), cuerpo({ letra: '   ', secciones: [] })); assert.equal('publicada' in sinLetra, false, 'sin letra sigue en borrador'); assert.equal(sinLetra.letra, '   ')
     const soloEspacios = valoresSongs(estadoDe({ publicada: false }), cuerpo({ letra: '', secciones: [] })); assert.equal('publicada' in soloEspacios, false) })
 

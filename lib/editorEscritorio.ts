@@ -115,9 +115,10 @@ export function podarCodigos(propios: CodigosPropios, doc: Documento): CodigosPr
 }
 
 /* ───────── el guardado (lo que viaja a /api/admin/canciones/acordes) ───────── */
-export type CuerpoGuardado = { songId: string; tono: string; letra: string; secciones: SeccionChart[]; base: string; confirmarArreglo?: boolean }
+// `conservarBorrador: true` va SIEMPRE: guardar desde este editor nunca publica una canción en borrador (solo «Publicar», explícito, lo hace). En una ya publicada no cambia nada.
+export type CuerpoGuardado = { songId: string; tono: string; letra: string; secciones: SeccionChart[]; base: string; conservarBorrador: true; confirmarArreglo?: boolean }
 export const cuerpoDeGuardado = (o: { songId: string; tono: string; doc: Documento; propios?: CodigosPropios; base: string; confirmarArreglo?: boolean }): CuerpoGuardado => ({
-  songId: o.songId, tono: o.tono, letra: o.doc.texto, secciones: seccionesParaGuardar(o.doc, o.propios), base: o.base, ...(o.confirmarArreglo ? { confirmarArreglo: true } : {}),
+  songId: o.songId, tono: o.tono, letra: o.doc.texto, secciones: seccionesParaGuardar(o.doc, o.propios), base: o.base, conservarBorrador: true, ...(o.confirmarArreglo ? { confirmarArreglo: true } : {}),
 })
 
 /** El texto que la persona puede copiar si el guardado se rechaza (el mismo que se guardaría, con «NOMBRE:» y su letra). Nunca recorta ni normaliza. */

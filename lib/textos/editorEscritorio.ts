@@ -7,7 +7,7 @@ export const TEXTOS_EDITOR_ESCRITORIO = {
   tituloNueva: 'Canción nueva',
   borrador: 'Borrador',
   publicada: 'Publicada',
-  borradorAyuda: 'Borrador: los músicos aún no la ven. Al guardar con letra, se publica.',
+  borradorAyuda: 'Borrador: los músicos aún no la ven. Guardar no la publica; se publica con «Publicar» en la ficha de la canción.',
   pasos: 'Pasos del editor',
   paso1: '1 · Letra',
   paso2: '2 · Acordes',
