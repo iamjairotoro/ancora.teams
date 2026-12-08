@@ -1,0 +1,9 @@
+/* Barra superior del portal en teléfono. SOLO rem y tokens --anc-* (tests/portal/escala.test.js). Escritorio: no se dibuja (display:none). Capa: justo bajo el menú (z-nav − 1), así las hojas y sus velos (≥30) quedan encima. */
+.barra{ display:none; }
+@media (max-width:768px){
+  .barra{ display:block; position:sticky; top:0; z-index:calc(var(--z-nav) - 1); background:var(--anc-bg); box-shadow:0 0.0625rem 0 var(--anc-ring); padding:var(--safe-top, 0px) calc(0.875rem + var(--safe-right, 0px)) 0 calc(0.875rem + var(--safe-left, 0px)); }
+  /* La fila mide lo mismo con o sin botón y nunca menos de 44 px (el botón es de 34 visibles y 44 de zona táctil), así la barra no cambia de alto entre perfiles. Se alinea con el contenido (500 de ancho máximo menos sus márgenes). */
+  .fila{ box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; gap:0.75rem; max-width:calc(31.25rem - 1.75rem); min-height:max(44px, 2.75rem); margin:0 auto; }
+  .nombre{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--fs-1rem--nombre); font-weight:var(--w-nombre); letter-spacing:-.01em; color:var(--anc-ink); }
+  .fila .modoBtn{ flex:none; min-height:2.125rem; font-size:var(--fs-calc-13px-esc); }
+}

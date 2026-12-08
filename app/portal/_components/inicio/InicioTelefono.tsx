@@ -1,13 +1,11 @@
 'use client'
-// El Inicio del portal en TELÉFONO (mockup Home-Usuario-C). De arriba hacia abajo: la fecha con el botón «Modo Admin» / «Modo Líder» a la derecha, y «Hola, {nombre}» con «Hoy» y el selector de mes a la derecha (como en el Home admin: el mes queda pegado a la tira); la tira de días (prototipo docs/mockups/index.html: un punto bajo el número marca
+// El Inicio del portal en TELÉFONO (mockup Home-Usuario-C). De arriba hacia abajo: la fecha sola (el botón «Modo Admin» / «Modo Líder» vive en la barra superior del portal, PortalBarraSuperior) y «Hola, {nombre}» con «Hoy» y el selector de mes a la derecha (como en el Home admin: el mes queda pegado a la tira); la tira de días (prototipo docs/mockups/index.html: un punto bajo el número marca
 // servicio o fecha bloqueada; al tocar un día aparece su tarjeta con SU servicio y SUS bloqueos; solo SUS convocatorias y ensayos y los días que bloqueó en cualquiera de sus equipos); las fichas de sus equipos (las mismas de «Mis equipos» del Perfil); «Próximos» con la ficha grande
 // del más cercano y filas para los siguientes (FichaPortal, la misma de Servicios); «Favoritos» como fichas que se deslizan (solo con acceso a la biblioteca); y, al final y solo si hay alguno esa semana, una fila discreta de cumpleaños (día y mes, nunca el año).
 // La lógica sale de lib/home/* y lib/portal/* (puras, con pruebas). El escritorio sigue con Inicio.tsx de siempre.
 import { Heart } from 'lucide-react'
-import { BotonModo } from '@/components/modo'
 import TiraDias from '@/components/home/TiraDias'
 import { FilaInformativa } from '@/components/servicio-movil/FichaServicio'
-import { botonDelPortal, type AdministracionDeModo } from '@/lib/modo'
 import { semanaDe } from '@/lib/home/calendario'
 import { diasConBloqueo, entradasVigentesPorDia, puntoDelDia, tituloDelDia } from '@/lib/home/tira'
 import type { FichaFavorita } from '@/lib/home/favoritos'
@@ -26,9 +24,8 @@ import ui from './inicio-telefono.module.css'
 
 export interface EquipoDeLaPersona { id: string; name: string; color: string | null }
 
-export default function InicioTelefono({ nombre, administracion, entradas, cumpleanos, equipos, favoritas, bloqueos, token, onFilasBloqueos, onRecargarBloqueos, onAbrirServicio, onIrServicios, onAbrirCancion, onVerFavoritas }: {
+export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, favoritas, bloqueos, token, onFilasBloqueos, onRecargarBloqueos, onAbrirServicio, onIrServicios, onAbrirCancion, onVerFavoritas }: {
   nombre: string
-  administracion?: AdministracionDeModo | null
   entradas: EntradaInicioPortal[]
   cumpleanos: Cumple[]
   /** Los equipos activos de la persona (chips arriba a la derecha). */
@@ -52,15 +49,13 @@ export default function InicioTelefono({ nombre, administracion, entradas, cumpl
   const porDia = entradasVigentesPorDia(entradas), bloqueados = bloqueos.estado === 'ok' ? diasConBloqueo(bloqueos.filas) : new Set<string>()      // sin bloqueos cargados no se marca ninguno
   const semana = semanaDe(hoy).map(d => d.fecha)
   const cumples = cumpleanosDeLaSemana(cumpleanos, semana)
-  const boton = botonDelPortal(administracion)
   return (
     <div className={ui.pantalla}>
       <h1 className={ui.soloLector}>{T.tituloUsuario}</h1>      {/* «Inicio» ya no se ve; el título de la pantalla es el saludo. Queda para lectores de pantalla. */}
       <TiraDias hoy={hoy} titulo={TT.tituloUsuario} ayuda={TT.ayudaUsuario}
         cabecera={controles => (
-          <div className={`${ui.cab}${boton ? '' : ` ${ui.sinModo}`}`}>
+          <div className={ui.cab}>
             <p className={ui.fecha}>{tituloDelDia(hoy)}</p>
-            {boton && <BotonModo modo={boton} className={ui.modoBtn} />}
             <p className={ui.saludo}>{T.hola(nombre)}</p>
             {controles}
           </div>
