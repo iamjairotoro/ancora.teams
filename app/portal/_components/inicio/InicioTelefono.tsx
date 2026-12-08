@@ -1,5 +1,5 @@
 'use client'
-// El Inicio del portal en TELÉFONO (mockup Home-Usuario-C). De arriba hacia abajo: «Hola, {nombre}» y «Inicio» con el botón «Modo Admin» / «Modo Líder» a la derecha del título; la tira de días (prototipo docs/mockups/index.html: un punto bajo el número marca
+// El Inicio del portal en TELÉFONO (mockup Home-Usuario-C). De arriba hacia abajo: la fecha con el botón «Modo Admin» / «Modo Líder» a la derecha, y «Hola, {nombre}» con «Hoy» y el selector de mes a la derecha (como en el Home admin: el mes queda pegado a la tira); la tira de días (prototipo docs/mockups/index.html: un punto bajo el número marca
 // servicio o fecha bloqueada; al tocar un día aparece su tarjeta con SU servicio y SUS bloqueos; solo SUS convocatorias y ensayos y los días que bloqueó en cualquiera de sus equipos); las fichas de sus equipos (las mismas de «Mis equipos» del Perfil); «Próximos» con la ficha grande
 // del más cercano y filas para los siguientes (FichaPortal, la misma de Servicios); «Favoritos» como fichas que se deslizan (solo con acceso a la biblioteca); y, al final y solo si hay alguno esa semana, una fila discreta de cumpleaños (día y mes, nunca el año).
 // La lógica sale de lib/home/* y lib/portal/* (puras, con pruebas). El escritorio sigue con Inicio.tsx de siempre.
@@ -60,9 +60,9 @@ export default function InicioTelefono({ nombre, administracion, entradas, cumpl
         cabecera={controles => (
           <div className={`${ui.cab}${boton ? '' : ` ${ui.sinModo}`}`}>
             <p className={ui.fecha}>{tituloDelDia(hoy)}</p>
-            {controles}
-            <p className={ui.saludo}>{T.hola(nombre)}</p>
             {boton && <BotonModo modo={boton} className={ui.modoBtn} />}
+            <p className={ui.saludo}>{T.hola(nombre)}</p>
+            {controles}
           </div>
         )}
         punto={f => puntoDelDia({ servicio: porDia.has(f), bloqueado: bloqueados.has(f), prioridad: 'bloqueo' })}
