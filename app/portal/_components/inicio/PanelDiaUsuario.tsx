@@ -2,9 +2,11 @@
 // La tarjeta del día del Home de usuario (tira de días): SU servicio de ese día (solo convocatorias enviadas y en pie, con el estado de siempre) y SUS bloqueos. Bloquear y quitar usan lo que ya existe, /api/portal/bloqueos
 // (set_date_blocks: por equipo, motivo visible para los líderes de ese equipo): bloquear desde aquí es de UN día, en «Todos» sus equipos o en los que elija (mismo selector que Disponibilidad); los rangos siguen en Disponibilidad. Las filas viven en PortalApp, así
 // Servicios y Disponibilidad ven lo mismo sin volver a pedirlas. Si los bloqueos no cargaron, no se ofrece bloquear ni quitar (no se sabe si el día está libre) y se dice, con «Reintentar».
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import PanelDia, { AvisoReintentar, type EventoDia } from '@/components/home/PanelDia'
 import HojaBloqueo from '@/components/home/HojaBloqueo'
+import HojaFecha, { TarjetaFecha, VentanaMotivo, type EstadoFecha } from '@/components/home/HojaFecha'
+import { flujoFechaActivo } from '@/lib/portal/fechaFlujo'
 import { accionesDelDia, bloqueoDeLaFecha, cuerpoDeBloqueo, cuerpoDeQuitar, reemplazarFecha, type FilaBloqueo } from '@/lib/home/tira'
 import { filasDeServicios, type FilaPortal } from '@/lib/portal/listaServicios'
 import { portalFetch } from '@/lib/portal/portalFetch'
@@ -31,6 +33,11 @@ export default function PanelDiaUsuario({ fecha, hoy, entradas, token, bloqueos,
   onRecargar: () => Promise<unknown> | void
   onAbrirServicio: (servicioId: string, equipoId?: string | null) => void
 }) {
+  // PASO 1 del flujo de fecha: detrás del interruptor (localStorage 'ancora.flujoFecha' = '1', apagado por defecto) y con datos simulados en memoria; no escribe en la base.
+  const [flujo, setFlujo] = useState(false), [simulado, setSimulado] = useState<Record<string, EstadoFecha>>({})
+  const [hojaF, setHojaF] = useState(false), [motivoF, setMotivoF] = useState(false), [editar, setEditar] = useState(false)
+  useEffect(() => { try { setFlujo(flujoFechaActivo(k => window.localStorage.getItem(k))) } catch { /* sin almacenamiento: queda apagado */ } }, [])
+  const estadoF: EstadoFecha = simulado[fecha] ?? { tipo: 'libre' }, poner = (e: EstadoFecha) => setSimulado(s => ({ ...s, [fecha]: e }))
   const [hoja, setHoja] = useState(false), [ocupado, setOcupado] = useState(false), [reintentando, setReintentando] = useState(false)
   const pasado = fecha < hoy, cargados = bloqueos.estado === 'ok'
   const eventos = (filasDeServicios(entradas) as FilaPortal[]).map(aEvento)
@@ -58,8 +65,16 @@ export default function PanelDiaUsuario({ fecha, hoy, entradas, token, bloqueos,
     <>
       <PanelDia fecha={fecha} esHoy={fecha === hoy} pasado={pasado} eventos={eventos} acciones={acciones} ocupado={ocupado}
         bloqueo={b ? { motivo: b.motivo, soloEquipos: nombresEquipos } : null}
-        onAbrir={e => onAbrirServicio(e.servicioId, e.equipoId)} onBloquear={() => setHoja(true)} onQuitar={quitar} />
+        onAbrir={e => onAbrirServicio(e.servicioId, e.equipoId)} onBloquear={() => flujo ? setHojaF(true) : setHoja(true)} onQuitar={quitar} />
+      {flujo && <TarjetaFecha estado={estadoF} equipos={bloqueos.equipos} onQuitar={() => poner({ tipo: 'libre' })} onCambiar={() => estadoF.tipo === 'bloqueada' ? (setEditar(true), setMotivoF(true)) : setHojaF(true)} />}
       {bloqueos.estado === 'error' && <AvisoReintentar reintentando={reintentando} onReintentar={async () => { setReintentando(true); await onRecargar(); setReintentando(false) }} />}
+      {flujo && <>
+        <HojaFecha abierta={hojaF} fecha={fecha} equipos={bloqueos.equipos} asignados={(filasDeServicios(entradas) as FilaPortal[]).flatMap(f => f.equipos.map(e => e.nombre))}
+          marcadosIniciales={estadoF.tipo === 'sirve' ? estadoF.equipoIds : undefined}
+          onSirve={ids => { poner({ tipo: 'sirve', equipoIds: ids }); setHojaF(false) }} onBloquear={() => { setHojaF(false); setEditar(false); setMotivoF(true) }} onCerrar={() => setHojaF(false)} />
+        <VentanaMotivo abierta={motivoF} fecha={fecha} equipos={bloqueos.equipos} inicial={editar && estadoF.tipo === 'bloqueada' ? estadoF.motivo : ''}
+          onGuardar={m => { poner({ tipo: 'bloqueada', motivo: m }); setMotivoF(false) }} onVolver={() => setMotivoF(false)} />
+      </>}
       <HojaBloqueo abierta={hoja} fecha={fecha} equipos={bloqueos.equipos} onGuardar={guardar} onCerrar={() => setHoja(false)} />
     </>
   )

@@ -114,7 +114,7 @@ correr(async () => {
     const sin = planDe(estado(null), cuerpo(TEXTO5)).map(o => [o.paso, o.tipo, o.tabla]), con = planDe(estado(null), cuerpo(TEXTO5, { estructura: NO_SEGUIDAS })).slice(0, -1).map(o => [o.paso, o.tipo, o.tabla]); assert.deepEqual(sin, con)
     const g = leer('lib/admin/guardarAcordes.ts'); assert.match(g, /op\.previo === null \? q\.is\('default_arrangement', null\) : q\.eq\('default_arrangement', JSON\.stringify\(op\.previo\)\)\)\.select\('id'\)/)
     assert.ok(!/estructura|arreglo/.test(g.slice(g.indexOf('const resumen = JSON.stringify'), g.indexOf('.digest(')) .replace(/e\.song\.letra/g, '')), 'la huella (base del guardado) no incluye el arreglo ni la estructura')
-    assert.match(leer('app/api/admin/canciones/acordes/route.ts'), /planificar\(a\.estado, d, new Date\(\), randomUUID\)/); assert.ok(!fs.readdirSync(path.join(RAIZ, 'migrations')).some(x => /^057/.test(x)), 'sin migraciones nuevas')
+    assert.match(leer('app/api/admin/canciones/acordes/route.ts'), /planificar\(a\.estado, d, new Date\(\), randomUUID\)/); assert.ok(!fs.readdirSync(path.join(RAIZ, 'migrations')).some(x => /^057(?!-sirve-en-otro-equipo-aditiva)/.test(x)), 'sin migraciones nuevas')
     assert.deepEqual(X.compactar(ent([0], [0], [1])), ent([0, 2], [1]), 'compactar')
     assert.ok(X.entradasPorDefecto(ent([0], [1], [2]), 3) && !X.entradasPorDefecto(ent([0], [1], [2]), 4) && !X.entradasPorDefecto(ent([0], [2], [1]), 3) && !X.entradasPorDefecto(ent([0, 2], [1]), 2)) })
 

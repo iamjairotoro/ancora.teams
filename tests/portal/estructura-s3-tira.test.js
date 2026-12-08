@@ -64,6 +64,6 @@ correr(async () => {
 
   await prueba('la ruta y el esquema no cambian en este paso: sin peticiones nuevas ni migraciones; la lectura del músico y TiraPartes sin `repetida` quedan como estaban', () => {
     assert.ok(!/estructura/.test(leer('app/portal/_components/lectura/LecturaCancion.tsx')), 'la lectura no conoce la estructura del editor')
-    assert.ok(!fs.readdirSync(path.join(RAIZ, 'migrations')).some(x => /^057/.test(x)), 'sin migraciones nuevas') })
+    assert.ok(!fs.readdirSync(path.join(RAIZ, 'migrations')).some(x => /^057(?!-sirve-en-otro-equipo-aditiva)/.test(x)), 'sin migraciones nuevas') })
   terminar()
 })

@@ -115,7 +115,7 @@ t('Ventana centrada: el ancho, el foco inicial, Enter/Escape y el clic fuera NO 
   assert.ok(x.includes("ref.current?.querySelector<HTMLElement>('button')?.focus()") && x.includes('ref.current?.focus({ preventScroll: true })'), 'foco inicial')
   assert.ok(x.includes("if (e.key === 'Escape') { e.preventDefault(); cerrar(); return }") && x.includes("if (e.key !== 'Tab') return") && x.includes("querySelectorAll<HTMLElement>('button:not([disabled])')"), 'Escape y Tab')
   assert.ok(x.includes('onClick={e => { if (e.target === e.currentTarget) cerrar() }}'), 'clic fuera')
-  assert.ok(x.includes("onClick={() => { if (controlada) { b.onClick(); return } b.antes?.(); cerrar(b.onClick) }}") && x.includes('disabled={controlada && ocupado}') && x.includes("aria-busy={controlada && ocupado && b.primario ? true : undefined}"), 'botones: mismo clic, mismo bloqueo') })
+  assert.ok(x.includes("onClick={() => { if (controlada) { b.onClick(); return } b.antes?.(); cerrar(b.onClick) }}") && x.includes('disabled={(controlada && ocupado) || !!b.desactivado}') && x.includes("aria-busy={controlada && ocupado && b.primario ? true : undefined}"), 'botones: mismo clic, mismo bloqueo') })
 
 // Grupo (g): hoja «Escribirle a…» (chats): la «✕» pasa a ser el ícono X en teléfono y el nombre de cada fila toma el peso de título (500 en teléfono).
 t('«Escribirle a…»: en teléfono la ✕ es el ícono X (el carácter queda solo en escritorio) y el nombre de las filas usa --w-nombre (400 → 500 en teléfono; en escritorio --w-fuerte y --w-nombre valen 600, así que no cambia)', () => {

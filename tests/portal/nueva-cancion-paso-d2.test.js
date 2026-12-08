@@ -90,6 +90,6 @@ correr(async () => {
   await prueba('lo demás del plan no cambia con D2: con o sin arreglo propio, las operaciones 0–5 son las mismas; la ruta y la validación del cuerpo siguen igual', () => {
     const sin = planDe(estado(null, E_VC), cuerpo(TEXTO3)).map(o => [o.paso, o.tipo, o.tabla]), con = planDe(estado(entradas(['s1', 'V1', 1]), E_VC), cuerpo(TEXTO3)).slice(0, -1).map(o => [o.paso, o.tipo, o.tabla]); assert.deepEqual(sin, con)
     const g = leer('lib/admin/guardarAcordes.ts'); assert.match(g, /op\.previo === null \? q\.is\('default_arrangement', null\) : q\.eq\('default_arrangement', JSON\.stringify\(op\.previo\)\)\)\.select\('id'\)/, 'la comprobación va dentro del propio update')
-    const ruta = leer('app/api/admin/canciones/acordes/route.ts'); assert.match(ruta, /planificar\(a\.estado, d, new Date\(\), randomUUID\)/); assert.ok(!fs.readdirSync(path.join(RAIZ, 'migrations')).some(x => /^057/.test(x)), 'sin migraciones nuevas') })
+    const ruta = leer('app/api/admin/canciones/acordes/route.ts'); assert.match(ruta, /planificar\(a\.estado, d, new Date\(\), randomUUID\)/); assert.ok(!fs.readdirSync(path.join(RAIZ, 'migrations')).some(x => /^057(?!-sirve-en-otro-equipo-aditiva)/.test(x)), 'sin migraciones nuevas') })
   terminar()
 })
