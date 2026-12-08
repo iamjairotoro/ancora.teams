@@ -471,7 +471,7 @@ function AdminPageInner() {
     // respuesta si mientras tanto se cambió de servicio.
     let cancelled = false
     // Punto 51: por la función team_blocks_in_range (admin: todos los equipos; líder: solo los suyos).
-    supabase.rpc('team_blocks_in_range', { p_from: selectedService.fecha, p_to: selectedService.fecha })
+    supabase.rpc('team_blocks_in_range_v2', { p_from: selectedService.fecha, p_to: selectedService.fecha })
       .then(({data})=>{ if(!cancelled) { setDateBlocks((data||[]) as TeamBlockRow[]); markBlocksFresh() } })
     return ()=>{ cancelled = true }
   },[selectedService])
@@ -481,7 +481,7 @@ function AdminPageInner() {
   const { markFresh: markBlocksFresh } = useRefreshOnVisible(()=>{
     const f = blocksDateRef.current
     if(!f) return
-    supabase.rpc('team_blocks_in_range', { p_from: f, p_to: f })
+    supabase.rpc('team_blocks_in_range_v2', { p_from: f, p_to: f })
       .then(({data})=>{ if(blocksDateRef.current===f) setDateBlocks((data||[]) as TeamBlockRow[]) })
   })
 

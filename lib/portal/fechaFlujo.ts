@@ -1,7 +1,24 @@
 // Lógica pura del flujo de fecha «Seleccionar equipo» / «Bloquear fecha» (teléfono, Home). Sin React ni red: la hoja la usa y los tests la ejercen.
-// Paso 1: la hoja trabaja con datos simulados; nada de aquí escribe en la base.
+// Sin React ni red: lo comparten la hoja del teléfono y la ruta del servidor (las reglas del motivo viven solo aquí).
 
 export interface EquipoFecha { id: string; name: string; color: string | null }
+
+/** Cómo está una fecha para la persona: libre, «sirve en» esos equipos, o bloqueada con motivo (`equipoIds` null = todos sus equipos). */
+export type EstadoFecha = { tipo: 'libre' } | { tipo: 'sirve'; equipoIds: string[] } | { tipo: 'bloqueada'; motivo: string; equipoIds?: string[] | null }
+export interface FilaFecha { blocked_date?: string | null; team_id?: string | null; reason?: string | null; serving_team_ids?: string[] | null; service?: { fecha?: string | null } | null }
+
+/** El estado de UNA fecha a partir de las filas de /api/portal/bloqueos (las propias). Una fila con serving_team_ids es «sirve en»; si no, es un bloqueo (una fila sin equipo = todos). */
+export function estadoDeFecha(filas: readonly FilaFecha[], fecha: string): EstadoFecha {
+  const rows = filas.filter(f => (f.blocked_date || f.service?.fecha) === fecha)
+  if (!rows.length) return { tipo: 'libre' }
+  const sirve = rows.find(r => r.serving_team_ids)
+  if (sirve) return { tipo: 'sirve', equipoIds: [...(sirve.serving_team_ids as string[])] }
+  const todos = rows.some(r => r.team_id == null)
+  return { tipo: 'bloqueada', motivo: rows.map(r => r.reason).find(Boolean) || '', equipoIds: todos ? null : Array.from(new Set(rows.map(r => r.team_id as string))) }
+}
+
+/** El enlace ?flujoFecha=1 enciende el flujo (guarda la marca en localStorage); ?flujoFecha=0 lo apaga. Otro valor o ausente: no toca nada. */
+export const marcaPorEnlace = (busqueda: string): '1' | '0' | null => { const v = new URLSearchParams(busqueda).get('flujoFecha'); return v === '1' || v === '0' ? v : null }
 
 /** Interruptor del flujo nuevo: apagado por defecto, para que una futura unión de dev a main no entregue un flujo a medias. */
 export const CLAVE_FLUJO_FECHA = 'ancora.flujoFecha'
@@ -13,10 +30,19 @@ export const ofreceSeleccionar = (equipos: readonly EquipoFecha[]): boolean => e
 /** ¿Se puede confirmar? Al menos un equipo y no todos (servir en todos es no bloquear nada: para eso se quita el bloqueo). */
 export const puedeConfirmar = (total: number, marcados: number): boolean => marcados >= 1 && marcados < total
 
-/** Un motivo vale si, sin espacios ni caracteres de ancho cero, queda algo; y no pasa de 500. */
-const INVISIBLES = /[\s​-‍⁠﻿]/g
+/** UNA sola fuente de las reglas del motivo: la ventana (teléfono), la ruta /api/portal/bloqueos y las pruebas usan estas funciones. Vale si, sin espacios ni caracteres de ancho cero, queda algo; y recortado no pasa de 500. */
+const INVISIBLES = /[\s\u200b-\u200d\u2060\ufeff]/g
 export const MOTIVO_MAX = 500
-export const motivoValido = (m: string): boolean => { const n = m.replace(INVISIBLES, '').length; return n > 0 && m.trim().length <= MOTIVO_MAX }
+/** Desde cuántos caracteres se muestra el contador «n/500» (se acerca al máximo). */
+export const MOTIVO_AVISO = 450
+export const normalizarMotivo = (m: string): string => m.trim()
+export const motivoValido = (m: string): boolean => m.replace(INVISIBLES, '').length > 0 && normalizarMotivo(m).length <= MOTIVO_MAX
+/** El contador «n/500»: vacío mientras haya margen. */
+export const contadorMotivo = (m: string): string => m.length >= MOTIVO_AVISO ? `${m.length}/${MOTIVO_MAX}` : ''
+/** «Editar motivo»: ¿el texto cambió respecto del guardado? (comparados recortados). */
+export const motivoCambio = (guardado: string, nuevo: string): boolean => normalizarMotivo(guardado) !== normalizarMotivo(nuevo)
+/** ¿Se puede guardar? Motivo válido y, si se edita uno existente, distinto del guardado. */
+export const puedeGuardarMotivo = (nuevo: string, guardado: string | null): boolean => motivoValido(nuevo) && (guardado === null || motivoCambio(guardado, nuevo))
 
 /** «A», «A y B», «A, B y C». */
 export const unirNombres = (n: readonly string[]): string => n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`

@@ -3,6 +3,7 @@
 export const MSG = {
   noAutorizado: 'No autorizado',
   noSePudoGuardar: 'No se pudo guardar',
+  escribeElMotivo: 'Escribe el motivo',
   noSePudoLeer: 'No se pudo leer',
   noEncontrado: 'No encontrado',
   datosNoValidos: 'Datos no válidos',

@@ -49,7 +49,7 @@ export default function AvailabilityPanel({ services, darkMode, positionsByMembe
   // Una sola función para cargar toda la ventana: al abrir un día, al volver a la pestaña y al montar.
   const loadWindow = useCallback(async () => {
     const r = blocksWindow()
-    const { data, error } = await supabase.rpc('team_blocks_in_range', { p_from: r.from, p_to: r.to })
+    const { data, error } = await supabase.rpc('team_blocks_in_range_v2', { p_from: r.from, p_to: r.to })
     if (!error) setRows((data || []) as TeamBlockRow[])
   }, [])
 

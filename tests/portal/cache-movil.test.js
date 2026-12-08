@@ -23,7 +23,7 @@ correr(async () => {
     assert.ok(C.peticionEscribe('POST', '/api/portal/cambiar-convocatoria')); assert.ok(C.peticionEscribe('POST', 'https://app.cl/api/x')); assert.ok(C.peticionEscribe('POST', 'https://x.supabase.co/storage/v1/object/a'))
     assert.ok(C.peticionEscribe('POST', S + 'rpc/cambiar_convocatoria'), 'una rpc desconocida cuenta como escritura')
     assert.ok(!C.peticionEscribe('GET', S + 'services')); assert.ok(!C.peticionEscribe(undefined, '/api/admin/servicios-resumen')); assert.ok(!C.peticionEscribe('POST', 'https://x.supabase.co/auth/v1/token'))
-    for (const r of ['is_org_admin', 'is_any_team_leader', 'team_blocks_in_range', 'blocked_others_summary', 'get_algo']) assert.ok(!C.peticionEscribe('POST', S + 'rpc/' + r), r) })
+    for (const r of ['is_org_admin', 'is_any_team_leader', 'team_blocks_in_range', 'team_blocks_in_range_v2', 'blocked_others_summary', 'get_algo']) assert.ok(!C.peticionEscribe('POST', S + 'rpc/' + r), r) })
   await prueba('sin localStorage ni sessionStorage en la caché; solo el teléfono la usa (el hook solo corre con `activo`, y los dos llamadores lo activan solo en teléfono)', async () => {
     const c = sinComentarios(leer('lib/cache/datosMovil.ts')), h = sinComentarios(leer('components/home/useResumenServicios.ts'))
     assert.ok(!/localStorage|sessionStorage|indexedDB/.test(c + h)); assert.ok(/if \(!clave\) return/.test(h) && /if \(!activo \|\| persona === null\) return/.test(h))

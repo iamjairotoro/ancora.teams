@@ -179,7 +179,7 @@ function HomePageInner() {
         // Punto 51: los bloqueos ya no se leen crudos. La función team_blocks_in_range (migración 031)
         // entrega SOLO lo que este usuario puede ver: un admin/owner todos los equipos; un líder
         // únicamente los bloqueos que aplican a SU equipo (nunca en qué otros bloqueó la persona).
-        supabase.rpc('team_blocks_in_range', { p_from: blocksRange.from, p_to: blocksRange.to }),
+        supabase.rpc('team_blocks_in_range_v2', { p_from: blocksRange.from, p_to: blocksRange.to }),
         // Rol de organización: solo lo leen owner/admin (política de lectura); para un
         // líder vuelve vacío y la ficha no muestra la etiqueta (tampoco por canEdit).
         supabase.from('organization_members').select('person_id, role').eq('organization_id', DEFAULT_ORGANIZATION_ID).in('role', ['owner', 'admin']),
@@ -208,7 +208,7 @@ function HomePageInner() {
   // loadBase: si alguien desbloquea un equipo en el portal, el Home lo muestra al volver.
   const loadBlocks = useCallback(async () => {
     const r = blocksWindow()
-    const { data, error } = await supabase.rpc('team_blocks_in_range', { p_from: r.from, p_to: r.to })
+    const { data, error } = await supabase.rpc('team_blocks_in_range_v2', { p_from: r.from, p_to: r.to })
     if (!error) setDateBlocks((data || []) as TeamBlockRow[])
   }, [])
   useRefreshOnVisible(() => { if (baseLoaded) loadBlocks() })

@@ -39,7 +39,7 @@ export function limpiarCache(): void { invalidarCache() }
 export function alCambiarCache(f: () => void): () => void { oyentes.add(f); return () => { oyentes.delete(f) } }
 
 /** Funciones de Postgres que solo consultan (las que el navegador llama hoy). Cualquier otra rpc cuenta como escritura. */
-const RPC_DE_LECTURA = /^(is_|get_|list_|can_|has_|team_blocks_in_range$|blocked_others_summary$)/
+const RPC_DE_LECTURA = /^(is_|get_|list_|can_|has_|team_blocks_in_range(_v2)?$|blocked_others_summary$)/
 const ESCRIBE = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 /** ¿Esta petición cambia datos? Supabase REST y nuestras rutas /api/ con método de escritura; las rpc de lectura (lista de abajo) no cuentan. */
 export function peticionEscribe(metodo: string | undefined, url: string): boolean {

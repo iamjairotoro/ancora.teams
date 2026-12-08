@@ -191,5 +191,105 @@
    "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Bloquear fecha')).click()",
    "e:700"
   ]
+ },
+ {
+  "id": "ff3-editar-sin-cambios",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:ancora.flujoFecha=1",
+   "l:__equipos=3",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Bloquear fecha')).click()",
+   "e:700",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Viaje').click()",
+   "e:300",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Bloquear fecha'&&!b.disabled&&b.closest('[role=alertdialog]')).click()",
+   "e:800",
+   "e:300",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Editar motivo').click()",
+   "e:700"
+  ]
+ },
+ {
+  "id": "ff3-editar-con-cambio",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:ancora.flujoFecha=1",
+   "l:__equipos=3",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Bloquear fecha')).click()",
+   "e:700",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Viaje').click()",
+   "e:300",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Bloquear fecha'&&!b.disabled&&b.closest('[role=alertdialog]')).click()",
+   "e:800",
+   "e:300",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Editar motivo').click()",
+   "e:700",
+   "j:(()=>{const el=document.getElementById('fecha-motivo');const set=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;set.call(el,'Viaje familiar a Valdivia');el.dispatchEvent(new Event('input',{bubbles:true}));return 1})()",
+   "e:400"
+  ]
+ },
+ {
+  "id": "ff3-contador",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:ancora.flujoFecha=1",
+   "l:__equipos=3",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Bloquear fecha')).click()",
+   "e:700",
+   "j:(()=>{const el=document.getElementById('fecha-motivo');const set=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;set.call(el,'a'.repeat(472));el.dispatchEvent(new Event('input',{bubbles:true}));return 1})()",
+   "e:400"
+  ]
+ },
+ {
+  "id": "ff3-error-guardado",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:ancora.flujoFecha=1",
+   "l:__equipos=3",
+   "l:__falla=1",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Bloquear fecha')).click()",
+   "e:700",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Viaje').click()",
+   "e:300",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Bloquear fecha'&&!b.disabled&&b.closest('[role=alertdialog]')).click()",
+   "e:900"
+  ]
+ },
+ {
+  "id": "ff3-por-enlace",
+  "mock": "tira",
+  "ruta": "/portal/t65?flujoFecha=1",
+  "pasos": [
+   "l:__equipos=3",
+   "e:3000",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
+   "e:600",
+   "t:Bloquear esta fecha",
+   "e:900"
+  ]
  }
 ]

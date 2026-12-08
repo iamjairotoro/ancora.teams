@@ -9,7 +9,7 @@ export const TEXTOS_FECHA = {
   equiposTitulo: (dia: string) => `¿En qué equipo sirves el ${dia}?`,
   tusEquipos: 'Tus equipos',
   equiposAyuda: 'Elige uno o más equipos. En los demás figurarás como no disponible, sin pedirte motivo.',
-  todosAyuda: 'Elegiste todos tus equipos: así no queda nada bloqueado. Quita alguno para continuar.',
+  todosAyuda: 'Marcaste todos tus equipos: no hace falta confirmar nada.',
   servirasEn: (n: readonly string[]) => `Servirás en ${unirNombres(n)}`,
   confirmarCon: (n: readonly string[]) => `Confirmar: ${unirNombres(n)}`,
   unEquipoTitulo: (dia: string) => `Bloquear ${dia}`,
@@ -24,5 +24,6 @@ export const TEXTOS_FECHA = {
   motivoTextoUno: (equipo: string) => `No estarás disponible en ${equipo}. Tu líder verá el motivo.`,
   motivoEtiqueta: 'Motivo (obligatorio)', motivoPlaceholder: 'Escribe por qué no puedes ese día',
   motivoAyuda: 'Escribe un motivo para poder bloquear.',
-  simulado: 'Vista previa: no se guarda nada.',
+  motivoSinCambios: 'Cambia el motivo para poder guardar.',
+  noSePudoGuardar: 'No se pudo guardar. Intenta de nuevo.',
 }

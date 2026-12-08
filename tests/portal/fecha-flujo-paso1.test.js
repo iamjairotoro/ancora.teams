@@ -40,12 +40,11 @@ correr(async () => {
     const s = d({ tipo: 'sirve', equipoIds: ['e1', 'e2'] }); assert.ok(s.includes('Sirves en Producción y Montaje') && s.includes('Alabanza ven: «Sirve en Producción y Montaje».') && s.includes('Quitar') && s.includes('Cambiar equipo'))
     const b = d({ tipo: 'bloqueada', motivo: 'Viaje familiar' }); assert.ok(b.includes('Fecha bloqueada') && b.includes('Motivo: Viaje familiar') && b.includes('Tus líderes de Alabanza, Producción y Montaje lo ven.') && b.includes('Quitar bloqueo') && b.includes('Editar motivo'))
     assert.equal(d({ tipo: 'libre' }), '') })
-  await prueba('PASO 1 no escribe: ni la hoja ni el CSS tocan la red, la base ni el almacenamiento; el panel los monta solo con el interruptor, en memoria y sin llamar a /api/portal/bloqueos desde el flujo nuevo', async () => {
+  await prueba('la hoja y la lógica pura no tocan la red, la base ni el almacenamiento; quien guarda es el panel, solo por /api/portal/bloqueos y solo con el interruptor', async () => {
     const hoja = sinCom(leer('components/home/HojaFecha.tsx')), logica = sinCom(leer('lib/portal/fechaFlujo.ts'))
     for (const x of [hoja, logica]) assert.doesNotMatch(x, /fetch\(|portalFetch|supabase|localStorage|sessionStorage|XMLHttpRequest|\/api\//)
-    const panel = sinCom(leer('app/portal/_components/inicio/PanelDiaUsuario.tsx')), i = panel.indexOf('{flujo && <>')
-    assert.ok(i > 0); const bloqueNuevo = panel.slice(i, panel.indexOf('<HojaBloqueo abierta')); assert.doesNotMatch(bloqueNuevo, /portalFetch|fetch\(|onFilas|onRecargar/)
-    assert.match(panel, /flujo \? setHojaF\(true\) : setHoja\(true\)/); assert.match(panel, /useState\(false\), \[simulado, setSimulado\]/) })
+    const panel = sinCom(leer('app/portal/_components/inicio/PanelDiaUsuario.tsx')); assert.match(panel, /flujo \? abrirHoja\(\) : setHoja\(true\)/); assert.doesNotMatch(panel, /simulado|setSimulado/, 'ya no hay datos simulados')
+    assert.match(panel, /servingTeamIds: ids/); assert.match(panel, /estadoDeFecha\(bloqueos\.filas, fecha\)/) })
   await prueba('solo teléfono y sin colores sueltos: el CSS vive dentro de @media (max-width:768px), con tokens, sin opacidad ni colores fijos ni animaciones propias; filas y botones de 44 px', async () => {
     const css = sinCom(leer('components/home/fecha-flujo.module.css')); assert.equal(css.trim().indexOf('@media (max-width:768px)'), 0, 'todo dentro del @media de teléfono')
     assert.doesNotMatch(css, /opacity|rgba?\(|#[0-9a-fA-F]{3,8}\b|animation|transition|@keyframes/); assert.match(css, /\.fila\{[^}]*min-height:max\(44px, 2\.75rem\)/); assert.match(css, /\.opcion\{[^}]*min-height:max\(44px, 2\.75rem\)/)
