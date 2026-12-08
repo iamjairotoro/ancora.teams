@@ -8,11 +8,13 @@ const L1 = ['El esplendor de un rey', 'vestido en majestad', 'la luz lo rodea'],
 const LETRA3 = 'VERSO 1:\n' + L1.join('\n') + '\n\nCORO:\n' + L2.join('\n') + '\n\nPUENTE:\n' + L3.join('\n')
 const LETRA_LARGA = Array.from({ length: 9 }, (_, i) => 'VERSO ' + (i + 1) + ':\n' + L1.map(l => l + ' ' + (i + 1)).join('\n')).join('\n\n')
 const SEC = ls => ls.map(t => ({ kind: 'lyric', segments: [{ text: t }] }))
+const CON = [   // lo mismo con acordes guardados (un acorde ancho sobre una sola letra pegado a otro, uno al medio de una palabra)
+  [{ kind: 'lyric', segments: [{ text: 'El ' }, { text: 'esplendor', acorde: { g: 1, cal: '' } }, { text: ' de un ' }, { text: 'rey', acorde: { g: 5, cal: '' } }] }, { kind: 'lyric', segments: [{ text: 'ves' }, { text: 't', acorde: { g: 6, cal: 'm' } }, { text: 'ido en ', acorde: { g: 5, cal: '' } }, { text: 'majestad', acorde: { g: 4, cal: 'maj7' } }] }, { kind: 'lyric', segments: [{ text: 'la luz lo rodea' }] }], SEC(L2), SEC(L3)]
 // El «servidor»: GET devuelve window.__EST; POST lo actualiza (como haría el guardado) salvo que __post409 esté puesto. Nada sale del navegador.
 const PARCHE = '(()=>{const f=window.fetch.bind(window);window.__posts=0;window.__bodies=[];window.__EST=window.__EST||null;window.__post409=false;' +
   'window.fetch=async(i,o)=>{const u=typeof i===\'string\'?i:(i.url||String(i));const esAc=u.startsWith(\'/api/admin/canciones/acordes\');const post=esAc&&((o&&o.method)||\'GET\').toUpperCase()===\'POST\';const j=(d,s)=>new Response(JSON.stringify(d),{status:s||200,headers:{\'content-type\':\'application/json\'}});' +
   'if(post){window.__posts++;const b=JSON.parse(o.body);window.__bodies.push(b);if(window.__post409)return j({error:\'Alguien más guardó esta canción\',campo:\'base\'},409);const e=window.__EST;e.letra=b.letra;e.tono=b.tono;e.secciones=b.secciones.map(s=>s.lineas);e.origen=\'formato2\';e.actual={secciones:b.secciones.map((s,k)=>({id:\'x\'+k,codigo:s.codigo,nombre:s.nombre})),arreglo:[]};e.huella=String(Date.now()).padStart(32,\'f\');return j({ok:true,huella:e.huella})}' +
-  'if(esAc){const e=window.__EST;if(!e)return j({error:\'sin estado\'},500);return j({cancion:e})}' +
+  'if(esAc){const e=window.__EST;if(!e)return j({error:\'sin estado\'},500);return j({cancion:e,hojaFicha:window.__HOJA?{hoja:window.__HOJA,otrasVersiones:0,desajuste:false}:null})}' +
   'return f(i,o)}})()'
 const out = []; let fallas = 0, paso = ''
 const ok = (c, m) => { out.push((c ? 'OK    ' : 'FALLA ') + m); if (!c) fallas++ }
@@ -89,6 +91,53 @@ async function intento(ancho, tema) {
     ok(await ev('document.querySelectorAll("[data-at][aria-label^=\\"Acorde \\"]").length')>=2, et + ': los acordes puestos se ven en su línea')
     ok(await ev('/Cambios sin guardar/.test(document.body.textContent)'), et + ': poner acordes marca «Cambios sin guardar»')
     await foto('05-acordes-puestos')
+    // ── 5b · el acorde FLOTA: el texto no se corre al poner uno ──
+    const xs = async () => JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('[data-linea]')].slice(0,2).map(l=>[...l.querySelectorAll('[data-at]')].map(b=>Math.round(b.getBoundingClientRect().left))))"))
+    const antesX = await xs()
+    await ev("[...document.querySelectorAll('[data-at]')].find(x=>/«cantará»|«rodea»/.test(x.getAttribute('aria-label')||'')).click()"); await esperar(CAJA, 'la caja de otra línea'); await send('Input.insertText', { text: 'Am' }); await tecla('Enter', 0, 'Enter'); await sleep(250)
+    const despuesX = await xs(); ok(JSON.stringify(antesX) === JSON.stringify(despuesX), et + ': poner un acorde en otra línea no mueve el texto de las demás')
+    await ev("[...document.querySelectorAll('[data-at]')].find(x=>/«en»/.test(x.getAttribute('aria-label')||'')).click()"); await esperar(CAJA, 'la caja de «en»'); await send('Input.insertText', { text: 'C' }); await tecla('Enter', 0, 'Enter'); await sleep(250)
+    const trasC = await xs(); ok(JSON.stringify(trasC[0]) === JSON.stringify(antesX[0]), et + ': un acorde corto sobre su letra no abre hueco en el texto (primera línea idéntica)')
+    // ── 5c · elegir, mover y quitar (clic y teclado) ──
+    await ev("document.querySelector('[data-linea]').querySelector('span[data-elegido], span[class*=acordeTxt]').click()"); await sleep(250)
+    ok(await ev("/Acorde elegido/.test(document.body.textContent)&&!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Quitar')"), et + ': un clic en un acorde lo elige y el panel ofrece Cambiar, mover y Quitar')
+    await foto('08-acorde-elegido')
+    const atEleg = await ev("document.activeElement.dataset.at"); await tecla('ArrowRight', SHIFT, 'ArrowRight'); await sleep(250)
+    ok(Number(await ev("document.activeElement.dataset.at")) === Number(atEleg) + 1, et + ': Mayús+→ mueve el acorde una letra y el foco lo sigue')
+    await tecla('ArrowLeft', SHIFT, 'ArrowLeft'); await sleep(200); ok(Number(await ev("document.activeElement.dataset.at")) === Number(atEleg), et + ': Mayús+← lo devuelve')
+    const nAntes = await ev('document.querySelectorAll("[data-at][aria-label^=\\"Acorde \\"]").length'); await tecla('Delete', 0, 'Delete'); await sleep(250)
+    ok((await ev('document.querySelectorAll("[data-at][aria-label^=\\"Acorde \\"]").length')) === nAntes - 1, et + ': Supr quita el acorde elegido')
+    await tecla('z', CTRL); await sleep(250); ok((await ev('document.querySelectorAll("[data-at][aria-label^=\\"Acorde \\"]").length')) === nAntes, et + ': Ctrl+Z (sin foco en un campo) deshace el quitar, también en el paso 2')
+    await tecla('z', CTRL | SHIFT); await sleep(250); ok((await ev('document.querySelectorAll("[data-at][aria-label^=\\"Acorde \\"]").length')) === nAntes - 1, et + ': Ctrl+Mayús+Z lo rehace')
+    await tecla('z', CTRL); await sleep(200)
+    const a1 = await ev("document.activeElement.dataset.at"); await tecla('ArrowDown', 0, 'ArrowDown'); await sleep(150); ok(await ev("document.activeElement.dataset.at") !== a1, et + ': ↓ pasa a la línea de abajo')
+    await tecla('ArrowRight', 0, 'ArrowRight'); await sleep(150); const a2 = await ev("document.activeElement.dataset.at"); await tecla('ArrowLeft', 0, 'ArrowLeft'); await sleep(150); ok(await ev("document.activeElement.dataset.at") !== a2, et + ': ←/→ pasan de una palabra a otra')
+    ok(await ev("document.querySelectorAll('[data-at][tabindex=\"0\"]').length===1"), et + ': solo una letra es tope de tabulación (el resto con flechas)')
+    ok((await ev('window.__posts')) === 0, et + ': elegir, mover, quitar y deshacer tampoco envían nada (0 peticiones de guardado)')
+    // ── 5d · la guía de primera vez ──
+    await nuevaSesion(); await ev("localStorage.removeItem('ancora.editorAcordes.guiaVista');localStorage.setItem('__rol','admin')"); await abrirEditor(est(LETRA3, [SEC(L1), SEC(L2), SEC(L3)])); await aAcordes()
+    ok(await ev("/Entendido/.test(document.body.textContent)"), et + ': la primera vez la guía está abierta'); await foto('09-guia-primera-vez')
+    await clic('Entendido', "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Entendido')"); await sleep(200)
+    ok(await ev("!/Entendido/.test(document.body.textContent)&&/Ver la guía/.test(document.body.textContent)&&localStorage.getItem('ancora.editorAcordes.guiaVista')==='1'"), et + ': «Entendido» la cierra, lo recuerda y deja «Ver la guía»')
+    await nuevaSesion(); await ev("localStorage.setItem('__rol','admin')"); await abrirEditor(est(LETRA3, [SEC(L1), SEC(L2), SEC(L3)])); await aAcordes()
+    ok(await ev("!/Entendido/.test(document.body.textContent)"), et + ': la segunda vez ya no se abre sola')
+    // vuelve el estado de antes para seguir con el resto
+    // ── 5e · mismos acordes, dos pantallas: la hoja del músico (ficha) y el editor ──
+    await nuevaSesion(); await ev("localStorage.setItem('__rol','admin')")
+    {
+      const hoja = "[...document.querySelectorAll('*')].find(e=>e.childElementCount===0&&e.textContent.trim()==='Cuán grande es Él')"
+      paso = 'ficha con acordes'; await send('Page.navigate', { url: B + '/admin?tab=canciones' }); await esperar('document.body && ' + hoja, 'la lista'); await poner(est(LETRA3, CON)); await ev('window.__HOJA=' + JSON.stringify({ tono: 'G', secciones: CON.map((ls, k) => ({ code: CODIGOS[k], name: NOMBRES[k], repeat: 1, lineas: ls })) }))
+      await clic('canción «Cuán grande es Él»', hoja); await esperar("document.querySelectorAll('[data-a]').length>0&&[...document.querySelectorAll('[data-a]')].some(e=>e.textContent.trim())", 'la hoja del músico con acordes'); await sleep(300)
+      const medir = "(sel,lin)=>[...document.querySelectorAll(sel)].filter(a=>a.textContent.trim()).map(a=>{const pz=a.parentElement,t=pz.querySelector('[data-t],[class*=paso-acordes_tx__]'),r=t.getBoundingClientRect(),rg=document.createRange();rg.selectNodeContents(t);const c=a.getBoundingClientRect(),fs=parseFloat(getComputedStyle(t).fontSize);return {txt:a.textContent.trim(),cx:(c.left-r.left)/fs,wc:c.width/fs,wt:rg.getBoundingClientRect().width/fs,fs}})"
+      const enHoja = JSON.parse(await ev('JSON.stringify((' + medir + ")('[data-a]'))")); await foto('10-hoja-del-musico')
+      await clic('Editar', "[...document.querySelectorAll('button.anc-btn')].find(b=>b.textContent.trim()==='Editar')"); await esperar("document.querySelector('" + RG + "')&&document.querySelector('" + RG + " textarea')", 'el editor'); await aAcordes(); await sleep(300)
+      const enEditor = JSON.parse(await ev('JSON.stringify((' + medir + ")('[class*=paso-acordes_ac__]'))")); await foto('11-editor-mismos-acordes')
+      ok(enHoja.length === 5 && enEditor.length === 5, et + ': los 5 acordes se ven en las dos pantallas')
+      ok(enHoja.every((o, i) => o.txt === enEditor[i].txt), et + ': y son los mismos, en el mismo orden (' + enHoja.map(o => o.txt).join(' ') + ')')
+      const dif = enHoja.map((o, i) => Math.abs(o.cx - enEditor[i].cx)); ok(dif.every(d => d < 0.05), et + ': cada acorde empieza sobre el inicio de su letra, igual que en la hoja (desvío en em: ' + dif.map(d => d.toFixed(2)).join(', ') + ')')
+      // el carril solo ensancha su pieza cuando el acorde no cabe sobre su letra, y cuánto: lo mismo en las dos pantallas
+      const sobra = o => Math.max(0, o.wc - o.wt); const ens = enHoja.map((o, i) => [sobra(o), sobra(enEditor[i])]); ok(ens.every(([a, b]) => Math.abs(a - b) < 0.1 || (a < 0.5 && b < 0.5)), et + ': el acorde solo ensancha la pieza lo que le falta, igual que en la hoja (em de más: ' + ens.map(([a, b]) => a.toFixed(2) + '/' + b.toFixed(2)).join(', ') + ')')
+    }
     // ── 6 · lo que NO hace: nada se envía ──
     ok((await ev('window.__posts')) === 0, et + ': poner acordes no envía nada al servidor (0 peticiones de guardado)')
     // ── 7 · sin tono ──

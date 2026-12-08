@@ -3,6 +3,7 @@
 // Cada acorde se ancla a un CARÁCTER del texto (`at`), no a una sílaba: la pantalla resalta la palabra o el tramo donde va a quedar. Por dentro se guarda en grados del tono (lib/acordes.ts), igual que en el teléfono.
 // Un texto que no se lee como acorde NO se guarda (el documento solo guarda grados): la caja lo marca con «?» y no deja ponerlo, así nunca queda basura en la canción ni se pierde nada de lo ya puesto.
 import { aGrado, mostrarAcorde, paleta, normalizarTono, type Acorde } from '@/lib/acordes'
+import type { Trozo } from '@/lib/palabrasConAcordes'
 import { INSTRUMENTAL, estructura, iniciosDePalabra, type Documento } from '@/lib/editorAcordes'
 
 export type MotivoNoLeido = 'vacio' | 'ilegible' | 'sinTono'
@@ -64,4 +65,15 @@ export function tramoDe(doc: Documento, at: number): { desde: number; hasta: num
 export function iniciosEnLinea(doc: Documento, at: number): number[] {
   const l = estructura(doc.texto).lineas.find(x => x.rol === 'letra' && x.ini <= at && at <= x.fin)
   return l ? iniciosDePalabra(l) : []
+}
+
+/** Los trozos de una línea: el texto cortado donde empieza cada acorde, igual que los segmentos que guarda y dibuja la hoja del músico. Un acorde al final de la línea es un trozo sin texto. La pantalla los agrupa con `agruparPalabras`, la misma función de la hoja del músico. */
+export function trozosDeLinea(l: LineaVista): Trozo<Acorde>[] {
+  const out: Trozo<Acorde>[] = []
+  let cur: Trozo<Acorde> | null = null
+  for (const c of l.celdas) {
+    if (c.ch === '') { if (c.acorde) out.push({ texto: '', acorde: c.acorde }); continue }
+    if (c.acorde || !cur) { cur = { texto: c.ch, ...(c.acorde ? { acorde: c.acorde } : {}) }; out.push(cur) } else cur.texto += c.ch
+  }
+  return out
 }

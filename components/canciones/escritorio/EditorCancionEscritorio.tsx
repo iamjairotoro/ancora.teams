@@ -129,6 +129,19 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
     else if (k === 's') { e.preventDefault(); pedirGuardar() }
   }
 
+  // En el paso 2 no hay cuadro de letra: los atajos (deshacer, rehacer, guardar) valen en toda la pantalla, salvo dentro de un campo de texto (ahí Ctrl+Z sigue deshaciendo lo que se escribe en ese campo) o con un diálogo abierto.
+  const atajosAcordes = useRef<(e: KeyboardEvent) => void>(() => {})
+  atajosAcordes.current = e => {
+    if (paso !== 'acordes' || dialogo || !(e.metaKey || e.ctrlKey) || e.altKey) return
+    const t = e.target as HTMLElement | null
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
+    const k = e.key.toLowerCase()
+    if (k === 'z') { e.preventDefault(); if (e.shiftKey) hacerRehacer(); else hacerDeshacer() }
+    else if (k === 'y') { e.preventDefault(); hacerRehacer() }
+    else if (k === 's') { e.preventDefault(); pedirGuardar() }
+  }
+  useEffect(() => { const f = (e: KeyboardEvent) => atajosAcordes.current(e); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) }, [])
+
   /* ───────── secciones ───────── */
   const renombrar = (k: number, nombre: string) => {
     const antes = filas[k]?.nombre ?? ''
