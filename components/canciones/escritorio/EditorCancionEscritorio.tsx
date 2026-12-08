@@ -19,12 +19,13 @@ import { TEXTOS_EDITOR as TE, mensajeDeGuardado } from '@/lib/textos/editorAcord
 import { TEXTOS_EDITOR_ESCRITORIO as T } from '@/lib/textos/editorEscritorio'
 import { TEXTOS_NUEVA as TN } from '@/lib/nuevaCancion'
 import PasoAcordes from './PasoAcordes'
+import PasoPublicar from './PasoPublicar'
 import ui from './editor-escritorio.module.css'
 
 const COMPASES = ['4/4', '3/4', '6/8', '12/8', '2/4', '5/4', '7/8']
 const firma = (a: Afectada[]) => a.map(x => `${x.codigo}:${x.motivo}`).join('|')
-type Paso = 'letra' | 'acordes'
-type Dialogo = null | { tipo: 'salir' } | { tipo: 'tono'; a: string } | { tipo: 'guardar'; resumen: Resumen }
+type Paso = 'letra' | 'acordes' | 'publicar'
+type Dialogo = null | { tipo: 'publicar' } | { tipo: 'salir' } | { tipo: 'tono'; a: string } | { tipo: 'guardar'; resumen: Resumen }
 
 export type PropsEditorEscritorio = {
   cancion: Song
@@ -35,9 +36,11 @@ export type PropsEditorEscritorio = {
   onDescartarVacia?: (id: string) => Promise<void> | void
   /** Abre los adjuntos de la canción (audio, partituras): los gestiona la ficha de siempre. */
   onAdjuntos?: (c: Song) => void
+  /** Publica la canción (cambia SOLO songs.publicada). Devuelve true si se publicó. Solo se llama desde el botón explícito del paso 3, tras confirmar. */
+  onPublicar?: (id: string) => Promise<boolean>
 }
 
-export default function EditorCancionEscritorio({ cancion, recienCreada = false, onGuardado, onSalir, onDescartarVacia, onAdjuntos }: PropsEditorEscritorio) {
+export default function EditorCancionEscritorio({ cancion, recienCreada = false, onGuardado, onSalir, onDescartarVacia, onAdjuntos, onPublicar }: PropsEditorEscritorio) {
   const songId = cancion.id
   const [estado, setEstado] = useState<'cargando' | 'error' | 'listo'>('cargando')
   const [carga, setCarga] = useState<Cargado | null>(null)
@@ -50,6 +53,7 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
   const [propios, setPropios] = useState<CodigosPropios>({})
   const [propiosIni, setPropiosIni] = useState<CodigosPropios>({})      // los códigos propios que ya están guardados (lo que no los distingue de «sin cambios»)
   const [paso, setPaso] = useState<Paso>('letra')
+  const [publicando, setPublicando] = useState(false), [errPublicar, setErrPublicar] = useState<string | null>(null), [recienPublicada, setRecienPublicada] = useState(false)
   const [datosAbiertos, setDatosAbiertos] = useState(false)
   const [dialogo, setDialogo] = useState<Dialogo>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -129,10 +133,25 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
     else if (k === 's') { e.preventDefault(); pedirGuardar() }
   }
 
-  // En el paso 2 no hay cuadro de letra: los atajos (deshacer, rehacer, guardar) valen en toda la pantalla, salvo dentro de un campo de texto (ahí Ctrl+Z sigue deshaciendo lo que se escribe en ese campo) o con un diálogo abierto.
+  /* ───────── paso 3: revisar y publicar ───────── */
+  const irA = (destino: 'titulo' | 'tono' | 'letra' | 'acordes' | 'guardar') => {
+    if (destino === 'guardar') { pedirGuardar(); return }
+    if (destino === 'letra' || destino === 'acordes') { setPaso(destino); return }
+    setTimeout(() => (destino === 'titulo' ? tituloRef : tonoRef).current?.focus(), 0)
+  }
+  const publicar = async () => {
+    if (!onPublicar || publicando || !draft) return
+    setDialogo(null); setPublicando(true); setErrPublicar(null)
+    let ok = false
+    try { ok = await onPublicar(songId) } catch { ok = false }
+    setPublicando(false)
+    if (ok) setRecienPublicada(true); else setErrPublicar(T.errorPublicar)
+  }
+
+  // En los pasos 2 y 3 no hay cuadro de letra: los atajos (deshacer, rehacer, guardar) valen en toda la pantalla, salvo dentro de un campo de texto (ahí Ctrl+Z sigue deshaciendo lo que se escribe en ese campo) o con un diálogo abierto.
   const atajosAcordes = useRef<(e: KeyboardEvent) => void>(() => {})
   atajosAcordes.current = e => {
-    if (paso !== 'acordes' || dialogo || !(e.metaKey || e.ctrlKey) || e.altKey) return
+    if (paso === 'letra' || dialogo || !(e.metaKey || e.ctrlKey) || e.altKey) return
     const t = e.target as HTMLElement | null
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
     const k = e.key.toLowerCase()
@@ -305,7 +324,7 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
           )}
 
           <div className={ui.pasos}>
-            <Segmentado className={ui.segmentado} etiqueta={T.pasos} valor={paso} onCambio={setPaso} opciones={[{ valor: 'letra', texto: T.paso1 }, { valor: 'acordes', texto: T.paso2 }]} />
+            <Segmentado className={ui.segmentado} etiqueta={T.pasos} valor={paso} onCambio={setPaso} opciones={[{ valor: 'letra', texto: T.paso1 }, { valor: 'acordes', texto: T.paso2 }, ...(onPublicar ? [{ valor: 'publicar' as const, texto: T.paso3 }] : [])]} />
           </div>
 
           <section className={ui.datos} aria-label={T.datosRegion}>
@@ -384,19 +403,25 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
                 <p className={ui.ayuda}>{T.seccionesAyuda}</p>
               </aside>
             </div>
-          ) : (
+          ) : paso === 'acordes' ? (
             <PasoAcordes doc={doc} tono={tono} filas={filas} onCambiar={d => poner(d)} onVolverALetra={() => setPaso('letra')} onElegirTono={() => tonoRef.current?.focus()} />
+          ) : (
+            <PasoPublicar nombre={d.nombre} tono={tono} doc={doc} propios={propios} actual={carga?.actual} sinGuardar={sucio} borrador={draft} publicando={publicando} error={errPublicar} recienPublicada={recienPublicada}
+              onIr={irA} onPublicar={() => { setErrPublicar(null); setDialogo({ tipo: 'publicar' }) }} />
           )}
         </>
       )}
 
       {dialogo && (
-        <Dialogo titulo={dialogo.tipo === 'salir' ? T.salirTitulo : dialogo.tipo === 'tono' ? TE.cambiarTonoTitulo : TE.resumenTitulo} onCerrar={() => setDialogo(null)}
-          botones={dialogo.tipo === 'salir'
+        <Dialogo titulo={dialogo.tipo === 'publicar' ? T.publicarTitulo : dialogo.tipo === 'salir' ? T.salirTitulo : dialogo.tipo === 'tono' ? TE.cambiarTonoTitulo : TE.resumenTitulo} onCerrar={() => setDialogo(null)}
+          botones={dialogo.tipo === 'publicar'
+            ? [{ texto: TE.cancelar, onClick: () => setDialogo(null) }, { texto: T.publicarSi, principal: true, onClick: () => { void publicar() } }]
+            : dialogo.tipo === 'salir'
             ? [{ texto: T.seguir, onClick: () => setDialogo(null) }, { texto: T.salirSi, principal: true, onClick: () => { setDialogo(null); void salir() } }]
             : dialogo.tipo === 'tono'
               ? [{ texto: TE.cancelar, onClick: () => setDialogo(null) }, { texto: TE.cambiarTonoSi, principal: true, onClick: () => { setTono(dialogo.a); setDialogo(null); setError(null); setGuardadoOk(false) } }]
               : [{ texto: TE.cancelar, onClick: () => setDialogo(null) }, { texto: dialogo.resumen.afectadas.length ? TE.arregloConfirmar : TE.resumenGuardar, principal: true, onClick: () => { const r = dialogo.resumen, conArreglo = r.afectadas.length > 0; setDialogo(null); setConfirmado(true); if (conArreglo) setArregloOk(firma(r.afectadas)); void guardar(conArreglo) } }]}>
+          {dialogo.tipo === 'publicar' && <p>{T.publicarCuerpo(d.nombre.trim() || cancion.nombre)}</p>}
           {dialogo.tipo === 'salir' && <p>{T.salirCuerpo}</p>}
           {dialogo.tipo === 'tono' && <p>{TE.cambiarTonoCuerpo(tono, dialogo.a)}</p>}
           {dialogo.tipo === 'guardar' && (

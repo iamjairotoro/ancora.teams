@@ -403,7 +403,8 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
   return (
     <div className="anc">
       {enEditor && (() => { const c = songs.find(x => x.id === editorEsc!.id); return c ? <EditorCancionEscritorio key={c.id} cancion={c} recienCreada={editorEsc!.recienCreada} onGuardado={onRefreshSongs} onSalir={() => { setEditorEsc(null); onRefreshSongs() }} onAdjuntos={setAttachmentsFor}
-        onDescartarVacia={async id => { await supabase.from('songs').delete().eq('id', id) }} /> : null })()}
+        onDescartarVacia={async id => { await supabase.from('songs').delete().eq('id', id) }}
+        onPublicar={async id => { const { error } = await supabase.from('songs').update({ publicada: true }).eq('id', id); if (error) return false; onRefreshSongs(); return true }} /> : null })()}
       {view==='list' && !enEditor && (
         <div onClickCapture={e => setMenuPos({x:(e as React.MouseEvent).clientX, y:(e as React.MouseEvent).clientY})}>
           <SongList

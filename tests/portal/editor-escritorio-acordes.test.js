@@ -97,7 +97,7 @@ correr(async () => {
     assert.ok(/e\.shiftKey\) mover\(at, 1\)/.test(fuente) && /e\.shiftKey\) mover\(at, -1\)/.test(fuente) && /quitar\(at\)/.test(fuente), 'Mayús+flechas mueven, Supr quita')
     assert.ok(/tabIndex=\{at === puntoActivo \? 0 : -1\}/.test(fuente), 'un solo tope de tabulación (el resto con flechas)')
     const e = sinComentarios(leer('components/canciones/escritorio/EditorCancionEscritorio.tsx'))
-    assert.ok(/paso !== 'acordes' \|\| dialogo/.test(e) && /t\.tagName === 'INPUT'/.test(e) && /hacerRehacer\(\)/.test(e) && /pedirGuardar\(\)/.test(e), 'Ctrl+Z, Ctrl+Mayús+Z, Ctrl+Y y Ctrl+S en el paso 2') })
+    assert.ok(/paso === 'letra' \|\| dialogo/.test(e) && /t\.tagName === 'INPUT'/.test(e) && /hacerRehacer\(\)/.test(e) && /pedirGuardar\(\)/.test(e), 'Ctrl+Z, Ctrl+Mayús+Z, Ctrl+Y y Ctrl+S en el paso 2') })
   await prueba('la guía de primera vez: abierta solo si el navegador no recuerda haberla visto; «Entendido» la cierra y lo recuerda; después queda un enlace «Ver la guía»', () => {
     assert.ok(/getItem\(CLAVE_GUIA\)\) setGuia\('abierta'\)/.test(fuente) && /setItem\(CLAVE_GUIA, '1'\)/.test(fuente) && /guia === 'abierta'/.test(fuente) && fuente.includes('T.guiaEntendido') && fuente.includes('T.guiaVer'))
     assert.ok(/useState<'abierta' \| 'cerrada'>\('cerrada'\)/.test(fuente), 'nace cerrada (nada parpadea si ya la vio)') })
