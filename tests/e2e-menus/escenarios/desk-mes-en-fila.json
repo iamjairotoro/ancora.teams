@@ -1,0 +1,1 @@
+[{"id":"home-admin","ruta":"/home","pasos":["new Promise(r=>setTimeout(r,3000))"]}]

@@ -65,9 +65,13 @@ export default function HomeAdminMovil(p: HomeAdminMovilProps) {
   const carga = p.error ? <div className={ui.vacio}><ErrorDeCarga compacto titulo="No se pudo cargar el resumen" cuerpo={p.error} onReintentar={p.onReintentar} /></div> : p.cargando || !p.servicios ? <EsqueletoLista filas={2} /> : null
   return (
     <div className={ui.pantalla}>
-      <div className={ui.cab}><p className={ui.org}>{p.orgName}</p><h1 className={ui.titulo}>{T.tituloAdmin}{p.actualizando && <PuntoActualizando />}</h1></div>
-
       <TiraDias hoy={p.hoy} diaInicial={p.diaInicial} titulo={TT.tituloAdmin} ayuda={TT.ayudaAdmin}
+        cabecera={controles => (
+          <div className={ui.cab}>
+            <p className={ui.org}>{p.orgName}</p>
+            <div className={ui.filaTitulo}><h1 className={ui.titulo}>{T.tituloAdmin}{p.actualizando && <PuntoActualizando />}</h1>{controles}</div>
+          </div>
+        )}
         punto={f => puntoDelDia({ servicio: filasDelDia.has(f), bloqueado: p.fechasConBloqueo.has(f), prioridad: 'servicio' })}
         clavePanel={f => `${filasDelDia.get(f)?.length ?? 0}|${p.quienBloqueo(f).length}`}
         panel={f => {

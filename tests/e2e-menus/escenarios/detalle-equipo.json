@@ -1,0 +1,225 @@
+[
+ {
+  "id": "det-alabanza",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__detalle=1",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1400"
+  ]
+ },
+ {
+  "id": "det-alabanza-lideres",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__detalle=1",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1400",
+   "j:(()=>{const b=[...document.querySelectorAll('[class*=dcFicha]')].find(x=>x.textContent.trim().startsWith(\"L\\u00edderes\"));b&&b.click();return !!b})()",
+   "e:500"
+  ]
+ },
+ {
+  "id": "det-alabanza-posicion",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__detalle=1",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1400",
+   "j:(()=>{const b=[...document.querySelectorAll('[class*=dcFicha]')].find(x=>x.textContent.trim().startsWith(\"Coros\"));b&&b.click();return !!b})()",
+   "e:500"
+  ]
+ },
+ {
+  "id": "det-alabanza-posicion-larga",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__detalle=1",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1400",
+   "j:(()=>{const b=[...document.querySelectorAll('[class*=dcFicha]')].find(x=>x.textContent.trim().startsWith(\"Intercesi\\u00f3n\"));b&&b.click();return !!b})()",
+   "e:500"
+  ]
+ },
+ {
+  "id": "det-alabanza-fin",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__detalle=1",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1400",
+   "j:(()=>{const l=document.querySelector('[class*=dcLista]');if(l)l.lastElementChild.scrollIntoView({block:'end'});const s=document.scrollingElement;s.scrollTo(0,1e6);document.querySelectorAll('*').forEach(e=>{if(e.scrollHeight>e.clientHeight+50&&getComputedStyle(e).overflowY!='visible')e.scrollTop=1e6});return 1})()",
+   "e:600"
+  ]
+ },
+ {
+  "id": "det-alabanza-ajustes",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__detalle=1",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1400",
+   "t:Ajustes",
+   "e:600"
+  ]
+ },
+ {
+  "id": "det-alabanza-ajustes-cambio",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__detalle=1",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1400",
+   "t:Ajustes",
+   "e:500",
+   "j:(()=>{const i=document.querySelector('input[type=text]');const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(i,'Alabanza y adoración');i.dispatchEvent(new Event('input',{bubbles:true}));const c=document.querySelectorAll('[role=radio]')[2];c&&c.click();return 1})()",
+   "e:500"
+  ]
+ },
+ {
+  "id": "det-alabanza-persona",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__detalle=1",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1400",
+   "c:[class*=dcPuntos]",
+   "e:900"
+  ]
+ },
+ {
+  "id": "det-alabanza-cambiar",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__detalle=1",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1400",
+   "c:[class*=dcPuntos]",
+   "e:900",
+   "t:Cambiar posiciones",
+   "e:1000"
+  ]
+ },
+ {
+  "id": "det-alabanza-posiciones",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__detalle=1",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1400",
+   "t:Posiciones",
+   "e:900"
+  ]
+ },
+ {
+  "id": "det-alabanza-posicion-nueva",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__detalle=1",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1400",
+   "t:Posiciones",
+   "e:900",
+   "t:Nueva posición",
+   "e:700"
+  ]
+ },
+ {
+  "id": "det-alabanza-posicion-editar",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__detalle=1",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1400",
+   "t:Posiciones",
+   "e:900",
+   "c:[class*=dcPosNombre]",
+   "e:700"
+  ]
+ },
+ {
+  "id": "det-alabanza-menu",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__detalle=1",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1400",
+   "c:[class*=puntos2]",
+   "e:900"
+  ]
+ },
+ {
+  "id": "det-alabanza-teclado",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__detalle=1",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1400",
+   "t:Ajustes",
+   "e:500",
+   "c:input[type=text]",
+   "e:600"
+  ]
+ },
+ {
+  "id": "det-tres",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=12",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Recepción y bienvenida\"]",
+   "e:1400"
+  ]
+ },
+ {
+  "id": "det-vacio",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Logística\"]",
+   "e:1400"
+  ]
+ },
+ {
+  "id": "det-alabanza-ficha-persona",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__detalle=1",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1400",
+   "c:[class*=dcFilaCuerpo]",
+   "e:1500"
+  ]
+ }
+]

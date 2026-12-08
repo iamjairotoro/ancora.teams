@@ -15,6 +15,11 @@
 
 /* Contenedor del contenido (punto 54, commit 7: ya no hay barra superior en el teléfono). El margen de arriba incluye la muesca/isla (--safe-top); en escritorio lo manda la regla de globals.css (espacio para la píldora superior). SOLO rem. */
 .contenido{ max-width:500px; margin:0 auto; padding:calc(1.25rem + var(--safe-top)) calc(0.875rem + var(--safe-right)) 0.75rem calc(0.875rem + var(--safe-left)); }
+/* Teléfono: la barra superior (PortalBarraSuperior) ya trae la zona segura; el contenido empieza justo debajo. Con la canción abierta o un chat abierto no hay barra y vale el margen de arriba de siempre (la franja sólida .statusFade tapa la zona de la hora). */
+@media (max-width:768px){
+  .contenido{ padding-top:0.5rem; }
+  .sinBarra .contenido{ padding-top:calc(1.25rem + var(--safe-top)); }
+}
 .cargando{ min-height:100vh; background:var(--anc-bg); background-attachment:fixed; display:flex; align-items:center; justify-content:center; }
 .giro{ width:1.75rem; height:1.75rem; border:2px solid var(--anc-ink); border-top-color:transparent; border-radius:50%; animation:giro 1s linear infinite; }
 @keyframes giro{ to{ transform:rotate(360deg); } }

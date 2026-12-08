@@ -1,9 +1,10 @@
 /* Home del admin en teléfono (mockup Home-Admin-A). Medidas de diseño en px × --esc (0,85); el texto de 11 no baja de 11 px reales. Título de pantalla 34/700; secciones 13/600 en gris; fichas de lista de radio 18; ficha grande y secciones de radio 22;
    barras de cobertura (2/5) con el número escrito (el color no es lo único que dice si está completa). Solo tokens --anc-*. */
 .pantalla{ display:flex; flex-direction:column; gap:calc(16px * var(--esc, 1)); }
-.cab{ margin:0 calc(4px * var(--esc, 1)); }
+.cab{ margin:0 calc(4px * var(--esc, 1)) calc(8px * var(--esc, 1)); }
+.filaTitulo{ display:flex; align-items:center; justify-content:space-between; gap:calc(12px * var(--esc, 1)); }      /* «Home» a la izquierda; mes y «Hoy» a la derecha, a su altura */
 .org{ margin:0; font-size:var(--fs-max-11px-calc-15px-esc); color:var(--anc-ink-3); }
-.titulo{ margin:calc(2px * var(--esc, 1)) 0 0; font-size:var(--fs-calc-34px-esc); font-weight:var(--w-negrita); letter-spacing:-.02em; line-height:1.1; color:var(--anc-ink); }
+.titulo{ margin:calc(2px * var(--esc, 1)) 0 0; min-width:0; font-size:var(--fs-calc-34px-esc); font-weight:var(--w-negrita); letter-spacing:-.02em; line-height:1.1; color:var(--anc-ink); }
 .seccionFila{ display:flex; align-items:center; justify-content:space-between; gap:calc(8px * var(--esc, 1)); margin:calc(4px * var(--esc, 1)) calc(4px * var(--esc, 1)) calc(-6px * var(--esc, 1)); }
 .seccion{ margin:0; font-size:var(--fs-max-11px-calc-13px-esc); font-weight:var(--w-fuerte); color:var(--anc-ink-3); }
 .enlace{ min-height:max(44px, calc(46px * var(--esc, 1))); padding:0 calc(4px * var(--esc, 1)); border:0; background:none; color:var(--anc-modo-ink); font:inherit; font-size:var(--fs-max-11px-calc-13px-esc); font-weight:var(--w-boton); cursor:pointer; -webkit-tap-highlight-color:transparent; }

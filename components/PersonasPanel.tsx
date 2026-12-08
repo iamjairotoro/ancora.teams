@@ -111,19 +111,23 @@ export default function PersonasPanel({ members, onRefreshMembers, onMembersChan
   }
   // «+ → Equipo»: abre la gestión y, cuando TeamsAdminPanel ya registró su acción de alta, la dispara (enfoca el campo «Nombre del equipo»).
   const [pedirEquipoNuevo, setPedirEquipoNuevo] = useState(false)
+  useEffect(() => { if (!gestion) requestNewRef.current = null }, [gestion])      // al salir de la gestión el panel se desmonta: su acción registrada ya no sirve (en teléfono la espera de abajo se fía de que esté registrada)
   useEffect(() => {
     if (!pedirEquipoNuevo || !gestion) return
     // TeamsAdminPanel muestra primero un esqueleto mientras carga: se espera a que exista el campo «Nombre del equipo» (hasta ~3 s) y entonces se dispara su acción de alta.
+    // Teléfono: ya no hay campo; la acción registrada abre la hoja «Nuevo equipo» (y espera sola a que la lista esté lista), así que basta con que esté registrada.
     let intentos = 0
     const t = setInterval(() => {
       intentos++
-      if (document.querySelector('input[placeholder="Nombre del equipo"]') || intentos > 30) { clearInterval(t); requestNewRef.current?.(); setPedirEquipoNuevo(false) }
+      const lista = telefono === true ? !!requestNewRef.current : !!document.querySelector('input[placeholder="Nombre del equipo"]')
+      if (lista || intentos > 30) { clearInterval(t); requestNewRef.current?.(); setPedirEquipoNuevo(false) }
     }, 100)
     return () => clearInterval(t)
-  }, [pedirEquipoNuevo, gestion])
+  }, [pedirEquipoNuevo, gestion, telefono])
 
   // Fallo parcial del alta (punto 37): la persona se creó pero no se pudo agregar a algún equipo. Aviso PERSISTENTE, vive acá porque este panel es el que puede cambiar de pantalla.
   const [notice, setNotice] = useState<PartialTeamFailure | null>(null)
+  const [detalleAbierto, setDetalleAbierto] = useState(false)   // teléfono: TeamsAdminPanel tiene un equipo abierto
   function membersChangedFromPersonas(info?: MembersChangedInfo) {
     onMembersChanged?.()
     if (info?.partialTeamFailure) setNotice(info.partialTeamFailure)
@@ -148,8 +152,9 @@ export default function PersonasPanel({ members, onRefreshMembers, onMembersChan
   if (gestion) {
     return (
       <div>
-        <button type="button" className={panel.volver} onClick={() => irAGestion(null)}><ChevronLeft size={18} aria-hidden="true" />Personas</button>
-        <TeamsAdminPanel key={gestion.modo === 'equipo' ? gestion.teamId : 'lista'} darkMode={darkMode} onMembersChanged={onMembersChanged}
+        {/* teléfono con un equipo abierto: el detalle trae su único «‹ Equipos»; aquí no se repite «‹ Personas» */}
+        {!(telefonoYa && detalleAbierto) && <button type="button" className={panel.volver} onClick={() => irAGestion(null)}><ChevronLeft size={18} aria-hidden="true" />Personas</button>}
+        <TeamsAdminPanel key={gestion.modo === 'equipo' ? gestion.teamId : 'lista'} darkMode={darkMode} onMembersChanged={onMembersChanged} onDetalle={setDetalleAbierto}
           initialTeamId={gestion.modo === 'equipo' ? gestion.teamId : null}
           onRequestNew={fn => { requestNewRef.current = fn }} />
         {aviso}

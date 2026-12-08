@@ -1,0 +1,94 @@
+[
+ {
+  "id": "eq4-reposo",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "e:2500"
+  ]
+ },
+ {
+  "id": "eq12-reposo",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=12",
+   "e:2500"
+  ]
+ },
+ {
+  "id": "eq12-fin",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=12",
+   "e:2500",
+   "j:window.scrollTo(0,document.documentElement.scrollHeight)",
+   "e:500"
+  ]
+ },
+ {
+  "id": "eq4-ordenar",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "e:2500",
+   "t:Ordenar",
+   "e:700"
+  ]
+ },
+ {
+  "id": "eq12-ordenar",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=12",
+   "e:2500",
+   "t:Ordenar",
+   "e:700"
+  ]
+ },
+ {
+  "id": "eq4-menu",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "e:2500",
+   "c:button[aria-label=\"Más acciones de Montaje\"]",
+   "e:700"
+  ]
+ },
+ {
+  "id": "eq4-nuevo-vacio",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "e:2500",
+   "c:button[aria-label=\"Nuevo equipo\"]",
+   "e:700"
+  ]
+ },
+ {
+  "id": "eq4-nuevo-nombre",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "e:2500",
+   "c:button[aria-label=\"Nuevo equipo\"]",
+   "e:700",
+   "j:(()=>{const i=document.querySelector('[role=dialog] input');const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(i,\"Sonido y video\");i.dispatchEvent(new Event('input',{bubbles:true}));return 1})()",
+   "e:300"
+  ]
+ },
+ {
+  "id": "eq4-nuevo-teclado",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "e:2500",
+   "c:button[aria-label=\"Nuevo equipo\"]",
+   "e:700",
+   "j:(()=>{const i=document.querySelector('[role=dialog] input');const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(i,\"Sonido y video\");i.dispatchEvent(new Event('input',{bubbles:true}));return 1})()",
+   "e:300",
+   "j:(()=>{const h=document.querySelector('[role=dialog]');h.style.bottom='336px';h.style.maxHeight='496px';document.querySelector('[role=dialog] input').focus();return 1})()",
+   "e:600"
+  ]
+ }
+]

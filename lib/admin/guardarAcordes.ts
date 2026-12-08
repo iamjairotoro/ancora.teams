@@ -46,7 +46,7 @@ export function lineaValida(l: unknown): l is LineaF2 {
   return false
 }
 
-export type DatosGuardado = { songId: string; tono: string; letra: string; secciones: SeccionChart[]; base: string; confirmarArreglo?: boolean; arreglo?: EntradaArreglo[]; estructura?: EntradaArreglo[] }
+export type DatosGuardado = { songId: string; tono: string; letra: string; secciones: SeccionChart[]; base: string; confirmarArreglo?: boolean; conservarBorrador?: boolean; arreglo?: EntradaArreglo[]; estructura?: EntradaArreglo[] }
 // `arreglo` (opcional, paso D): las repeticiones de cada sección ({ indice en `secciones`, repeat 1–9 }, un índice por sección). Solo se escribe si la canción NO tiene un arreglo propio (ver `armarArreglo`).
 // `estructura` (opcional, estructura S2): la estructura de la canción, en orden: entradas { indice en `secciones`, repeat 1–9 } donde el MISMO índice puede aparecer varias veces (también no seguidas). Toda sección aparece al menos una vez; a lo sumo MAX_PASOS pasos
 // (la suma de los `repeat`). Si llegan las dos, MANDA `estructura` (`arreglo` queda para clientes viejos). Igual que `arreglo`, solo se escribe si la canción NO tiene un arreglo propio.
@@ -54,8 +54,9 @@ export type Validado = { ok: true; datos: DatosGuardado } | { ok: false; campo: 
 
 /** Valida el cuerpo del POST. Llaves de más, tipos o valores raros → { ok:false, campo } (solo el campo, nunca el detalle). Aquí `tono` puede venir vacío: la ruta lo exige aparte para dar su mensaje. */
 export function validarCuerpo(body: unknown): Validado {
-  if (!soloLlaves(body, ['songId', 'tono', 'letra', 'secciones', 'base', 'confirmarArreglo', 'arreglo', 'estructura'])) return { ok: false, campo: 'cuerpo' }
+  if (!soloLlaves(body, ['songId', 'tono', 'letra', 'secciones', 'base', 'confirmarArreglo', 'conservarBorrador', 'arreglo', 'estructura'])) return { ok: false, campo: 'cuerpo' }
   if (body.confirmarArreglo !== undefined && typeof body.confirmarArreglo !== 'boolean') return { ok: false, campo: 'cuerpo' }
+  if (body.conservarBorrador !== undefined && typeof body.conservarBorrador !== 'boolean') return { ok: false, campo: 'cuerpo' }
   let tam = 0; try { tam = JSON.stringify(body).length } catch { return { ok: false, campo: 'cuerpo' } }
   if (tam > LIMITES.cuerpo) return { ok: false, campo: 'cuerpo' }
   if (typeof body.songId !== 'string' || !UUID.test(body.songId)) return { ok: false, campo: 'songId' }
@@ -294,8 +295,9 @@ export function planificar(e: Estado, d: DatosGuardado, ahora: Date, nuevoId: ()
       if (Object.keys(cambios).length) ops.push({ paso: 3, tipo: 'update', tabla: 'song_sections', id: s.id, valores: cambios })
     } else ops.push({ paso: 3, tipo: 'update', tabla: 'song_sections', id: s.id, valores: { code: `${PREFIJO_INACTIVA}${s.code}` } })    // dada de baja: no se borra
   })
-  // Una canción en borrador (publicada = false, la crea el flujo «Nueva canción» del teléfono) se publica sola en el primer guardado que trae letra. Una ya publicada, o sin la columna, no lleva `publicada` en el update.
-  const publicar = e.song.publicada === false && !!d.letra.trim()
+  // Una canción en borrador (publicada = false) creada por el flujo «Nueva canción» del TELÉFONO se publica sola en el primer guardado que trae letra (el teléfono no manda `conservarBorrador`, así que sigue igual).
+  // El editor de ESCRITORIO manda `conservarBorrador: true`: guardar NUNCA publica; el borrador solo pasa a publicada con «Publicar» (update de `publicada` aparte, desde la ficha). Una ya publicada, o sin la columna, no lleva `publicada` en el update.
+  const publicar = e.song.publicada === false && !!d.letra.trim() && d.conservarBorrador !== true
   ops.push({ paso: 4, tipo: 'update', tabla: 'songs', id: e.song.id, valores: { letra: d.letra || null, tono_original: d.tono || null, ...(publicar ? { publicada: true } : {}) } })
   nuevas.forEach(n => { if (n) ops.push({ paso: 5, tipo: 'update', tabla: 'song_section_variants', id: n.id, valores: { label: ETIQUETA_VIVA, is_default: true } }) })
   // 6 — el arreglo, al final y solo si sigue vacío (ver `ejecutar`): con las secciones ya guardadas, sus ids son los definitivos.

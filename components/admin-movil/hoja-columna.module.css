@@ -1,0 +1,4 @@
+/* HojaBase con `columna`: cabecera fija, cuerpo que se desplaza y pie fijo (solo teléfono; la hoja ya limita su alto con 88dvh y el teclado la ajusta con useTecladoHoja). El pie lleva la zona segura de abajo. */
+@media (max-width:768px){
+  .columna.columna{ display:flex; flex-direction:column; overflow:hidden; padding-bottom:0; }
+}

@@ -5,7 +5,7 @@
 // (sin alto mínimo: mide su contenido y anima el alto). El chip del mes abre el mes completo para saltar a otra fecha. Este componente solo dibuja y navega: qué dice la tarjeta y qué punto lleva cada día lo decide quien lo usa.
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { msDeToken } from '@/lib/usePresencia'
-import { diasDeLaTira, enLaTira, nombreDelMes, tituloDelDia, tituloDelMes, type PuntoDia } from '@/lib/home/tira'
+import { diasDeLaTira, enLaTira, mostrarHoy, nombreDelMes, tituloDelDia, tituloDelMes, type PuntoDia } from '@/lib/home/tira'
 import { mesDe, moverMes } from '@/lib/home/calendario'
 import { TEXTOS_TIRA as T } from '@/lib/textos/tiraDias'
 import HojaInferior from './HojaInferior'
@@ -17,7 +17,7 @@ const LETRAS_MES = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 const menosMovimiento = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 const etiquetaDe = (fecha: string, esHoy: boolean, punto: PuntoDia): string => `${tituloDelDia(fecha)}${esHoy ? ', hoy' : ''}${punto ? `, ${T.etiquetaPunto[punto]}` : ''}`
 
-export default function TiraDias({ hoy, titulo, ayuda, punto, panel, clavePanel, diaInicial }: {
+export default function TiraDias({ hoy, titulo, ayuda, punto, panel, clavePanel, diaInicial, cabecera }: {
   /** El día de hoy en Chile (AAAA-MM-DD). */
   hoy: string
   titulo: string
@@ -30,10 +30,13 @@ export default function TiraDias({ hoy, titulo, ayuda, punto, panel, clavePanel,
   clavePanel?: (fecha: string) => string
   /** Solo para pruebas (dibujo en el servidor): el día que arranca elegido. En la app nunca se pasa: la tarjeta nace escondida. */
   diaInicial?: string
+  /** La cabecera de la pantalla (fecha y saludo, o «Home»). Recibe los controles —«Hoy» y el selector de mes— para ponerlos en SU fila; sin esto se dibujan en una fila propia. */
+  cabecera?: (controles: ReactNode) => ReactNode
 }) {
   // Al abrir Inicio la tarjeta del día está escondida (null): aparece al tocar un día, se esconde al tocar el mismo día otra vez o cualquier otra zona de la pantalla.
   const [elegido, setElegido] = useState<string | null>(diaInicial ?? null)
   const [mesAbierto, setMesAbierto] = useState(false)
+  const [centro, setCentro] = useState<string | null>(diaInicial ?? null)      // el día que queda al centro de la tira (decide si se ofrece «Hoy»)
   const [mesVisto, setMesVisto] = useState({ anio: +hoy.slice(0, 4), mes: +hoy.slice(5, 7) })
   const ultimo = useRef<string | null>(null)      // el último día mostrado: la tarjeta conserva su contenido mientras se esconde, para que el alto se anime sin que el texto desaparezca de golpe
   const [nota, setNota] = useState('')
@@ -46,6 +49,22 @@ export default function TiraDias({ hoy, titulo, ayuda, punto, panel, clavePanel,
     t.scrollTo({ left: e.offsetLeft - (t.clientWidth - e.offsetWidth) / 2, behavior: suave && !menosMovimiento() ? 'smooth' : 'auto' })
   }, [])
   useEffect(() => { const id = requestAnimationFrame(() => centrar(false)); return () => cancelAnimationFrame(id) }, [centrar])
+  // Al desplazar la tira se mira qué día queda al centro (una vez por cuadro); con eso aparece o se va «Hoy».
+  useEffect(() => {
+    const t = tira.current
+    if (!t) return
+    let raf = 0
+    const medir = () => {
+      raf = 0
+      const mitad = t.scrollLeft + t.clientWidth / 2
+      let mejor: string | null = null, d = Infinity
+      t.querySelectorAll<HTMLElement>('[data-fecha]').forEach(e => { const x = Math.abs(e.offsetLeft + e.offsetWidth / 2 - mitad); if (x < d) { d = x; mejor = e.dataset.fecha ?? null } })
+      if (mejor) setCentro(c => (c === mejor ? c : mejor))
+    }
+    const alMover = () => { if (!raf) raf = requestAnimationFrame(medir) }
+    t.addEventListener('scroll', alMover, { passive: true })
+    return () => { t.removeEventListener('scroll', alMover); if (raf) cancelAnimationFrame(raf) }
+  }, [])
 
   const elegir = (fecha: string, suave = true) => {
     setElegido(fecha); setMesVisto({ anio: +fecha.slice(0, 4), mes: +fecha.slice(5, 7) })
@@ -121,21 +140,28 @@ export default function TiraDias({ hoy, titulo, ayuda, punto, panel, clavePanel,
   }, [])
 
   const vista = elegido ?? hoy
+  const verHoy = mostrarHoy({ hoy, centro, elegido })
   const abrirMes = () => { setMesVisto({ anio: +vista.slice(0, 4), mes: +vista.slice(5, 7) }); setNota(''); setMesAbierto(true) }
   const elegirDelMes = (fecha: string) => {
     if (!enLaTira(fecha, hoy)) { setNota(T.fueraDeRango); return }
     setMesAbierto(false); elegir(fecha)
   }
 
+  // «Hoy» a la izquierda del mes: el mes queda fijo a la derecha (no se mueve cuando «Hoy» aparece). «Hoy» siempre en el árbol para animar su entrada y salida; escondido (inert) no se puede tocar ni leer.
+  const controles = (
+    <div className={ui.controles}>
+      <button type="button" className={ui.hoyBtn} data-visible={verHoy ? 'true' : 'false'} onClick={() => elegir(hoy)} aria-label={T.volverAHoy} {...(verHoy ? {} : ({ inert: '' } as Record<string, string>))}>{T.hoy}</button>
+      <button type="button" className={ui.mes} onClick={abrirMes} aria-haspopup="dialog" aria-label={`${T.elegirMes}: ${nombreDelMes(vista)}`}>
+        <span>{nombreDelMes(vista)}</span>
+        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+    </div>
+  )
+
   return (
     <section ref={raiz} className={ui.raiz} aria-label={titulo}>
-      <div className={ui.cab}>
-        <div className={ui.cabTxt}><h2 className={ui.titulo}>{titulo}</h2><p className={ui.ayuda}>{ayuda}</p></div>
-        <button type="button" className={ui.mes} onClick={abrirMes} aria-haspopup="dialog" aria-label={`${T.elegirMes}: ${nombreDelMes(vista)}`}>
-          <span>{nombreDelMes(vista)}</span>
-          <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </button>
-      </div>
+      <h2 className={ui.titulo}>{titulo}</h2><p className={ui.ayuda}>{ayuda}</p>
+      {cabecera ? cabecera(controles) : <div className={ui.cab}>{controles}</div>}
 
       <div ref={tira} className={ui.tira} role="group" aria-label={T.dias}>
         {dias.map(d => {
@@ -143,7 +169,7 @@ export default function TiraDias({ hoy, titulo, ayuda, punto, panel, clavePanel,
           return (
             <Fragment key={d.fecha}>
               {d.mesNuevo && <span className={ui.mesCab} aria-hidden="true">{d.mesNuevo}</span>}
-              <div className={`${ui.dia}${d.pasado ? ` ${ui.pasado}` : ''}${d.esHoy ? ` ${ui.hoy}` : ''}${sel ? ` ${ui.elegido}` : ''}`} data-elegido={sel} data-hoy={d.esHoy}>
+              <div data-fecha={d.fecha} className={`${ui.dia}${d.pasado ? ` ${ui.pasado}` : ''}${d.esHoy ? ` ${ui.hoy}` : ''}${sel ? ` ${ui.elegido}` : ''}`} data-elegido={sel} data-hoy={d.esHoy}>
                 <span className={ui.letra} aria-hidden="true">{d.dia}</span>
                 <button type="button" className={ui.pildora} aria-pressed={sel} aria-current={d.esHoy ? 'date' : undefined} aria-label={etiquetaDe(d.fecha, d.esHoy, p)} onClick={() => tocarDia(d.fecha)}>
                   <span className={ui.numero}>{d.numero}</span>

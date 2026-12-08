@@ -118,7 +118,7 @@ export default function Inicio({ nombre, administracion, entradas, conv, cumplea
   const { destacado, siguientes } = proximosServicios(entradas, ahora)
   const sinResponder = porResponder(entradas, ahora)
   const puntos = puntosPorFecha(entradas)
-  if (telefono) return <InicioTelefono nombre={nombre} administracion={administracion} entradas={entradas} cumpleanos={cumpleanos} equipos={equipos} favoritas={favoritas} bloqueos={bloqueos ?? BLOQUEOS_VACIOS} token={token} onFilasBloqueos={onFilasBloqueos ?? (() => {})} onRecargarBloqueos={onRecargarBloqueos ?? (() => {})} onAbrirServicio={onAbrirServicio} onIrServicios={onIrServicios} onAbrirCancion={onAbrirCancion ?? (() => {})} onVerFavoritas={onVerFavoritas ?? (() => {})} />
+  if (telefono) return <InicioTelefono nombre={nombre} entradas={entradas} cumpleanos={cumpleanos} equipos={equipos} favoritas={favoritas} bloqueos={bloqueos ?? BLOQUEOS_VACIOS} token={token} onFilasBloqueos={onFilasBloqueos ?? (() => {})} onRecargarBloqueos={onRecargarBloqueos ?? (() => {})} onAbrirServicio={onAbrirServicio} onIrServicios={onIrServicios} onAbrirCancion={onAbrirCancion ?? (() => {})} onVerFavoritas={onVerFavoritas ?? (() => {})} />
   return (
     <div className={ui.pantalla}>
       <div className={ui.cab}>

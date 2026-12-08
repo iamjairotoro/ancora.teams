@@ -51,7 +51,7 @@ correr(async () => {
 
   await prueba('barra de botones: «Editar» sale de ella SOLO en teléfono (ya está en la cabecera); Tipografía, «Editar con acordes» y Adjuntos siguen donde estaban', () => {
     const p = leer('components/canciones/CancionesPanel.tsx')
-    assert.match(p, /\{!telefono && <button className="anc-btn anc-btn--quiet" onClick=\{\(\)=>\{setEditing\(\{\.\.\.selectedSong\}\)\}\}>Editar<\/button>\}\n/); assert.ok(!/<\/button>\}\s+\{\/\*/.test(p), 'sin comentarios JSX en la misma línea (crearían nodos de texto y cambiarían el HTML del escritorio)')
+    assert.match(p, /\{!telefono && <button className="anc-btn anc-btn--quiet" onClick=\{\(\)=>\{editar\(selectedSong\)\}\}>Editar<\/button>\}\n/); assert.ok(!/<\/button>\}\s+\{\/\*/.test(p), 'sin comentarios JSX en la misma línea (crearían nodos de texto y cambiarían el HTML del escritorio)')
     assert.ok(p.includes('<b>Aa</b>&nbsp;Tipografía') && p.includes('{TEXTOS_EDITOR.entrada}') && p.includes('TEXTOS_ADJUNTOS.botonConConteo(attachmentsCount)')) })
 
   await prueba('«Letra y acordes»: el título de la sección aparece solo en teléfono y solo si hay hoja con acordes o letra; la hoja no repite el título (se oculta por CSS) y LyricSheet y HojaAcordes no cambian', () => {

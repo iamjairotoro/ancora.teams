@@ -29,6 +29,9 @@ import type { Song, Service, TeamTool, ChartPrefs } from '@/lib/types'
 import { SongList, type SongRow, type SongFilter } from './SongList'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
 import EditorCancionMovil from './EditorCancionMovil'
+import EditorCancionEscritorio from './escritorio/EditorCancionEscritorio'      // editor de escritorio (letra, secciones y datos): vive en su carpeta; este panel solo le delega
+import { datosVacios, payloadNueva } from '@/lib/nuevaCancion'
+import { TEXTOS_EDITOR_ESCRITORIO as TEE } from '@/lib/textos/editorEscritorio'
 import NuevaCancionMovil from './NuevaCancionMovil'
 import { TEXTOS_NUEVA } from '@/lib/nuevaCancion'
 import { esBorrador } from '@/lib/publicada'
@@ -143,6 +146,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
   const [nuevaAbierta, setNuevaAbierta] = useState(false)             // «Nueva canción» en teléfono (paso A): ventana Datos / Más datos
   const [publicando, setPublicando] = useState(false), [errPublicar, setErrPublicar] = useState<string|null>(null)
   const [editorAcordes, setEditorAcordes] = useState<Song|null>(null)   // editor de acordes (solo teléfono, etapa C2)
+  const [editorEsc, setEditorEsc] = useState<{ id: string; recienCreada: boolean }|null>(null)   // editor de escritorio abierto (solo administración); `recienCreada`: el borrador se creó en esta sesión
   const [editorNueva, setEditorNueva] = useState(false)                 // ese editor, en su versión de canción NUEVA (paso B): un borrador sin letra
   const [datosDe, setDatosDe] = useState<Song|null>(null)               // «‹ Datos» del editor: la ventana de datos de una canción que ya existe
   const abrirEditorAcordes = (c: Song) => { setEditorAcordes(c); setEditorNueva(esBorrador(c) && !(c.letra || '').trim()) }
@@ -227,6 +231,13 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
 
   // En teléfono no hay chips: un filtro que quedó elegido (p. ej. al girar el aparato desde horizontal) no puede quedar escondido y vaciar la lista.
   const telefono = useTelefonoYa()
+  const enEditor = !telefono && !!isAdmin && !!editorEsc      // escritorio + administración: «Editar» y «Nueva canción» abren el editor nuevo; todo lo demás (teléfono, sin permiso) sigue como estaba
+  const editar = (c: Song) => { if (!telefono && isAdmin) setEditorEsc({ id: c.id, recienCreada: false }); else setEditing({ ...c }) }
+  async function crearBorradorEscritorio() {
+    const { data, error } = await supabase.from('songs').insert(payloadNueva({ ...datosVacios(), nombre: TEE.tituloNueva })).select('*').single()      // nace como borrador (publicada = false); aparece en la lista con la etiqueta «Borrador»
+    if (error || !data) { void avisar(TEE.errorCrear, { tono: 'error' }); return }
+    onRefreshSongs(); setEditorEsc({ id: (data as Song).id, recienCreada: true })
+  }
   const filtroActivo: SongFilter = telefono ? 'all' : filter
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -378,7 +389,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
           </button>
           {showDetailMenu && (
             <MenuFlotante titulo={`Acciones para ${selectedSong.nombre}`} onCerrar={()=>setShowDetailMenu(false)} capa={41}>
-              <button onClick={()=>{setEditing({...selectedSong});setShowDetailMenu(false)}}>Editar</button>
+              <button onClick={()=>{editar(selectedSong);setShowDetailMenu(false)}}>Editar</button>
               <div className="anc-rowMenuSep"/>
               <button className="anc-rowMenuDanger" onClick={async()=>{setShowDetailMenu(false);if(await archiveSong(selectedSong.id))setView('list')}}>Archivar</button>
               <button className="anc-rowMenuDanger" onClick={async()=>{setShowDetailMenu(false);if(await deleteSong(selectedSong.id))setView('list')}}>Eliminar</button>
@@ -391,7 +402,10 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
 
   return (
     <div className="anc">
-      {view==='list' && (
+      {enEditor && (() => { const c = songs.find(x => x.id === editorEsc!.id); return c ? <EditorCancionEscritorio key={c.id} cancion={c} recienCreada={editorEsc!.recienCreada} onGuardado={onRefreshSongs} onSalir={() => { setEditorEsc(null); onRefreshSongs() }} onAdjuntos={setAttachmentsFor}
+        onDescartarVacia={async id => { await supabase.from('songs').delete().eq('id', id) }}
+        onPublicar={async id => { const { error } = await supabase.from('songs').update({ publicada: true }).eq('id', id); if (error) return false; onRefreshSongs(); return true }} /> : null })()}
+      {view==='list' && !enEditor && (
         <div onClickCapture={e => setMenuPos({x:(e as React.MouseEvent).clientX, y:(e as React.MouseEvent).clientY})}>
           <SongList
             songs={filtered} totalCount={rows.length}
@@ -402,14 +416,14 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
             onOpen={id => { setSelectedId(id); setView('chart') }}
             onToggleFavorite={onToggleFavorite}
             onMenu={id => setMenuForId(cur => cur===id ? null : id)}
-            onAdd={() => { if (telefono && isAdmin) setNuevaAbierta(true); else setEditing(newEmpty()) }}
+            onAdd={() => { if (telefono && isAdmin) setNuevaAbierta(true); else if (isAdmin) void crearBorradorEscritorio(); else setEditing(newEmpty()) }}
             cargando={cargando}
           />
           {menuForId && (() => {
             const s = songs.find(x=>x.id===menuForId); if (!s) return null
             return (
               <MenuFlotante titulo={`Acciones para ${s.nombre}`} onCerrar={()=>setMenuForId(null)} capa={50} puntoDeClic={menuPos}>
-                <button onClick={()=>{setEditing({...s});setMenuForId(null)}}>Editar</button>
+                <button onClick={()=>{editar(s);setMenuForId(null)}}>Editar</button>
                 <div className="anc-rowMenuSep"/>
                 <button className="anc-rowMenuDanger" onClick={()=>archiveSong(s.id)}>Archivar</button>
                 <button className="anc-rowMenuDanger" onClick={()=>deleteSong(s.id)}>Eliminar</button>
@@ -419,7 +433,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
         </div>
       )}
 
-      {view==='chart' && selectedSong && (
+      {view==='chart' && selectedSong && !enEditor && (
         <>
           {telefono ? (
             <FichaCabeceraMovil cancion={selectedSong} onVolver={()=>setView('list')} onEditar={()=>setEditing({...selectedSong})}>
@@ -441,7 +455,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
               <b>Aa</b>&nbsp;Tipografía
             </button>
             {/* en teléfono «Editar» vive en la cabecera de la ficha */}
-            {!telefono && <button className="anc-btn anc-btn--quiet" onClick={()=>{setEditing({...selectedSong})}}>Editar</button>}
+            {!telefono && <button className="anc-btn anc-btn--quiet" onClick={()=>{editar(selectedSong)}}>Editar</button>}
             {telefono && isAdmin && <button className="anc-btn anc-btn--quiet" onClick={()=>abrirEditorAcordes(selectedSong)}>{TEXTOS_EDITOR.entrada}</button>}
             <button className="anc-btn anc-btn--quiet" onClick={()=>setAttachmentsFor(selectedSong)}>
               {attachmentsCount>0 ? TEXTOS_ADJUNTOS.botonConConteo(attachmentsCount) : TEXTOS_ADJUNTOS.boton}
@@ -479,7 +493,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
               autor={selectedSong.autor} traductor={selectedSong.traductor}
               letra={selectedSong.letra||''} ccli={selectedSong.ccli} copyright={selectedSong.copyright}
               typography={{ fontFamily: prefs.fontFamily, textScale: prefs.stageMode ? 1.375 : prefs.textScale, lineHeightWide: prefs.lineHeightWide, stageMode: prefs.stageMode }}
-              isAdmin={isAdmin} onAddLyrics={()=>setEditing({...selectedSong})}
+              isAdmin={isAdmin} onAddLyrics={()=>editar(selectedSong)}
               attachmentsCount={attachmentsCount} attachmentsLoaded={attachmentsLoaded}
             />
             )}

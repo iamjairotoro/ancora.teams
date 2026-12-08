@@ -48,6 +48,9 @@ correr(async () => {
     assert.deepEqual(valoresSongs(estadoDe({ publicada: true }), cuerpo()), { letra: TEXTO, tono_original: 'G' })
     assert.deepEqual(valoresSongs(estadoDe({}), cuerpo()), { letra: TEXTO, tono_original: 'G' }, 'sin la columna')
     assert.deepEqual(valoresSongs(estadoDe({ publicada: null }), cuerpo()), { letra: TEXTO, tono_original: 'G' })
+    assert.deepEqual(valoresSongs(estadoDe({ publicada: false }), cuerpo({ conservarBorrador: true })), { letra: TEXTO, tono_original: 'G' }, 'el editor de escritorio manda conservarBorrador: guardar con letra NO publica')
+    assert.deepEqual(valoresSongs(estadoDe({ publicada: false }), cuerpo({ conservarBorrador: false })), { letra: TEXTO, tono_original: 'G', publicada: true }, 'sin la marca (teléfono) todo sigue igual')
+    assert.equal(G.validarCuerpo({ ...cuerpo(), conservarBorrador: 'si' }).ok, false, 'tiene que ser booleano')
     const sinLetra = valoresSongs(estadoDe({ publicada: false }), cuerpo({ letra: '   ', secciones: [] })); assert.equal('publicada' in sinLetra, false, 'sin letra sigue en borrador'); assert.equal(sinLetra.letra, '   ')
     const soloEspacios = valoresSongs(estadoDe({ publicada: false }), cuerpo({ letra: '', secciones: [] })); assert.equal('publicada' in soloEspacios, false) })
 
@@ -76,7 +79,7 @@ correr(async () => {
   await prueba('el formulario viejo y todo lo existente no cambian: el alta de escritorio no manda `publicada` (la base le pone true), y editar un borrador con él no lo publica', () => {
     const panel = leer('components/canciones/CancionesPanel.tsx'), payload = panel.match(/const payload = \{[\s\S]*?\n    \}/)[0]
     assert.ok(!/publicada/.test(payload), 'saveSong no toca publicada')
-    assert.match(panel, /onAdd=\{\(\) => \{ if \(telefono && isAdmin\) setNuevaAbierta\(true\); else setEditing\(newEmpty\(\)\) \}\}/, 'solo teléfono y administrador usan el flujo nuevo')
+    assert.match(panel, /onAdd=\{\(\) => \{ if \(telefono && isAdmin\) setNuevaAbierta\(true\); else if \(isAdmin\) void crearBorradorEscritorio\(\); else setEditing\(newEmpty\(\)\) \}\}/, 'teléfono y administración usan el flujo nuevo (en escritorio, el borrador abre el editor nuevo); el resto, el formulario de siempre')
     assert.match(panel, /const \{ error \} = editing\.id \? await supabase\.from\('songs'\)\.update\(payload\)/)
     assert.match(panel, /from\('songs'\)\.update\(\{ publicada: true \}\)\.eq\('id', id\)/, 'Publicar solo cambia publicada')
     assert.match(panel, /esBorrador\(selectedSong\) && \(/); assert.match(panel, /draft: esBorrador\(s\)/, 'la lista lleva la etiqueta Borrador')

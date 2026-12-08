@@ -1,0 +1,105 @@
+[
+ {
+  "id": "ag-vacio",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Logística\"]",
+   "e:1200",
+   "t:Agregar integrante",
+   "e:900"
+  ]
+ },
+ {
+  "id": "ag-seleccion",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1200",
+   "t:Agregar integrante",
+   "e:900",
+   "c:[role=dialog] [role=checkbox][aria-label=\"Seleccionar a Sofía Vera\"]",
+   "c:[role=dialog] [role=checkbox][aria-label=\"Seleccionar a Valentina Rojas\"]",
+   "e:400"
+  ]
+ },
+ {
+  "id": "ag-busqueda",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1200",
+   "t:Agregar integrante",
+   "e:900",
+   "j:(()=>{const i=document.querySelector('[role=dialog] input[type=search]');const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(i,\"mar\");i.dispatchEvent(new Event('input',{bubbles:true}));return 1})()",
+   "e:500"
+  ]
+ },
+ {
+  "id": "ag-sin-coincidencias",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1200",
+   "t:Agregar integrante",
+   "e:900",
+   "j:(()=>{const i=document.querySelector('[role=dialog] input[type=search]');const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(i,\"Zzyzx\");i.dispatchEvent(new Event('input',{bubbles:true}));return 1})()",
+   "e:500"
+  ]
+ },
+ {
+  "id": "ag-teclado",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1200",
+   "t:Agregar integrante",
+   "e:900",
+   "c:[role=dialog] [role=checkbox][aria-label=\"Seleccionar a Sofía Vera\"]",
+   "j:(()=>{const i=document.querySelector('[role=dialog] input[type=search]');const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(i,\"so\");i.dispatchEvent(new Event('input',{bubbles:true}));return 1})()",
+   "j:(()=>{const h=document.querySelector('[role=dialog]');h.style.bottom='336px';h.style.maxHeight='496px';document.querySelector('[role=dialog] input').focus();return 1})()",
+   "e:600"
+  ]
+ },
+ {
+  "id": "ag-posicion",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "e:2500",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1200",
+   "t:Coros",
+   "e:700",
+   "t:Agregar integrante",
+   "e:900"
+  ]
+ },
+ {
+  "id": "ag-fallo",
+  "ruta": "/admin?tab=personas&gestion=equipos",
+  "pasos": [
+   "l:__equipos=4",
+   "l:__falla_miembro=m7",
+   "e:2000",
+   "c:button[aria-label=\"Abrir Alabanza\"]",
+   "e:1200",
+   "t:Agregar integrante",
+   "e:900",
+   "c:[role=dialog] [role=checkbox][aria-label=\"Seleccionar a Sofía Vera\"]",
+   "c:[role=dialog] [role=checkbox][aria-label=\"Seleccionar a Tomás Paz\"]",
+   "e:300",
+   "t:Agregar 2",
+   "e:1800"
+  ]
+ }
+]

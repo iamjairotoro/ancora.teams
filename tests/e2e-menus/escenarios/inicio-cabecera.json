@@ -1,0 +1,99 @@
+[
+ {
+  "id": "cab-hoy",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "e:3000"
+  ]
+ },
+ {
+  "id": "cab-admin",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__modo=admin",
+   "e:1500"
+  ]
+ },
+ {
+  "id": "cab-lider",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__modo=lider",
+   "e:1500"
+  ]
+ },
+ {
+  "id": "cab-largo",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__modo=admin",
+   "l:__nombre=Maximiliano Alejandro Fernández de la Vega Echeverría",
+   "e:1500"
+  ]
+ },
+ {
+  "id": "cab-largo-sin-modo",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__nombre=Maximiliano Alejandro Fernández de la Vega Echeverría",
+   "e:1500"
+  ]
+ },
+ {
+  "id": "cab-otra-semana",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "e:3000",
+   "j:(()=>{const t=document.querySelector('[aria-label=\"Días\"]');t.scrollLeft+=t.clientWidth*2.2;return 1})()",
+   "e:900"
+  ]
+ },
+ {
+  "id": "cab-otra-semana-admin",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__modo=admin",
+   "e:1500",
+   "j:(()=>{const t=document.querySelector('[aria-label=\"Días\"]');t.scrollLeft+=t.clientWidth*2.2;return 1})()",
+   "e:900"
+  ]
+ },
+ {
+  "id": "cab-hoy-vuelta",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__modo=admin",
+   "e:1500",
+   "j:(()=>{const t=document.querySelector('[aria-label=\"Días\"]');t.scrollLeft+=t.clientWidth*2.2;return 1})()",
+   "e:900",
+   "t:Hoy",
+   "e:1200"
+  ]
+ },
+ {
+  "id": "cab-homeadmin",
+  "mock": "homeadmin",
+  "ruta": "/home",
+  "pasos": [
+   "e:3500"
+  ]
+ },
+ {
+  "id": "cab-homeadmin-otra-semana",
+  "mock": "homeadmin",
+  "ruta": "/home",
+  "pasos": [
+   "e:3500",
+   "j:(()=>{const t=document.querySelector('[aria-label=\"Días\"]');t.scrollLeft+=t.clientWidth*2.2;return 1})()",
+   "e:900"
+  ]
+ }
+]

@@ -1,0 +1,87 @@
+[
+ {
+  "id": "m-usuario",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__modo=admin",
+   "e:1500"
+  ]
+ },
+ {
+  "id": "m-usuario-hoy",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__modo=admin",
+   "e:1500",
+   "j:(()=>{const t=document.querySelector('[aria-label=\"Días\"]');t.scrollLeft+=t.clientWidth*2.2;return 1})()",
+   "e:900"
+  ]
+ },
+ {
+  "id": "m-usuario-sep",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__modo=admin",
+   "e:1500",
+   "j:(()=>{const t=document.querySelector('[aria-label=\"Días\"]');t.scrollLeft+=t.clientWidth*2.2;return 1})()",
+   "e:900",
+   "j:(()=>{const m=document.querySelector('button[aria-haspopup=\"dialog\"] span');if(m)m.textContent='Septiembre';const f=document.querySelector('p[class*=\"fecha\"]');if(f)f.textContent='Miércoles 30 de septiembre';return 1})()"
+  ]
+ },
+ {
+  "id": "m-usuario-sep-largo",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__modo=admin",
+   "l:__nombre=Maximiliano Alejandro Fernández de la Vega Echeverría",
+   "e:1500",
+   "j:(()=>{const t=document.querySelector('[aria-label=\"Días\"]');t.scrollLeft+=t.clientWidth*2.2;return 1})()",
+   "e:900",
+   "j:(()=>{const m=document.querySelector('button[aria-haspopup=\"dialog\"] span');if(m)m.textContent='Septiembre';const f=document.querySelector('p[class*=\"fecha\"]');if(f)f.textContent='Miércoles 30 de septiembre';return 1})()"
+  ]
+ },
+ {
+  "id": "m-usuario-sin-modo-sep",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "e:3000",
+   "j:(()=>{const t=document.querySelector('[aria-label=\"Días\"]');t.scrollLeft+=t.clientWidth*2.2;return 1})()",
+   "e:900",
+   "j:(()=>{const m=document.querySelector('button[aria-haspopup=\"dialog\"] span');if(m)m.textContent='Septiembre';const f=document.querySelector('p[class*=\"fecha\"]');if(f)f.textContent='Miércoles 30 de septiembre';return 1})()"
+  ]
+ },
+ {
+  "id": "m-admin",
+  "mock": "homeadmin",
+  "ruta": "/home",
+  "pasos": [
+   "e:3500"
+  ]
+ },
+ {
+  "id": "m-admin-hoy",
+  "mock": "homeadmin",
+  "ruta": "/home",
+  "pasos": [
+   "e:3500",
+   "j:(()=>{const t=document.querySelector('[aria-label=\"Días\"]');t.scrollLeft+=t.clientWidth*2.2;return 1})()",
+   "e:900"
+  ]
+ },
+ {
+  "id": "m-admin-sep",
+  "mock": "homeadmin",
+  "ruta": "/home",
+  "pasos": [
+   "e:3500",
+   "j:(()=>{const t=document.querySelector('[aria-label=\"Días\"]');t.scrollLeft+=t.clientWidth*2.2;return 1})()",
+   "e:900",
+   "j:(()=>{const m=document.querySelector('button[aria-haspopup=\"dialog\"] span');if(m)m.textContent='Septiembre';const f=document.querySelector('p[class*=\"fecha\"]');if(f)f.textContent='Miércoles 30 de septiembre';return 1})()"
+  ]
+ }
+]

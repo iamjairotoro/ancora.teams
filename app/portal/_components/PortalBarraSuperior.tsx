@@ -1,0 +1,19 @@
+'use client'
+// La barra superior del portal en TELÉFONO (≤768 px; en escritorio no existe: el menú flotante lleva la marca y el modo). Fija arriba (sticky), con fondo sólido y la zona segura del iPhone: «Iglesia Áncora» a la izquierda y, solo con rol, «Modo Admin» o «Modo Líder» a la derecha (el mismo
+// botón de la app, 44 px de zona táctil). Sin rol queda solo el nombre. Se quita con la canción abierta y con un chat abierto (pantallas con su propio encabezado); entonces la franja sólida de `PortalStatusFade` sigue tapando la zona de la hora y la batería.
+import { BotonModo } from '@/components/modo'
+import type { BotonDeModo } from '@/lib/modo'
+import { NOMBRE_ORG } from '@/lib/organizacion'
+import ui from './portal-barra.module.css'
+
+export default function PortalBarraSuperior({ boton, oculta }: { boton: BotonDeModo | null; oculta: boolean }) {
+  if (oculta) return null
+  return (
+    <header className={ui.barra}>
+      <div className={ui.fila}>
+        <span className={ui.nombre}>{NOMBRE_ORG}</span>
+        <BotonModo modo={boton} className={ui.modoBtn} />
+      </div>
+    </header>
+  )
+}

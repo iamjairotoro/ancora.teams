@@ -9,6 +9,7 @@ import { Home, Music, ClipboardList, MessageCircle, User } from 'lucide-react'
 import { useDarkMode } from '@/lib/useDarkMode'
 import { portalFetch } from '@/lib/portal/portalFetch'
 import PortalStatusFade from './PortalStatusFade'
+import PortalBarraSuperior from './PortalBarraSuperior'
 import ui from './portal.module.css'
 import PortalNav, { type PortalNavItem } from './PortalNav'
 import CancionPortal from './CancionPortal'
@@ -447,6 +448,8 @@ export default function PortalApp({ token }: { token: string | null }) {
 
   // El menú se esconde con un chat abierto y al desplazar la letra hacia abajo; el reproductor flotante baja con él.
   const menuOculto=(tab==='chats'&&!!chatOpen)||(!!openSong&&navHideSong)
+  // La barra superior (teléfono) se quita con un chat abierto y con la canción abierta: pantallas con su propio encabezado y la tira fija de la letra.
+  const barraOculta=(tab==='chats'&&!!chatOpen)||!!openSong
 
   // El aviso de «no se pudo cargar» con «Reintentar» (el mismo bloque de «No encontramos este servicio»).
   const bloqueError=(texto:string)=>(
@@ -458,8 +461,9 @@ export default function PortalApp({ token }: { token: string | null }) {
 
   // ── RENDER ──
   return(
-    <><div className={`portal-root ${ui.raiz}${tab==='chats'&&chatOpen?` ${ui.raizChat}`:''}`}>
+    <><div className={`portal-root ${ui.raiz}${tab==='chats'&&chatOpen?` ${ui.raizChat}`:''}${barraOculta?` ${ui.sinBarra}`:''}`}>
       <PortalStatusFade/>
+      <PortalBarraSuperior boton={botonDelPortal(administracion)} oculta={barraOculta}/>
 
       {/* Sin barra superior en el teléfono (punto 54, commit 7): cada pantalla lleva su título grande, el saludo vive en Inicio y el perfil es una pestaña del menú; el margen de la muesca lo pone `.contenido`. En escritorio la marca y el perfil son piezas del menú. */}
       <div className={`portal-content-wrap ${ui.contenido}`}>

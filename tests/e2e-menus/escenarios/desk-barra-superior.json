@@ -1,0 +1,30 @@
+[
+ {
+  "id": "b01-usuario-sin-modo",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "e:3000"
+  ]
+ },
+ {
+  "id": "b02-usuario-modo-admin",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__modo=admin",
+   "e:2500"
+  ]
+ },
+ {
+  "id": "b05-servicios",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__modo=admin",
+   "e:2500",
+   "j:[...document.querySelectorAll('nav button')].find(b=>b.getBoundingClientRect().width>0&&b.textContent.trim().startsWith('Servicios')).click()",
+   "e:1500"
+  ]
+ }
+]

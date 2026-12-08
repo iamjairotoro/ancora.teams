@@ -1,13 +1,22 @@
 /* La tira de días del Home en teléfono (prototipo docs/mockups/index.html). Medidas de diseño en px × --esc (0,85); zonas táctiles de 44 como mínimo; el texto sale de los tokens de tipografía (app/ancora-tipo.css) y los colores de los tokens --anc-*
    (claro y oscuro con el mismo CSS). Animaciones SOLO de transform y opacidad (y el alto de la tarjeta), con los tokens de movimiento (--anc-dur-…, --anc-ease-drawer, la curva del prototipo); con prefers-reduced-motion no se mueve nada. */
-.raiz{ display:flex; flex-direction:column; color:var(--anc-ink); }
-.cab{ display:flex; justify-content:space-between; align-items:flex-start; gap:calc(12px * var(--esc, 1)); margin:0 calc(4px * var(--esc, 1)) calc(8px * var(--esc, 1)); }
-.cabTxt{ min-width:0; position:relative; }
-.titulo{ margin:0; font-size:var(--fs-calc-19px-esc); font-weight:var(--w-negrita); letter-spacing:-.01em; line-height:1.2; }
+.raiz{ position:relative; display:flex; flex-direction:column; color:var(--anc-ink); }
+.cab{ display:flex; justify-content:flex-end; margin:0 calc(4px * var(--esc, 1)); }      /* fila propia: solo si la pantalla no pone los controles en su cabecera */
+/* «Hoy» y el selector de mes: van juntos, en la fila de la cabecera de cada Home (a la derecha); el mes no se parte ni se empuja. */
+.controles{ flex:none; display:flex; align-items:center; gap:calc(4px * var(--esc, 1)); white-space:nowrap; }
+/* «Tu semana» / «La semana»: ya no se ve (la cabecera de Inicio no lleva etiqueta); queda para lectores de pantalla, igual que la ayuda. */
+.titulo{ position:absolute; width:.0625rem; height:.0625rem; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 /* El texto de ayuda ya no se ve (el taller de estilo no lo lleva); queda para lectores de pantalla. */
 .ayuda{ position:absolute; width:.0625rem; height:.0625rem; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-.mes{ flex:none; display:inline-flex; align-items:center; gap:calc(6px * var(--esc, 1)); min-height:max(44px, calc(36px * var(--esc, 1))); padding:0 calc(12px * var(--esc, 1)); border:0; border-radius:999px; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-size:var(--fs-max-11px-calc-14px-esc); font-weight:var(--w-fuerte); cursor:pointer; -webkit-tap-highlight-color:transparent; transition:scale var(--anc-dur-press) var(--ease-out); }
-.mes svg{ width:calc(10px * var(--esc, 1)); height:calc(10px * var(--esc, 1)); }
+.mes{ position:relative; flex:none; display:inline-flex; align-items:center; gap:calc(6px * var(--esc, 1)); min-height:2rem; padding:0; border:0; background:none; color:var(--anc-ink); font:inherit; font-size:var(--fs-max-13px-calc-16px-esc); font-weight:var(--w-medio); cursor:pointer; -webkit-tap-highlight-color:transparent; transition:scale var(--anc-dur-press) var(--ease-out); }
+.mes::before{ content:''; position:absolute; inset:-.375rem 0; }      /* 32 visibles + 6 + 6 = 44 de zona táctil */
+/* «Hoy»: botón de texto a la derecha de la fila del mes; solo se ofrece con la tira en otra semana. Entra y sale con opacidad y un pequeño desplazamiento (tokens de movimiento). */
+.hoyBtn{ position:relative; flex:none; display:inline-flex; align-items:center; justify-content:center; min-width:max(44px, 2.75rem); min-height:2rem; padding:0; border:0; background:none; color:var(--anc-ink-2); font:inherit; font-size:var(--fs-calc-13px-esc); font-weight:var(--w-medio); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  opacity:0; transform:translateX(0.375rem); transition:opacity var(--anc-dur-sheet), transform var(--anc-dur-screen) var(--anc-ease-drawer), scale var(--anc-dur-press) var(--ease-out); }      /* escondido: transparente y con `inert` (no se toca, no se lee) */
+.hoyBtn::before{ content:''; position:absolute; inset:-.375rem 0; }
+.hoyBtn[data-visible="true"]{ opacity:1; transform:none; }
+.hoyBtn:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
+.mes svg{ width:calc(10px * var(--esc, 1)); height:calc(10px * var(--esc, 1)); color:var(--anc-ink-3); }
 .mes:focus-visible, .pildora:focus-visible, .btn:focus-visible, .chip:focus-visible, .cerrar:focus-visible, .mesNav:focus-visible, .celdaMes:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
 
 /* La tira: desplazamiento horizontal NATIVO (sigue al dedo, con inercia, sin páginas). Los bordes se desvanecen. */
@@ -116,6 +125,7 @@
 /* «Reducir movimiento»: la regla global apaga todas las transiciones (el alto de la tarjeta salta, las píldoras no se mueven); la tarjeta nueva solo hace un fundido de --anc-dur-reduced (con !important: la regla global también apaga las animaciones). */
 @media (prefers-reduced-motion:reduce){
   .tarjetaIn[data-animar]{ animation:tira-fundido var(--anc-dur-reduced) linear !important; }
+  .hoyBtn{ transform:none; }      /* «Hoy» solo se funde (la regla global ya apaga la transición) */
 }
 @keyframes tira-fundido{ from{ opacity:0 } to{ opacity:1 } }
 

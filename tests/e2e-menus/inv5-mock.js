@@ -15,6 +15,26 @@ const MOCK = `(() => {
   const positions = [['p1','t1','Voz principal','VX1'],['p2','t1','Coros','VX2'],['p3','t1','Guitarra acústica','AG1'],['p4','t1','Bajo','BA'],['p5','t2','Sonido','SON'],['p6','t2','Proyección','PRO']].map(([id,team_id,name,code],i) => ({ id, team_id, organization_id: ORG, name, code, sort_order:i, archived_at:null, default_slots:1, section_id:null }))
   const tm = [['x1','m1','t1',true],['x2','m2','t1',false],['x3','m3','t1',false],['x4','m4','t1',false],['x5','m5','t1',false],['x6','m6','t2',false],['x7','m7','t2',true],['x8','m5','t2',false]].map(([id,member_id,team_id,is_leader]) => ({ id, member_id, team_id, is_leader, organization_id: ORG }))
   const links = [['x1','p1'],['x2','p2'],['x3','p2'],['x4','p3'],['x5','p4'],['x6','p5'],['x7','p5'],['x8','p6']].map(([team_member_id,team_position_id]) => ({ team_member_id, team_position_id }))
+  // ?__equipos=4|12 (localStorage __equipos): más equipos para las capturas de Personas › Equipos. 4 = los de producción (Logística vacío, Montaje con 8 integrantes); 12 = además nombres largos y cuentas variadas. Solo del arnés.
+  const NE = Number(L('__equipos') || 0)
+  if (NE >= 3 && teams.length) {
+    const NOM = ['Alabanza','Producción','Logística','Montaje','Medios y comunicaciones','Niños','Jóvenes','Recepción y bienvenida','Intercesión','Cocina','Seguridad y estacionamiento','Cuidado pastoral y visitas hospitalarias de la congregación (nombre larguísimo de prueba)']
+    const COL = ['cobalto','naranja','violeta','turquesa','cielo','fucsia','rosa']
+    for (let i = 2; i < Math.min(NE, 12); i++) { const tid = 't' + (i + 1); teams.push({ id: tid, organization_id: ORG, name: NOM[i], sort_order: i + 1, archived_at: null, color: COL[i % 7], library_access: false })
+      const np = i === 2 ? 0 : (i === 3 ? 3 : i % 4), ni = i === 2 ? 0 : (i === 3 ? 8 : (i % 5) + 1)
+      for (let k = 0; k < np; k++) positions.push({ id: 'pp' + i + k, team_id: tid, organization_id: ORG, name: 'Posición ' + (k + 1), code: 'P' + k, sort_order: k, archived_at: null, default_slots: 1, section_id: null })
+      for (let k = 0; k < ni; k++) tm.push({ id: 'xx' + i + k, member_id: 'm' + (k % 8 + 1), team_id: tid, is_leader: k < (i === 3 ? 2 : (ni > 1 ? 1 : 0)), organization_id: ORG }) }
+  }
+  // ?__detalle=1 (localStorage __detalle): detalle de equipo con muchos integrantes. Alabanza pasa a 20 integrantes con nombres y correos largos, una posicion Acoustic Guitar, una de nombre largo, 2 lideres y gente con 3 o mas posiciones. Solo del arnes.
+  if (L('__detalle') === '1' && teams.length) {
+    positions.push({ id: 'p7', team_id: 't1', organization_id: ORG, name: 'Acoustic Guitar', code: 'AG2', sort_order: 6, archived_at: null, default_slots: 1, section_id: null })
+    positions.push({ id: 'p8', team_id: 't1', organization_id: ORG, name: 'Intercesión y acompañamiento espiritual en vivo', code: 'INT', sort_order: 7, archived_at: null, default_slots: 1, section_id: null })
+    const LARGOS = [['Maximiliano Alejandro','Fernández de la Vega'],['Ana','Mora'],['Cristóbal','Ibáñez-Larraín'],['Jo','Li'],['Valentina Isabel','Rodríguez Echeverría'],['Camilo','Ñanco'],['Francisca','Guzmán'],['Sebastián Andrés','Contreras Villarroel'],['Isidora','Paz'],['Benjamín','Soto'],['Emilia','Carrasco'],['Tomás','Álvarez'],['Constanza','Tapia'],['Matías','Sepúlveda'],['Florencia','Navarro']]
+    LARGOS.forEach(([n, a], i) => { const id = 'd' + (i + 1); members.push({ id, nombre: n, apellido: a, email: (n + '.' + a).toLowerCase().replace(/[^a-z.]/g, '') + '@correo-institucional-de-prueba.example.test', telefono: '', organization_id: ORG, avatar_url: null, instalado_pwa_at: null, last_seen: null, fecha_nacimiento: null })
+      tm.push({ id: 'xd' + (i + 1), member_id: id, team_id: 't1', is_leader: i === 2, organization_id: ORG })
+      const ps = i % 5 === 0 ? ['p1','p2','p3','p7'] : i % 3 === 0 ? ['p2','p8'] : i % 4 === 0 ? [] : [['p1','p2','p3','p4','p7'][i % 5]]
+      ps.forEach(pid => links.push({ team_member_id: 'xd' + (i + 1), team_position_id: pid })) })
+  }
   const tools = [['k1','t1','setlist',1],['k2','t1','checklist',2],['k3','t1','schedule',3],['k4','t1','notes',4],['k5','t1','file_upload',5],['k6','t2','setlist',1],['k7','t2','notes',2]].map(([id,team_id,tool_type,sort_order]) => ({ id, team_id, tool_type, sort_order, created_at: '2026-01-01' })).concat(L('__dosChecklist') === '1' ? [{ id: 'k2b', team_id: 't1', tool_type: 'checklist', sort_order: 6, created_at: '2026-01-01' }] : [])
   const sv = (id, n, extra = {}) => ({ id, fecha: dia(n), titulo: 'Servicio ' + id, hora_inicio: '10:00:00', hora_fin: '14:00:00', tipo: 'servicio', kind: 'service', parent_service_id: null, lugar: null, direccion: null, maps_link: null, organization_id: ORG, created_at: '2026-01-01', ...extra })
   const services = L('__vacio') === '1' ? [] : [sv('pasado', -7), sv('conv', 6), sv('ens', 8, { tipo: 'ensayo', kind: 'rehearsal', titulo: 'Ensayo conv', parent_service_id: 'conv', lugar: 'Sala de ensayo' }), sv('eq', 13), sv('sin', 20)]
@@ -98,6 +118,42 @@ const MOCK = `(() => {
       }
       // escrituras (upsert) de la nómina y de los cupos: se guardan en memoria para que la recarga del servicio devuelva lo escrito
       // crear un servicio (insert + select + single): se guarda en memoria y se devuelve la fila nueva
+      // equipos: crear (POST) y cambiar (PATCH: orden, archivar). ?__falla_orden=1: los cambios de sort_order no tocan ninguna fila (como RLS).
+      if (t === 'teams' && init && init.method && init.method !== 'GET') {
+        try { const b = JSON.parse(init.body || '{}')
+          if (init.method === 'POST') { const f = { id: 'tn' + Date.now(), organization_id: ORG, archived_at: null, library_access: false, ...(Array.isArray(b) ? b[0] : b) }; tabla.teams.push(f); return j(f) }
+          if (init.method === 'PATCH') { const id = (u.searchParams.get('id') || '').replace('eq.', ''), f = tabla.teams.find(r => r.id === id); if (!f || (L('__falla_orden') === '1' && 'sort_order' in b) || (L('__falla_equipo') === '1' && ('name' in b || 'color' in b))) return j([]); Object.assign(f, b); return j([{ id }]) }
+        } catch { return j({}, 400) }
+      }
+      // agregar integrantes (insert en team_members): se guarda en memoria. ?__falla_miembro=m3,m4: esas personas fallan como por RLS (permiso denegado).
+      if (t === 'team_members' && init && init.method === 'POST') {
+        try { const b = JSON.parse(init.body || '{}'), fila = Array.isArray(b) ? b[0] : b
+          if ((L('__falla_miembro') || '').split(',').includes(fila.member_id)) return j({ message: 'new row violates row-level security policy for table team_members', code: '42501' }, 403)
+          const nueva = { id: 'tmn' + Date.now() + Math.floor(Math.random() * 1000), is_leader: false, ...fila }; tabla.team_members.push(nueva); return j([nueva]) } catch { return j({}, 400) }
+      }
+      // detalle de equipo: lideres, quitar del equipo, posiciones de una persona y posiciones del equipo. Fallos a pedido (como RLS, 0 filas): __falla_lider=1, __falla_quitar=1, __falla_posicion=<id de posicion>, __falla_orden=1 (tambien en posiciones), __falla_equipo=1 (guardar nombre o color).
+      if (t === 'team_members' && init && (init.method === 'PATCH' || init.method === 'DELETE')) {
+        const id = (u.searchParams.get('id') || '').replace('eq.', ''), i = tabla.team_members.findIndex(r => r.id === id)
+        if (i < 0 || (init.method === 'PATCH' && L('__falla_lider') === '1') || (init.method === 'DELETE' && L('__falla_quitar') === '1')) return j([])
+        if (init.method === 'PATCH') { Object.assign(tabla.team_members[i], JSON.parse(init.body || '{}')); return j([{ id }]) }
+        tabla.team_members.splice(i, 1); for (let k = links.length - 1; k >= 0; k--) if (links[k].team_member_id === id) links.splice(k, 1); return j([{ id }])
+      }
+      if (t === 'team_member_positions' && init && (init.method === 'POST' || init.method === 'DELETE')) {
+        if (init.method === 'POST') { const b = JSON.parse(init.body || '{}'), f = Array.isArray(b) ? b[0] : b
+          if (L('__falla_posicion') === f.team_position_id) return j({ message: 'new row violates row-level security policy', code: '42501' }, 403)
+          if (links.some(l => l.team_member_id === f.team_member_id && l.team_position_id === f.team_position_id)) return j({ message: 'duplicate key', code: '23505' }, 409)
+          links.push({ team_member_id: f.team_member_id, team_position_id: f.team_position_id }); return j([f]) }
+        const a = (u.searchParams.get('team_member_id') || '').replace('eq.', ''), b2 = (u.searchParams.get('team_position_id') || '').replace('eq.', ''), i = links.findIndex(l => l.team_member_id === a && l.team_position_id === b2)
+        if (i < 0 || L('__falla_posicion') === b2) return j([]); links.splice(i, 1); return j([{ team_position_id: b2 }])
+      }
+      if (t === 'team_positions' && init && (init.method === 'POST' || init.method === 'PATCH')) {
+        const b = JSON.parse(init.body || '{}')
+        if (init.method === 'POST') { const f = Array.isArray(b) ? b[0] : b
+          if (positions.some(p => p.team_id === f.team_id && p.code === f.code && !p.archived_at)) return j({ message: 'duplicate key value violates unique constraint', code: '23505' }, 409)
+          const nueva = { id: 'pn' + Date.now(), archived_at: null, section_id: null, ...f }; positions.push(nueva); return j([nueva]) }
+        const id = (u.searchParams.get('id') || '').replace('eq.', ''), f = positions.find(p => p.id === id)
+        if (!f || (L('__falla_orden') === '1' && 'sort_order' in b)) return j([]); Object.assign(f, b); return j([{ id }])
+      }
       if (t === 'services' && init && init.method === 'POST') {
         try { const b = JSON.parse(init.body); const fila = { id: 'nuevo-' + Date.now(), tipo: 'servicio', organization_id: ORG, created_at: '2026-10-21', ...(Array.isArray(b) ? b[0] : b) }; tabla.services.push(fila); return j(fila) } catch { return j({}, 400) }
       }
@@ -114,6 +170,8 @@ const MOCK = `(() => {
           else if (v.startsWith('in.(')) { const ids = v.slice(4, -1).split(','); rows = rows.filter(r => ids.includes(String(r[k]))) } }
         const sel = u.searchParams.get('select') || ''
         if (t === 'services') rows.sort((x, y) => x.fecha.localeCompare(y.fecha))
+        if (t === 'team_positions' && u.searchParams.get('archived_at') === 'is.null') rows = rows.filter(r => !r.archived_at)
+        if (t === 'teams') { if (u.searchParams.get('archived_at') === 'is.null') rows = rows.filter(r => !r.archived_at); rows.sort((x, y) => x.sort_order - y.sort_order) }
         if (t === 'service_blocks') rows = rows.sort((x, y) => x.orden - y.orden).map(r => ({ ...r, song: songs.find(s => s.id === r.song_id) || null, lead: members.find(m => m.id === r.lead_id) || null }))
         if (t === 'banda_assignments') rows = rows.map(r => ({ ...r, member: members.find(m => m.id === r.member_id) || null, team_position: positions.find(p => p.id === r.team_position_id) || null }))
         if (t === 'invitations' && sel.includes('member:members')) rows = rows.map(r => ({ ...r, member: members.find(m => m.id === r.member_id) || null }))

@@ -6,6 +6,7 @@ export const TEXTOS_TIRA = {
   ayudaAdmin: 'Toca un día para ver su servicio y quién bloqueó la fecha.',
   dias: 'Días',
   hoy: 'Hoy',
+  volverAHoy: 'Volver a hoy',
   elegirMes: 'Elegir otro mes',
   hojaMesTitulo: 'Elegir fecha',
   mesAnterior: 'Mes anterior',
