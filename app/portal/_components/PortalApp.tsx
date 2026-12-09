@@ -62,6 +62,9 @@ export default function PortalApp({ token }: { token: string | null }) {
     return 'home'
   })
   const [loading, setLoading] = useState(true)
+  const [avisoRecarga, setAvisoRecarga] = useState(false)      // la recarga en segundo plano (foco/visibilidad) falló y ya hay datos en pantalla: aviso discreto, no el bloque de error. Se apaga solo al recargar con éxito.
+  const secuencia = useRef(0)                                 // una respuesta vieja (que llega después de otra recarga más nueva) no enciende ni apaga el aviso
+  const hayDatos = useRef(false)                              // ya hubo una carga completa: desde ahí una recarga fallida avisa en vez de reemplazar la pantalla
   const [errorCarga, setErrorCarga] = useState<null|'agenda'|'canciones'>(null)      // lo que no cargó: la agenda (servicios, convocatorias) o el catálogo de canciones
   const [member, setMember] = useState<Member|null>(null)
   const [services, setServices] = useState<ServiceData[]>([])
@@ -157,6 +160,8 @@ export default function PortalApp({ token }: { token: string | null }) {
   const diasBloqueados=useMemo(()=>diasParaMostrar(bloqueos.estado,diasBloqueadosParaTodos(bloqueos.filas,bloqueos.equipos)),[bloqueos])
   // `esRecarga`: la recarga al volver a la app (visibilitychange / focus). La carga inicial y «Reintentar» se comportan como siempre; la recarga nunca cambia la pestaña (lib/portal/recarga.ts).
   const cargar = useCallback(async(esRecarga:boolean)=>{
+    const mia = ++secuencia.current
+    const avisar = (v:boolean)=>{ if(mia===secuencia.current) setAvisoRecarga(v) }
     setErrorCarga(null)
     try{
     const [portalRes, svcsRes] = await Promise.all([
@@ -171,7 +176,7 @@ export default function PortalApp({ token }: { token: string | null }) {
     }
     const data = await portalRes.json()
     // Si no cargó la agenda se dice («Reintentar»): antes se veía el mensaje de «no tienes nada» como si no hubiera servicios.
-    if(!portalRes.ok||data.error){ console.error('[portal] no se pudo cargar la agenda: respondió',portalRes.status); setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false); return }
+    if(!portalRes.ok||data.error){ console.error('[portal] no se pudo cargar la agenda: respondió',portalRes.status); if(esRecarga&&hayDatos.current){ avisar(true); return } setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false); return }
     setMember(data.member)
     const merged = [...(data.services||[]), ...(data.ensayos||[])].sort((a:any,b:any)=>a.service.fecha.localeCompare(b.service.fecha))
     setServices(merged)
@@ -180,28 +185,33 @@ export default function PortalApp({ token }: { token: string | null }) {
     setCumpleanos(Array.isArray(data.cumpleanos)?data.cumpleanos:[])
     // Biblioteca (punto 59): sin acceso NO se piden ni el catálogo ni las favoritas (el servidor igual respondería 403),
     // el menú queda sin «Canciones» y una pestaña restaurada de la sesión cae a Inicio.
+    const parcial = esRecarga&&hayDatos.current      // recarga con datos en pantalla: lo que no responda se conserva como estaba y se avisa
+    let fallo = false
     const access = data.libraryAccess===true
     setLibraryAccess(access)
     if(access){
       const [songsRes, favRes] = await Promise.all([portalFetch(token,'/api/all-songs'), portalFetch(token,'/api/portal/favoritos')])
-      if(!songsRes.ok){ console.error('[portal] no se pudo cargar el catálogo de canciones: respondió',songsRes.status); setErrorCarga(p=>p??'canciones') }
-      const songsData=songsRes.ok?await songsRes.json():{songs:[]}
-      setAllSongs(songsData.songs||[])
-      const favData = favRes.ok ? await favRes.json() : {songIds:[]}
-      setFavoriteIds(new Set<string>(favData.songIds||[]))
+      if(!songsRes.ok){ console.error('[portal] no se pudo cargar el catálogo de canciones: respondió',songsRes.status); if(parcial) fallo=true; else setErrorCarga(p=>p??'canciones') }
+      if(songsRes.ok||!parcial){ const songsData=songsRes.ok?await songsRes.json():{songs:[]}; setAllSongs(songsData.songs||[]) }
+      if(!favRes.ok&&parcial) fallo=true
+      if(favRes.ok||!parcial){ const favData = favRes.ok ? await favRes.json() : {songIds:[]}; setFavoriteIds(new Set<string>(favData.songIds||[])) }
     }else{
       setAllSongs([]); setFavoriteIds(new Set<string>())
       setTab(t=>pestanaTrasCarga(t,'sin-biblioteca',esRecarga) as Tab)
     }
+    if(!svcsRes.ok&&parcial) fallo=true
+    if(svcsRes.ok||!parcial){
     const svcsData=svcsRes.ok?await svcsRes.json():{services:[]}
     // Hasta el cierre de la convocatoria (fin del día en America/Santiago), con la misma regla que el servidor: no por hora de fin ni por el reloj del aparato.
     setAllServices((svcsData.services||[]).filter((s:any)=>!convocatoriaCerrada(s.fecha)))
+    }
     // last_seen lo escribe el servidor (ya no el navegador con la llave pública).
     portalFetch(token,'/api/portal/visita',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{})
     // Load date blocks
     await cargarBloqueos()
+    hayDatos.current=true; avisar(fallo)      // una recarga completa y buena apaga el aviso
     setLoading(false)
-    }catch(e:any){ console.error('[portal] no se pudo cargar:',e?.message||e); setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false) }
+    }catch(e:any){ console.error('[portal] no se pudo cargar:',e?.message||e); if(esRecarga&&hayDatos.current){ avisar(true); return } setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false) }
   },[token,isMe,cargarBloqueos])
   const loadData = useCallback(()=>cargar(false),[cargar])
   const recargarAlVolver = useCallback(()=>cargar(true),[cargar])
@@ -534,6 +544,14 @@ export default function PortalApp({ token }: { token: string | null }) {
       {libraryAccess&&<ReproductorFlotante ref={playerRef} token={token} menuOculto={menuOculto} arriba={tab==='chats'&&!!chatOpen} onEstado={setAudioActivo}/>}
 
       <HojaDeConvocatoria c={conv}/>
+
+      {/* Aviso discreto de la recarga en segundo plano fallida (con datos ya en pantalla): no bloquea ni toma el foco; «Reintentar» recarga y se cierra solo al lograrlo. */}
+      {avisoRecarga&&!menuOculto&&(
+        <div className={`${ui.avisoRecarga}${audioActivo?` ${ui.avisoRecargaConAudio}`:''}`} role="status">
+          <span>{TEXTOS.noPudimosActualizar}</span>
+          <button type="button" onClick={()=>{ void recargarAlVolver() }}>{TEXTOS.reintentar}</button>
+        </div>
+      )}
 
       <PortalNav items={navItems} active={tab} onSelect={k=>setTab(k as Tab)} hidden={menuOculto}
         profile={member?.avatar_url?<img src={member.avatar_url} alt=""/>:<span aria-hidden="true">{member?.nombre?.[0]}</span>}
