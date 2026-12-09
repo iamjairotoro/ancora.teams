@@ -7,5 +7,19 @@
 .icono{ flex:none; color:var(--anc-modo-ink); }
 @media (hover:hover){ .boton:hover{ background:color-mix(in srgb, var(--anc-ink) 10%, transparent); } }
 
+/* Respuesta al toque (SOLO teléfono; escritorio no cambia). Al presionar se encoge (la propiedad `scale`, con los tokens de movimiento, como el resto de la app: app/ancora-movimiento.css). Al tocar, el ícono se
+   reemplaza por un anillo giratorio (data-yendo, que pone BotonModo) hasta que la pantalla nueva sustituye a ésta. Con «reducir movimiento» el anillo queda quieto. El anillo ocupa el sitio exacto del ícono: el chip no cambia de tamaño. */
+@media (max-width:768px) {
+  .boton[data-yendo]{ pointer-events:none; }
+  .boton[data-yendo] .icono{ opacity:0; }
+  .boton[data-yendo]::before{ content:''; position:absolute; left:0.625rem; top:50%; width:1rem; height:1rem; margin-top:-0.5rem; box-sizing:border-box; border:2px solid var(--anc-modo-ink); border-right-color:transparent; border-radius:50%; }
+}
+@media (max-width:768px) and (prefers-reduced-motion:no-preference) {
+  .boton{ transition:scale var(--anc-dur-press) var(--ease-out); }
+  .boton:active{ scale:.97; }
+  .boton[data-yendo]::before{ animation:modo-gira .8s linear infinite; }
+}
+@keyframes modo-gira{ to{ transform:rotate(360deg); } }
+
 .etiqueta{ display:inline-flex; align-items:center; box-sizing:border-box; padding:4px 9px; border-radius:999px; background:var(--anc-modo-chip-bg); color:var(--anc-modo-ink);
   font-size:var(--fs-11px); font-weight:var(--w-negrita); letter-spacing:.08em; line-height:1; white-space:nowrap; }
