@@ -132,7 +132,7 @@ export function quienBloqueo(a: { filas: TeamBlockRow[]; fecha: string; viewer: 
     const bloqueados = p.teamIds.filter(t => nombreEquipo.has(t)).sort((x, y) => orden(x) - orden(y))
     const propios = esAdmin && a.equiposDe ? a.equiposDe(p.memberId).filter(t => nombreEquipo.has(t)).sort((x, y) => orden(x) - orden(y)) : []
     const libres = propios.filter(t => !bloqueados.includes(t))
-    const frase = personPhrase({ viewer, blockedNames: bloqueados.map(t => nombreEquipo.get(t)!), availableNames: libres.map(t => nombreEquipo.get(t)!), allBlocked: propios.length > 0 && libres.length === 0, onlyTeam: propios.length === 1, noTeam: p.noTeam })
+    const frase = personPhrase({ viewer, blockedNames: bloqueados.map(t => nombreEquipo.get(t)!), availableNames: libres.map(t => nombreEquipo.get(t)!), allBlocked: propios.length > 0 && libres.length === 0, onlyTeam: propios.length === 1, noTeam: p.noTeam, sirve: p.sirve })
     return { memberId: p.memberId, nombre: nombreDe(p.memberId), frase, motivos: p.reasons }
   }).sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'))
 }

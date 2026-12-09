@@ -20,9 +20,12 @@ export const TEXTOS_TIRA = {
   equipos: (nombres: string) => `Equipos: ${nombres}`,
   sinServicio: 'No hay servicio este día.',
   sinServicioInvitacion: 'Si no estarás disponible, bloquea la fecha para que tu equipo lo sepa.',
+  /** Con 2 o más equipos activos (con 1 equipo o ninguno queda `bloquear`/`sinServicioInvitacion`). */
+  sinServicioInvitacionVarios: 'Elige en qué equipo sirves o bloquea la fecha si no estarás disponible.',
   sinServicioPasado: 'Este día ya pasó y no hubo servicio.',
   abrirServicio: 'Abrir servicio',
   bloquear: 'Bloquear esta fecha',
+  seleccionarOBloquear: 'Seleccionar equipo o bloquear',
   quitar: 'Quitar bloqueo',
   fechaBloqueada: 'Fecha bloqueada',
   motivo: (m: string) => `Motivo: ${m}`,

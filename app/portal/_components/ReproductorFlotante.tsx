@@ -11,6 +11,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { crearFirmadorAudio } from '@/lib/audioFirma'
 import { firmarAdjunto } from './firmarAdjunto'
+import { NOMBRE_MARCA } from '@/lib/organizacion'
 import { liberarReproductor, reclamarReproductor } from './reproductor'
 import ui from './reproductor-flotante.module.css'
 
@@ -153,7 +154,7 @@ const ReproductorFlotante = forwardRef<ReproductorHandle, {
   useEffect(() => {
     if (!pista || typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
     const ms = navigator.mediaSession
-    try { ms.metadata = new MediaMetadata({ title: pista.titulo, artist: pista.cancion, album: 'Áncora' }) } catch { /* sin soporte */ }
+    try { ms.metadata = new MediaMetadata({ title: pista.titulo, artist: pista.cancion, album: NOMBRE_MARCA }) } catch { /* sin soporte */ }
     const accion = (k: MediaSessionAction, f: MediaSessionActionHandler | null) => { try { ms.setActionHandler(k, f) } catch { /* acción no soportada */ } }
     accion('play', () => { audioRef.current?.play().catch(() => {}) })
     accion('pause', () => { audioRef.current?.pause() })

@@ -17,6 +17,7 @@ import './admin-movil.css'
 import './person-drawer.css'
 import './person-drawer-extra.css'
 import './home.css'
+import { NOMBRE_MARCA } from '@/lib/organizacion'
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -27,11 +28,11 @@ const jakarta = Plus_Jakarta_Sans({
 })
 
 export const metadata: Metadata = {
-  title: 'Ancora Setlist',
+  title: NOMBRE_MARCA,
   description: 'Gestión de setlist y confirmaciones',
   manifest: '/manifest.json',
   icons: { icon: '/icon-192.png?v=2', apple: '/icon-192.png?v=2' },
-  appleWebApp: { capable: true, statusBarStyle: 'default', title: 'Áncora' },
+  appleWebApp: { capable: true, statusBarStyle: 'default', title: NOMBRE_MARCA },
 }
 
 // Punto 42: el fondo del tema oscuro (#1E1E1E), no negro puro.

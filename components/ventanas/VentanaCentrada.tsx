@@ -19,7 +19,7 @@ export function iconoDeBoton(texto: string): 'check' | 'x' | null {
   return /^(confirmar|confirmo|guardar|aceptar|listo)$/.test(t) ? 'check' : /^(cancelar|cerrar)$/.test(t) ? 'x' : null
 }
 export type TonoVentana = 'info' | 'ok' | 'error' | 'aviso' | 'peligro'
-export interface BotonVentana { texto: string; primario?: boolean; peligro?: boolean; /** Se llama DESPUÉS de cerrar la ventana (ya sin su entrada del historial). */ onClick: () => void; /** Se llama al tocar, ANTES de cerrar (para anotar la decisión). */ antes?: () => void }
+export interface BotonVentana { texto: string; primario?: boolean; peligro?: boolean; /** Se llama DESPUÉS de cerrar la ventana (ya sin su entrada del historial). */ onClick: () => void; /** Se llama al tocar, ANTES de cerrar (para anotar la decisión). */ antes?: () => void; /** Botón apagado (p. ej. «Bloquear fecha» sin motivo). Opcional: sin él nada cambia. */ desactivado?: boolean }
 
 const ICONOS: Record<TonoVentana, ReactNode> = { info: <Bell size="1.25rem" aria-hidden="true" />, ok: <CheckCircle2 size="1.25rem" aria-hidden="true" />, error: <AlertTriangle size="1.25rem" aria-hidden="true" />, aviso: <Info size="1.25rem" aria-hidden="true" />, peligro: <Trash2 size="1.25rem" aria-hidden="true" /> }
 
@@ -77,7 +77,7 @@ export default function VentanaCentrada({ titulo, texto, tono = 'info', botones,
         {children && <div className={ui.cuerpo}>{children}</div>}
         {error && <p role="alert" className={ui.error}>{error}</p>}
         <div className={ui.botones}>
-          {botones.map(b => { const ic = iconoDeBoton(b.texto); return <button key={b.texto} type="button" disabled={controlada && ocupado} aria-busy={controlada && ocupado && b.primario ? true : undefined} className={`anc-bt ${b.primario ? 'anc-bt--p' : 'anc-bt--s'}${b.primario && b.peligro ? ` ${ui.peligroBtn}` : ''}${ic ? '' : ' anc-bt--c'}`} onClick={() => { if (controlada) { b.onClick(); return } b.antes?.(); cerrar(b.onClick) }}>{ic === 'check' ? <Check className="anc-bt__ico" aria-hidden="true" /> : ic === 'x' ? <X className="anc-bt__ico" aria-hidden="true" /> : null}<span className="anc-bt__txt">{b.texto}</span></button> })}
+          {botones.map(b => { const ic = iconoDeBoton(b.texto); return <button key={b.texto} type="button" disabled={(controlada && ocupado) || !!b.desactivado} aria-busy={controlada && ocupado && b.primario ? true : undefined} className={`anc-bt ${b.primario ? 'anc-bt--p' : 'anc-bt--s'}${b.primario && b.peligro ? ` ${ui.peligroBtn}` : ''}${ic ? '' : ' anc-bt--c'}`} onClick={() => { if (controlada) { b.onClick(); return } b.antes?.(); cerrar(b.onClick) }}>{ic === 'check' ? <Check className="anc-bt__ico" aria-hidden="true" /> : ic === 'x' ? <X className="anc-bt__ico" aria-hidden="true" /> : null}<span className="anc-bt__txt">{b.texto}</span></button> })}
         </div>
       </div>
     </div>, document.body)

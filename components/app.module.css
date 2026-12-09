@@ -414,13 +414,13 @@
    «Salir» y las iniciales: la navegación es el menú inferior y lo demás vive en su hoja «Más» (un líder que no es administrador no tiene menú: su tema y su sesión están en el Perfil del portal).
    El escritorio no cambia. (Va al final del archivo a propósito: tiene que ganar a las reglas de .mark, .orgPicker y .nav de arriba.) */
 @media (max-width:768px){
-  .top{ grid-template-columns:minmax(0,1fr) auto; column-gap:10px; padding:calc(10px + var(--safe-top, 0px)) calc(16px + var(--safe-right, 0px)) 10px calc(16px + var(--safe-left, 0px)); }
+  .top{ grid-template-columns:minmax(0,1fr) auto; column-gap:10px; padding:calc(var(--anc-barra-pad-y) + var(--safe-top, 0px)) calc(16px + var(--safe-right, 0px)) var(--anc-barra-pad-y) calc(16px + var(--safe-left, 0px)); }
   /* Sin desenfoque bajo la hora y la batería: la franja es del color de la pantalla (igual que .statusFade del portal), así lo que se desplaza por debajo se tapa limpio y no se ve borroso. */
   .top{ background:var(--anc-bg); -webkit-backdrop-filter:none; backdrop-filter:none; }
   .nav{ display:none; }
   .mark, .orgPicker, .salir, .meAvatar, .temaTop{ display:none; }
   /* overflow-x:clip: lo que se pase del ancho de la pantalla se recorta DENTRO del contenido y no ensancha el documento (si lo ensanchara, el menú inferior y la hoja «Más», que van fijos, se medirían contra
      un ancho mayor que la pantalla). Es un respaldo; la causa de cada desborde se corrige en su pantalla. `clip` (no `hidden`/`auto`) no crea un contenedor de scroll: no recorta menús desplegables hacia abajo. */
-  .page{ padding:20px calc(16px + var(--safe-right, 0px)) 90px calc(16px + var(--safe-left, 0px)); overflow-x:clip; }
+  .page{ padding:var(--anc-barra-a-contenido) calc(16px + var(--safe-right, 0px)) 90px calc(16px + var(--safe-left, 0px)); overflow-x:clip; }
   .conMenuMovil{ padding-bottom:calc(var(--portal-nav-total, 0px) + 24px); }
 }

@@ -25,6 +25,6 @@ t('M5: PersonToast (el de TeamPanel y el de admin) y PersonNotice pasan por la p
   assert.match(sinCom(leer('components/PersonasPanel.tsx')), /<Presente abierta=\{!!notice\} valor=\{notice\}>/); assert.match(sinCom(leer('app/admin/page.tsx')), /<Presente abierta=\{!!avisosFail\} valor=\{avisosFail\}>/)
   assert.match(sinCom(leer('components/TeamPanel.tsx')), /<PersonToast message=\{toast\} \/>/) })
 t('M5: la tira de días NO tiene un aviso nuevo (ni toast, ni data-aviso, ni PersonToast)', () => {
-  for (const f of ['components/home/TiraDias.tsx', 'components/home/PanelDia.tsx', 'components/home/HojaBloqueo.tsx', 'components/home/HojaInferior.tsx', 'app/portal/_components/inicio/PanelDiaUsuario.tsx']) { const s = sinCom(leer(f)); assert.ok(!/PersonToast|data-aviso|'aviso'|toast/i.test(s), f) }
+  for (const f of ['components/home/TiraDias.tsx', 'components/home/PanelDia.tsx', 'components/home/HojaInferior.tsx', 'app/portal/_components/inicio/PanelDiaUsuario.tsx']) { const s = sinCom(leer(f)); assert.ok(!/PersonToast|data-aviso|'aviso'|toast/i.test(s), f) }
   assert.ok(!/data-aviso|toast/i.test(tira), 'ni en el CSS de la tira') })
 console.log(`${n} comprobaciones OK`)

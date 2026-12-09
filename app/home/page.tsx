@@ -61,6 +61,7 @@ import { vacantesPorConflicto } from '@/lib/vacantesPorConflicto'
 import { contar } from '@/lib/textos/plural'
 import { TEXTO_VER, confirmadosDe } from '@/lib/textos/home'
 import { TEXTOS } from '@/lib/textos/comun'
+import { NOMBRE_MARCA } from '@/lib/organizacion'
 
 const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado']
 const MESES_ABBR = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']
@@ -179,7 +180,7 @@ function HomePageInner() {
         // Punto 51: los bloqueos ya no se leen crudos. La función team_blocks_in_range (migración 031)
         // entrega SOLO lo que este usuario puede ver: un admin/owner todos los equipos; un líder
         // únicamente los bloqueos que aplican a SU equipo (nunca en qué otros bloqueó la persona).
-        supabase.rpc('team_blocks_in_range', { p_from: blocksRange.from, p_to: blocksRange.to }),
+        supabase.rpc('team_blocks_in_range_v2', { p_from: blocksRange.from, p_to: blocksRange.to }),
         // Rol de organización: solo lo leen owner/admin (política de lectura); para un
         // líder vuelve vacío y la ficha no muestra la etiqueta (tampoco por canEdit).
         supabase.from('organization_members').select('person_id, role').eq('organization_id', DEFAULT_ORGANIZATION_ID).in('role', ['owner', 'admin']),
@@ -208,7 +209,7 @@ function HomePageInner() {
   // loadBase: si alguien desbloquea un equipo en el portal, el Home lo muestra al volver.
   const loadBlocks = useCallback(async () => {
     const r = blocksWindow()
-    const { data, error } = await supabase.rpc('team_blocks_in_range', { p_from: r.from, p_to: r.to })
+    const { data, error } = await supabase.rpc('team_blocks_in_range_v2', { p_from: r.from, p_to: r.to })
     if (!error) setDateBlocks((data || []) as TeamBlockRow[])
   }, [])
   useRefreshOnVisible(() => { if (baseLoaded) loadBlocks() })
@@ -721,7 +722,7 @@ function HomePageInner() {
   const abrirServicios = (servicioId?: string, teamId?: string) => router.push(urlServicioAdmin(servicioId, teamId))
   const homeMovil = (
     <HomeAdminMovil
-      orgName="Iglesia Áncora" hoy={hoyEnSantiago()} servicios={viewerIsAdmin ? resumenAdmin.servicios : resumenLider} cargando={viewerIsAdmin ? resumenAdmin.cargando : !baseLoaded} actualizando={viewerIsAdmin ? resumenAdmin.actualizando : false} error={viewerIsAdmin ? resumenAdmin.error : (baseError ?? null)}
+      orgName={NOMBRE_MARCA} hoy={hoyEnSantiago()} servicios={viewerIsAdmin ? resumenAdmin.servicios : resumenLider} cargando={viewerIsAdmin ? resumenAdmin.cargando : !baseLoaded} actualizando={viewerIsAdmin ? resumenAdmin.actualizando : false} error={viewerIsAdmin ? resumenAdmin.error : (baseError ?? null)}
       onReintentar={viewerIsAdmin ? resumenAdmin.recargar : loadBase} viewer={viewer} equipos={teams.map(t => ({ id: t.id, name: t.name, color: t.color ?? null }))} personasPorEquipo={personasPorEquipo}
       personas={miembrosVisibles.map(m => ({ instaladaApp: !!m.instalado_pwa_at }))} cumples={cumplesMovil}
       quienBloqueo={fecha => quienBloqueo({ filas: dateBlocks, fecha, viewer, personas: members, equipos: teams.map(t => ({ id: t.id, name: t.name })), equiposDe: viewerIsAdmin ? (m: string) => teamMembersFlat.filter(tm => tm.member_id === m).map(tm => tm.team_id) : undefined })}

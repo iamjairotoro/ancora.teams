@@ -1,0 +1,26 @@
+[
+ {
+  "id": "lider-sirve-por-persona",
+  "mock": "tiraadmin",
+  "ruta": "/home?__lider=1",
+  "pasos": [
+   "l:__sirve=1",
+   "e:3500",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[18].click()",
+   "e:800"
+  ]
+ },
+ {
+  "id": "lider-sirve-por-equipo",
+  "mock": "tiraadmin",
+  "ruta": "/home?__lider=1",
+  "pasos": [
+   "l:__sirve=1",
+   "e:3500",
+   "j:document.querySelectorAll('[aria-label=\"Días\"] button')[18].click()",
+   "e:800",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Por equipo').click()",
+   "e:600"
+  ]
+ }
+]

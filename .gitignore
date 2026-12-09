@@ -28,6 +28,10 @@ yarn-error.log*
 
 # respaldos manuales de la base de datos (scripts/backup.js)
 /backup/
+# respaldos de date_blocks (motivos personales): scripts/respaldo-date-blocks.js los escribe en ~/ancora-respaldos, fuera del repositorio; esto es por si alguien los copia aquí
+/ancora-respaldos/
+date_blocks-*.json
+date_blocks-*.csv
 
 # vercel
 .vercel

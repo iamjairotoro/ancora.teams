@@ -1,5 +1,5 @@
 // La lógica compartida del selector «Todos / Elegir» equipos de las hojas de bloqueo del teléfono (Inicio, Disponibilidad: día y rango). Pura, sin acceso a datos. Lo que se guarda lo decide el servidor
-// (/api/portal/bloqueos → set_date_blocks): `teamIds` null = todos los equipos de la persona (también uno que se sume después); una lista = solo esos.
+// (/api/portal/bloqueos → set_date_blocks_v2): `teamIds` null = todos los equipos de la persona (también uno que se sume después); una lista = solo esos.
 export type ModoEquipos = 'todos' | 'elegir'
 
 /** «Ana, Luis y Eva». */

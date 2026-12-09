@@ -4,12 +4,19 @@
 // equipos de su organización y un líder SOLO los equipos que lidera. La base es la que filtra; acá,
 // además, el LÍDER nunca ve más de lo suyo aunque llegaran filas de más (defensa en profundidad).
 // Se CONSERVA el team_id: nada colapsa «persona bloqueada» sin decir en qué equipos (punto 60).
+// Desde la 057 la función es team_blocks_in_range_v2: añade serving_team_ids / serving_names / serving_other. Una fila «sirve en» NO es un bloqueo con motivo:
+// quien lidera el otro equipo lee «Sirve en X» (o «Sirve en otro equipo» si ese equipo ya no está activo).
+import { textoSirveTercera } from '@/lib/portal/fechaFlujo'
 
 export type TeamBlockRow = {
   member_id: string
   team_id: string | null     // null: persona sin equipo (solo la ve la administración)
   blocked_date: string       // YYYY-MM-DD
   reason?: string | null
+  /** Solo en filas «sirve en» (v2): los equipos donde la persona sí sirve ese día; null/ausente = bloqueo normal. */
+  serving_team_ids?: string[] | null
+  serving_names?: string[] | null
+  serving_other?: boolean | null
 }
 
 /** Personas bloqueadas PARA ese equipo (aviso al asignar: el cupo mira el bloqueo de SU equipo). */
@@ -35,6 +42,8 @@ export type DayBlockPerson = {
   teamIds: string[]     // equipos BLOQUEADOS visibles para quien mira (sin repetir)
   noTeam: boolean       // fila sin equipo activo (solo la administración)
   reasons: string[]
+  /** «Sirve en X» si la fila es de «sirve en»; null si es un bloqueo normal. */
+  sirve: string | null
 }
 export type DayBlocks = {
   people: DayBlockPerson[]
@@ -50,9 +59,10 @@ export function dayBlocks(rows: TeamBlockRow[], date: string, viewer: Viewer): D
     // El líder NUNCA ve filas de equipos que no lidera ni de personas «sin equipo».
     if (viewer.kind === 'leader' && (!r.team_id || !viewer.teamIds.has(r.team_id))) continue
     let p = people.get(r.member_id)
-    if (!p) { p = { memberId: r.member_id, teamIds: [], noTeam: false, reasons: [] }; people.set(r.member_id, p) }
+    if (!p) { p = { memberId: r.member_id, teamIds: [], noTeam: false, reasons: [], sirve: null }; people.set(r.member_id, p) }
     if (r.team_id) { if (!p.teamIds.includes(r.team_id)) p.teamIds.push(r.team_id) } else p.noTeam = true
     if (r.reason && !p.reasons.includes(r.reason)) p.reasons.push(r.reason)
+    if (r.serving_team_ids) p.sirve = textoSirveTercera(r.serving_names ?? [])
   }
   const byTeam = new Map<string, string[]>()
   const noTeam: string[] = []
@@ -71,7 +81,8 @@ export const joinNames = (a: string[]): string => (a.length <= 1 ? a.join('') : 
  *  · admin:  «Bloqueó todos sus equipos» o «Bloqueó A y B. Disponible en C.»;
  *  · sin equipo: «Sin equipo».
  */
-export function personPhrase(a: { viewer: Viewer; blockedNames: string[]; availableNames: string[]; allBlocked: boolean; onlyTeam: boolean; noTeam: boolean }): string {
+export function personPhrase(a: { viewer: Viewer; blockedNames: string[]; availableNames: string[]; allBlocked: boolean; onlyTeam: boolean; noTeam: boolean; sirve?: string | null }): string {
+  if (a.sirve) return a.sirve
   if (a.noTeam && !a.blockedNames.length) return 'Sin equipo'
   if (a.viewer.kind === 'leader') return `Bloqueó ${joinNames(a.blockedNames)}`
   if (a.allBlocked && !a.onlyTeam) return 'Bloqueó todos sus equipos'

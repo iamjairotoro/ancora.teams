@@ -21,7 +21,7 @@ export interface EventoDia {
   extras: string[]
 }
 
-export default function PanelDia({ fecha, esHoy, pasado, eventos, acciones, bloqueo, quienes, ocupado, onAbrir, onBloquear, onQuitar }: {
+export default function PanelDia({ fecha, esHoy, pasado, eventos, acciones, bloqueo, quienes, ocupado, variosEquipos = false, onAbrir, onBloquear, onQuitar }: {
   fecha: string
   esHoy: boolean
   pasado: boolean
@@ -32,6 +32,8 @@ export default function PanelDia({ fecha, esHoy, pasado, eventos, acciones, bloq
   /** Quién bloqueó la fecha (administración y líderes, ya recortado a lo que cada uno puede ver); undefined = no es su vista. */
   quienes?: QuienBloqueo[]
   ocupado?: boolean
+  /** Flujo de fecha encendido y 2 o más equipos activos: el botón dice «Seleccionar equipo o bloquear» y la ayuda invita a elegir equipo. Falso (por defecto) = los textos de siempre. */
+  variosEquipos?: boolean
   onAbrir?: (e: EventoDia) => void
   onBloquear?: () => void
   onQuitar?: () => void
@@ -63,7 +65,7 @@ export default function PanelDia({ fecha, esHoy, pasado, eventos, acciones, bloq
           {acciones.avisoLider && <span className={ui.avisoLinea}>{T.avisoLider}</span>}
         </div>
       ) : acciones.sinServicio && (
-        <p className={ui.vacio}>{pasado ? T.sinServicioPasado : `${T.sinServicio}${acciones.bloquear ? ` ${T.sinServicioInvitacion}` : ''}`}</p>
+        <p className={ui.vacio}>{pasado ? T.sinServicioPasado : `${T.sinServicio}${acciones.bloquear ? ` ${variosEquipos ? T.sinServicioInvitacionVarios : T.sinServicioInvitacion}` : ''}`}</p>
       )}
 
       {quienes && (
@@ -89,7 +91,7 @@ export default function PanelDia({ fecha, esHoy, pasado, eventos, acciones, bloq
             <button key={`${e.servicioId}|${e.equipoId ?? ''}`} type="button" className={`${ui.btn} ${ui.principal} anc-bt anc-bt--p`} onClick={() => onAbrir?.(e)}><span className="anc-bt__txt">{varios ? `${T.abrirServicio}: ${e.nombre}` : T.abrirServicio}</span></button>
           ))}
           {acciones.quitar && <button type="button" className={`${ui.btn} ${ui.secundario} anc-bt anc-bt--s`} disabled={ocupado} onClick={onQuitar}><span className="anc-bt__txt">{T.quitar}</span></button>}
-          {acciones.bloquear && <button type="button" className={`${ui.btn} ${acciones.abrir ? ui.secundario : ui.principal} anc-bt ${acciones.abrir ? 'anc-bt--s' : 'anc-bt--p'}`} disabled={ocupado} onClick={onBloquear}><Calendar className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">{T.bloquear}</span></button>}
+          {acciones.bloquear && <button type="button" className={`${ui.btn} ${acciones.abrir ? ui.secundario : ui.principal} anc-bt ${acciones.abrir ? 'anc-bt--s' : 'anc-bt--p'}`} disabled={ocupado} onClick={onBloquear}><Calendar className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">{variosEquipos ? T.seleccionarOBloquear : T.bloquear}</span></button>}
         </div>
       )}
     </>

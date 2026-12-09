@@ -21,7 +21,11 @@ exports.PORTAL = portal.MOCK + `;(() => {${COMUN}
       if (m === 'GET') return j({ blocks: filas, teams: equiposB })
       const b = JSON.parse(init.body || '{}'); log.push({ m, b })
       if (L('__falla') === '1') return j({ error: 'No se pudo guardar el bloqueo' }, 500)
+      // Como la ruta real (set_date_blocks_v2): un bloqueo sin motivo es 400; «sirve en» guarda una fila por cada OTRO equipo, sin motivo y con serving_team_ids.
+      const sirve = m === 'POST' && Array.isArray(b.servingTeamIds) && b.servingTeamIds.length > 0
+      if (m === 'POST' && !sirve && !(Array.isArray(b.teamIds) && b.teamIds.length === 0) && !String(b.reason || '').replace(/[\s\u200b-\u200d\u2060\ufeff]/g, '')) return j({ error: 'Escribe el motivo' }, 400)
       for (let i = filas.length - 1; i >= 0; i--) if (filas[i].blocked_date === b.date) filas.splice(i, 1)
+      if (sirve) { for (const t of equiposB.filter(e => !b.servingTeamIds.includes(e.id))) filas.push({ id: 's' + log.length + '-' + t.id, blocked_date: b.date, team_id: t.id, member_id: 'm1', reason: null, serving_team_ids: b.servingTeamIds }); return j({ block: filas[filas.length - 1] || null, blocks: filas.filter(x => x.blocked_date === b.date) }) }
       if (m === 'POST') { for (const t of (b.teamIds || [null])) filas.push({ id: 'n' + log.length + '-' + t, blocked_date: b.date, team_id: t, member_id: 'm1', reason: b.reason || null }); return j({ block: filas[filas.length - 1], blocks: filas.filter(x => x.blocked_date === b.date) }) }
       return j({ ok: true })
     }
@@ -33,6 +37,7 @@ exports.ADMIN = homeadmin.MOCK + `;(() => {${COMUN}
   const filas = L('__sinbloqueos') === '1' ? [] : [
     { member_id: 'm2', team_id: 't1', blocked_date: dia(4), reason: 'Trabajo' }, { member_id: 'm5', team_id: 't1', blocked_date: dia(4), reason: null }, { member_id: 'm5', team_id: 't2', blocked_date: dia(4), reason: null },
     { member_id: 'm6', team_id: 't2', blocked_date: dia(4), reason: 'Familia' }, { member_id: 'm3', team_id: 't1', blocked_date: dia(2), reason: 'Viaje' }, { member_id: 'm4', team_id: 't1', blocked_date: dia(7), reason: 'Estudios' }]
+    .concat(L('__sirve') === '1' ? [{ member_id: 'm3', team_id: 't1', blocked_date: dia(4), reason: null, serving_team_ids: ['t2'], serving_names: ['Montaje'], serving_other: false }, { member_id: 'm4', team_id: 't1', blocked_date: dia(4), reason: null, serving_team_ids: ['x'], serving_names: [], serving_other: true }] : [])
   window.fetch = async (input, init) => {
     const u = typeof input === 'string' ? input : (input.url || String(input))
     if (u.includes('placeholder.supabase.co') && u.includes('/rpc/team_blocks_in_range')) return j(lider ? filas.filter(x => x.team_id === 't1') : filas)

@@ -6,12 +6,13 @@
 //     cubierto también un equipo al que se sume después);
 //   · `teamIds: [...]`      → solo esos equipos (deben ser suyos); si cubre todos, se guarda como «todos»;
 //   · `teamIds: []`         → ninguno (borra el bloqueo de esa fecha).
-// La escritura es atómica: set_date_blocks() (migración 031) reemplaza las filas de la persona en
-// la fecha. Hasta correr la 032 (borrar el índice viejo) falla con 500 (código 23505) un bloqueo que deje
-// DOS O MÁS equipos bloqueados pero no todos; «todos» y un solo equipo se guardan igual (una fila por fecha).
+// La escritura es atómica: set_date_blocks_v2() (migración 057) reemplaza las filas de la persona en la fecha. Reglas nuevas respecto de la función vieja
+// (que ya no se llama desde aquí): un bloqueo SIN motivo es 400 «Escribe el motivo» (nunca 500), y `servingTeamIds: [...]` guarda «Sirve en esos equipos»
+// (sin motivo; los demás equipos activos de la persona quedan como no disponibles). `teamIds: []` sigue siendo «borrar» y no pide motivo.
 // El motivo es uno solo por fecha. La visibilidad hacia líderes y administración (solo los equipos a los
 // que aplica) la resuelven las funciones de la base, no esta ruta: acá solo escribe y lee la persona.
 import { MSG } from '@/lib/textos/mensajes'
+import { MOTIVO_MAX, motivoValido, normalizarMotivo } from '@/lib/portal/fechaFlujo'
 import { NextRequest } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminSupabase } from '@/lib/supabase/admin'
@@ -64,7 +65,7 @@ export async function POST(req: NextRequest) {
   const startDate = b.startDate ?? blockedDate
   const endDate = b.endDate ?? blockedDate
   if (!isDate(startDate) || !isDate(endDate) || endDate < startDate) return portalJson({ error: 'Rango de fechas no válido' }, 400)
-  if (b.reason != null && (typeof b.reason !== 'string' || b.reason.length > 500)) return portalJson({ error: 'Motivo no válido' }, 400)
+  if (b.reason != null && (typeof b.reason !== 'string' || b.reason.length > MOTIVO_MAX)) return portalJson({ error: 'Motivo no válido' }, 400)
   if (b.serviceId != null && !isId(b.serviceId)) return portalJson({ error: MSG.servicioNoValido }, 400)
   let teamIds: string[] | null = null // null = todos
   if (b.teamIds != null) {
@@ -73,6 +74,19 @@ export async function POST(req: NextRequest) {
     }
     teamIds = Array.from(new Set<string>(b.teamIds))
   }
+
+  // «Sirve en…»: equipos donde la persona sí sirve ese día. Lista vacía o ausente = bloqueo normal.
+  let servingIds: string[] | null = null
+  if (b.servingTeamIds != null) {
+    if (!Array.isArray(b.servingTeamIds) || b.servingTeamIds.length > MAX_TEAMS || !b.servingTeamIds.every((t: unknown) => typeof t === 'string' && ID_RE.test(t))) {
+      return portalJson({ error: MSG.equiposNoValidos }, 400)
+    }
+    servingIds = b.servingTeamIds.length ? Array.from(new Set<string>(b.servingTeamIds)) : null
+  }
+  // Un bloqueo necesita motivo (se valida aquí, con las mismas reglas que la ventana del teléfono); borrar (`teamIds: []`) y «sirve en» no.
+  const motivo = typeof b.reason === 'string' ? normalizarMotivo(b.reason) : ''
+  const pideMotivo = !servingIds && !(teamIds && teamIds.length === 0)
+  if (pideMotivo && !motivoValido(motivo)) return portalJson({ error: MSG.escribeElMotivo }, 400)
 
   const admin = createAdminSupabase()
   // Si no viene un serviceId explícito, se busca si esa fecha coincide con un servicio (solo
@@ -83,13 +97,15 @@ export async function POST(req: NextRequest) {
     resolvedServiceId = svc?.id || null
   }
 
-  const { error } = await admin.rpc('set_date_blocks', {
-    p_member_id: me, p_date: blockedDate, p_team_ids: teamIds, p_reason: b.reason || null,
-    p_start_date: startDate, p_end_date: endDate, p_service_id: resolvedServiceId,
+  const { error } = await admin.rpc('set_date_blocks_v2', {
+    p_member_id: me, p_date: blockedDate, p_team_ids: servingIds ? null : teamIds, p_reason: servingIds ? null : (motivo || null),
+    p_start_date: startDate, p_end_date: endDate, p_service_id: resolvedServiceId, p_serving_team_ids: servingIds,
   })
   if (error) {
-    // 'un equipo no pertenece a la persona' lo lanza la función: es un dato inválido, no una falla.
+    // Lo que lanza la función por datos inválidos es un 400, no una falla (por si algo se cuela entre la validación de arriba y la base).
     if (/no pertenece/i.test(error.message || '')) return portalJson({ error: MSG.equiposNoValidos }, 400)
+    if (/motivo es obligatorio/i.test(error.message || '')) return portalJson({ error: MSG.escribeElMotivo }, 400)
+    if (/motivo es demasiado largo/i.test(error.message || '')) return portalJson({ error: 'Motivo no válido' }, 400)
     // `code` = código SQLSTATE de la base (p. ej. 23505 = índice único): no es un dato sensible y permite diagnosticar.
     return portalJson({ error: MSG.noSePudoGuardar, code: error.code || null }, 500)
   }
@@ -118,11 +134,24 @@ export async function DELETE(req: NextRequest) {
     const current = all ? teams.map(t => t.id) : (rows as { team_id: string }[]).map(r => r.team_id)
     const remaining = current.filter(t => t !== teamId)
     const first = rows[0] as { reason: string | null; start_date: string | null; end_date: string | null; service_id: string | null }
-    const { error } = await admin.rpc('set_date_blocks', {
-      p_member_id: me, p_date: date, p_team_ids: remaining, p_reason: first.reason,
-      p_start_date: first.start_date, p_end_date: first.end_date, p_service_id: first.service_id,
+    // «Sirve en…» no se parte por equipo: quitarlo es quitar la fecha entera.
+    if ((rows as { serving_team_ids?: string[] | null }[]).some(r => r.serving_team_ids)) {
+      const { error } = await admin.from('date_blocks').delete().eq('member_id', me).eq('blocked_date', date)
+      if (error) return portalJson({ error: MSG.noSePudoGuardar }, 500)
+      return portalJson({ ok: true })
+    }
+    // Si quedan equipos bloqueados hace falta un motivo: el de la fila, o el que mande el cliente (una fila antigua pudo guardarse sin motivo).
+    const guardado = typeof first.reason === 'string' ? normalizarMotivo(first.reason) : '', enviado = typeof b?.reason === 'string' ? normalizarMotivo(b.reason) : ''
+    const motivo = motivoValido(guardado) ? guardado : enviado
+    if (remaining.length > 0 && !motivoValido(motivo)) return portalJson({ error: MSG.escribeElMotivo }, 400)
+    const { error } = await admin.rpc('set_date_blocks_v2', {
+      p_member_id: me, p_date: date, p_team_ids: remaining, p_reason: remaining.length ? motivo : null,
+      p_start_date: first.start_date, p_end_date: first.end_date, p_service_id: first.service_id, p_serving_team_ids: null,
     })
-    if (error) return portalJson({ error: MSG.noSePudoGuardar, code: error.code || null }, 500)
+    if (error) {
+      if (/motivo es obligatorio/i.test(error.message || '')) return portalJson({ error: MSG.escribeElMotivo }, 400)
+      return portalJson({ error: MSG.noSePudoGuardar, code: error.code || null }, 500)
+    }
     return portalJson({ ok: true })
   }
 

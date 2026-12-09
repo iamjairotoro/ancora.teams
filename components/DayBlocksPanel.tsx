@@ -75,7 +75,7 @@ export default function DayBlocksPanel(props: DayBlocksPanelProps) {
             const i = info(memberId)
             const blockedNames = i.blocked.map(t => teamById.get(t)!.name)
             const availableNames = i.available.map(t => teamById.get(t)!.name)
-            const phrase = personPhrase({ viewer, blockedNames, availableNames, allBlocked: i.allBlocked, onlyTeam: i.onlyTeam, noTeam: i.p.noTeam })
+            const phrase = personPhrase({ viewer, blockedNames, availableNames, allBlocked: i.allBlocked, onlyTeam: i.onlyTeam, noTeam: i.p.noTeam, sirve: i.p.sirve })
             const pos = positionsInTeams(positionsOf, memberId, i.blocked)
             // Administración: un punto por equipo de la persona (lleno/aro). Líder: un punto por equipo bloqueado SUYO.
             const dotTeams = isAdmin && i.mine.length ? i.mine : i.blocked
@@ -91,7 +91,7 @@ export default function DayBlocksPanel(props: DayBlocksPanelProps) {
                 </div>
                 <div className={styles.tx}>{phrase}</div>
                 {pos.length > 0 && <div className={styles.pos}>{pos.join(' · ')}</div>}
-                <div className={styles.rs}>{i.p.reasons.length ? `Motivo: ${i.p.reasons.join(' · ')}` : 'Sin motivo'}</div>
+                {!i.p.sirve && <div className={styles.rs}>{i.p.reasons.length ? `Motivo: ${i.p.reasons.join(' · ')}` : 'Sin motivo'}</div>}
               </div>
             )
           })}
@@ -126,7 +126,7 @@ export default function DayBlocksPanel(props: DayBlocksPanelProps) {
                     <div key={m} className={styles.pr}>
                       <span className={styles.nm}>{fullName(personById.get(m))}</span>
                       {pos.length > 0 && <span className={styles.pos}>{pos.join(' · ')}</span>}
-                      <span className={styles.rs}>{i.p.reasons.length ? i.p.reasons.join(' · ') : 'Sin motivo'}</span>
+                      <span className={styles.rs}>{i.p.sirve ? i.p.sirve : i.p.reasons.length ? i.p.reasons.join(' · ') : 'Sin motivo'}</span>
                       {tag && <span className={styles.tag}>{tag}</span>}
                     </div>
                   )
@@ -141,7 +141,7 @@ export default function DayBlocksPanel(props: DayBlocksPanelProps) {
               {day.noTeam.slice().sort(byName).map(m => (
                 <div key={m} className={styles.pr}>
                   <span className={styles.nm}>{fullName(personById.get(m))}</span>
-                  <span className={styles.rs}>{info(m).p.reasons.length ? info(m).p.reasons.join(' · ') : 'Sin motivo'}</span>
+                  <span className={styles.rs}>{info(m).p.sirve ? info(m).p.sirve : info(m).p.reasons.length ? info(m).p.reasons.join(' · ') : 'Sin motivo'}</span>
                 </div>
               ))}
             </div>

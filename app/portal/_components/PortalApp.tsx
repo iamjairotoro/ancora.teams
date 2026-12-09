@@ -461,7 +461,7 @@ export default function PortalApp({ token }: { token: string | null }) {
 
   // ── RENDER ──
   return(
-    <><div className={`portal-root ${ui.raiz}${tab==='chats'&&chatOpen?` ${ui.raizChat}`:''}${barraOculta?` ${ui.sinBarra}`:''}`}>
+    <><div className={`portal-root ${ui.raiz}${tab==='chats'&&chatOpen?` ${ui.raizChat}`:''}${barraOculta?` ${ui.sinBarra}`:''}${tabC==='home'?` ${ui.conInicio}`:''}`}>
       <PortalStatusFade/>
       <PortalBarraSuperior boton={botonDelPortal(administracion)} oculta={barraOculta}/>
 
