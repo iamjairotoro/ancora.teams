@@ -46,7 +46,8 @@ correr(async () => {
     const t = fuente('app/portal/_components/PortalApp.tsx')
     assert.ok(/setErrorCarga\('agenda'\)/.test(t) && /setErrorCarga\(p=>p\?\?'canciones'\)/.test(t))
     assert.equal((t.match(/'No se pudo cargar tu agenda\. '\+TEXTOS\.revisaConexion/g) || []).length, 3, 'Inicio, Servicios y Canciones'); assert.equal((t.match(/bloqueError\(/g) || []).length, 3, 'Inicio, Servicios y Canciones lo usan')
-    assert.equal((t.match(/setErrorCarga\('agenda'\); setTab\(t=>t==='servicios'\?t:'home'\)/g) || []).length, 2, 'si la agenda no cargó, una pestaña restaurada de Canciones, Chats o Perfil (que sin datos quedarían en blanco) vuelve a Inicio')
+    assert.equal((t.match(/setErrorCarga\('agenda'\); setTab\(t=>pestanaTrasCarga\(t,'agenda',esRecarga\) as Tab\)/g) || []).length, 2, 'si la agenda no cargó, la carga inicial lleva a Inicio a una pestaña restaurada de Canciones, Chats o Perfil (que sin datos quedarían en blanco); la regla vive en lib/portal/recarga.ts y la recarga al volver la conserva')
+    const { pestanaTrasCarga } = require(resolver(path.join(RAIZ, 'lib/portal/recarga'))); for (const x of ['canciones', 'chats', 'perfil']) assert.equal(pestanaTrasCarga(x, 'agenda', false), 'home'); assert.equal(pestanaTrasCarga('servicios', 'agenda', false), 'servicios')
     assert.ok(/No se pudieron cargar las canciones\. /.test(t)); assert.ok(/onClick=\{\(\)=>\{ void loadData\(\) \}\}>\{TEXTOS\.reintentar\}/.test(t)) })
   await prueba('Checklist, Cronograma y Notas del Servicio dicen «No se pudo cargar…» con «Reintentar» (y no un panel vacío); la nota no se puede escribir si no se pudo leer', async () => {
     const casos = [['components/ChecklistTool.tsx', 'No se pudo cargar el checklist', 2], ['components/ScheduleTool.tsx', 'No se pudo cargar el cronograma', 1], ['components/FreeTextTool.tsx', 'No se pudieron cargar las notas', 1]]

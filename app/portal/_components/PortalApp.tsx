@@ -35,6 +35,7 @@ import Chats from './chats/Chats'
 import { Servicio, type PanelServicio } from './servicio'
 import { cancionesDelProximoServicio } from '@/lib/portal/cancionesDelServicio'
 import { convocatoriaCerrada } from '@/lib/convocatoriaCerrada'
+import { pestanaTrasCarga } from '@/lib/portal/recarga'
 
 // Types
 interface Song { id:string;nombre:string;artista:string;tono_original?:string;bpm?:number;compas?:string;link_spotify?:string;link_letras?:string;link_recursos?:string;duracion_min?:number;notas?:string }
@@ -154,7 +155,8 @@ export default function PortalApp({ token }: { token: string | null }) {
     return cargo
   },[token])
   const diasBloqueados=useMemo(()=>diasParaMostrar(bloqueos.estado,diasBloqueadosParaTodos(bloqueos.filas,bloqueos.equipos)),[bloqueos])
-  const loadData = useCallback(async()=>{
+  // `esRecarga`: la recarga al volver a la app (visibilitychange / focus). La carga inicial y «Reintentar» se comportan como siempre; la recarga nunca cambia la pestaña (lib/portal/recarga.ts).
+  const cargar = useCallback(async(esRecarga:boolean)=>{
     setErrorCarga(null)
     try{
     const [portalRes, svcsRes] = await Promise.all([
@@ -169,7 +171,7 @@ export default function PortalApp({ token }: { token: string | null }) {
     }
     const data = await portalRes.json()
     // Si no cargó la agenda se dice («Reintentar»): antes se veía el mensaje de «no tienes nada» como si no hubiera servicios.
-    if(!portalRes.ok||data.error){ console.error('[portal] no se pudo cargar la agenda: respondió',portalRes.status); setErrorCarga('agenda'); setTab(t=>t==='servicios'?t:'home'); setLoading(false); return }
+    if(!portalRes.ok||data.error){ console.error('[portal] no se pudo cargar la agenda: respondió',portalRes.status); setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false); return }
     setMember(data.member)
     const merged = [...(data.services||[]), ...(data.ensayos||[])].sort((a:any,b:any)=>a.service.fecha.localeCompare(b.service.fecha))
     setServices(merged)
@@ -189,7 +191,7 @@ export default function PortalApp({ token }: { token: string | null }) {
       setFavoriteIds(new Set<string>(favData.songIds||[]))
     }else{
       setAllSongs([]); setFavoriteIds(new Set<string>())
-      setTab(t=>t==='canciones'?'home':t)
+      setTab(t=>pestanaTrasCarga(t,'sin-biblioteca',esRecarga) as Tab)
     }
     const svcsData=svcsRes.ok?await svcsRes.json():{services:[]}
     // Hasta el cierre de la convocatoria (fin del día en America/Santiago), con la misma regla que el servidor: no por hora de fin ni por el reloj del aparato.
@@ -199,8 +201,10 @@ export default function PortalApp({ token }: { token: string | null }) {
     // Load date blocks
     await cargarBloqueos()
     setLoading(false)
-    }catch(e:any){ console.error('[portal] no se pudo cargar:',e?.message||e); setErrorCarga('agenda'); setTab(t=>t==='servicios'?t:'home'); setLoading(false) }
+    }catch(e:any){ console.error('[portal] no se pudo cargar:',e?.message||e); setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false) }
   },[token,isMe,cargarBloqueos])
+  const loadData = useCallback(()=>cargar(false),[cargar])
+  const recargarAlVolver = useCallback(()=>cargar(true),[cargar])
 
   useEffect(()=>{loadData()},[loadData])
   // Punto 52: responder, «Aceptar aquí en su lugar» y «Quitar mi confirmación» (piezas reutilizables de ./convocatorias).
@@ -324,7 +328,7 @@ export default function PortalApp({ token }: { token: string | null }) {
   // en segundo plano, recargamos los datos — evita tener que forzar cierre/apertura.
   useEffect(()=>{
     function onVisible(){
-      if(document.visibilityState==='visible') loadData()
+      if(document.visibilityState==='visible') recargarAlVolver()
     }
     document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('focus', onVisible)
@@ -332,7 +336,7 @@ export default function PortalApp({ token }: { token: string | null }) {
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('focus', onVisible)
     }
-  },[loadData])
+  },[recargarAlVolver])
 
   useEffect(()=>{
     sessionStorage.setItem('ancora-last-tab', tab)
