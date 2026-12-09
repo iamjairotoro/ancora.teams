@@ -369,6 +369,10 @@ html{ font-size:100%; }
    También son números en JavaScript la capa por defecto de MenuFlotante (29/30) y la de PantallaAdjuntos (27). No hay un z-index por encima de --z-ventana salvo el arranque. */
 :root{
   --safe-top: env(safe-area-inset-top, 0px);
+  /* Cabecera del TELÉFONO, compartida por la barra del portal (PortalBarraSuperior) y la de administración (AppShell): mismo relleno vertical, misma fila (alto del botón de modo, 32 visibles y 44 de zona táctil) y mismo espacio entre la línea de la barra y el primer texto. Los componentes siguen separados. */
+  --anc-barra-pad-y: 10px;
+  --anc-barra-fila: max(32px, 2rem);
+  --anc-barra-a-contenido: 20px;
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);

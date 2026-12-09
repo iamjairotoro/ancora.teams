@@ -19,6 +19,8 @@
 @media (max-width:768px){
   .contenido{ padding-top:0.5rem; }
   .sinBarra .contenido{ padding-top:calc(1.25rem + var(--safe-top)); }
+  /* Inicio: igual que administración, --anc-barra-a-contenido entre la línea de la barra y el primer texto (sin barra manda la regla de arriba). */
+  .conInicio:not(.sinBarra) .contenido{ padding-top:var(--anc-barra-a-contenido); }
 }
 .cargando{ min-height:100vh; background:var(--anc-bg); background-attachment:fixed; display:flex; align-items:center; justify-content:center; }
 .giro{ width:1.75rem; height:1.75rem; border:2px solid var(--anc-ink); border-top-color:transparent; border-radius:50%; animation:giro 1s linear infinite; }
