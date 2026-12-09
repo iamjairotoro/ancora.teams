@@ -32,4 +32,8 @@ t('el botón de modo ya no está en la fila de la fecha del Inicio', () => { ass
 t('el subtítulo del Home de administración en teléfono dice la marca («Ancora Teams»), igual que la barra del portal; el escritorio (AppShell) sigue con el nombre de la organización', () => {
   const pg = leer('app/home/page.tsx'); assert.match(pg, /<HomeAdminMovil\s+orgName=\{NOMBRE_MARCA\}/); assert.match(pg, /import \{ NOMBRE_MARCA \} from '@\/lib\/organizacion'/)
   assert.match(leer('components/AppShell.tsx'), /orgName/); assert.doesNotMatch(leer('components/AppShell.tsx'), /NOMBRE_MARCA/) })
+t('la marca «Ancora Teams» también es el título de la pestaña y el álbum del reproductor (lock screen); logins, correos y remitente no se tocaron en esta tanda', () => {
+  const lay = leer('app/layout.tsx'); assert.match(lay, /title: NOMBRE_MARCA,/); assert.match(lay, /import \{ NOMBRE_MARCA \} from '@\/lib\/organizacion'/); assert.doesNotMatch(lay, /Ancora Setlist/)
+  const rep = leer('app/portal/_components/ReproductorFlotante.tsx'); assert.match(rep, /album: NOMBRE_MARCA/); assert.match(rep, /import \{ NOMBRE_MARCA \} from '@\/lib\/organizacion'/)
+  assert.match(leer('lib/email.ts'), /Ancora Setlist </); assert.match(leer('app/login/page.tsx'), /equipo Áncora/); assert.match(leer('app/portal/_components/PortalLogin.tsx'), /Mi espacio Áncora/) })
 console.log(`${n} comprobaciones OK`)
