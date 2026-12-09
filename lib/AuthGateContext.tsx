@@ -50,6 +50,8 @@ const AuthGateContext = createContext<AuthGateContextValue | null>(null)
 
 export function AuthGateProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AuthGateState>({ status: 'idle' })
+  const estadoRef = useRef<AuthGateState>(state)
+  estadoRef.current = state
   // Se pone en true la primera vez que algún useAuthGate() pide arrancar.
   // Mientras siga en false (rutas públicas que nunca llaman al hook), ni
   // resolve() ni el listener de abajo disparan ninguna consulta.
@@ -58,10 +60,14 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
 
   // El cliente de Supabase se baja SOLO cuando alguna página pide la sesión (home/admin): el provider vive en el layout de toda la app y no debe cargarlo en /login ni en el portal.
   // Si no se pudo bajar (sin conexión) se reintenta una vez; si sigue fallando, se informa «sin sesión» (cada página decide qué hacer, como con cualquier otra falta de sesión).
-  const resolve = useCallback(async () => {
-    setState({ status: 'loading' })
+  // `silenciosa` (solo cuando ya había una sesión lista): Supabase emite SIGNED_IN cada vez que la app vuelve de segundo plano, aunque sea la misma persona. Esa revisión NO pasa por 'loading':
+  // las pantallas (admin, home) reemplazan todo por el esqueleto mientras no hay rol listo, y eso desmontaba el editor de letra con lo escrito sin guardar. En silencio el estado se conserva
+  // y solo se reemplaza si el resultado cambió de verdad (otra cuenta o otro rol); una falla pasajera (sin señal) no saca a nadie de su pantalla.
+  const resolve = useCallback(async (silenciosa = false) => {
+    if (!silenciosa) setState({ status: 'loading' })
+    const fallar = () => { if (!silenciosa) setState({ status: 'denied' }) }
     let supabase: Awaited<ReturnType<typeof cargarSupabase>>
-    try { supabase = await cargarSupabase() } catch { await new Promise(r => setTimeout(r, 800)); try { supabase = await cargarSupabase() } catch { setState({ status: 'denied' }); return } }
+    try { supabase = await cargarSupabase() } catch { await new Promise(r => setTimeout(r, 800)); try { supabase = await cargarSupabase() } catch { fallar(); return } }
     const { data: { session } } = await supabase.auth.getSession()
     if (!session?.user?.email) { setState({ status: 'denied' }); return }
     const email = session.user.email
@@ -87,10 +93,11 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
       portalToken = inv?.token || null
     }
 
-    setState({
+    const listo: AuthGateState = {
       status: 'ready', email, memberId: member?.id || null, portalToken,
       isOrgAdmin: !!isOrgAdmin, isOrgOwner, isAnyTeamLeader: !!isAnyTeamLeader,
-    })
+    }
+    setState(prev => silenciosa && prev.status === 'ready' && JSON.stringify(prev) === JSON.stringify(listo) ? prev : listo)
   }, [])
 
   const ensureStarted = useCallback(() => {
@@ -110,7 +117,8 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
     cargarSupabase().then(supabase => {
       if (cancelado) return
       suscripcion = supabase.auth.onAuthStateChange((event) => {
-        if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') resolve()
+        if (event === 'SIGNED_OUT') resolve()
+        else if (event === 'SIGNED_IN') resolve(estadoRef.current.status === 'ready')
       }).data.subscription
     }).catch(() => {})
     return () => { cancelado = true; suscripcion?.unsubscribe() }
