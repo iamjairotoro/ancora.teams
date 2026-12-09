@@ -28,17 +28,5 @@ correr(async () => {
     const tres = dibujar(3, 'todos', ['e0', 'e1', 'e2']); assert.ok(tres.includes('Todos') && tres.includes('Elegir') && tres.includes('Equipo 0, Equipo 1 y Equipo 2') && (tres.match(/<i /g) || []).length === 3)
     const seis = dibujar(6, 'todos', eq(6).map(e => e.id)); assert.equal((seis.match(/<i /g) || []).length, 4, 'a lo sumo 4 puntos')
     const fichas = dibujar(6, 'elegir', ['e1']); assert.equal((fichas.match(/aria-pressed/g) || []).length, 6); assert.equal((fichas.match(/aria-pressed="true"/g) || []).length, 1) })
-  await prueba('la hoja del Inicio: selector compartido, motivo SIGUE siendo opcional, fichas de motivo y «Otro motivo (opcional)», botones anc-bt, columna con pie fijo, ayuda sobre los botones; guarda sin teamIds en «Todos»', async () => {
-    const h = leer('components/home/HojaBloqueo.tsx'), i = leer('components/home/HojaInferior.tsx'), c = leer('components/home/tira-dias.module.css')
-    assert.ok(/<SelectorEquipos equipos=\{equipos\}/.test(h) && /ayudaEquipos\(equipos\.length, sel\.marcados\.length\)/.test(h) && /equiposAGuardar\(sel\.todos, sel\.marcados\)/.test(h))
-    assert.ok(!/Escribe el motivo|disabled=\{[^}]*texto|disabled=\{[^}]*chip/.test(h), 'el motivo no es obligatorio'); assert.ok(/MOTIVOS_RAPIDOS\.map/.test(h) && /T\.otroMotivo/.test(h))
-    assert.ok(/className="anc-bt anc-bt--s anc-bt--c"/.test(h) && /className="anc-bt anc-bt--p anc-bt--c"/.test(h) && /disabled=\{guardando \|\| !listos\}/.test(h), 'botones con las medidas anc-bt; apagado con «Elige al menos un equipo.»')
-    assert.ok(/columna \? `\$\{ui\.hoja\} \$\{ui\.hojaColumna\}`/.test(i)); assert.ok(/onCerrar=\{props\.onCerrar\} columna>/.test(h))
-    const m = c.slice(c.indexOf('.hojaColumna')); assert.ok(/@media \(max-width:768px\)\{\s*\.hojaColumna/.test(c) && /\.hojaColumna\{ display:flex; flex-direction:column; overflow:hidden; \}/.test(m) && /\.hojaCuerpo\{ flex:1 1 auto; min-height:0; overflow-y:auto;/.test(m) && /\.hojaPie\{ flex:none;/.test(m), 'cuerpo que se desplaza y pie fijo, solo teléfono')
-    assert.ok(/\.campo\{ border:1px solid var\(--anc-borde-control\)/.test(m) && /\.chip\{ box-sizing:border-box; border:1px solid var\(--anc-borde-control\)/.test(m), 'campo y fichas de motivo con el borde de control') })
-  await prueba('el aviso de la hoja del Inicio se adapta: un solo equipo en singular, «Todos» → «de tus equipos», «Elegir» → «de los equipos elegidos»', async () => {
-    const h = leer('components/home/HojaBloqueo.tsx'), X = require(resolver(path.join(RAIZ, 'lib/textos/tiraDias'))).TEXTOS_TIRA
-    assert.ok(/equipos\.length < 2 \? T\.hojaBloqueoAviso : sel\.modo === 'todos' \? T\.hojaBloqueoAvisoTodos : T\.hojaBloqueoAvisoElegidos/.test(h))
-    assert.equal(X.hojaBloqueoAvisoTodos, 'Tu motivo lo ven los líderes de tus equipos.'); assert.equal(X.hojaBloqueoAvisoElegidos, 'Tu motivo lo ven los líderes de los equipos elegidos.'); assert.equal(X.hojaBloqueoAviso, 'Tu motivo lo ven los líderes de tu equipo.') })
   terminar()
 })

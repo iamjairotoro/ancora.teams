@@ -17,12 +17,7 @@ export function estadoDeFecha(filas: readonly FilaFecha[], fecha: string): Estad
   return { tipo: 'bloqueada', motivo: rows.map(r => r.reason).find(Boolean) || '', equipoIds: todos ? null : Array.from(new Set(rows.map(r => r.team_id as string))) }
 }
 
-/** El enlace ?flujoFecha=1 enciende el flujo (guarda la marca en localStorage); ?flujoFecha=0 lo apaga. Otro valor o ausente: no toca nada. */
-export const marcaPorEnlace = (busqueda: string): '1' | '0' | null => { const v = new URLSearchParams(busqueda).get('flujoFecha'); return v === '1' || v === '0' ? v : null }
 
-/** Interruptor del flujo nuevo: apagado por defecto, para que una futura unión de dev a main no entregue un flujo a medias. */
-export const CLAVE_FLUJO_FECHA = 'ancora.flujoFecha'
-export const flujoFechaActivo = (leer: (k: string) => string | null): boolean => leer(CLAVE_FLUJO_FECHA) === '1'
 
 /** ¿Se ofrece «Seleccionar equipo»? Solo con dos o más equipos activos; con uno o ninguno queda solo «Bloquear fecha». */
 export const ofreceSeleccionar = (equipos: readonly EquipoFecha[]): boolean => equipos.length >= 2

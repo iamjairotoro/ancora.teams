@@ -2,7 +2,7 @@
 // La pestaña Disponibilidad del portal (punto 54, commit 4): reemplaza al calendario provisional del punto 51 (hoja del Inicio y /portal/[token]/disponibilidad). Referencia: docs/mockup-musico-v2.html (Disponibilidad).
 // Calendario del mes (hay servicio = punto bajo el número; todos los equipos bloqueados = día relleno; solo algunos = contorno con esquina marcada), la nota, «Mis bloqueos» y «Bloquear un rango».
 // Al tocar un día —o una fila de «Mis bloqueos»— se abre la HOJA del día (hoja.module.css): servicio de ese día, motivo, equipos Disponible/Bloqueado y guardar. Los bloqueos son POR EQUIPO (punto 51b) y se guardan con
-// /api/portal/bloqueos (set_date_blocks), igual que antes. Las filas de bloqueos viven en el padre (PortalApp): así Servicios sabe qué días quedaron bloqueados sin volver a pedirlos.
+// /api/portal/bloqueos (set_date_blocks_v2), igual que antes. Las filas de bloqueos viven en el padre (PortalApp): así Servicios sabe qué días quedaron bloqueados sin volver a pedirlos.
 import { useTecladoHoja } from '@/components/useTecladoHoja'
 import { atributosHoja, useCongelado, usePresencia } from '@/lib/usePresencia'
 import { avisar } from '@/lib/ventanas/ventanas'

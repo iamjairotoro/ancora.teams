@@ -1,4 +1,4 @@
-// Flujo de fecha — PASO 2+3: las reglas del motivo (una sola fuente), el estado que sale de las filas, el enlace ?flujoFecha=1 y la RUTA /api/portal/bloqueos EJECUTADA con una base falsa:
+// Flujo de fecha — PASO 2+3: las reglas del motivo (una sola fuente), el estado que sale de las filas, y la RUTA /api/portal/bloqueos EJECUTADA con una base falsa:
 // guarda por set_date_blocks_v2, un bloqueo sin motivo es 400 «Escribe el motivo» (nunca 500), «sirve en» no pide motivo y la función vieja no se llama. Sin base de datos real.
 // Correr: `node tests/portal/fecha-flujo-guardado.test.js`.
 const { assert, prueba, terminar, correr, resolver, RAIZ } = require('./_banco')
@@ -47,11 +47,6 @@ correr(async () => {
     assert.deepEqual(L.estadoDeFecha([{ blocked_date: D, team_id: 'a', reason: 'Viaje' }, { blocked_date: D, team_id: 'b', reason: 'Viaje' }], D), { tipo: 'bloqueada', motivo: 'Viaje', equipoIds: ['a', 'b'] })
     assert.deepEqual(L.estadoDeFecha([{ blocked_date: D, team_id: 'b', reason: null, serving_team_ids: ['a'] }], D), { tipo: 'sirve', equipoIds: ['a'] })
     assert.deepEqual(L.estadoDeFecha([{ blocked_date: D, team_id: 'a', reason: null }], D), { tipo: 'bloqueada', motivo: '', equipoIds: ['a'] }, 'una fila antigua sin motivo sigue siendo un bloqueo') })
-  await prueba('el enlace ?flujoFecha=1 enciende, ?flujoFecha=0 apaga, cualquier otra cosa no toca nada', async () => {
-    assert.equal(L.marcaPorEnlace('?flujoFecha=1'), '1'); assert.equal(L.marcaPorEnlace('?x=2&flujoFecha=1'), '1'); assert.equal(L.marcaPorEnlace('?flujoFecha=0'), '0')
-    for (const q of ['', '?flujoFecha=', '?flujoFecha=2', '?flujoFecha=true', '?otra=1']) assert.equal(L.marcaPorEnlace(q), null, q)
-    const panel = leer('app/portal/_components/inicio/PanelDiaUsuario.tsx'); assert.match(panel, /marcaPorEnlace\(window\.location\.search\)/); assert.match(panel, /setItem\(CLAVE_FLUJO_FECHA, '1'\)/) })
-
   await prueba('RUTA POST: bloqueo sin motivo → 400 «Escribe el motivo», sin 500 y sin escribir (cliente viejo: sin reason, null, vacío, espacios, ancho cero)', async () => {
     for (const reason of [undefined, null, '', '   ', '​', '​ ﻿']) { nuevo(); const r = await ruta.POST(req({ date: D, reason }))
       assert.equal(r.status, 400, JSON.stringify(reason)); assert.equal(r.cuerpo.error, 'Escribe el motivo'); assert.equal(rpcs().length, 0, 'no se escribe nada') }

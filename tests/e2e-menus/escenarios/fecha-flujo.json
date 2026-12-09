@@ -4,7 +4,6 @@
   "mock": "tira",
   "ruta": "/portal/t65",
   "pasos": [
-   "l:ancora.flujoFecha=1",
    "l:__equipos=1",
    "e:3000",
    "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
@@ -18,7 +17,6 @@
   "mock": "tira",
   "ruta": "/portal/t65",
   "pasos": [
-   "l:ancora.flujoFecha=1",
    "l:__equipos=3",
    "e:3000",
    "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
@@ -32,7 +30,6 @@
   "mock": "tira",
   "ruta": "/portal/t65",
   "pasos": [
-   "l:ancora.flujoFecha=1",
    "l:__equipos=3",
    "e:3000",
    "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
@@ -48,7 +45,6 @@
   "mock": "tira",
   "ruta": "/portal/t65",
   "pasos": [
-   "l:ancora.flujoFecha=1",
    "l:__equipos=3",
    "e:3000",
    "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
@@ -66,7 +62,6 @@
   "mock": "tira",
   "ruta": "/portal/t65",
   "pasos": [
-   "l:ancora.flujoFecha=1",
    "l:__equipos=3",
    "e:3000",
    "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
@@ -86,7 +81,6 @@
   "mock": "tira",
   "ruta": "/portal/t65",
   "pasos": [
-   "l:ancora.flujoFecha=1",
    "l:__equipos=3",
    "e:3000",
    "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
@@ -106,7 +100,6 @@
   "mock": "tira",
   "ruta": "/portal/t65",
   "pasos": [
-   "l:ancora.flujoFecha=1",
    "l:__equipos=3",
    "e:3000",
    "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
@@ -127,7 +120,6 @@
   "mock": "tira",
   "ruta": "/portal/t65",
   "pasos": [
-   "l:ancora.flujoFecha=1",
    "l:__equipos=3",
    "e:3000",
    "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
@@ -143,7 +135,6 @@
   "mock": "tira",
   "ruta": "/portal/t65",
   "pasos": [
-   "l:ancora.flujoFecha=1",
    "l:__equipos=3",
    "e:3000",
    "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
@@ -161,7 +152,6 @@
   "mock": "tira",
   "ruta": "/portal/t65",
   "pasos": [
-   "l:ancora.flujoFecha=1",
    "l:__equipos=3",
    "e:3000",
    "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
@@ -181,7 +171,6 @@
   "mock": "tira",
   "ruta": "/portal/t65",
   "pasos": [
-   "l:ancora.flujoFecha=1",
    "l:__equipos=1",
    "e:3000",
    "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
@@ -197,7 +186,6 @@
   "mock": "tira",
   "ruta": "/portal/t65",
   "pasos": [
-   "l:ancora.flujoFecha=1",
    "l:__equipos=3",
    "e:3000",
    "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
@@ -220,7 +208,6 @@
   "mock": "tira",
   "ruta": "/portal/t65",
   "pasos": [
-   "l:ancora.flujoFecha=1",
    "l:__equipos=3",
    "e:3000",
    "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
@@ -245,7 +232,6 @@
   "mock": "tira",
   "ruta": "/portal/t65",
   "pasos": [
-   "l:ancora.flujoFecha=1",
    "l:__equipos=3",
    "e:3000",
    "j:document.querySelectorAll('[aria-label=\"Días\"] button')[17].click()",
@@ -263,7 +249,6 @@
   "mock": "tira",
   "ruta": "/portal/t65",
   "pasos": [
-   "l:ancora.flujoFecha=1",
    "l:__equipos=3",
    "l:__falla=1",
    "e:3000",
@@ -282,7 +267,7 @@
  {
   "id": "ff3-por-enlace",
   "mock": "tira",
-  "ruta": "/portal/t65?flujoFecha=1",
+  "ruta": "/portal/t65",
   "pasos": [
    "l:__equipos=3",
    "e:3000",
