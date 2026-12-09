@@ -1,0 +1,49 @@
+[
+ {
+  "id": "motivo-vacio",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=3",
+   "e:3000",
+   "j:[...document.querySelectorAll('[aria-label=\"Días\"] button')].find(b=>b.textContent.trim().startsWith('12')).click()",
+   "e:600",
+   "t:Seleccionar equipo o bloquear",
+   "e:900",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Bloquear fecha')).click()",
+   "e:700"
+  ]
+ },
+ {
+  "id": "motivo-lleno",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=3",
+   "e:3000",
+   "j:[...document.querySelectorAll('[aria-label=\"Días\"] button')].find(b=>b.textContent.trim().startsWith('12')).click()",
+   "e:600",
+   "t:Seleccionar equipo o bloquear",
+   "e:900",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Bloquear fecha')).click()",
+   "e:700",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Viaje').click()",
+   "e:300"
+  ]
+ },
+ {
+  "id": "motivo-uno",
+  "mock": "tira",
+  "ruta": "/portal/t65",
+  "pasos": [
+   "l:__equipos=1",
+   "e:3000",
+   "j:[...document.querySelectorAll('[aria-label=\"Días\"] button')].find(b=>b.textContent.trim().startsWith('12')).click()",
+   "e:600",
+   "t:Seleccionar equipo o bloquear",
+   "e:900",
+   "j:[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Bloquear fecha')).click()",
+   "e:700"
+  ]
+ }
+]

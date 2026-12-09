@@ -22,6 +22,7 @@ export const TEXTOS_FECHA = {
   motivoTitulo: (dia: string) => `Bloquear ${dia}`,
   motivoTextoVarios: 'No estarás disponible para ningún equipo. Tus líderes verán el motivo.',
   motivoTextoUno: (equipo: string) => `No estarás disponible en ${equipo}. Tu líder verá el motivo.`,
+  motivoApoyoVarios: 'Tus líderes verán el motivo.', motivoApoyoUno: 'Tu líder verá el motivo.',      // la ventana del motivo (teléfono): UNA sola línea de apoyo bajo el título
   motivoEtiqueta: 'Motivo (obligatorio)', motivoPlaceholder: 'Escribe por qué no puedes ese día',
   motivoAyuda: 'Escribe un motivo para poder bloquear.',
   motivoSinCambios: 'Cambia el motivo para poder guardar.',

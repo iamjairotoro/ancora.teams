@@ -95,15 +95,17 @@ export function VentanaMotivo({ abierta, fecha, equipos, inicial = '', editando 
 function CuerpoMotivo({ fecha, equipos, inicial, editando, ocupado, error, onGuardar, onVolver }: { fecha: string; equipos: EquipoFecha[]; inicial: string; editando: boolean; ocupado: boolean; error: string | null; onGuardar: (m: string) => void; onVolver: () => void }) {
   const [texto, setTexto] = useState(inicial), ok = puedeGuardarMotivo(texto, editando ? inicial : null), cuenta = contadorMotivo(texto)
   return (
-    <VentanaCentrada controlada sinIcono titulo={T.motivoTitulo(dia(fecha))} texto={equipos.length === 1 ? T.motivoTextoUno(equipos[0].name) : T.motivoTextoVarios} onCerrar={onVolver} ocupado={ocupado} error={error}
+    <VentanaCentrada controlada sinIcono titulo={T.motivoTitulo(dia(fecha))} texto={equipos.length === 1 ? T.motivoApoyoUno : T.motivoApoyoVarios} compacta onCerrar={onVolver} ocupado={ocupado} error={error}
       botones={[{ texto: T.volver, onClick: onVolver }, { texto: T.bloquear, primario: true, desactivado: !ok, onClick: () => { if (ok) onGuardar(texto.trim()) } }]}>
       <label className={ui.etiquetaMotivo} htmlFor="fecha-motivo">{T.motivoEtiqueta}</label>
-      <textarea id="fecha-motivo" className={ui.motivo} value={texto} maxLength={MOTIVO_MAX} rows={3} placeholder={T.motivoPlaceholder} onChange={e => setTexto(e.target.value)} />
-      <div className={ui.chips} role="group" aria-label="Motivos rápidos">
-        {MOTIVOS_RAPIDOS.map(m => <button key={m} type="button" className={tira.chip} onClick={() => setTexto(m)}>{m}</button>)}
+      <textarea id="fecha-motivo" className={ui.motivo} value={texto} maxLength={MOTIVO_MAX} rows={2} placeholder={T.motivoPlaceholder} onChange={e => setTexto(e.target.value)} />
+      <div className={ui.pieCampo}>
+        {!ok ? <p className={ui.ayudaMotivo}>{editando && puedeGuardarMotivo(texto, null) && !motivoCambio(inicial, texto) ? T.motivoSinCambios : T.motivoAyuda}</p> : <span />}
+        {cuenta && <p className={`${ui.ayudaMotivo} ${ui.cuentaMotivo}`} aria-live="polite">{cuenta}</p>}
       </div>
-      {cuenta && <p className={ui.ayudaMotivo} aria-live="polite">{cuenta}</p>}
-      {!ok && <p className={ui.ayudaMotivo}>{editando && puedeGuardarMotivo(texto, null) && !motivoCambio(inicial, texto) ? T.motivoSinCambios : T.motivoAyuda}</p>}
+      <div className={ui.chips} role="group" aria-label="Motivos rápidos">
+        {MOTIVOS_RAPIDOS.map(m => <button key={m} type="button" className={ui.chipMotivo} onClick={() => setTexto(m)}>{m}</button>)}
+      </div>
     </VentanaCentrada>
   )
 }
