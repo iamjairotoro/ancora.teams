@@ -37,6 +37,7 @@ exports.ADMIN = homeadmin.MOCK + `;(() => {${COMUN}
   const filas = L('__sinbloqueos') === '1' ? [] : [
     { member_id: 'm2', team_id: 't1', blocked_date: dia(4), reason: 'Trabajo' }, { member_id: 'm5', team_id: 't1', blocked_date: dia(4), reason: null }, { member_id: 'm5', team_id: 't2', blocked_date: dia(4), reason: null },
     { member_id: 'm6', team_id: 't2', blocked_date: dia(4), reason: 'Familia' }, { member_id: 'm3', team_id: 't1', blocked_date: dia(2), reason: 'Viaje' }, { member_id: 'm4', team_id: 't1', blocked_date: dia(7), reason: 'Estudios' }]
+    .concat(L('__sirve') === '1' ? [{ member_id: 'm3', team_id: 't1', blocked_date: dia(4), reason: null, serving_team_ids: ['t2'], serving_names: ['Montaje'], serving_other: false }, { member_id: 'm4', team_id: 't1', blocked_date: dia(4), reason: null, serving_team_ids: ['x'], serving_names: [], serving_other: true }] : [])
   window.fetch = async (input, init) => {
     const u = typeof input === 'string' ? input : (input.url || String(input))
     if (u.includes('placeholder.supabase.co') && u.includes('/rpc/team_blocks_in_range')) return j(lider ? filas.filter(x => x.team_id === 't1') : filas)
