@@ -90,6 +90,8 @@ export const TEXTOS_EDITOR = {
   arregloConfirmar: 'Entiendo, guardar igual',
   resumenGuardar: 'Guardar',
   cargarGuardadas: 'Cargar desde las secciones guardadas',
+  borradorRecuperado: 'Recuperamos tu borrador.', borradorDescartar: 'Descartar',
+  borradorAjeno: 'Esta canción cambió desde que escribiste tu borrador.', borradorUsar: 'Usar mi borrador', borradorUsarGuardado: 'Usar lo guardado',
   avisoGuardadas: (n: number, conAcordes: boolean) => `Hay ${n === 1 ? '1 sección guardada' : `${n} secciones guardadas`} que no coinciden con la letra de la ficha. ${conAcordes ? 'Puedes cargarlas con sus acordes.' : 'Puedes cargar su texto; los acordes que no se puedan leer no se cargan.'} Con Deshacer vuelves a lo anterior.`,
   avisoPendiente: 'Se recuperaron los acordes de un guardado que no terminó.',
   noAutorizado: 'No tienes permiso para guardar esta canción. Tus cambios siguen en el editor.',

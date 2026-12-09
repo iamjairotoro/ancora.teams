@@ -16,6 +16,7 @@ import { agregarReferencia, clavesDeLasPartes, desdeEntradas, esPorDefecto, estr
 import { desplazamientoHasta } from './nueva/posicionTexto'
 import TiraPartes, { type ParteTira } from './lectura/TiraPartes'
 import coloresUi from './lectura/partes.module.css'
+import { almacenLocal, borrarBorrador, decidirBorrador, guardarBorrador, leerBorrador, RETRASO_BORRADOR_MS, type Borrador } from '@/lib/borradorCancion'
 import { useTecladoPantalla } from '../useTecladoHoja'
 import ModoAcordes from './ModoAcordes'
 import ui from './editor-cancion-movil.module.css'
@@ -48,6 +49,9 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   const [propia, setPropia] = useState<Estructura | null>(null)    // la estructura propia (solo canción nueva): null = la de por defecto (cada parte una vez, en el orden del texto); vive aquí hasta Guardar
   const [pasoSel, setPasoSel] = useState(0)                         // el último círculo de la tira que se tocó (una parte repetida tiene varios círculos)
   const [activaSec, setActivaSec] = useState(0)                // la parte activa de la tira (solo canción nueva): donde está el cursor o lo último que se tocó
+  const [recuperado, setRecuperado] = useState(false)               // se restauró un borrador al abrir: aviso «Recuperamos tu borrador. Descartar»
+  const [borradorAjeno, setBorradorAjeno] = useState<Borrador | null>(null)   // hay un borrador, pero la canción cambió en el servidor desde entonces: la persona elige (mientras tanto no se guarda ningún borrador nuevo)
+  const cerrado = useRef(false), flushRef = useRef<(() => void) | null>(null)
   const [confirmado, setConfirmado] = useState(false)          // el resumen se pide una vez por apertura del editor
   const raizRef = useRef<HTMLDivElement>(null), areaRef = useRef<HTMLTextAreaElement>(null), selectRef = useRef<HTMLSelectElement>(null), errorRef = useRef<HTMLDivElement>(null)
   const doc = hist.presente
@@ -65,7 +69,8 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   useTecladoPantalla(raizRef)      // con el teclado abierto, la pantalla entera ocupa justo la zona visible (también si Safari desplazó la vista): la fila de encabezados y «Acordes» quedan pegadas sobre el teclado
 
   const cargar = useCallback(async () => {
-    setEstado('cargando'); setError(null); setConflicto(false)
+    flushRef.current?.()      // lo escrito hasta ahora queda en el borrador ANTES de releer del servidor (p. ej. «Reintentar» tras un conflicto): si la canción cambió, la persona elige y no pierde nada
+    setEstado('cargando'); setError(null); setConflicto(false); setRecuperado(false); setBorradorAjeno(null)
     try {
       const r = await fetch(`/api/admin/canciones/acordes?id=${encodeURIComponent(songId)}`, { cache: 'no-store' })
       const j = r.ok ? await r.json() : null
@@ -74,6 +79,10 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
       const d = c.secciones ? desdeSecciones(c.letra, c.secciones) : null
       const doc0 = d ?? docVacio(c.letra)
       setCarga(c); setHist(nuevoHistorial(doc0)); setTono(c.tono); setInicial({ doc: doc0, tono: c.tono }); setModo(c.letra.trim() ? 'acordes' : 'texto'); setQuitados(null); setGuardadasCargadas(false); setConfirmado(false); setArregloOk(null); setPropia(null); setPasoSel(0); cambiosEst.current = []; setRenombrando(null)
+      const b = leerBorrador(almacenLocal(), songId), dec = decidirBorrador(b, { doc: doc0, tono: c.tono, huella: c.huella ?? null })
+      if (dec === 'ninguno') borrarBorrador(almacenLocal(), songId)
+      else if (dec === 'restaurar' && b) { setHist(registrar(nuevoHistorial(doc0), b.doc)); setTono(b.tono); setPropia(b.propia); setModo(b.doc.texto.trim() ? 'acordes' : 'texto'); setRecuperado(true) }      // Deshacer vuelve a lo guardado
+      else if (dec === 'conflicto') setBorradorAjeno(b)
       setAviso(c.sinConvertir > 0 ? T.avisoSinConvertir : c.secciones && !d ? T.avisoAcordesAntiguos : c.origen === 'pendiente' && d ? T.avisoPendiente : null)
       setEstado('listo')
     } catch { setEstado('error') }
@@ -81,6 +90,28 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   useEffect(() => { void cargar() }, [cargar])
 
   const sucio = !!inicial && (doc !== inicial.doc || tono !== inicial.tono)
+  // Borrador automático (lib/borradorCancion.ts): con un pequeño retraso al escribir y al ocultarse la página. Nunca toca el servidor.
+  const vivo = useRef({ sucio, doc, tono, propia, huella: carga?.huella ?? null, pausa: !!borradorAjeno })
+  vivo.current = { sucio, doc, tono, propia, huella: carga?.huella ?? null, pausa: !!borradorAjeno }
+  const flush = useCallback(() => {
+    const v = vivo.current
+    if (cerrado.current || v.pausa || !v.sucio) return
+    guardarBorrador(almacenLocal(), { v: 1, songId, doc: v.doc, tono: v.tono, propia: v.propia as string[] | null, en: Date.now(), base: v.huella })
+  }, [songId])
+  flushRef.current = flush
+  useEffect(() => {
+    if (estado !== 'listo' || borradorAjeno || cerrado.current) return
+    if (!sucio) { borrarBorrador(almacenLocal(), songId); return }
+    const t = setTimeout(flush, RETRASO_BORRADOR_MS); return () => clearTimeout(t)
+  }, [doc, tono, propia, sucio, estado, borradorAjeno, flush, songId])
+  useEffect(() => {
+    const oculta = () => { if (document.visibilityState === 'hidden') flush() }
+    document.addEventListener('visibilitychange', oculta); window.addEventListener('pagehide', flush)
+    return () => { document.removeEventListener('visibilitychange', oculta); window.removeEventListener('pagehide', flush); flush() }      // y al desmontarse sin haber guardado ni descartado
+  }, [flush])
+  const descartarBorrador = () => { borrarBorrador(almacenLocal(), songId); setRecuperado(false); if (inicial) { setHist(nuevoHistorial(inicial.doc)); setTono(inicial.tono); setPropia(null) } }
+  const usarBorrador = () => { const b = borradorAjeno; if (!b) return; setHist(registrar(nuevoHistorial(inicial?.doc ?? docVacio()), b.doc)); setTono(b.tono); setPropia(b.propia); setBorradorAjeno(null); setRecuperado(true) }
+  const usarGuardado = () => { borrarBorrador(almacenLocal(), songId); setBorradorAjeno(null) }
   useEffect(() => {
     if (!sucio) return
     const f = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
@@ -116,7 +147,8 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   }
   // El aviso rojo vive en una franja fija bajo la barra (no dentro del cuerpo que se desplaza): al aparecer recibe el foco, que lo trae a la vista y lo anuncia. Sin tono, el foco se queda en el selector.
   useEffect(() => { if (error && error !== T.faltaTono) errorRef.current?.focus() }, [error])
-  const salir = nueva ? nueva.onDatos : onCerrar       // en una canción nueva, «‹ Datos» vuelve a la ventana de datos
+  const salirDe = nueva ? nueva.onDatos : onCerrar       // en una canción nueva, «‹ Datos» vuelve a la ventana de datos
+  const salir = () => { cerrado.current = true; borrarBorrador(almacenLocal(), songId); salirDe() }      // salir = descartar lo escrito (si había cambios, antes se pidió confirmar): el borrador se va con ello
   const cancelar = () => (sucio ? setDialogo({ tipo: 'salir' }) : salir())
   const vacioNueva = !!nueva && !doc.texto.trim()      // canción nueva sin nada escrito: tarjeta «Empieza por una parte»
   // Agrega la parte al final del documento y pasa al texto, con el cursor listo para escribir su letra.
@@ -226,7 +258,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
     try {
       const r = await fetch('/api/admin/canciones/acordes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ songId, tono, letra: doc.texto, secciones: aSecciones(doc), base: carga.huella, ...(confirmarArreglo ? { confirmarArreglo: true } : {}), ...(entradas ? { estructura: entradas } : {}) }) })
       const j = await r.json().catch(() => null)
-      if (r.ok) { onGuardado(); return }
+      if (r.ok) { cerrado.current = true; borrarBorrador(almacenLocal(), songId); onGuardado(); return }
       if (r.status === 409 && j?.campo === 'arreglo' && Array.isArray(j.afectadas)) {          // el servidor se adelantó a la pantalla: el mismo resumen, con lo que él encontró
         const afectadas = (j.afectadas as Afectada[]).filter(x => x && typeof x.codigo === 'string' && typeof x.nombre === 'string' && Number.isFinite(x.entradas) && (x.motivo === 'baja' || x.motivo === 'cambia'))
         const base = carga.actual ? resumenDeCambios({ ...carga.actual, letra: carga.letra }, { letra: doc.texto, secciones: aSecciones(doc) }) : null
@@ -248,9 +280,11 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
         ) : <h2>{titulo}</h2>}
         <button type="button" className={`${ui.texto} ${ui.guardar}`} onClick={pedirGuardar} disabled={estado !== 'listo' || guardando || vacioNueva}>{guardando ? T.guardando : T.guardar}</button>
       </div>
-      {estado === 'listo' && (aviso || error || (carga?.guardadas && !guardadasCargadas)) && (
+      {estado === 'listo' && (aviso || error || recuperado || borradorAjeno || (carga?.guardadas && !guardadasCargadas)) && (
         <div className={ui.franja}>
           {aviso && <p className={ui.aviso} role="status">{aviso}</p>}
+          {recuperado && <p className={ui.aviso} role="status">{T.borradorRecuperado} <button type="button" className={ui.texto} onClick={descartarBorrador}>{T.borradorDescartar}</button></p>}
+          {borradorAjeno && <p className={ui.aviso} role="status">{T.borradorAjeno} <button type="button" className={ui.texto} onClick={usarBorrador}>{T.borradorUsar}</button> <button type="button" className={ui.texto} onClick={usarGuardado}>{T.borradorUsarGuardado}</button></p>}
           {carga?.guardadas && !guardadasCargadas && (
             <p className={ui.aviso} role="status">{T.avisoGuardadas(carga.guardadas.nSecciones, !!carga.guardadas.secciones)} <button type="button" className={ui.texto} onClick={cargarGuardadas}>{T.cargarGuardadas}</button></p>
           )}
