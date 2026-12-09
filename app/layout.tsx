@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   description: 'Gestión de setlist y confirmaciones',
   manifest: '/manifest.json',
   icons: { icon: '/icon-192.png?v=2', apple: '/icon-192.png?v=2' },
-  appleWebApp: { capable: true, statusBarStyle: 'default', title: 'Áncora' },
+  appleWebApp: { capable: true, statusBarStyle: 'default', title: NOMBRE_MARCA },
 }
 
 // Punto 42: el fondo del tema oscuro (#1E1E1E), no negro puro.
