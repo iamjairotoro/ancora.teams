@@ -6,8 +6,8 @@ console.log('barra superior del portal (teléfono)')
 const tsx = leer('app/portal/_components/PortalBarraSuperior.tsx'), css = sinCom(leer('app/portal/_components/portal-barra.module.css')), app = leer('app/portal/_components/PortalApp.tsx'), cont = sinCom(leer('app/portal/_components/portal.module.css')), org = leer('lib/organizacion.ts')
 const cuerpoTel = css.slice(css.indexOf('@media (max-width:768px)')), regla = (c, s) => { const i = c.indexOf(s + '{'); return c.slice(i, c.indexOf('}', i)) }
 t('el nombre sale de una constante compartida (la app aún no tiene otra fuente) y el componente solo dibuja: nombre a la izquierda, botón de modo a la derecha, nada si está oculta; sin red ni almacenamiento', () => {
-  assert.match(org, /export const NOMBRE_ORG = 'Iglesia Áncora'/); assert.match(tsx, /import \{ NOMBRE_ORG \} from '@\/lib\/organizacion'/)
-  assert.match(tsx, /if \(oculta\) return null/); assert.match(tsx, /<span className=\{ui\.nombre\}>\{NOMBRE_ORG\}<\/span>\s*<BotonModo modo=\{boton\} className=\{ui\.modoBtn\} \/>/); assert.doesNotMatch(tsx, /fetch|supabase|localStorage|sessionStorage/) })
+  assert.match(org, /export const NOMBRE_ORG = 'Iglesia Áncora'/); assert.match(org, /export const NOMBRE_MARCA = 'Ancora Teams'/); assert.match(tsx, /import \{ NOMBRE_MARCA \} from '@\/lib\/organizacion'/)
+  assert.match(tsx, /if \(oculta\) return null/); assert.match(tsx, /<span className=\{ui\.nombre\}>\{NOMBRE_MARCA\}<\/span>\s*<BotonModo modo=\{boton\} className=\{ui\.modoBtn\} \/>/); assert.doesNotMatch(tsx, /fetch|supabase|localStorage|sessionStorage/) })
 t('PortalApp: la monta con el botón que corresponde al rol (sin rol → solo el nombre) y la quita con un chat abierto o la canción abierta; la franja sólida .statusFade se queda para tapar la zona de la hora', () => {
   assert.match(app, /<PortalBarraSuperior boton=\{botonDelPortal\(administracion\)\} oculta=\{barraOculta\}\/>/)
   assert.match(app, /const barraOculta=\(tab==='chats'&&!!chatOpen\)\|\|!!openSong/); assert.match(app, /<PortalStatusFade\/>/); assert.match(app, /barraOculta\?` \$\{ui\.sinBarra\}`:''/) })
@@ -29,4 +29,7 @@ t('el contenido empieza bajo la barra (teléfono): margen superior de 0,5 rem; s
   const tel = cont.slice(cont.indexOf('@media (max-width:768px)')); assert.match(tel, /\.contenido\{ padding-top:0\.5rem; \}/); assert.match(tel, /\.sinBarra \.contenido\{ padding-top:calc\(1\.25rem \+ var\(--safe-top\)\); \}/)
   assert.match(cont, /\.contenido\{ max-width:500px; margin:0 auto; padding:calc\(1\.25rem \+ var\(--safe-top\)\) calc\(0\.875rem \+ var\(--safe-right\)\) 0\.75rem calc\(0\.875rem \+ var\(--safe-left\)\); \}/) })
 t('el botón de modo ya no está en la fila de la fecha del Inicio', () => { assert.doesNotMatch(leer('app/portal/_components/inicio/InicioTelefono.tsx'), /BotonModo|botonDelPortal|administracion/) })
+t('el subtítulo del Home de administración en teléfono dice la marca («Ancora Teams»), igual que la barra del portal; el escritorio (AppShell) sigue con el nombre de la organización', () => {
+  const pg = leer('app/home/page.tsx'); assert.match(pg, /<HomeAdminMovil\s+orgName=\{NOMBRE_MARCA\}/); assert.match(pg, /import \{ NOMBRE_MARCA \} from '@\/lib\/organizacion'/)
+  assert.match(leer('components/AppShell.tsx'), /orgName/); assert.doesNotMatch(leer('components/AppShell.tsx'), /NOMBRE_MARCA/) })
 console.log(`${n} comprobaciones OK`)
