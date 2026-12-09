@@ -32,11 +32,13 @@ export default function PortalLogin({ notice }: { notice?: string | null }) {
   return (
     <TexBg className="min-h-screen">
       <div className={ui.entrada}>
+        <div className={ui.centro}>
         <div className={ui.marca}>
           {/* Versión clara del logo (crema): el fondo de esta pantalla es negro en cualquier tema, y el verde no se ve sobre negro */}
           <img className={ui.marcaLogo} src="/logo-icon-cream.png" alt="Áncora" />
           <p className={ui.marcaNombre}>{NOMBRE_MARCA}</p>
           <p className={ui.marcaOrg}>{NOMBRE_ORG}</p>
+        </div>
         </div>
 
         <div className={ui.accion}>
