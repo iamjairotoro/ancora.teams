@@ -35,5 +35,5 @@ t('el subtítulo del Home de administración en teléfono dice la marca («Ancor
 t('la marca «Ancora Teams» también es el título de la pestaña y el álbum del reproductor (lock screen); logins, correos y remitente no se tocaron en esta tanda', () => {
   const lay = leer('app/layout.tsx'); assert.match(lay, /title: NOMBRE_MARCA,/); assert.match(lay, /appleWebApp: \{ capable: true, statusBarStyle: 'default', title: NOMBRE_MARCA \}/); assert.match(lay, /import \{ NOMBRE_MARCA \} from '@\/lib\/organizacion'/); assert.doesNotMatch(lay, /Ancora Setlist/)
   const rep = leer('app/portal/_components/ReproductorFlotante.tsx'); assert.match(rep, /album: NOMBRE_MARCA/); assert.match(rep, /import \{ NOMBRE_MARCA \} from '@\/lib\/organizacion'/)
-  assert.match(leer('lib/email.ts'), /Ancora Setlist </); assert.match(leer('app/login/page.tsx'), /equipo Áncora/); assert.match(leer('app/portal/_components/PortalLogin.tsx'), /Mi espacio Áncora/) })
+  assert.match(leer('lib/email.ts'), /Ancora Setlist </); assert.match(leer('app/login/page.tsx'), /equipo Áncora/); assert.match(leer('app/portal/_components/PortalLogin.tsx'), /NOMBRE_MARCA[\s\S]*NOMBRE_ORG/) })
 console.log(`${n} comprobaciones OK`)
