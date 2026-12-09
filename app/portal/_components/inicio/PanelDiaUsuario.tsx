@@ -85,7 +85,7 @@ export default function PanelDiaUsuario({ fecha, hoy, entradas, token, bloqueos,
 
   return (
     <>
-      <PanelDia fecha={fecha} esHoy={fecha === hoy} pasado={pasado} eventos={eventos} acciones={acciones} ocupado={ocupado}
+      <PanelDia fecha={fecha} esHoy={fecha === hoy} pasado={pasado} eventos={eventos} acciones={acciones} ocupado={ocupado} variosEquipos={flujo && bloqueos.equipos.length >= 2}
         bloqueo={b && !flujo ? { motivo: b.motivo, soloEquipos: nombresEquipos } : null}
         onAbrir={e => onAbrirServicio(e.servicioId, e.equipoId)} onBloquear={() => flujo ? abrirHoja() : setHoja(true)} onQuitar={quitar} />
       {flujo && <TarjetaFecha estado={estadoF} equipos={bloqueos.equipos} onQuitar={quitar} onCambiar={() => estadoF.tipo === 'bloqueada' ? abrirMotivo(true) : abrirHoja()} />}

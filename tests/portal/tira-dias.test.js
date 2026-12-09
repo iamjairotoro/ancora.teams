@@ -70,6 +70,19 @@ correr(async () => {
   await prueba('tarjeta sin servicio: «No hay servicio este día» y «Bloquear esta fecha»; un día pasado no ofrece bloquear', async () => {
     const h = dibujar({ fecha: HOY, esHoy: true, pasado: false, eventos: [], acciones: acc() }); assert.ok(h.includes('No hay servicio este día.') && h.includes('Bloquear esta fecha') && h.includes('Hoy') && !h.includes('Abrir servicio'))
     const p = dibujar({ fecha: '2026-11-10', esHoy: false, pasado: true, eventos: [], acciones: acc({ pasado: true }) }); assert.ok(!p.includes('Bloquear esta fecha') && p.includes('ya pasó')) })
+  await prueba('flujo de fecha con 2 o más equipos: el botón dice «Seleccionar equipo o bloquear» y la ayuda «Elige en qué equipo sirves…»; sin `variosEquipos` (1 equipo, ninguno o bandera apagada) todo igual que hoy; un día pasado no ofrece nada', async () => {
+    const v = dibujar({ fecha: HOY, esHoy: true, pasado: false, eventos: [], acciones: acc(), variosEquipos: true })
+    assert.ok(v.includes('Seleccionar equipo o bloquear') && !v.includes('Bloquear esta fecha'), 'el botón nuevo reemplaza al de siempre')
+    assert.ok(v.includes('No hay servicio este día. Elige en qué equipo sirves o bloquea la fecha si no estarás disponible.') && !v.includes('Si no estarás disponible, bloquea la fecha'), 'la ayuda nueva reemplaza a la de siempre')
+    assert.ok(/<svg[^>]*anc-bt__ico[^>]*>[\s\S]*<\/svg><span class="anc-bt__txt">Seleccionar equipo o bloquear<\/span>/.test(v), 'el mismo botón: ícono de calendario y el texto en anc-bt__txt')
+    const uno = dibujar({ fecha: HOY, esHoy: true, pasado: false, eventos: [], acciones: acc(), variosEquipos: false }), sin = dibujar({ fecha: HOY, esHoy: true, pasado: false, eventos: [], acciones: acc() })
+    assert.equal(uno, sin, 'variosEquipos=false es idéntico a no pasarlo'); assert.ok(sin.includes('Bloquear esta fecha') && sin.includes('No hay servicio este día. Si no estarás disponible, bloquea la fecha para que tu equipo lo sepa.'))
+    const p = dibujar({ fecha: '2026-11-10', esHoy: false, pasado: true, eventos: [], acciones: acc({ pasado: true }), variosEquipos: true }); assert.ok(!p.includes('Seleccionar equipo') && p.includes('ya pasó'))
+    const con = dibujar({ fecha: '2026-11-22', esHoy: false, pasado: false, eventos: [ev], acciones: acc({ hayServicio: true }), variosEquipos: true }); assert.ok(con.includes('Seleccionar equipo o bloquear') && con.indexOf('Abrir servicio') < con.indexOf('Seleccionar equipo o bloquear') && !con.includes('No hay servicio')) })
+  await prueba('quién activa el texto nuevo: solo el Home de usuario, con la bandera encendida y 2 o más equipos activos; la vista de administración y de líder nunca lo recibe', async () => {
+    const u = leer('app/portal/_components/inicio/PanelDiaUsuario.tsx'); assert.match(u, /variosEquipos=\{flujo && bloqueos\.equipos\.length >= 2\}/)
+    assert.doesNotMatch(leer('components/home/HomeAdminMovil.tsx'), /variosEquipos/); assert.match(leer('components/home/PanelDia.tsx'), /variosEquipos = false/)
+    assert.equal(require(resolver(path.join(RAIZ, 'lib/textos/tiraDias'))).TEXTOS_TIRA.seleccionarOBloquear, 'Seleccionar equipo o bloquear'); assert.equal(require(resolver(path.join(RAIZ, 'lib/textos/tiraDias'))).TEXTOS_TIRA.bloquear, 'Bloquear esta fecha') })
   await prueba('tarjeta con bloqueo: «Fecha bloqueada», el motivo y «Quitar bloqueo»; sin motivo dice «Sin motivo»; si hay servicio avisa que hay que hablar con el líder; un bloqueo de algunos equipos lo dice', async () => {
     const h = dibujar({ fecha: '2026-11-20', esHoy: false, pasado: false, eventos: [], acciones: acc({ bloqueado: true }), bloqueo: { motivo: 'Viaje', soloEquipos: null } })
     assert.ok(h.includes('Fecha bloqueada') && h.includes('Motivo: Viaje') && h.includes('Quitar bloqueo') && !h.includes('Bloquear esta fecha') && !h.includes('habla con tu líder'))
