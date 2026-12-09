@@ -9,7 +9,7 @@ console.log('tipografía: tokens (paso 0)')
 t('hay unos 70 CSS de teléfono (con el calendario compartido) y el archivo de tokens existe', () => { assert.ok(lista.length >= 60, String(lista.length)); assert.ok(Object.keys(tokens).length > 60) })
 t('los pesos valen 400, 500, 600, 700 y 800 (los de siempre)', () => assert.deepEqual(['normal', 'medio', 'fuerte', 'negrita', 'negra'].map(k => tokens['--w-' + k]), ['400', '500', '600', '700', '800']))
 t('ningún token se apoya en otra variable que no sea --esc (así valen lo mismo que el valor suelto)', () => { for (const [k, v] of Object.entries(tokens)) assert.ok(!/var\(--(?!esc\b)/.test(v), `${k}: ${v}`) })
-t('ningún font-weight suelto en los CSS de teléfono', () => { for (const f of lista) for (const m of sinComentarios(leer(f)).matchAll(/font-weight\s*:\s*([^;}!]+)/g)) assert.ok(/^var\(--w-(normal|medio|fuerte|negrita|negra|boton|nombre|marca)(--[a-z]+)?\)$/.test(m[1].trim()) || m[1].trim() === 'inherit', `${f}: font-weight:${m[1]}`) })
+t('ningún font-weight suelto en los CSS de teléfono', () => { for (const f of lista) for (const m of sinComentarios(leer(f)).matchAll(/font-weight\s*:\s*([^;}!]+)/g)) assert.ok(/^var\(--w-(normal|medio|fuerte|negrita|negra|boton|nombre)(--[a-z]+)?\)$/.test(m[1].trim()) || m[1].trim() === 'inherit', `${f}: font-weight:${m[1]}`) })
 t('ningún font-size literal suelto en los CSS de teléfono', () => { for (const f of lista) for (const m of sinComentarios(leer(f)).matchAll(/font-size\s*:\s*([^;}!]+)/g)) { const v = m[1].trim(); assert.ok(/^var\(--fs-[\w-]+\)$/.test(v) || /var\(--(anc-letra-size|nav-label-size|ac-fs)|[\d.]em\b|^inherit$/.test(v), `${f}: font-size:${v}`) } })
 t('cada token que se usa está definido, y cada token definido se usa (o es la base de una variante «--rol»)', () => {
   const usados = new Set(); for (const f of lista) for (const m of leer(f).matchAll(/var\((--(?:w|fs)-[\w-]+)\)/g)) usados.add(m[1])
@@ -35,7 +35,7 @@ t('en teléfono (paso 1 del estilo de botones): etiquetas y chips 400 (--w-fuert
   const seis = [...tel.matchAll(/(--w-[\w-]+):\s*600;/g)].map(m => m[1]); assert.ok(seis.length >= 1); for (const k of seis) assert.match(k, /--cifra$/, k)
   assert.ok(!/:\s*(700|800)\s*;/.test(tel)) })
 t('todo token de tamaño tiene su rol en teléfono (salvo --fs-16px, los campos de texto que no bajan de 16 px)', () => {
-  const dflt = cargar(); for (const k of Object.keys(dflt).filter(k => k.startsWith('--fs-') && k !== '--fs-16px' && k !== '--fs-18px')) { const m = tel.match(new RegExp(k.replace(/[-]/g, '\\-') + ':\\s*var\\(--t-(\\w+)\\)')); assert.ok(m && m[1] in ROLES, k) } })
+  const dflt = cargar(); for (const k of Object.keys(dflt).filter(k => k.startsWith('--fs-') && k !== '--fs-16px')) { const m = tel.match(new RegExp(k.replace(/[-]/g, '\\-') + ':\\s*var\\(--t-(\\w+)\\)')); assert.ok(m && m[1] in ROLES, k) } })
 t('el escritorio no cambia: cada token del paso 0 vale por defecto lo mismo que antes', () => { const base = cp.spawnSync('git', ['show', 'c577fd9:app/ancora-tipo.css'], { cwd: R, encoding: 'utf8' }); if (base.status !== 0) return
   const antes = Object.fromEntries([...base.stdout.matchAll(/(--(?:w|fs)-[\w-]+):\s*([^;]+);/g)].map(m => [m[1], m[2].trim()])), ahora = cargar(); for (const [k, v] of Object.entries(antes)) assert.equal(ahora[k], v, k) })
 t('--anc-e1 es el aro de 1 px y --anc-e2 se suaviza, solo en teléfono; ancora-tokens-v5.css (escritorio) no cambió', () => {

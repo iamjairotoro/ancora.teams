@@ -8,7 +8,6 @@
   --w-fuerte: 600;
   --w-negrita: 700;
   --w-negra: 800;
-  --w-marca: 600;
   --fs-0p96875rem: 0.96875rem;
   --fs-1p5rem: 1.5rem;
   --fs-1p25rem: 1.25rem;
@@ -60,7 +59,6 @@
   --fs-max-12px-calc-16px-esc: max(12px, calc(16px * var(--esc, 1)));
   --fs-max-12px-p9375rem: max(12px, .9375rem);
   --fs-max-13px-calc-16px-esc: max(13px, calc(16px * var(--esc, 1)));
-  --fs-18px: 18px;
   --fs-max-14px-1p0625rem: max(14px, 1.0625rem);
   --fs-max-14px-calc-19px-esc: max(14px, calc(19px * var(--esc, 1)));
   --fs-p5rem: .5rem;
