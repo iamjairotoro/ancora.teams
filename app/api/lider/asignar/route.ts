@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   const sv = await servicioDe(a, b.servicio)
   if (sv === 'error') return falloDeBase()
   if (!sv) return prohibido()
-  if (p.archived_at) return rechazo(409, E.posicionArchivada)
+  if (p.archived_at && b.persona !== null) return rechazo(409, E.posicionArchivada)      // a una posición archivada ya no se asigna a nadie, pero sí se puede QUITAR a quien siguió en ella
   if (cerrado(sv)) return rechazo(409, E.convocatoriaCerrada)
 
   const c = await admin.from('service_position_slots').select('slots_needed').eq('service_id', sv.id).eq('team_position_id', p.id).maybeSingle()
