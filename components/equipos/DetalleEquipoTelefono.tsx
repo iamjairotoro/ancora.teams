@@ -43,6 +43,8 @@ interface Props {
   onArchivarPosicion: (id: string) => Promise<void>   // igual que onQuitar: la hoja se cierra primero
   onGuardarAjustes: (nombre: string, color: TeamColorKey | null) => Promise<string | null>
   onArchivarEquipo: () => void
+  /** El líder usa esta misma pantalla sobre SU equipo: sin «‹ Equipos» (la barra de arriba ya vuelve), sin hacer ni quitar líder, sin archivar el equipo y sin el acceso a la biblioteca (eso es de quien administra). El resto es igual. */
+  modoLider?: boolean
 }
 
 const iniciales = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0]).join('').toLocaleUpperCase('es') || '?'
@@ -69,9 +71,9 @@ export default function DetalleEquipoTelefono(p: Props) {
   return (
     <div className={ui.dcRaiz} {...teamColorProps(equipo.color)}>
       <span className={ui.dcFranja} aria-hidden="true" />
-      <div className={ui.dcNav}>
+      {!p.modoLider && <div className={ui.dcNav}>
         <button type="button" className={ui.dcVolver} onClick={p.onVolver}><ChevronLeft size={20} strokeWidth={1.9} aria-hidden="true" /><span>{T.volver}</span></button>
-      </div>
+      </div>}
       <div className={ui.dcCabeza}>
         <Insignia nombre={equipo.name} color={equipo.color} grande />
         <h2 className={ui.dcNombre}>{equipo.name}</h2>
@@ -106,7 +108,7 @@ export default function DetalleEquipoTelefono(p: Props) {
             <ul className={ui.dcLista}>
               {visibles.map(f => (
                 <li key={f.id} className={ui.dcFila}>
-                  <button type="button" className={ui.dcFilaCuerpo} onClick={() => p.onAbrirPersona(f.memberId)} aria-label={T.abrirFicha(f.nombre)}>
+                  <button type="button" className={ui.dcFilaCuerpo} onClick={() => { if (p.modoLider) { setPersona(f); setPersonaAbierta(true) } else p.onAbrirPersona(f.memberId) }} aria-label={p.modoLider ? T.opciones(f.nombre) : T.abrirFicha(f.nombre)}>
                     <span className={ui.dcIniciales} aria-hidden="true">{iniciales(f.nombre)}</span>
                     <span className={ui.dcTextos}>
                       <span className={ui.dcLinea}><span className={ui.dcPersona}>{f.nombre}</span>{f.esLider && <span className={ui.dcLider}>{T.lider}</span>}</span>
@@ -129,10 +131,10 @@ export default function DetalleEquipoTelefono(p: Props) {
       )}
 
       <Presente abierta={menu}>{() => (
-        <HojaMenu equipo={equipo} conteo={conteo} onCerrar={() => setMenu(false)} onEditar={() => setPestana('settings')} onArchivar={p.onArchivarEquipo} />
+        <HojaMenu equipo={equipo} conteo={conteo} onCerrar={() => setMenu(false)} onEditar={() => setPestana('settings')} onArchivar={p.modoLider ? undefined : p.onArchivarEquipo} />
       )}</Presente>
       <Presente abierta={personaAbierta} valor={persona}>{f => f && (
-        <HojaPersona fila={fresca(f)!} equipo={equipo.name} onCerrar={() => setPersonaAbierta(false)} onLider={p.onCambiarLider} onQuitar={p.onQuitar}
+        <HojaPersona fila={fresca(f)!} equipo={equipo.name} onCerrar={() => setPersonaAbierta(false)} onLider={p.modoLider ? undefined : p.onCambiarLider} onQuitar={p.onQuitar}
           onCambiar={() => { setCambiar(f); setCambiarAbierta(true) }} />
       )}</Presente>
       <Presente abierta={cambiarAbierta} valor={cambiar}>{f => f && (
@@ -186,21 +188,21 @@ function Ajustes(p: Props) {
       {error && <p className={`${ui.aviso} ${ui.avisoError}`} role="alert">{error}</p>}
       {ok && !error && <p className={ui.aviso} role="status">{T.cambiosGuardados}</p>}
       <button type="button" className={`anc-bt anc-bt--p anc-bt--c ${ui.dcGuardar}`} disabled={!listo || guardando} onClick={guardar}>{guardando ? T.guardando : T.guardarCambios}</button>
-      {p.puedeColor && (
+      {p.puedeColor && !p.modoLider && (
         <div className={ui.dcBiblioteca}>
           <LibraryAccessSwitch value={p.biblioteca.value} busy={p.biblioteca.busy} error={p.biblioteca.error} onToggle={p.biblioteca.onToggle} />
         </div>
       )}
-      <div className={ui.dcZona}>
+      {!p.modoLider && <div className={ui.dcZona}>
         <button type="button" className={ui.dcArchivar} onClick={p.onArchivarEquipo}><Archive size={20} strokeWidth={1.7} aria-hidden="true" /><span>{T.zonaArchivar}</span></button>
         <p className={ui.opcionAyuda}>{TE.archivarAyuda}</p>
-      </div>
+      </div>}
     </div>
   )
 }
 
 // ── Hoja de una persona (desde el «···» de su fila) ─────────────────────────────────────────────────────────────────────────────────────────────────
-function HojaPersona({ fila, equipo, onCerrar, onLider, onQuitar, onCambiar }: { fila: FilaIntegrante; equipo: string; onCerrar: () => void; onLider: Props['onCambiarLider']; onQuitar: Props['onQuitar']; onCambiar: () => void }) {
+function HojaPersona({ fila, equipo, onCerrar, onLider, onQuitar, onCambiar }: { fila: FilaIntegrante; equipo: string; onCerrar: () => void; onLider?: Props['onCambiarLider']; onQuitar: Props['onQuitar']; onCambiar: () => void }) {
   const id = useId(), [error, setError] = useState(''), [ocupado, setOcupado] = useState(false)
   async function correr(accion: () => Promise<Resultado>, cerrar: () => void) {
     if (ocupado) return
@@ -227,7 +229,7 @@ function HojaPersona({ fila, equipo, onCerrar, onLider, onQuitar, onCambiar }: {
           <div className={ui.hojaCuerpo}>
             {error && <p className={`${ui.aviso} ${ui.avisoError}`} role="alert">{error}</p>}
             <button type="button" className={ui.opcion} onClick={() => cerrar(onCambiar)}><Layers size={20} strokeWidth={1.7} aria-hidden="true" /><span className={ui.opcionTextos}><span className={ui.opcionTitulo}>{T.cambiarPosiciones}</span><span className={ui.opcionAyuda}>{T.cambiarPosicionesAyuda}</span></span></button>
-            <button type="button" className={ui.opcion} disabled={ocupado} onClick={() => correr(() => onLider(fila), cerrar)}><Crown size={20} strokeWidth={1.7} aria-hidden="true" /><span className={ui.opcionTextos}><span className={ui.opcionTitulo}>{fila.esLider ? T.quitarLider : T.hacerLider}</span><span className={ui.opcionAyuda}>{fila.esLider ? T.quitarLiderAyuda : T.hacerLiderAyuda}</span></span></button>
+            {onLider && <button type="button" className={ui.opcion} disabled={ocupado} onClick={() => correr(() => onLider(fila), cerrar)}><Crown size={20} strokeWidth={1.7} aria-hidden="true" /><span className={ui.opcionTextos}><span className={ui.opcionTitulo}>{fila.esLider ? T.quitarLider : T.hacerLider}</span><span className={ui.opcionAyuda}>{fila.esLider ? T.quitarLiderAyuda : T.hacerLiderAyuda}</span></span></button>}
             <button type="button" className={`${ui.opcion} ${ui.opcionPeligro}`} onClick={() => cerrar(() => { void onQuitar(fila) })}><UserMinus size={20} strokeWidth={1.7} aria-hidden="true" /><span className={ui.opcionTextos}><span className={ui.opcionTitulo}>{T.quitarDelEquipo}</span><span className={ui.opcionAyuda}>{T.quitarDelEquipoAyuda}</span></span></button>
           </div>
           <div className={ui.hojaPie}>

@@ -38,7 +38,7 @@ t('Agregar canción (Canciones del admin): en teléfono botón primario con Plus
   const x = plano(leer('components/canciones/SongList.tsx'))
   assert.match(x, /\{telefono \? <button type="button" className="anc-bt anc-bt--p" onClick=\{p\.onAdd\}><Plus className="anc-bt__ico" aria-hidden="true" \/><span className="anc-bt__txt">Agregar canción<\/span><\/button> : <button className="anc-btn anc-btn--accent" onClick=\{p\.onAdd\}>\+ Agregar canción<\/button>\}/) })
 t('Agregar persona (líder, dos pantallas): botón primario con Plus (ya lo llevaban en una; la otra no tenía ícono)', () => {
-  assert.match(plano(leer('components/lider-movil/PantallaEquipo.tsx')), boton('anc-bt anc-bt--p', 'Plus', '\\{TE\\.agregarPersona\\}'))
+  assert.ok(/<button type="button" className="anc-bt anc-bt--p anc-bt--c" onClick=\{p\.onAgregar\}/.test(plano(leer('components/equipos/DetalleEquipoTelefono.tsx'))), '«Agregar» de Gestionar equipo (también el del líder: GestionarEquipoLider usa esta pantalla)')
   assert.match(plano(leer('components/lider-movil/PersonasEquipoPropio.tsx')), boton('anc-bt anc-bt--p', 'Plus', '\\{TP\\.agregar\\}')) })
 t('no se inventó ningún ícono: solo Plus, SlidersHorizontal y LogOut (más la X de «Cancelar» desde el grupo e y el Lock de «Bloquear fecha»), que ya usaban estas pantallas', () => {
   const archivos = ['components/orden/OrdenTelefono.tsx', 'components/servicio-movil/ChecklistLider.tsx', 'app/portal/_components/disponibilidad/Disponibilidad.tsx', 'components/lider-movil/EquipoPropio.tsx', 'app/portal/_components/perfil/Perfil.tsx', 'components/admin-movil/PantallaAdmin.tsx', 'components/canciones/SongList.tsx']

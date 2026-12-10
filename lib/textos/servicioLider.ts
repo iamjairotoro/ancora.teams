@@ -39,6 +39,9 @@ export const ocultarEquipoN = (nombre: string): string => `${TEXTOS_LIDER.oculta
 
 // Etapa 2 (el líder cambia SU equipo): textos de la pantalla y respuestas del servidor.
 export const TEXTOS_LIDER_EDICION = {
+  quitarHerramienta: 'Quitar esta herramienta',
+  confirmarQuitarHerramienta: '¿Quitar esta herramienta? Se oculta; al volver a añadirla reaparece todo.',
+  quitarAccion: 'Quitar',
   asignar: 'Asignar',
   cambiar: 'Cambiar',
   quitarPersona: 'Quitar de la posición',
@@ -112,6 +115,16 @@ export const TEXTOS_PERSONAS_LIDER = {
   sinPersonas: 'Todavía no hay personas en este equipo.',
   agregar: 'Agregar persona',
   agregarAlEquipo: 'Agregar al equipo',
+  crearPersonaNueva: 'Crear persona nueva',
+  personaCreada: (nombre: string) => `${nombre} se agregó al equipo`,
+  crearTitulo: 'Persona nueva',
+  crearAyuda: 'Se agrega a tu equipo. No recibe ningún correo ni acceso por esto.',
+  campoNombre: 'Nombre',
+  campoApellido: 'Apellido (opcional)',
+  campoCorreo: 'Correo',
+  campoTelefono: 'Teléfono (opcional)',
+  crearBoton: 'Crear y agregar',
+  creando: 'Creando…',
   buscarNombre: 'Buscar por nombre',
   escribeParaBuscar: 'Escribe al menos 2 letras del nombre o del apellido.',
   sinCoincidencias: 'No hay personas con ese nombre que no estén ya en tu equipo.',

@@ -125,7 +125,7 @@ function HojaOrdenar({ equipos, onMover, onCerrar }: { equipos: EquipoVista[]; o
   )
 }
 
-export function HojaMenu({ equipo, conteo, onCerrar, onEditar, onArchivar }: { equipo: EquipoVista; conteo: Conteo; onCerrar: () => void; onEditar: () => void; onArchivar: () => void }) {
+export function HojaMenu({ equipo, conteo, onCerrar, onEditar, onArchivar }: { equipo: EquipoVista; conteo: Conteo; onCerrar: () => void; onEditar: () => void; onArchivar?: () => void }) {
   const id = useId()
   return (
     <HojaBase idTitulo={id} onCerrar={onCerrar} columna cabeza={
@@ -137,7 +137,7 @@ export function HojaMenu({ equipo, conteo, onCerrar, onEditar, onArchivar }: { e
         <>
           <div className={ui.hojaCuerpo}>
             <button type="button" className={ui.opcion} onClick={() => cerrar(onEditar)}><Pencil size={20} strokeWidth={1.7} aria-hidden="true" /><span className={ui.opcionTextos}><span className={ui.opcionTitulo}>{T.editar}</span><span className={ui.opcionAyuda}>{T.editarAyuda}</span></span></button>
-            <button type="button" className={ui.opcion} onClick={() => cerrar(onArchivar)}><Archive size={20} strokeWidth={1.7} aria-hidden="true" /><span className={ui.opcionTextos}><span className={ui.opcionTitulo}>{T.archivar}</span><span className={ui.opcionAyuda}>{T.archivarAyuda}</span></span></button>
+            {onArchivar && <button type="button" className={ui.opcion} onClick={() => cerrar(onArchivar)}><Archive size={20} strokeWidth={1.7} aria-hidden="true" /><span className={ui.opcionTextos}><span className={ui.opcionTitulo}>{T.archivar}</span><span className={ui.opcionAyuda}>{T.archivarAyuda}</span></span></button>}
           </div>
           <div className={ui.hojaPie}>
             <button type="button" className="anc-bt anc-bt--s anc-bt--c" onClick={() => cerrar()}>{T.cerrar}</button>

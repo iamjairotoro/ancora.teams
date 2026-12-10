@@ -41,11 +41,11 @@ correr(async () => {
     assert.ok(!/lib\/lider\/cliente|enviar\(|fetch\(/.test(ajeno), 'EquipoAjeno no escribe ni pide nada'); assert.ok(!/\bon[A-Z]\w*\??:\s*\(/.test(ajeno), 'ninguna prop de acción'); assert.ok(/\{ equipo, subtitulo \}: \{ readonly equipo: Datos; readonly subtitulo: string \}/.test(ajeno))
     const lista = sinComentarios(fuente('components/lider-movil/ServiciosLider.tsx')); assert.ok(/<EquipoAjeno equipo=\{equipo\} subtitulo=\{subtitulo\} \/>/.test(lista)); assert.ok(!/lib\/lider\/cliente/.test(lista))
     const importan = fs.readdirSync(path.join(RAIZ, 'components/lider-movil')).filter(f => /\.tsx?$/.test(f) && /lib\/lider\/cliente/.test(sinComentarios(fuente('components/lider-movil/' + f)))).sort()
-    assert.deepEqual(importan, ['EquipoPropio.tsx', 'PantallaEquipo.tsx', 'PantallaHorario.tsx', 'PantallaNotas.tsx', 'PersonasEquipoPropio.tsx'])
+    assert.deepEqual(importan, ['EquipoPropio.tsx', 'GestionarEquipoLider.tsx', 'PantallaHorario.tsx', 'PantallaNotas.tsx', 'PersonasEquipoPropio.tsx', 'quitarHerramienta.ts'])
     const cli = sinComentarios(fuente('lib/lider/cliente.ts')); assert.ok(/`\/api\/lider\/\$\{ruta\}`/.test(cli) && !/\/api\/admin|\/api\/send|\/api\/reassign/.test(cli))
   })
   await prueba('sin «Notificar» ni «Asignar personas» para otros equipos, y la pantalla del líder tampoco ofrece quitar herramientas, cambiar líderes ni roles', async () => {
-    const todo = ['EquipoAjeno', 'EquipoPropio', 'PantallaEquipo', 'PantallaHorario', 'PantallaNotas', 'ServiciosLider'].map(n => sinComentarios(fuente(`components/lider-movil/${n}.tsx`))).join('\n')
+    const todo = ['EquipoAjeno', 'EquipoPropio', 'GestionarEquipoLider', 'HojaCrearPersona', 'PantallaHorario', 'PantallaNotas', 'ServiciosLider'].map(n => sinComentarios(fuente(`components/lider-movil/${n}.tsx`))).join('\n')
     assert.ok(!/Notificar|send-invites|reassignment|ensayo-invites/i.test(todo)); assert.ok(!/is_leader|esLider\s*:\s*(true|!)|setTeamLeader|organization_members|team_admins/.test(todo.replace(/esLider: boolean/, '')), 'ni líderes ni roles')
     assert.ok(!/accion: 'quitar', equipo|herramientas', \{ accion: 'quitar'/.test(todo), 'no se quitan herramientas')
     const t = sinComentarios(fuente('lib/textos/servicioLider.ts')); assert.ok(!/Asignar personas/i.test(t + todo))
@@ -62,7 +62,7 @@ correr(async () => {
   })
   await prueba('«Agregar persona» busca en el servidor: la hoja pide /api/lider/personas/buscar, no escribe, no lista a todos (mínimo 2 letras) y el selector de Servicios usa la misma hoja (ninguna ruta entrega la lista completa)', async () => {
     const h = sinComentarios(fuente('components/lider-movil/HojaAgregarPersona.tsx')); assert.ok(/\/api\/lider\/personas\/buscar\?equipo=/.test(h) && /MIN_LETRAS = 2/.test(h)); assert.ok(!/lib\/lider\/cliente|method:/.test(h))
-    const s = sinComentarios(fuente('components/lider-movil/PantallaEquipo.tsx')); assert.ok(/HojaAgregarPersona/.test(s) && !/candidatos/.test(s), 'Servicios → Equipo usa la búsqueda')
+    const s = sinComentarios(fuente('components/lider-movil/GestionarEquipoLider.tsx')); assert.ok(/HojaAgregarPersona/.test(s) && !/candidatos/.test(s), 'Servicios → Gestionar equipo usa la búsqueda')
     assert.ok(!/candidatos/.test(sinComentarios(fuente('app/api/lider/equipo/route.ts'))), 'la ruta de composición ya no entrega la lista de personas')
   })
   await prueba('/home/personas: solo teléfono, el administrador va a /admin y no lee ninguna tabla', async () => {
