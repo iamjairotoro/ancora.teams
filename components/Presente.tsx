@@ -6,6 +6,7 @@
 //   · El contenido nace de nuevo en cada apertura (la función de hijos solo se llama mientras está montada).
 //   · El foco vuelve al botón que la abrió en cuanto empieza a cerrarse (también en iPhone, donde un toque no da foco: se recuerda el último control tocado).
 //   · `onSalio`: se llama cuando la pieza ya salió del todo (para quien guarda una lista de piezas, como las ventanas de avisar y confirmar).
+import { enfocarSegunEntrada } from '@/lib/entradaPuntero'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { elementoQueAbrio, useCongelado, usePresencia, type Presencia } from '@/lib/usePresencia'
 
@@ -33,7 +34,7 @@ export default function Presente<T = true>({ abierta, valor, onSalio, children }
         if (!el) return
         const a = document.activeElement as HTMLElement | null
         if (a?.closest?.('[role="dialog"]:not([inert]), [role="alertdialog"]:not([inert])')) { focoPendiente = el; return }      // el foco ya está en otra capa abierta: no se le quita
-        focoPendiente = null; el.focus({ preventScroll: true })
+        focoPendiente = null; enfocarSegunEntrada(el, { preventScroll: true })
       }, 0)
     }
   }, [abierta])

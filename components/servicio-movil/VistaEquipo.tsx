@@ -1,5 +1,5 @@
 'use client'
-// La pantalla de un equipo en el servicio (teléfono), SOLO presentación. Orden, de arriba abajo: cabecera del equipo, voluntarios (con su acción), ayuda, posiciones, avisos (children), herramientas del equipo (la Orden del servicio, donde existe, al final) y el texto de pie (pie).
+// La pantalla de un equipo en el servicio (teléfono), SOLO presentación. Orden, de arriba abajo: cabecera del equipo, voluntarios (con su acción), ayuda, posiciones, avisos (children), herramientas del equipo («Añadir» primero y la Orden del servicio, donde existe, al final) y el texto de pie (pie).
 //  la usan la del administrador (PantallaEquipo) y la del líder (components/lider-movil/EquipoDeServicio). Recibe ya armado lo que se ve y
 // los permisos como parámetros: sin `onAbrirHerramienta` las herramientas se ven pero no se abren; sin `onAnadirHerramienta` no hay «Añadir»; sin `onAbrirPosicion` las tarjetas de posición no se tocan.
 // `soloLectura` (un equipo que quien mira no puede cambiar) pone el candado; `tuEquipo`, la etiqueta azul. No sabe de datos ni de escrituras.
@@ -94,10 +94,10 @@ export default function VistaEquipo(p: VistaEquipoProps) {
       {p.herramientas.length === 0 && !p.onAnadirHerramienta && <p className={ui.sinHerr}>{p.soloLectura ? TL.sinHerramientasAjeno : T.sinHerramientas}</p>}
       {p.herramientas.length === 0 && p.onAnadirHerramienta && <p className={ui.sinHerr}>{T.sinHerramientas}</p>}
       <div className={ui.fichasHerr}>
+        {p.onAnadirHerramienta && <button type="button" className={`${ui.fichaHerr} ${ui.fichaHerrAnadir} anc-bt anc-bt--s`} onClick={p.onAnadirHerramienta}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">{T.anadirHerramienta}</span></button>}
         {p.herramientas.map(t => p.onAbrirHerramienta
           ? <button key={t.clave} type="button" className={`${ui.fichaHerr} anc-bt anc-bt--s`} onClick={() => p.onAbrirHerramienta!(t.clave)}><IconoHerramienta tipo={t.tipo} className="anc-bt__ico" /><span className="anc-bt__txt">{t.nombre}</span></button>
           : <span key={t.clave} className={`${ui.fichaHerr} ${ui.fichaHerrQuieta} anc-bt anc-bt--s`}><IconoHerramienta tipo={t.tipo} className="anc-bt__ico" /><span className="anc-bt__txt">{t.nombre}</span></span>)}
-        {p.onAnadirHerramienta && <button type="button" className={`${ui.fichaHerr} ${ui.fichaHerrAnadir} anc-bt anc-bt--s`} onClick={p.onAnadirHerramienta}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">{T.anadirHerramienta}</span></button>}
       </div>
       {p.pie}
     </>
