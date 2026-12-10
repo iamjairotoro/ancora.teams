@@ -120,7 +120,7 @@ export const TEXTOS_PERSONAS_LIDER = {
   crearPersonaNueva: 'Crear persona nueva',
   personaCreada: (nombre: string) => `${nombre} se agregó al equipo`,
   crearTitulo: 'Persona nueva',
-  crearAyuda: 'Se agrega a tu equipo. No recibe ningún correo ni acceso por esto.',
+  crearAyuda: 'Se agrega a tu equipo. No se le envía ningún correo, pero si entra con este correo verá su portal de integrante.',
   campoNombre: 'Nombre',
   campoApellido: 'Apellido (opcional)',
   campoCorreo: 'Correo',
