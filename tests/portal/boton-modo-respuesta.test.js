@@ -12,7 +12,7 @@ correr(async () => {
     const s = sinComentarios('components/modo/BotonModo.tsx')
     assert.ok(/data-yendo=\{yendo \? '' : undefined\}/.test(s) && /aria-busy=\{yendo \|\| undefined\}/.test(s))
     assert.ok(/e\.defaultPrevented \|\| e\.button !== 0 \|\| e\.metaKey \|\| e\.ctrlKey \|\| e\.shiftKey \|\| e\.altKey/.test(s), 'sin indicador si no va a navegar aquí')
-    assert.ok(/INDICADOR_MAX_MS = 12000/.test(s) && /setTimeout\(\(\) => setYendo\(false\), INDICADOR_MAX_MS\)/.test(s), 'tope de espera'); assert.ok(/'pageshow'/.test(s) && /e\.persisted/.test(s), 'al volver desde la caché del navegador no queda encendido') })
+    assert.ok(/INDICADOR_MAX_MS = 12000/.test(s) && /setTimeout\(\(\) => \{ setYendo\(false\); setCapa\(false\) \}, INDICADOR_MAX_MS\)/.test(s), 'tope de espera'); assert.ok(/'pageshow'/.test(s) && /e\.persisted/.test(s), 'al volver desde la caché del navegador no queda encendido') })
   await prueba('precarga el destino en tiempo ocioso, y solo si el botón existe (sin rol no hay botón y no se precarga nada)', async () => {
     const s = sinComentarios('components/modo/BotonModo.tsx')
     assert.ok(/if \(!href\) return/.test(s) && /esperaOciosa\(\(\) => \{ try \{ router\.prefetch\(href\) \}/.test(s)); assert.ok(/if \(!modo\) return null/.test(s))
