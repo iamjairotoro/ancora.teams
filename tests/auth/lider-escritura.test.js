@@ -238,6 +238,21 @@ correr(async () => {
       assert.ok(!estado.escrituras.some(w => w.op === 'delete'), 'ninguna ruta del líder borra herramientas')
     })
 
+    console.log('Server-Timing')
+    mundo()
+    await prueba('asignar (autenticado) lleva Server-Timing con tramos genéricos (sesion, validacion, escritura, total) y sin ids ni datos; el resto de la respuesta no cambia', async () => {
+      const r = await post('asignar', 'ana@ejemplo.test', { servicio: S1, posicion: PA1, slot: 1, persona: M.cami }); assert.equal(r.status, 200); assert.deepEqual(r.body, { ok: true })
+      const h = r.headers['Server-Timing']; assert.ok(h, 'trae la cabecera'); assert.ok(/^sesion;dur=\d+(\.\d)?, validacion;dur=\d+(\.\d)?, escritura;dur=\d+(\.\d)?, total;dur=\d+(\.\d)?$/.test(h), h)
+      assert.ok(!new RegExp([S1, PA1, M.cami, 'Cami', '@'].join('|')).test(h), 'sin ids ni datos'); assert.equal(r.headers['Cache-Control'], 'no-store') })
+    await prueba('sin sesión (401), sin rol (403): SIN Server-Timing; y con LIDER_SERVER_TIMING=0 no sale en ninguna', async () => {
+      assert.equal((await post('asignar', null, { servicio: S1, posicion: PA1, slot: 1, persona: null })).headers['Server-Timing'], undefined)
+      assert.equal((await post('asignar', 'cami@ejemplo.test', { servicio: S1, posicion: PA1, slot: 1, persona: null })).headers['Server-Timing'], undefined)
+      process.env.LIDER_SERVER_TIMING = '0'
+      try { const r = await post('asignar', 'ana@ejemplo.test', { servicio: S1, posicion: PA1, slot: 1, persona: null }); assert.equal(r.status, 200); assert.equal(r.headers['Server-Timing'], undefined) } finally { delete process.env.LIDER_SERVER_TIMING } })
+    await prueba('la ruta de lectura del servicio lo lleva solo tras validar la sesión (sesion, lectura, total) y lo cierra antes de responder', async () => {
+      const c = fuente('app/api/lider/servicio/route.ts').replace(/\/\/.*$/gm, '')
+      assert.ok(c.indexOf("t.tramo('sesion')") < c.indexOf('requireLiderDeLaSesion()') && c.indexOf('finSesion()') < c.indexOf('if (!a.ok)') && c.indexOf("t.tramo('lectura')") > c.indexOf('if (!a.ok)'), 'el tramo de sesión envuelve la validación; la lectura empieza después')
+      assert.ok(c.includes('...t.cabeceras()') && c.split('t.cabeceras()').length === 2, 'solo la respuesta de éxito la lleva') })
     console.log('código')
     await prueba('ninguna ruta del líder toca roles ni tablas fuera de su alcance; todas usan no-store, la sesión y el recorte por equipo', async () => {
       for (const n of ['asignar', 'cupos', 'horario', 'notas', 'equipo', 'herramientas']) {

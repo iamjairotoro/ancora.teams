@@ -10,9 +10,10 @@ const CAMPOS = ['servicio', 'posicion', 'slot', 'persona'] as const
 
 export async function POST(req: NextRequest) {
   const e = await entrar(req, CAMPOS); if ('fallo' in e) return e.fallo
-  const { a, b } = e; const { admin } = a
+  const { a, b, t } = e; const { admin } = a
   if (!esId(b.servicio) || !esId(b.posicion) || !Number.isInteger(b.slot) || b.slot < 1 || b.slot > MAX_CUPOS || !(b.persona === null || esId(b.persona))) return rechazo(400, E.pedido)
 
+  const finValidacion = t.tramo('validacion')
   const pos = await admin.from('team_positions').select('id, team_id, archived_at').eq('id', b.posicion).eq('organization_id', a.organizationId).maybeSingle()
   if (pos.error) return falloDeBase()
   const p = pos.data as any
@@ -31,8 +32,11 @@ export async function POST(req: NextRequest) {
     if (m.error) return falloDeBase()
     if (!m.data) return rechazo(409, E.personaNoEsDelEquipo)
   }
+  finValidacion()
+  const finEscritura = t.tramo('escritura')
   const w = await admin.from('banda_assignments').upsert({ service_id: sv.id, team_position_id: p.id, member_id: b.persona, slot_index: b.slot }, { onConflict: 'service_id,team_position_id,slot_index' })
+  finEscritura()
   if (w.error) return falloDeBase()
   registrar(a, 'asignar', { servicio: sv.id, equipo: p.team_id, posicion: p.id, slot: b.slot, persona: b.persona })
-  return listo()
+  return listo({}, t)
 }

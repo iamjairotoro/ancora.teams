@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireLiderDeLaSesion } from '@/lib/auth/authorize'
 import { convocatoriaCerrada } from '@/lib/convocatoriaCerrada'
 import { armarEquipos, servicioDeLista } from '@/lib/lider/servicioLider'
+import { crearTiempos } from '@/lib/lider/timing'
 import { MSG } from '@/lib/textos/mensajes'
 
 export const dynamic = 'force-dynamic'
@@ -15,8 +16,11 @@ const falla = () => NextResponse.json({ error: MSG.noSePudoLeer }, { status: 500
 const unicos = (xs: (string | null | undefined)[]) => Array.from(new Set(xs.filter(Boolean))) as string[]
 
 export async function GET(req: NextRequest) {
+  const t = crearTiempos(), finSesion = t.tramo('sesion')
   const a = await requireLiderDeLaSesion()
+  finSesion()
   if (!a.ok) return prohibido(a.response.status)
+  const finLectura = t.tramo('lectura')
   const id = req.nextUrl.searchParams.get('id') || ''
   if (!UUID.test(id)) return prohibido()
   const { admin, organizationId } = a
@@ -68,5 +72,6 @@ export async function GET(req: NextRequest) {
     herramientas: soloActivas((tools.data || []) as any[]), cupos: (cupos.data || []) as any, membresias: (membresias.data || []) as any, posicionesDeMembresia: (enlaces.data || []) as any, bloqueos,
     posicionesDeTodos: (posTodas.data || []) as any, herramientasDeTodos: soloActivas((toolsTodas.data || []) as any[]),
   }, a.equiposLiderados)
-  return NextResponse.json({ servicio: servicioDeLista(sv.data as any), cerrado: convocatoriaCerrada((sv.data as any).fecha), equipos }, { headers: NO_STORE })
+  finLectura()
+  return NextResponse.json({ servicio: servicioDeLista(sv.data as any), cerrado: convocatoriaCerrada((sv.data as any).fecha), equipos }, { headers: { ...NO_STORE, ...t.cabeceras() } })
 }

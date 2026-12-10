@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireLiderDeLaSesion } from '@/lib/auth/authorize'
 import { convocatoriaCerrada } from '@/lib/convocatoriaCerrada'
+import { crearTiempos, type Tiempos } from '@/lib/lider/timing'
 import { MSG } from '@/lib/textos/mensajes'
 import { ERRORES_LIDER as E } from '@/lib/textos/servicioLider'
 
@@ -18,16 +19,18 @@ export const MAX_CUPOS = 20
 export type AuthLider = Extract<Awaited<ReturnType<typeof requireLiderDeLaSesion>>, { ok: true }>
 export const prohibido = (status = 403) => NextResponse.json({ error: MSG.noAutorizado }, { status, headers: NO_STORE })
 export const rechazo = (status: number, error: string) => NextResponse.json({ error }, { status, headers: NO_STORE })
-export const listo = (extra: Record<string, unknown> = {}) => NextResponse.json({ ok: true, ...extra }, { headers: NO_STORE })
+export const listo = (extra: Record<string, unknown> = {}, t?: Tiempos) => NextResponse.json({ ok: true, ...extra }, { headers: { ...NO_STORE, ...(t ? t.cabeceras() : {}) } })
 export const falloDeBase = () => rechazo(500, E.noSePudoGuardar)
 
 /** Autoriza y lee el cuerpo (JSON, objeto, solo los campos permitidos). Sin sesión 401; sin rol 403; cuerpo mal formado o con campos de más 400. */
-export async function entrar(req: NextRequest, permitidos: readonly string[]): Promise<{ fallo: NextResponse } | { a: AuthLider; b: Record<string, any> }> {
+export async function entrar(req: NextRequest, permitidos: readonly string[]): Promise<{ fallo: NextResponse } | { a: AuthLider; b: Record<string, any>; t: Tiempos }> {
+  const t = crearTiempos(), finSesion = t.tramo('sesion')
   const a = await requireLiderDeLaSesion()
+  finSesion()
   if (!a.ok) return { fallo: prohibido(a.response.status) }
   const b = await req.json().catch(() => null)
   if (!b || typeof b !== 'object' || Array.isArray(b) || Object.keys(b).some(k => !permitidos.includes(k))) return { fallo: rechazo(400, E.pedido) }
-  return { a, b }
+  return { a, b, t }
 }
 /** Autoriza para una lectura (GET): solo la sesión; los parámetros los valida cada ruta. */
 export async function entrarLectura(): Promise<{ fallo: NextResponse } | { a: AuthLider }> {
