@@ -39,7 +39,7 @@ export default function PantallaEquipo({ p, seccion, estado, fichaDe, onAbrirHer
   const servicio = p.selectedService!, teamId = seccion.teamId
   const miembro = (id: string) => p.members.find(m => m.id === id)
   const posiciones = posicionesDeEquipo(seccion, { bandaItems: p.bandaItems, getSlotsNeeded: p.getSlotsNeeded }, miembro), { llenos, total } = cuposLlenos(posiciones)
-  const herramientas = herramientasDeTelefono(seccion.tools)
+  const herramientas = herramientasDeTelefono(seccion.tools).sort((x, y) => Number(x.tool_type === 'setlist') - Number(y.tool_type === 'setlist'))      // la Orden del servicio al final de las herramientas
   const nombreDeEquipo = (id?: string | null) => p.equipoSections.find(s => s.teamId === id)?.nombre
 
   // Punto 52: quien «aceptó aquí en su lugar» dejó sus posiciones vacantes y ya no sale en la nómina: el líder necesita saber quién se fue y adónde.
