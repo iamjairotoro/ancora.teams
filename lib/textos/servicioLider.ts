@@ -89,6 +89,8 @@ export const ERRORES_LIDER = {
   datosPersonaInvalidos: 'Revisa el nombre (hasta 60 caracteres) y el correo.',
   personaNoSePuedeAgregar: 'No se pudo agregar a esa persona. Pide a quien administra que la agregue.',
   equipoLleno: 'Tu equipo ya tiene el máximo de personas.',
+  topeDiarioPersonas: 'Hoy ya creaste varias personas nuevas. Para seguir, inténtalo mañana o pide a quien administra que las agregue.',
+  creacionNoDisponible: 'Por ahora no se pueden crear personas nuevas desde aquí. Pide a quien administra que la agregue.',
   nombreEquipoInvalido: 'Escribe un nombre de 1 a 40 caracteres.',
   nombreEquipoRepetido: 'Ya hay otro equipo con ese nombre.',
   colorInvalido: 'Ese color no está en la paleta.',

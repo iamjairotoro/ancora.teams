@@ -29,7 +29,7 @@ function proyectar(tabla, fila, sel) {
   return out
 }
 const TOPE = 1000      // tope de filas por respuesta de PostgREST (Supabase): sin .range() la respuesta se corta aquí
-const estado = { consultas: 0, acceso: true, via: 'google', fallan: new Set(), escrituras: [], n: 0 }      // fallan: tablas cuyas lecturas devuelven error (para probar que se cierra)
+const estado = { consultas: 0, acceso: true, via: 'google', fallan: new Set(), escrituras: [], n: 0, sinColumna: null }      // fallan: tablas cuyas lecturas devuelven error (para probar que se cierra)
 const from = tabla => { estado.consultas++; const f = []; let sel = '*', unico = false, ordenes = [], desc = false, tope = null, rango = null, modo = 'select', valor = null, pidioSelect = false
   const api = { select(s) { sel = s || '*'; pidioSelect = true; return api }, eq(c, v) { f.push(r => r[c] === v); return api }, in(c, vs) { f.push(r => vs.includes(r[c])); return api }, neq(c, v) { f.push(r => r[c] !== v); return api }, gt(c, v) { f.push(r => r[c] > v); return api }, gte(c, v) { f.push(r => r[c] >= v); return api }, lt(c, v) { f.push(r => r[c] < v); return api }, limit(n) { tope = n; return api },
     ilike(c, v) { const pat = String(v); let re = ''; for (let i = 0; i < pat.length; i++) { const ch = pat[i]; if (ch === '\\' && i + 1 < pat.length) { re += pat[++i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') } else if (ch === '%') re += '.*'; else if (ch === '_') re += '.'; else re += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') }
@@ -38,7 +38,8 @@ const from = tabla => { estado.consultas++; const f = []; let sel = '*', unico =
     delete() { modo = 'delete'; return api }, upsert(v) { modo = 'insert'; valor = v; estado.escrituras.push({ tabla, op: 'upsert', valor: v }); return api },
     not(c, op, v) { assert.equal(op, 'is'); f.push(r => (v === null ? r[c] != null : r[c] !== v)); return api }, order(c, o) { ordenes.push(c); if (o && o.ascending === false) desc = true; return api }, range(a, b) { rango = [a, b]; return api },
     single() { unico = true; return api }, maybeSingle() { unico = true; return api },
-    then(res, rej) { if (estado.fallan.has(tabla)) return Promise.resolve({ data: null, error: { message: 'boom' } }).then(res, rej)
+    then(res, rej) { if (estado.sinColumna && tabla === estado.sinColumna[0] && String(sel).includes(estado.sinColumna[1])) return Promise.resolve({ data: null, error: { code: '42703', message: 'column does not exist' } }).then(res, rej)
+      if (estado.fallan.has(tabla)) return Promise.resolve({ data: null, error: { message: 'boom' } }).then(res, rej)
       if (!db[tabla]) db[tabla] = []
       let rows = db[tabla].filter(r => f.every(x => x(r)))
       if (modo === 'insert') { const nuevos = (Array.isArray(valor) ? valor : [valor]).map((v, i) => ({ id: 'n' + (++estado.n) + '-' + i, ...v })); db[tabla].push(...nuevos); rows = nuevos }

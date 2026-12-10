@@ -2,7 +2,8 @@
 -- 061 · members.created_by_member_id — quién creó a una persona (cuando la crea un líder desde «Gestionar equipo»).
 -- ESTADO: NO EJECUTAR. Escrita el 11 dic 2026; se ejecuta A MANO en el editor SQL de Supabase solo cuando Claudia dé el OK (nunca por script ni por despliegue).
 -- Solo ADITIVA: una columna nula con referencia a members (on delete set null). No toca filas, políticas ni funciones; independiente de la 059 y la 060.
--- El código NO depende de ella: /api/lider/equipo (acción «crear») la escribe en un paso aparte cuyo error se ignora, y el registro del servidor siempre deja quién creó a quién. Sin ejecutarla, solo falta el dato guardado.
+-- El código EXIGE esta columna para CREAR personas nuevas desde «Gestionar equipo» del líder (falla cerrada: sin ella responde 503 con mensaje claro y no crea nada) y la usa para el tope de 20 personas nuevas por líder cada 24 h.
+-- Agregar a alguien que YA existe no la necesita. Ejecútala ANTES de probar «Crear persona nueva».
 -- ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 begin;
 alter table public.members add column if not exists created_by_member_id uuid references public.members(id) on delete set null;
