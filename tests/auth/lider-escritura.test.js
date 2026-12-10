@@ -56,7 +56,7 @@ const NO_ESCRIBIO = () => assert.equal(estado.escrituras.length, 0, 'no debió e
 const llaves = o => Object.keys(o).sort()
 // Listas blancas PROPIAS: qué columnas se pueden escribir en cada tabla (si una ruta escribe una columna nueva, esta prueba falla).
 const ESCRIBIBLE = { banda_assignments: ['member_id', 'service_id', 'slot_index', 'team_position_id'], service_position_slots: ['service_id', 'slots_needed', 'team_position_id'], service_schedule_items: ['hora', 'service_id', 'sort_order', 'team_id', 'team_tool_id', 'texto'],
-  service_notes: ['service_id', 'team_id', 'team_tool_id', 'texto', 'updated_at'], team_members: ['is_leader', 'member_id', 'organization_id', 'team_id'], team_member_positions: ['team_member_id', 'team_position_id'], team_tools: ['sort_order', 'team_id', 'tool_type'] }
+  service_notes: ['service_id', 'team_id', 'team_tool_id', 'texto', 'updated_at'], team_members: ['is_leader', 'member_id', 'organization_id', 'team_id'], team_member_positions: ['team_member_id', 'team_position_id'], team_tools: ['hidden_at', 'sort_order', 'team_id', 'tool_type'] }
 const TABLAS_NUNCA = ['organization_members', 'team_admins', 'members', 'teams', 'team_positions', 'services', 'invitations', 'service_blocks', 'tool_templates']
 const revisarEscrituras = () => { for (const w of estado.escrituras) { assert.ok(ESCRIBIBLE[w.tabla], `escribió en una tabla no permitida: ${w.tabla}`); assert.ok(!TABLAS_NUNCA.includes(w.tabla)); for (const v of [].concat(w.valor || [])) for (const k of Object.keys(v)) assert.ok(ESCRIBIBLE[w.tabla].includes(k), `columna no permitida ${w.tabla}.${k}`) } }
 
@@ -228,14 +228,31 @@ correr(async () => {
     console.log('herramientas')
     mundo()
     db.team_tools = db.team_tools.filter(t => t.id !== T_NOTES_A)
-    await prueba('el líder AGREGA una herramienta a su equipo (solo team_tools; checklist, horario o notas); no puede quitarla ni agregar Orden ni archivos; otro equipo 403; ya existe 409', async () => {
-      assert.equal((await post('herramientas', 'ana@ejemplo.test', { accion: 'agregar', equipo: TA, tipo: 'notes' })).status, 200); assert.deepEqual(llaves(escrituras()[0].valor), ESCRIBIBLE.team_tools); revisarEscrituras(); estado.escrituras.length = 0
+    await prueba('el líder AGREGA y OCULTA una herramienta de su equipo (solo team_tools; checklist, horario o notas); no agrega Orden ni archivos; otro equipo 403; ya existe 409', async () => {
+      assert.equal((await post('herramientas', 'ana@ejemplo.test', { accion: 'agregar', equipo: TA, tipo: 'notes' })).status, 200); assert.deepEqual(llaves(escrituras()[0].valor), ['sort_order', 'team_id', 'tool_type']); revisarEscrituras(); estado.escrituras.length = 0
       assert.equal((await post('herramientas', 'ana@ejemplo.test', { accion: 'agregar', equipo: TA, tipo: 'notes' })).status, 409)
       for (const tipo of ['setlist', 'file_upload', 'otra']) assert.equal((await post('herramientas', 'ana@ejemplo.test', { accion: 'agregar', equipo: TA, tipo })).status, 400, tipo)
-      assert.equal((await post('herramientas', 'ana@ejemplo.test', { accion: 'quitar', equipo: TA, tipo: 'notes' })).status, 400, 'quitar no existe para el líder'); assert.equal((await post('herramientas', 'ana@ejemplo.test', { accion: 'agregar', equipo: TB, tipo: 'checklist' })).status, 403)
+      assert.equal((await post('herramientas', 'ana@ejemplo.test', { accion: 'agregar', equipo: TB, tipo: 'checklist' })).status, 403)
       assert.equal((await post('herramientas', 'cami@ejemplo.test', { accion: 'agregar', equipo: TA, tipo: 'checklist' })).status, 403); assert.equal((await post('herramientas', null, { accion: 'agregar', equipo: TA, tipo: 'checklist' })).status, 401); NO_ESCRIBIO()
       assert.equal((await post('herramientas', 'dani@ejemplo.test', { accion: 'agregar', equipo: TB, tipo: 'notes' })).status, 200)
       assert.ok(!estado.escrituras.some(w => w.op === 'delete'), 'ninguna ruta del líder borra herramientas')
+    })
+    await prueba('QUITAR = OCULTAR (hidden_at), nunca borrar: la fila y sus datos siguen; no se oculta dos veces (409); otro equipo, sin rol y sin sesión no pueden; AGREGAR de nuevo reactiva la más antigua oculta (sin insertar) y el 409 «ya existe» ignora las ocultas', async () => {
+      mundo(); const notas = () => db.team_tools.filter(t => t.team_id === TA && t.tool_type === 'notes')
+      db.team_tools = db.team_tools.filter(t => t.id !== T_NOTES_A).concat([{ id: U(60), team_id: TA, tool_type: 'notes', sort_order: 5, created_at: '2026-02-01', hidden_at: '2026-03-01' }, { id: U(61), team_id: TA, tool_type: 'notes', sort_order: 6, created_at: '2026-01-01', hidden_at: '2026-03-02' }])
+      db.service_notes = [{ id: U(70), service_id: S1, team_id: TA, team_tool_id: U(61), texto: 'DATOS QUE DEBEN SOBREVIVIR' }]
+      assert.equal((await post('herramientas', 'ana@ejemplo.test', { accion: 'quitar', equipo: TA, tipo: 'notes' })).status, 409, 'no hay ninguna visible: nada que quitar'); NO_ESCRIBIO()
+      assert.equal((await post('herramientas', 'ana@ejemplo.test', { accion: 'agregar', equipo: TA, tipo: 'notes' })).status, 200, 'las ocultas no cuentan para el 409'); assert.deepEqual(escrituras().map(w => [w.tabla, w.op]), [['team_tools', 'update']], 'reactiva, NO inserta')
+      assert.deepEqual(llaves(escrituras()[0].valor), ['hidden_at']); assert.equal(escrituras()[0].valor.hidden_at, null); revisarEscrituras()
+      assert.equal(db.team_tools.find(t => t.id === U(61)).hidden_at, null, 'reactivó la MÁS ANTIGUA (created_at 2026-01-01)'); assert.ok(db.team_tools.find(t => t.id === U(60)).hidden_at, 'la otra sigue oculta'); assert.equal(notas().length, 2, 'no se creó una fila nueva')
+      estado.escrituras.length = 0
+      assert.equal((await post('herramientas', 'ana@ejemplo.test', { accion: 'agregar', equipo: TA, tipo: 'notes' })).status, 409, 'ahora hay una visible')
+      assert.equal((await post('herramientas', 'beto@ejemplo.test', { accion: 'quitar', equipo: TA, tipo: 'notes' })).status, 403, 'líder de otro equipo'); assert.equal((await post('herramientas', 'cami@ejemplo.test', { accion: 'quitar', equipo: TA, tipo: 'notes' })).status, 403, 'sin rol de líder'); assert.equal((await post('herramientas', null, { accion: 'quitar', equipo: TA, tipo: 'notes' })).status, 401); NO_ESCRIBIO()
+      assert.equal((await post('herramientas', 'ana@ejemplo.test', { accion: 'quitar', equipo: TA, tipo: 'notes' })).status, 200); assert.deepEqual(escrituras().map(w => [w.tabla, w.op]), [['team_tools', 'update']]); assert.deepEqual(llaves(escrituras()[0].valor), ['hidden_at']); assert.ok(escrituras()[0].valor.hidden_at); revisarEscrituras()
+      assert.ok(!estado.escrituras.some(w => w.op === 'delete') && db.team_tools.some(t => t.id === U(61)) && db.service_notes.length === 1 && db.service_notes[0].texto === 'DATOS QUE DEBEN SOBREVIVIR', 'ocultar conserva la fila y sus datos')
+      assert.equal((await post('herramientas', 'ana@ejemplo.test', { accion: 'quitar', equipo: TA, tipo: 'notes' })).status, 409, 'ya está oculta')
+      assert.equal((await post('herramientas', 'ana@ejemplo.test', { accion: 'quitar', equipo: TA, tipo: 'setlist' })).status, 400, 'solo checklist, horario y notas')
+      const fte = fuente('app/api/lider/herramientas/route.ts'); assert.ok(!/\.delete\(/.test(fte), 'la ruta no tiene ningún delete'); assert.ok(/if \(o\.error\) return rechazo\(503, E\.noSePuedeOcultar\)/.test(fte), 'sin la columna (060 sin ejecutar) responde un error claro y no toca nada')
     })
 
     console.log('Server-Timing')

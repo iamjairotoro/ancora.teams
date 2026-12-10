@@ -44,6 +44,10 @@ export const herramientaActiva = (tipo: string | null | undefined, e?: EntornoHe
 export const estaOculta = (f: { hidden_at?: string | null } | null | undefined): boolean => !!f && !!f.hidden_at
 export const sinOcultas = <T extends { hidden_at?: string | null }>(filas: T[]): T[] => filas.filter(f => !estaOculta(f))
 
+/** De las herramientas de UN equipo y UN tipo, la OCULTA más antigua (la que «Añadir» reactiva antes de crear otra); undefined si no hay ocultas. */
+export const elegirOculta = <T extends { created_at?: string | null; hidden_at?: string | null }>(filas: T[]): T | undefined =>
+  filas.filter(estaOculta).sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))[0]
+
 /** Deja solo las filas cuyo `tool_type` está encendido Y que no están ocultas (la fuente de teamTools: así ninguna pantalla ve lo apagado ni lo quitado). */
 export const soloActivas = <T extends { tool_type?: string | null; hidden_at?: string | null }>(filas: T[], e?: EntornoHerramientas): T[] => {
   const activas = herramientasActivas(e) as readonly string[]

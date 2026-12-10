@@ -1,6 +1,6 @@
 'use client'
-import { herramientaActiva, soloActivas } from '@/lib/portal/herramientas'
-import { confirmar } from '@/lib/ventanas/ventanas'
+import { elegirOculta, herramientaActiva, soloActivas } from '@/lib/portal/herramientas'
+import { avisar, confirmar } from '@/lib/ventanas/ventanas'
 import { VISTA_VACIA, servicioDeUrl } from '@/lib/admin/urlServicio'
 import { useServicioUrl } from '@/lib/admin/useServicioUrl'
 import { FallaDeCarga, fallaEsencial, textoDeFallaDeCarga } from '@/lib/admin/cargaConError'
@@ -271,14 +271,20 @@ function AdminPageInner() {
   // instancia con sus propios datos.
   async function addTeamTool(teamId: string, toolType: ToolType) {
     if (!herramientaActiva(toolType)) return      // una herramienta apagada en este entorno no se agrega
+    // Si el equipo tiene una de este tipo OCULTA (la quitó alguien antes), se reactiva la más antigua con todos sus datos en vez de crear otra vacía (lib/portal/herramientas.ts: elegirOculta).
+    const { data: delEquipo } = await supabase.from('team_tools').select('*').eq('team_id', teamId).eq('tool_type', toolType)
+    const oculta = elegirOculta((delEquipo || []) as any[])
+    if (oculta) { await supabase.from('team_tools').update({ hidden_at: null }).eq('id', oculta.id); await loadTeamsAndMemberships(); return }
     const nextOrder = teamTools.filter(t => t.team_id === teamId).length
     await supabase.from('team_tools').insert({ team_id: teamId, tool_type: toolType, sort_order: nextOrder })
     await loadTeamsAndMemberships()
   }
 
   async function removeTeamTool(teamToolId: string) {
-    if (!(await confirmar('¿Quitar esta herramienta? Se borran sus datos para este equipo (plantillas de checklist no se ven afectadas).', { accion: 'Quitar', peligro: true }))) return
-    await supabase.from('team_tools').delete().eq('id', teamToolId)
+    if (!(await confirmar('¿Quitar esta herramienta? Se oculta; al volver a añadirla reaparece todo.', { accion: 'Quitar', peligro: true }))) return
+    // OCULTAR, nunca borrar: sus datos siguen (checklists, horarios, notas). Si la columna hidden_at aún no existe (migración 060 sin ejecutar) falla con un aviso y NO borra.
+    const { data, error } = await supabase.from('team_tools').update({ hidden_at: new Date().toISOString() }).eq('id', teamToolId).select('id')
+    if (error || !data || data.length === 0) { await avisar('No se pudo quitar la herramienta. Inténtalo más tarde.'); return }
     await loadTeamsAndMemberships()
   }
 

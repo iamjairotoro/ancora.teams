@@ -23,5 +23,12 @@ correr(async () => {
   await prueba('migración 060: aditiva (una columna nula), encabezado «NO EJECUTAR», con rollback; no toca políticas ni datos', async () => {
     const m = leer('migrations/060-team-tools-hidden-at.sql'); assert.ok(/NO EJECUTAR/.test(m) && /add column if not exists hidden_at timestamptz null/.test(m) && /drop column if exists hidden_at/.test(m))
     const sql = m.split('\n').filter(l => !l.trim().startsWith('--')).join('\n'); assert.ok(!/\b(drop|delete|update|create policy|alter policy|truncate)\b/i.test(sql), 'sin nada destructivo fuera del rollback comentado') })
+  await prueba('administrador: «Quitar» OCULTA (update hidden_at, nunca delete; si falla avisa y no borra), «Añadir» reactiva la más antigua oculta antes de insertar, y la confirmación ya no dice que se borran los datos', async () => {
+    const a = plano(leer('app/admin/page.tsx')), q = a.slice(a.indexOf('async function removeTeamTool'), a.indexOf('// ── PersonDrawer global'))
+    assert.ok(/from\('team_tools'\)\.update\(\{ hidden_at: new Date\(\)\.toISOString\(\) \}\)\.eq\('id', teamToolId\)/.test(q) && !/\.delete\(/.test(q) && /if \(error \|\| !data \|\| data\.length === 0\) \{ await avisar\(/.test(q), 'oculta y, si falla, avisa sin borrar')
+    assert.ok(q.includes('Se oculta; al volver a añadirla reaparece todo.') && !/Se borran sus datos/.test(a), 'texto nuevo; el viejo ya no está')
+    const m = a.slice(a.indexOf('async function addTeamTool'), a.indexOf('async function removeTeamTool')); assert.ok(m.indexOf('elegirOculta(') > 0 && m.indexOf('update({ hidden_at: null })') > m.indexOf('elegirOculta(') && m.indexOf('.insert(') > m.indexOf('update({ hidden_at: null })'), 'reactiva antes de insertar')
+    const filas = [{ id: 'nueva', created_at: '2026-03-01', hidden_at: '2026-04-01' }, { id: 'vieja', created_at: '2026-01-01', hidden_at: '2026-04-02' }, { id: 'visible', created_at: '2025-01-01', hidden_at: null }]
+    assert.equal(H.elegirOculta(filas).id, 'vieja', 'la más antigua OCULTA'); assert.equal(H.elegirOculta([{ id: 'x', hidden_at: null }]), undefined) })
   terminar(); process.exit(0)
 })

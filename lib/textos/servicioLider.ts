@@ -88,6 +88,8 @@ export const ERRORES_LIDER = {
   noSePuedeQuitarteTu: 'No puedes quitarte a ti mismo del equipo.',
   yaEsDelEquipo: 'Esa persona ya está en tu equipo.',
   herramientaYaExiste: 'Tu equipo ya tiene esta herramienta.',
+  herramientaNoExiste: 'Tu equipo no tiene esa herramienta.',
+  noSePuedeOcultar: 'Todavía no se puede quitar herramientas. Inténtalo más tarde.',
   noSePudoGuardar: 'No se pudo guardar el cambio. Inténtalo de nuevo.',
 } as const
 
