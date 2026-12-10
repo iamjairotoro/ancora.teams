@@ -136,8 +136,8 @@
   },
   {
     "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "const salir = nueva ? nueva.onDatos : onCerrar",
-    "reemplazar": "const salir = onCerrar",
+    "buscar": "const salirDe = nueva ? nueva.onDatos : onCerrar",
+    "reemplazar": "const salirDe = onCerrar",
     "pruebas": [
       "tests/portal/nueva-cancion-paso-b.test.js"
     ],

@@ -1,0 +1,31 @@
+[
+ {
+  "id": "barra-usuario",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "menu": "header",
+  "pasos": [
+   "e:3000"
+  ]
+ },
+ {
+  "id": "barra-modo-admin",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "menu": "header",
+  "pasos": [
+   "l:__modo=admin",
+   "e:2500"
+  ]
+ },
+ {
+  "id": "barra-modo-lider",
+  "mock": "portal",
+  "ruta": "/portal/t65",
+  "menu": "header",
+  "pasos": [
+   "l:__modo=lider",
+   "e:2500"
+  ]
+ }
+]

@@ -7,6 +7,8 @@ const archivos = []; (function recorrer(d) { for (const f of fs.readdirSync(d, {
 // Excepciones por archivo (valor en px → motivo). Todo lo demás debe estar en rem.
 const FIJOS = {
   'segmentado.module.css': { '40px': 'las opciones del selector miden 40 px (aprobado); no se escalan por debajo' },
+  'acceso.module.css': { '52px': 'el botón «Continuar con Google» mide 52 px también en teléfono (aprobado); no baja de ahí al escalar' },
+  'portal-barra.module.css': { '30px': 'el logo de la barra mide 30 px (aprobado)' },
   'perfil.module.css': { '26px': 'el botón de la cámara no baja de 26 px', '9px': 'su zona táctil de 44 px' },
 }
 let n = 0; const t = (m, f) => { f(); n++; console.log('  ok', m) }

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { cargarSupabase, precargarEnReposo, precargarSupabase } from '@/lib/supabaseBajoDemanda'
 import TexBg from '@/components/TexBg'
-import PortalLogo from './PortalLogo'
+import { NOMBRE_MARCA, NOMBRE_ORG } from '@/lib/organizacion'
 import ui from './acceso/acceso.module.css'
 
 // Pantalla de entrada del portal cuando el servidor NO reconoce a nadie (ni sesión de
@@ -30,21 +30,28 @@ export default function PortalLogin({ notice }: { notice?: string | null }) {
   }
 
   return (
-    <TexBg className="min-h-screen flex items-center justify-center p-4">
-      <div className={ui.tarjeta}>
-        <div className={ui.logo}><PortalLogo height="3.5rem"/></div>
+    <TexBg className="min-h-screen">
+      <div className={ui.entrada}>
+        <div className={ui.centro}>
+        <div className={ui.marca}>
+          {/* Versión clara del logo (crema): el fondo de esta pantalla es negro en cualquier tema, y el verde no se ve sobre negro */}
+          <img className={ui.marcaLogo} src="/logo-icon-cream.png" alt="Áncora" />
+          <p className={ui.marcaNombre}>{NOMBRE_MARCA}</p>
+          <p className={ui.marcaOrg}>{NOMBRE_ORG}</p>
+        </div>
+        </div>
 
-        <p className={ui.sub}>Mi espacio Áncora</p>
+        <div className={ui.accion}>
+          {(notice || error) && <div className={ui.entradaAviso}>{notice || error}</div>}
 
-        {(notice || error) && <div className={ui.aviso}>{notice || error}</div>}
+          <button type="button" onClick={loginWithGoogle} onPointerEnter={precargarSupabase} onFocus={precargarSupabase} onTouchStart={precargarSupabase} disabled={loading} className={ui.entrar}>
+            {/* Marca de Google: imagen aparte (colores de la marca, no de la paleta de Áncora) */}
+            <img src="/google-g.svg" alt="" width={18} height={18} aria-hidden="true"/>
+            {loading ? 'Abriendo Google…' : 'Continuar con Google'}
+          </button>
 
-        <button type="button" onClick={loginWithGoogle} onPointerEnter={precargarSupabase} onFocus={precargarSupabase} onTouchStart={precargarSupabase} disabled={loading} className={ui.google}>
-          {/* Marca de Google: imagen aparte (colores de la marca, no de la paleta de Áncora) */}
-          <img src="/google-g.svg" alt="" width={18} height={18} aria-hidden="true"/>
-          {loading ? 'Abriendo Google…' : 'Continuar con Google'}
-        </button>
-
-        <p className={ui.pie}>Entra con el correo registrado en el equipo Áncora.</p>
+          <p className={ui.entradaAyuda}>Entra con el correo registrado en el equipo Áncora.</p>
+        </div>
       </div>
     </TexBg>
   )

@@ -7,7 +7,7 @@ const tsx = leer('app/portal/_components/PortalBarraSuperior.tsx'), css = sinCom
 const cuerpoTel = css.slice(css.indexOf('@media (max-width:768px)')), regla = (c, s) => { const i = c.indexOf(s + '{'); return c.slice(i, c.indexOf('}', i)) }
 t('el nombre sale de una constante compartida (la app aún no tiene otra fuente) y el componente solo dibuja: nombre a la izquierda, botón de modo a la derecha, nada si está oculta; sin red ni almacenamiento', () => {
   assert.match(org, /export const NOMBRE_ORG = 'Iglesia Áncora'/); assert.match(org, /export const NOMBRE_MARCA = 'Ancora Teams'/); assert.match(tsx, /import \{ NOMBRE_MARCA \} from '@\/lib\/organizacion'/)
-  assert.match(tsx, /if \(oculta\) return null/); assert.match(tsx, /<span className=\{ui\.nombre\}>\{NOMBRE_MARCA\}<\/span>\s*<BotonModo modo=\{boton\} className=\{ui\.modoBtn\} \/>/); assert.doesNotMatch(tsx, /fetch|supabase|localStorage|sessionStorage/) })
+  assert.match(tsx, /if \(oculta\) return null/); assert.match(tsx, /<span className=\{ui\.soloLectores\}>\{NOMBRE_MARCA\}<\/span>\s*<\/span>\s*<BotonModo modo=\{boton\} className=\{ui\.modoBtn\} \/>/); assert.doesNotMatch(tsx, /fetch|supabase|localStorage|sessionStorage/) })
 t('PortalApp: la monta con el botón que corresponde al rol (sin rol → solo el nombre) y la quita con un chat abierto o la canción abierta; la franja sólida .statusFade se queda para tapar la zona de la hora', () => {
   assert.match(app, /<PortalBarraSuperior boton=\{botonDelPortal\(administracion\)\} oculta=\{barraOculta\}\/>/)
   assert.match(app, /const barraOculta=\(tab==='chats'&&!!chatOpen\)\|\|!!openSong/); assert.match(app, /<PortalStatusFade\/>/); assert.match(app, /barraOculta\?` \$\{ui\.sinBarra\}`:''/) })
@@ -15,8 +15,8 @@ t('CSS: sin dibujar fuera del teléfono; en ≤768 px sticky arriba, fondo sóli
   assert.match(css.slice(0, css.indexOf('@media')), /\.barra\{ display:none; \}/)
   const b = regla(cuerpoTel, '.barra'); for (const x of ['display:block', 'position:sticky', 'top:0', 'background:var(--anc-bg)', 'z-index:calc(var(--z-nav) - 1)', 'var(--safe-top, 0px)', 'var(--safe-right, 0px)', 'var(--safe-left, 0px)']) assert.ok(b.includes(x), x)
   assert.doesNotMatch(css, /opacity|filter|rgba?\(|#[0-9a-fA-F]{3,8}\b/) })
-t('medidas: fila de 44 (el botón de 34 visibles lleva 44 de zona táctil), nombre con tokens y sin partir la fila; el botón no se encoge', () => {
-  assert.ok(regla(cuerpoTel, '.fila').includes('min-height:var(--anc-barra-fila)')); const nm = regla(cuerpoTel, '.nombre'); assert.ok(nm.includes('var(--fs-1rem--nombre)') && nm.includes('var(--w-nombre)') && nm.includes('white-space:nowrap') && nm.includes('color:var(--anc-ink)'))
+t('medidas: fila de 44 (el botón de 34 visibles lleva 44 de zona táctil), logo de 30 px dentro de la fila; el botón no se encoge', () => {
+  assert.ok(regla(cuerpoTel, '.fila').includes('min-height:var(--anc-barra-fila)')); assert.ok(regla(cuerpoTel, '.logo').includes('height:30px'))
   const bt = regla(cuerpoTel, '.fila .modoBtn'); assert.ok(bt.includes('flex:none') && bt.includes('min-height:var(--anc-barra-fila)'))
   const g = leer('app/globals.css'), adm = leer('components/app.module.css')
   assert.ok(/--anc-barra-pad-y: 10px;/.test(g) && /--anc-barra-fila: max\(32px, 2rem\);/.test(g) && /--anc-barra-a-contenido: 20px;/.test(g), 'tokens compartidos definidos una sola vez')
@@ -35,5 +35,5 @@ t('el subtítulo del Home de administración en teléfono dice la marca («Ancor
 t('la marca «Ancora Teams» también es el título de la pestaña y el álbum del reproductor (lock screen); logins, correos y remitente no se tocaron en esta tanda', () => {
   const lay = leer('app/layout.tsx'); assert.match(lay, /title: NOMBRE_MARCA,/); assert.match(lay, /appleWebApp: \{ capable: true, statusBarStyle: 'default', title: NOMBRE_MARCA \}/); assert.match(lay, /import \{ NOMBRE_MARCA \} from '@\/lib\/organizacion'/); assert.doesNotMatch(lay, /Ancora Setlist/)
   const rep = leer('app/portal/_components/ReproductorFlotante.tsx'); assert.match(rep, /album: NOMBRE_MARCA/); assert.match(rep, /import \{ NOMBRE_MARCA \} from '@\/lib\/organizacion'/)
-  assert.match(leer('lib/email.ts'), /Ancora Setlist </); assert.match(leer('app/login/page.tsx'), /equipo Áncora/); assert.match(leer('app/portal/_components/PortalLogin.tsx'), /Mi espacio Áncora/) })
+  assert.match(leer('lib/email.ts'), /Ancora Setlist </); assert.match(leer('app/login/page.tsx'), /equipo Áncora/); assert.match(leer('app/portal/_components/PortalLogin.tsx'), /NOMBRE_MARCA[\s\S]*NOMBRE_ORG/) })
 console.log(`${n} comprobaciones OK`)

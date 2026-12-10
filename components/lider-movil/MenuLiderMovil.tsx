@@ -9,5 +9,5 @@ const ICONOS = { home: Home, servicios: CalendarDays, personas: Users, resumen: 
 
 export default function MenuLiderMovil({ activo, onSelect }: { activo: ClaveMenuLider; onSelect: (k: ClaveMenuLider) => void }) {
   const items: PortalNavItem[] = ITEMS_MENU_LIDER.map(i => ({ key: i.key, label: i.label, icon: ICONOS[i.key] }))
-  return <PortalNav items={items} active={activo} soloTelefono etiqueta={T.menuEtiqueta} onSelect={k => onSelect(k as ClaveMenuLider)} />
+  return <PortalNav items={items} active={activo} soloTelefono etiqueta={T.menuEtiqueta} onSelect={k => onSelect(k as ClaveMenuLider)} navegaPorRuta={() => true} />
 }

@@ -33,3 +33,12 @@
 .noEncontrado{ padding:1.5rem; border-radius:1rem; background:var(--anc-panel); box-shadow:var(--anc-e1); text-align:center; }
 .noEncontrado p{ margin:0 0 0.75rem; font-size:var(--fs-p875rem); color:var(--anc-ink-3); }
 .noEncontrado button{ min-height:max(44px, 2.75rem); padding:0 1.125rem; border:0; border-radius:var(--anc-r-s); background:transparent; box-shadow:inset 0 0 0 1px var(--anc-ring); color:var(--anc-ink); font:inherit; font-size:var(--fs-p875rem); font-weight:var(--w-fuerte); cursor:pointer; }
+
+/* Aviso discreto de «No pudimos actualizar. Reintentar» (recarga en segundo plano fallida con datos ya en pantalla). Fijo sobre el menú, sin tapar el contenido ni tomar el foco; en escritorio, abajo al centro. Solo aparece si falla la recarga. */
+.avisoRecarga{ position:fixed; z-index:var(--z-toast); left:calc(0.75rem + var(--safe-left)); right:calc(0.75rem + var(--safe-right)); margin:0 auto; width:max-content; max-width:min(26rem, calc(100vw - 1.5rem)); box-sizing:border-box; display:flex; align-items:center; gap:0.25rem;
+  bottom:calc(var(--portal-nav-total, 5.125rem) + 0.5rem); padding:0.125rem 0.25rem 0.125rem 0.875rem; border-radius:999px; background:var(--anc-panel-solid); box-shadow:var(--anc-e2), inset 0 0 0 1px var(--anc-ring); color:var(--anc-ink-2); font-size:var(--fs-p8125rem); line-height:1.3; }
+.avisoRecarga span{ min-width:0; }
+.avisoRecarga button{ flex:none; min-height:max(44px, 2.75rem); padding:0 0.75rem; border:0; border-radius:999px; background:transparent; color:var(--anc-ink); font:inherit; font-weight:var(--w-boton); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.avisoRecarga button:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:-2px; }
+.avisoRecargaConAudio{ bottom:calc(var(--portal-nav-total, 5.125rem) + 6.5rem); }      /* con el reproductor flotante encendido, sube para no taparlo */
+@media (min-width:769px){ .avisoRecarga, .avisoRecargaConAudio{ bottom:1.25rem; } }

@@ -48,6 +48,6 @@ correr(async () => {
     const t = leer('lib/addToTeam.ts'); assert.ok(/export \{ dbErrorText \} from '\.\/dbErrorText'/.test(t), 'quien importaba dbErrorText de addToTeam no cambia') })
   await prueba('el resto de la app sigue como estaba: admin, home y /login importan el cliente directo (allí hace falta desde el principio)', async () => {
     for (const f of ['app/login/page.tsx', 'app/admin/page.tsx', 'app/home/page.tsx', 'app/home/servicios/page.tsx', 'app/home/personas/page.tsx', 'app/home/resumen/page.tsx']) assert.ok(/from '@\/lib\/supabase'/.test(leer(f)), f)
-    assert.equal(leer('lib/supabase.ts').trim().split('\n').filter(l => l.trim()).length <= 6, true, 'lib/supabase.ts sin cambios de fondo') })
+    assert.equal(leer('lib/supabase.ts').trim().split('\n').filter(l => l.trim()).length <= 8, true, 'lib/supabase.ts sin cambios de fondo (el cliente es el mismo; solo se añadió el aviso de cerrar sesión que borra los borradores de letra)') })
   terminar()
 })

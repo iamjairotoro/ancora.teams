@@ -8,7 +8,7 @@ import { ITEMS_MENU, type ClaveMenu } from '@/lib/admin/menuMovil'
 
 const ICONOS = { home: Home, setlist: CalendarDays, personas: Users, canciones: Music, admin: ShieldCheck } as const
 
-export default function MenuAdminMovil({ activo, onSelect }: { activo: ClaveMenu; onSelect: (k: ClaveMenu) => void }) {
+export default function MenuAdminMovil({ activo, onSelect, navegaPorRuta }: { activo: ClaveMenu; onSelect: (k: ClaveMenu) => void; navegaPorRuta?: (k: ClaveMenu) => boolean }) {
   const items: PortalNavItem[] = ITEMS_MENU.map(i => ({ key: i.key, label: i.label, icon: ICONOS[i.key] }))
-  return <PortalNav items={items} active={activo} soloTelefono etiqueta="Administración" onSelect={k => onSelect(k as ClaveMenu)} />
+  return <PortalNav items={items} active={activo} soloTelefono etiqueta="Administración" onSelect={k => onSelect(k as ClaveMenu)} navegaPorRuta={navegaPorRuta && (k => navegaPorRuta(k as ClaveMenu))} />
 }

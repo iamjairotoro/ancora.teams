@@ -1,7 +1,7 @@
 {
-  "name": "Áncora Worship",
-  "short_name": "Áncora",
-  "description": "Portal del músico y admin de Áncora Worship",
+  "name": "Ancora Teams",
+  "short_name": "Ancora Teams",
+  "description": "Portal del equipo y administración de Ancora Teams",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FAFAFA",

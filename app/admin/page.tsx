@@ -847,7 +847,7 @@ function AdminPageInner() {
         themePref={themePref}
         onThemePref={setThemePref}
         etiquetaModo={etiquetaDeModo(true)}      // /admin solo admite administradores y owners
-        menuMovil={<MenuAdminMovil activo={activoDelMenu(tab)} onSelect={k=>{ if(k==='home') router.push('/home'); else if(k==='setlist' && tab==='setlist' && urlSrv.servicio) irServicio(VISTA_VACIA); else setTab(k) }} />}
+        menuMovil={<MenuAdminMovil activo={activoDelMenu(tab)} onSelect={k=>{ if(k==='home') router.push('/home'); else if(k==='setlist' && tab==='setlist' && urlSrv.servicio) irServicio(VISTA_VACIA); else setTab(k) }} navegaPorRuta={k=>k==='home'} />}
         onSignOut={async()=>{ await supabase.auth.signOut(); window.location.href='/login' }}
         loadPerson={loadPerson}
         onEditPerson={onEditPerson}

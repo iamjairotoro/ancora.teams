@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as PEve
 import type { LucideIcon } from 'lucide-react'
 import PortalLogo from './PortalLogo'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
-import { activoVisible, pendienteAlElegir, PENDIENTE_MS } from '@/lib/portal/menuOptimista'
+import { activoVisible, pendienteAlElegir, duracionPendiente } from '@/lib/portal/menuOptimista'
 import './portal-nav-medidas.css'
 import ui from './portal-nav.module.css'
 
@@ -19,10 +19,11 @@ const EASE = 'cubic-bezier(.2,.8,.2,1)'
 // Teléfono: la lente de vidrio (docs/mockups/menu-vidrio.html). Ampliación de la copia del ícono en reposo y al presionar; un arrastre empieza pasados 6 px.
 const ZOOM_REPOSO = 1.15, ZOOM_PRESIONADO = 1.26, UMBRAL_ARRASTRE = 6, MARGEN_LENTE = 2, HOLGURA_ETIQUETA = 8
 
-export default function PortalNav({ items, active, onSelect, hidden, profile, onProfile, modo, soloTelefono, etiqueta = 'Principal' }: {
+export default function PortalNav({ items, active, onSelect, navegaPorRuta, hidden, profile, onProfile, modo, soloTelefono, etiqueta = 'Principal' }: {
   items: PortalNavItem[]
   active: string
   onSelect: (key: string) => void
+  navegaPorRuta?: (key: string) => boolean   // true si elegir ese ítem cambia de RUTA (la pestaña pendiente espera a la página nueva sin caducar a los 3 s; ver lib/portal/menuOptimista.ts)
   hidden?: boolean
   profile?: ReactNode           // contenido del botón de perfil del escritorio (foto o inicial); sin él (administración) no hay marca ni perfil
   onProfile?: () => void
@@ -46,7 +47,7 @@ export default function PortalNav({ items, active, onSelect, hidden, profile, on
   const elegir = (key: string) => {
     const p = pendienteAlElegir(active, key, telefono)
     limpiarTemporizador(); setPendiente(p)
-    if (p) temporizador.current = setTimeout(() => { temporizador.current = null; setPendiente(null) }, PENDIENTE_MS)
+    if (p) temporizador.current = setTimeout(() => { temporizador.current = null; setPendiente(null) }, duracionPendiente(!!navegaPorRuta?.(key)))
     onSelect(key)
   }
   const lenteRef = useRef<HTMLDivElement>(null)
