@@ -2,6 +2,7 @@
 // Qué ve cada quien lo decide lib/checklist/posiciones.ts (puro, con pruebas): solo las posiciones que la persona tiene hoy en la nómina Y confirmó; nunca los ítems de otra posición, de «General» ni de otro equipo, aunque llame a la API a mano.
 // A la pantalla solo viajan ítems visibles para esa persona (ids de ítem, texto, estado, quién y cuándo marcó); ni los ids de otras posiciones ni la nómina de otros. Las respuestas de error son genéricas.
 import { MSG } from '@/lib/textos/mensajes'
+import { estaOculta } from '@/lib/portal/herramientas'
 import { puedeMarcar, puedeVerEquipo, registrarMarca, vistaDelMusico, type Convocatoria, type FilaNomina, type Grupo, type Item, type Posicion } from '@/lib/checklist/posiciones'
 
 type Admin = { from: (tabla: string) => any }
@@ -33,9 +34,9 @@ async function contexto(admin: Admin, memberId: string, servicioId: string, team
 export async function leerChecklistMusico(admin: Admin, memberId: string, servicioId: unknown, herramientaId: unknown): Promise<Resultado> {
   if (typeof servicioId !== 'string' || typeof herramientaId !== 'string' || !UUID.test(servicioId) || !UUID.test(herramientaId)) return pedidoInvalido
   try {
-    const { data: tool, error } = await admin.from('team_tools').select('id, team_id, tool_type').eq('id', herramientaId).maybeSingle()
+    const { data: tool, error } = await admin.from('team_tools').select('*').eq('id', herramientaId).maybeSingle()
     if (error) return fallo
-    if (!tool || tool.tool_type !== 'checklist') return noAutorizado                                  // lo que no existe y lo que no es tuyo se responden igual
+    if (!tool || estaOculta(tool) || tool.tool_type !== 'checklist') return noAutorizado                                  // lo que no existe y lo que no es tuyo se responden igual
     const ctx = await contexto(admin, memberId, servicioId, tool.team_id)
     if (!ctx) return fallo
     if (!puedeVerEquipo(memberId, tool.team_id, ctx.convocatorias)) return noAutorizado                // sin convocatoria confirmada de ESE equipo: nada

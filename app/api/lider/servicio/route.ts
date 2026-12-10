@@ -43,10 +43,10 @@ export async function GET(req: NextRequest) {
     idsPos.length ? admin.from('team_positions').select('id, name, team_id, sort_order, archived_at').in('id', idsPos) : Promise.resolve(vacio),
     liderados.length ? admin.from('team_positions').select('id, name, team_id, sort_order, archived_at').in('team_id', liderados) : Promise.resolve(vacio),
     liderados.length ? admin.from('team_members').select('id, member_id, team_id').in('team_id', liderados).eq('organization_id', organizationId) : Promise.resolve(vacio),
-    liderados.length ? admin.from('team_tools').select('id, team_id, tool_type, label').in('team_id', liderados) : Promise.resolve(vacio),
+    liderados.length ? admin.from('team_tools').select('*').in('team_id', liderados) : Promise.resolve(vacio),
     // Para dibujar los equipos ajenos como los del administrador: nombre y cupos de sus posiciones y el TIPO de sus herramientas; armarEquipos no deja salir ids ni nombres de herramienta.
     idsEquipos.length ? admin.from('team_positions').select('id, name, team_id, sort_order, archived_at').in('team_id', idsEquipos).is('archived_at', null) : Promise.resolve(vacio),
-    idsEquipos.length ? admin.from('team_tools').select('team_id, tool_type').in('team_id', idsEquipos) : Promise.resolve(vacio),
+    idsEquipos.length ? admin.from('team_tools').select('*').in('team_id', idsEquipos) : Promise.resolve(vacio),
   ])
   if (posAsig.error || posPropias.error || membresias.error || tools.error || posTodas.error || toolsTodas.error) return falla()
   const idsMembresia = unicos((membresias.data || []).map((r: any) => r.id))

@@ -6,6 +6,7 @@
 //  · el servicio de la organización y con la convocatoria abierta; cada cambio deja una línea en los registros (quién, en qué equipo, qué).
 import { NextRequest, NextResponse } from 'next/server'
 import { requireLiderDeLaSesion } from '@/lib/auth/authorize'
+import { estaOculta } from '@/lib/portal/herramientas'
 import { convocatoriaCerrada } from '@/lib/convocatoriaCerrada'
 import { crearTiempos, type Tiempos } from '@/lib/lider/timing'
 import { MSG } from '@/lib/textos/mensajes'
@@ -58,10 +59,10 @@ export const cerrado = (s: { fecha: string }) => convocatoriaCerrada(s.fecha)
 /** Una herramienta del tipo pedido, de un equipo que esta persona puede cambiar (el equipo sale de la herramienta). */
 export async function herramientaDe(a: AuthLider, id: unknown, tipo: string): Promise<{ id: string; team_id: string } | null | 'error'> {
   if (!esId(id)) return null
-  const t = await a.admin.from('team_tools').select('id, team_id, tool_type').eq('id', id).maybeSingle()
+  const t = await a.admin.from('team_tools').select('*').eq('id', id).maybeSingle()
   if (t.error) return 'error'
   const f = t.data as any
-  if (!f || f.tool_type !== tipo || !puedeEnEquipo(a, f.team_id)) return null
+  if (!f || estaOculta(f) || f.tool_type !== tipo || !puedeEnEquipo(a, f.team_id)) return null
   const ok = await equipoDeLaPersona(a, f.team_id)
   return ok === 'error' ? 'error' : ok ? { id: f.id, team_id: f.team_id } : null
 }

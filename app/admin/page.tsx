@@ -213,7 +213,7 @@ function AdminPageInner() {
         .eq('organization_id', DEFAULT_ORGANIZATION_ID).is('archived_at', null).order('sort_order'),
       supabase.from('team_members').select('id, member_id, team_id, is_leader').eq('organization_id', DEFAULT_ORGANIZATION_ID),
       supabase.from('team_member_positions').select('team_member_id, team_position_id'),
-      supabase.from('team_tools').select('id, team_id, tool_type, sort_order, created_at'),
+      supabase.from('team_tools').select('*'),
     ])
     return {
       failed: !!(teamsRes.error || secRes.error || posRes.error || tmRes.error || tmpRes.error || toolsRes.error),
