@@ -1,0 +1,9 @@
+/* La hoja del día de Disponibilidad en TELÉFONO (FechaTelefono.tsx): la tarjeta del servicio de ese día y el aviso del día pasado. Solo ≤ 768 px (en escritorio no se monta). Medidas en rem con la escala del portal y solo tokens --anc-*. */
+@media (max-width:768px){
+  .servicio{ margin:0 0 0.625rem; padding:0.75rem 0.875rem; border-radius:var(--anc-btn-esq); background:var(--anc-sunk); }
+  .tipo{ margin:0 0 0.1875rem; font-size:var(--fs-11px); font-weight:var(--w-fuerte); letter-spacing:0.05em; text-transform:uppercase; color:var(--anc-ink-2); }
+  .titulo{ margin:0 0 0.125rem; font-size:var(--fs-p9375rem); font-weight:var(--w-nombre); color:var(--anc-ink); overflow-wrap:anywhere; }
+  .detalle{ display:flex; align-items:center; flex-wrap:wrap; gap:0.25rem; margin:0; font-size:var(--fs-p8125rem); color:var(--anc-ink-2); }
+  .vacio{ margin:0; font-size:var(--fs-p8125rem); color:var(--anc-ink-2); }
+  .pasado{ margin:0 0 0.5rem; font-size:var(--fs-p8125rem); line-height:1.4; color:var(--anc-ink-2); }
+}
