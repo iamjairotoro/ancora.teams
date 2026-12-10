@@ -6,3 +6,8 @@ export const TEXTOS_MODO = {
   etiquetaAdmin: 'MODO ADMIN',
   etiquetaLider: 'MODO LÍDER',
 } as const
+
+// Capa a pantalla completa mientras se cambia de modo (BotonModo): «Cambiando a Modo Usuario…» / «… Modo Admin…» / «… Modo Líder…». `modo` es el texto del botón.
+export const TEXTOS_CAPA_MODO = {
+  cambiandoA: (modo: string) => `Cambiando a ${modo}…`,
+} as const

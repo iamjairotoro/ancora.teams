@@ -4,10 +4,13 @@
 // Respuesta al toque (solo teléfono, ver modo.module.css): al presionar se encoge y, al tocar, el ícono pasa a un indicador giratorio hasta que la pantalla nueva reemplaza a esta. El enlace sigue siendo una navegación normal
 // (documento nuevo); el botón no cambia a qué lugar lleva ni cómo. Si el botón existe, la persona tiene rol: en tiempo ocioso se precarga el destino (router.prefetch) para que el cambio no parta de cero.
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { Shield, User, Users } from 'lucide-react'
 import type { BotonDeModo } from '@/lib/modo'
 import { esperaOciosa } from '@/lib/esperaOciosa'
+import { programarCapa } from '@/lib/capaModo'
+import { TEXTOS_CAPA_MODO as T } from '@/lib/textos/modo'
 import ui from './modo.module.css'
 
 const ICONOS = { admin: Shield, lider: Users, usuario: User } as const
@@ -17,6 +20,8 @@ const INDICADOR_MAX_MS = 12000
 export function BotonModo({ modo, className }: { modo: BotonDeModo | null; className?: string }) {
   const router = useRouter()
   const [yendo, setYendo] = useState(false)
+  const [capa, setCapa] = useState(false)           // la capa a pantalla completa «Cambiando a …»: solo si la pantalla nueva tarda más de CAPA_ESPERA_MS
+  const cancelarCapa = useRef<(() => void) | null>(null)
   const reloj = useRef<ReturnType<typeof setTimeout> | null>(null)
   const href = modo?.href
 
@@ -27,9 +32,9 @@ export function BotonModo({ modo, className }: { modo: BotonDeModo | null; class
 
   useEffect(() => {
     // Volver con «atrás» puede restaurar esta pantalla desde la caché del navegador: el indicador no debe quedar encendido.
-    const alMostrar = (e: PageTransitionEvent) => { if (e.persisted) setYendo(false) }
+    const alMostrar = (e: PageTransitionEvent) => { if (e.persisted) { setYendo(false); setCapa(false) } }
     window.addEventListener('pageshow', alMostrar)
-    return () => { window.removeEventListener('pageshow', alMostrar); if (reloj.current) clearTimeout(reloj.current) }
+    return () => { window.removeEventListener('pageshow', alMostrar); if (reloj.current) clearTimeout(reloj.current); cancelarCapa.current?.() }
   }, [])
 
   if (!modo) return null
@@ -38,13 +43,18 @@ export function BotonModo({ modo, className }: { modo: BotonDeModo | null; class
     // Un clic con modificador (abrir en otra pestaña) o ya cancelado no navega aquí: no hay nada que esperar.
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     setYendo(true)
+    cancelarCapa.current?.(); cancelarCapa.current = programarCapa(() => setCapa(true))
     if (reloj.current) clearTimeout(reloj.current)
-    reloj.current = setTimeout(() => setYendo(false), INDICADOR_MAX_MS)
+    reloj.current = setTimeout(() => { setYendo(false); setCapa(false) }, INDICADOR_MAX_MS)
   }
   return (
     <a href={modo.href} onClick={alTocar} data-yendo={yendo ? '' : undefined} aria-busy={yendo || undefined} className={`${ui.boton}${className ? ` ${className}` : ''}`}>
       <Icono className={ui.icono} size="1rem" strokeWidth={1.75} aria-hidden="true" />
       <span>{modo.texto}</span>
+      {capa && createPortal(
+        <div className={ui.capa} role="status" aria-live="polite"><span className={ui.capaRueda} aria-hidden="true" /><span className={ui.capaTexto}>{T.cambiandoA(modo.texto)}</span></div>,
+        document.body,
+      )}
     </a>
   )
 }
