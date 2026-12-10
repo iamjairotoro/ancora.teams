@@ -10,7 +10,7 @@
 /* Capa «Cambiando a Modo …» (todos los anchos: el botón de modo también está en el escritorio): a pantalla completa, suave, con rueda y texto. Se monta si la pantalla nueva tarda más de 150 ms (lib/capaModo.ts) y se queda hasta que
    la nueva pinte (el documento viejo se descarta). Bloquea toques (no hay doble cambio). Con «reducir movimiento» ni gira ni se funde. */
 .capa{ position:fixed; inset:0; z-index:var(--z-ventana); box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1rem; padding:calc(1rem + var(--safe-top)) calc(1rem + var(--safe-right)) calc(1rem + var(--safe-bottom)) calc(1rem + var(--safe-left));
-  background:color-mix(in srgb, var(--anc-bg) 96%, transparent); color:var(--anc-ink); text-align:center; animation:modo-capa-entra var(--anc-dur-fast) ease-out both; }
+  background:var(--anc-bg); color:var(--anc-ink); text-align:center; animation:modo-capa-entra var(--anc-dur-fast) ease-out both; }
 .capaRueda{ width:2rem; height:2rem; box-sizing:border-box; border:0.1875rem solid var(--anc-modo-ink); border-right-color:transparent; border-radius:50%; animation:modo-capa-gira .8s linear infinite; }
 .capaTexto{ font-size:var(--fs-p9375rem); font-weight:var(--w-boton); line-height:1.3; }
 @keyframes modo-capa-entra{ from{ opacity:0; } to{ opacity:1; } }

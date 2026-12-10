@@ -21,6 +21,7 @@ correr(async () => {
   await prueba('el CSS: a pantalla completa, por debajo del arranque y por encima de todo lo demás (--z-ventana), con safe areas, suave, y quieta con «reducir movimiento»; el escritorio del botón no cambió', async () => {
     const css = leer('components/modo/modo.module.css'), r = sel => { const m = css.match(new RegExp('(?:^|\\n)\\' + sel + '\\{([^}]*)\\}')); assert.ok(m, sel); return m[1] }
     const c = r('.capa'); assert.ok(/position:fixed; inset:0/.test(c) && /z-index:var\(--z-ventana\)/.test(c) && /--safe-top/.test(c) && /--safe-bottom/.test(c) && /animation:modo-capa-entra/.test(c))
+    assert.ok(/background:var\(--anc-bg\);/.test(c) && !/color-mix|rgba|transparent/.test(c.split('animation')[0]), 'fondo OPACO: no se transparenta el contenido de detrás')
     assert.ok(/prefers-reduced-motion:reduce\)\{ \.capa\{ animation:none; \} \.capaRueda\{ animation:none; \} \}/.test(css)); assert.ok(!/(^|[^\w-])\d{2,}px/.test(c + r('.capaRueda')), 'sin px sueltos')
     const antes = css.slice(0, css.indexOf('@media (max-width:768px)')); assert.ok(!/data-yendo|:active/.test(antes), 'el anillo y el encogido del botón siguen solo en teléfono') })
   terminar(); process.exit(0)
