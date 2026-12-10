@@ -9,7 +9,7 @@ const bloque = (css, cab) => { const i = css.indexOf(cab); assert.ok(i >= 0, 'fa
 
 t('Presente: monta al abrir, sigue montada mientras sale, congela el valor, devuelve el foco al botón y avisa cuando salió', () => {
   const p = sinCom(leer('components/Presente.tsx'))
-  assert.match(p, /usePresencia\(abierta\)/); assert.match(p, /useCongelado<T>\(valor as T, abierta\)/); assert.match(p, /elementoQueAbrio\(\)/); assert.match(p, /el\.focus\(\{ preventScroll: true \}\)/); assert.match(p, /if \(estabaMontada\.current && !p\.montado\) onSalio\?\.\(\)/); assert.match(p, /if \(!p\.montado\) return null/)
+  assert.match(p, /usePresencia\(abierta\)/); assert.match(p, /useCongelado<T>\(valor as T, abierta\)/); assert.match(p, /elementoQueAbrio\(\)/); assert.match(p, /enfocarSegunEntrada\(el, \{ preventScroll: true \}\)/); assert.match(p, /if \(estabaMontada\.current && !p\.montado\) onSalio\?\.\(\)/); assert.match(p, /if \(!p\.montado\) return null/)
   assert.match(p, /useLayoutEffect/, 'el foco se recuerda antes de que la pieza lo tome (los efectos de la pieza corren después)') })
 t('ventanas centradas: fundido con escala de .96 a 1 al entrar (--anc-dur-sheet) y una salida más corta (--anc-dur-sheet-out); solo en teléfono; reducir movimiento = fundido de 120 ms', () => {
   const tel = bloque(mov, '@media (max-width:768px) and (prefers-reduced-motion:no-preference) {\n  :where([data-ventana-velo])')

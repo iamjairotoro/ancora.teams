@@ -7,7 +7,7 @@ import { TEXTOS_LIDER as T, TEXTOS_LIDER_EDICION as TE } from '@/lib/textos/serv
 import { useCarga } from './useCarga'
 import ui from './lider-movil.module.css'
 
-export default function PantallaNotas({ servicioId, herramientaId }: { servicioId: string; herramientaId: string }) {
+export default function PantallaNotas({ servicioId, herramientaId, onQuitarHerramienta }: { servicioId: string; herramientaId: string; onQuitarHerramienta?: () => void }) {
   const [c, recargar] = useCarga<{ cerrado: boolean; texto: string }>(`/api/lider/notas?servicio=${encodeURIComponent(servicioId)}&herramienta=${encodeURIComponent(herramientaId)}`)
   const [texto, setTexto] = useState(''), [estado, setEstado] = useState<'quieto' | 'guardando' | 'guardado'>('quieto'), [error, setError] = useState<string | null>(null)
   useEffect(() => { if (c.estado === 'ok') setTexto(c.datos.texto) }, [c])
@@ -23,6 +23,7 @@ export default function PantallaNotas({ servicioId, herramientaId }: { servicioI
       <textarea className={`${ui.campo} ${ui.campoArea}`} value={texto} onChange={e => { setTexto(e.target.value); setEstado('quieto') }} placeholder={TE.notasPlaceholder} aria-label={TE.notas} maxLength={5000} disabled={cerrado} />
       {!cerrado && <button type="button" className={ui.boton} disabled={estado === 'guardando'} onClick={guardar}>{estado === 'guardando' ? TE.guardando : estado === 'guardado' ? TE.guardado : TE.guardarNotas}</button>}
       {error && <p className={ui.error} role="alert">{error}</p>}
+      {onQuitarHerramienta && <button type="button" className={ui.peligroBtn} onClick={onQuitarHerramienta}>{TE.quitarHerramienta}</button>}
     </div>
   )
 }

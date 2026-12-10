@@ -55,10 +55,9 @@ export default function EquipoPropio({ equipo, servicioId, fecha, subtitulo, cer
         herramientas={equipo.herramientas.map(h => ({ clave: h.id, tipo: TIPO_DE_HERRAMIENTA[h.tipo], nombre: nombreDeTipo(h.tipo) }))}
         onAbrirHerramienta={id => { const t = tipoDe(id); if (t) irA(VISTA_DE[t], id) }} onAnadirHerramienta={faltan.length > 0 ? () => setHojaHerr(true) : undefined}
         tituloVoluntarios={voluntariosN(c.asignados, c.cupos)} accionVoluntarios={<button type="button" className="anc-bt anc-bt--s" onClick={() => irA('equipo', equipo.id)}><SlidersHorizontal className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">{TS.gestionarEquipo}</span></button>}
-        ayudaPosiciones={TS.ayudaPosiciones} sinPosiciones={TS.sinPosiciones} posiciones={posicionesVista(equipo)} onAbrirPosicion={setAbierta}>
+        ayudaPosiciones={TS.ayudaPosiciones} sinPosiciones={TS.sinPosiciones} posiciones={posicionesVista(equipo)} onAbrirPosicion={setAbierta} pie={<p className={ui.notaEquipo}>{TE.convoca}</p>}>
         {cerrado && <p className={ui.avisoCerrado}>{TE.cerrado}</p>}
         {error && <p className={ui.error} role="alert" style={{ padding: 0 }}>{error}</p>}
-        <p className={ui.notaEquipo}>{TE.convoca}</p>
       </VistaEquipo>
       <Presente abierta={!!posicion} valor={posicion}>{posicion => posicion && <HojaPosicionLider posicion={posicion} equipo={equipo.nombre} fecha={fechaCorta(fecha).split(' ').slice(1).join(' ') || fecha} integrantes={equipo.integrantes} cerrado={cerrado} ocupado={ocupado} onCerrar={() => setAbierta(null)}
         onCupos={n => hacer(enviar('cupos', { servicio: servicioId, posicion: posicion.id, cupos: n }))}

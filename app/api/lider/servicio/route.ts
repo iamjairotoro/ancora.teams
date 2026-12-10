@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireLiderDeLaSesion } from '@/lib/auth/authorize'
 import { convocatoriaCerrada } from '@/lib/convocatoriaCerrada'
 import { armarEquipos, servicioDeLista } from '@/lib/lider/servicioLider'
+import { crearTiempos } from '@/lib/lider/timing'
 import { MSG } from '@/lib/textos/mensajes'
 
 export const dynamic = 'force-dynamic'
@@ -15,8 +16,11 @@ const falla = () => NextResponse.json({ error: MSG.noSePudoLeer }, { status: 500
 const unicos = (xs: (string | null | undefined)[]) => Array.from(new Set(xs.filter(Boolean))) as string[]
 
 export async function GET(req: NextRequest) {
+  const t = crearTiempos(), finSesion = t.tramo('sesion')
   const a = await requireLiderDeLaSesion()
+  finSesion()
   if (!a.ok) return prohibido(a.response.status)
+  const finLectura = t.tramo('lectura')
   const id = req.nextUrl.searchParams.get('id') || ''
   if (!UUID.test(id)) return prohibido()
   const { admin, organizationId } = a
@@ -39,10 +43,10 @@ export async function GET(req: NextRequest) {
     idsPos.length ? admin.from('team_positions').select('id, name, team_id, sort_order, archived_at').in('id', idsPos) : Promise.resolve(vacio),
     liderados.length ? admin.from('team_positions').select('id, name, team_id, sort_order, archived_at').in('team_id', liderados) : Promise.resolve(vacio),
     liderados.length ? admin.from('team_members').select('id, member_id, team_id').in('team_id', liderados).eq('organization_id', organizationId) : Promise.resolve(vacio),
-    liderados.length ? admin.from('team_tools').select('id, team_id, tool_type, label').in('team_id', liderados) : Promise.resolve(vacio),
+    liderados.length ? admin.from('team_tools').select('*').in('team_id', liderados) : Promise.resolve(vacio),
     // Para dibujar los equipos ajenos como los del administrador: nombre y cupos de sus posiciones y el TIPO de sus herramientas; armarEquipos no deja salir ids ni nombres de herramienta.
     idsEquipos.length ? admin.from('team_positions').select('id, name, team_id, sort_order, archived_at').in('team_id', idsEquipos).is('archived_at', null) : Promise.resolve(vacio),
-    idsEquipos.length ? admin.from('team_tools').select('team_id, tool_type').in('team_id', idsEquipos) : Promise.resolve(vacio),
+    idsEquipos.length ? admin.from('team_tools').select('*').in('team_id', idsEquipos) : Promise.resolve(vacio),
   ])
   if (posAsig.error || posPropias.error || membresias.error || tools.error || posTodas.error || toolsTodas.error) return falla()
   const idsMembresia = unicos((membresias.data || []).map((r: any) => r.id))
@@ -68,5 +72,6 @@ export async function GET(req: NextRequest) {
     herramientas: soloActivas((tools.data || []) as any[]), cupos: (cupos.data || []) as any, membresias: (membresias.data || []) as any, posicionesDeMembresia: (enlaces.data || []) as any, bloqueos,
     posicionesDeTodos: (posTodas.data || []) as any, herramientasDeTodos: soloActivas((toolsTodas.data || []) as any[]),
   }, a.equiposLiderados)
-  return NextResponse.json({ servicio: servicioDeLista(sv.data as any), cerrado: convocatoriaCerrada((sv.data as any).fecha), equipos }, { headers: NO_STORE })
+  finLectura()
+  return NextResponse.json({ servicio: servicioDeLista(sv.data as any), cerrado: convocatoriaCerrada((sv.data as any).fecha), equipos }, { headers: { ...NO_STORE, ...t.cabeceras() } })
 }

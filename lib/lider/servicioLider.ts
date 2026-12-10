@@ -70,7 +70,8 @@ export function armarEquipos(f: FilasServicio, lideradosIds: ReadonlySet<string>
   }
   const armar = (t: FilasServicio['teams'][number]): EquipoLider => {
     if (lideradosIds.has(t.id)) {
-      const posiciones: PosicionPropia[] = f.positions.filter(p => p.team_id === t.id && !p.archived_at).sort(porOrden).map(p => {
+      // una posición archivada se sigue viendo mientras alguien siga asignado en ella (si no, esa persona desaparecería de la vista aunque siga convocada)
+      const posiciones: PosicionPropia[] = f.positions.filter(p => p.team_id === t.id && (!p.archived_at || f.asignaciones.some(a => a.team_position_id === p.id && a.member_id))).sort(porOrden).map(p => {
         const asignadas = f.asignaciones.filter(a => a.team_position_id === p.id && a.member_id)
         const cupos = Math.max(1, f.cupos.find(c => c.team_position_id === p.id)?.slots_needed ?? 1)
         const ultimo = Math.max(0, ...asignadas.map(a => a.slot_index ?? 1))

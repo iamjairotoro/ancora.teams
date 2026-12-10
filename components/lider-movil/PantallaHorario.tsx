@@ -10,7 +10,7 @@ import ui from './lider-movil.module.css'
 
 interface Fila { id: string; hora: string | null; texto: string; orden: number }
 
-export default function PantallaHorario({ servicioId, herramientaId }: { servicioId: string; herramientaId: string }) {
+export default function PantallaHorario({ servicioId, herramientaId, onQuitarHerramienta }: { servicioId: string; herramientaId: string; onQuitarHerramienta?: () => void }) {
   const [c, recargar] = useCarga<{ cerrado: boolean; filas: Fila[] }>(`/api/lider/horario?servicio=${encodeURIComponent(servicioId)}&herramienta=${encodeURIComponent(herramientaId)}`)
   const [hora, setHora] = useState(''), [texto, setTexto] = useState('')
   const [error, setError] = useState<string | null>(null), [ocupado, setOcupado] = useState(false)
@@ -42,6 +42,7 @@ export default function PantallaHorario({ servicioId, herramientaId }: { servici
         </form>
       )}
       {error && <p className={ui.error} role="alert">{error}</p>}
+      {onQuitarHerramienta && <button type="button" className={ui.peligroBtn} onClick={onQuitarHerramienta}>{TE.quitarHerramienta}</button>}
     </div>
   )
 }

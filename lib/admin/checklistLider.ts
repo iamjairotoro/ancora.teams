@@ -3,6 +3,7 @@
 // se responde igual que uno que no existe (403 genérico). Además se revalida que lo que se mezcla pertenece al mismo checklist (un grupo de otro checklist no sirve de destino) y que las posiciones son del equipo.
 // Plantillas (lib/admin/checklistPlantillas.ts): listar, previsualizar, aplicar y guardar; líder y admin guardan las de SU equipo, la predeterminada solo la reemplaza el admin. Cada escritura responde con la vista fresca. Los ítems de «General» (sin posición) y los de una posición sin persona los ve el líder; el músico solo los suyos (lib/portal/checklistServidor.ts).
 import { MSG } from '@/lib/textos/mensajes'
+import { estaOculta } from '@/lib/portal/herramientas'
 import { ejecutarPlantilla, ACCIONES_PLANTILLA } from '@/lib/admin/checklistPlantillas'
 import { registrarMarca, vistaDelLider, type Convocatoria, type FilaNomina, type Grupo, type Item, type Posicion } from '@/lib/checklist/posiciones'
 
@@ -26,7 +27,7 @@ export async function equipoDeLaPeticion(admin: Admin, e: any): Promise<{ teamId
   let teamId: string | null = null
   const porChecklist = async (id: unknown) => { if (!esId(id)) return null; const c = await uno(admin, 'service_checklists', 'team_id', id); return c?.team_id ?? null }
   switch (e?.accion) {
-    case 'leer': case 'crear-checklist': { if (!esId(e.herramienta)) return null; const t = await uno(admin, 'team_tools', 'team_id, tool_type', e.herramienta); teamId = t && t.tool_type === 'checklist' ? t.team_id : null; break }
+    case 'leer': case 'crear-checklist': { if (!esId(e.herramienta)) return null; const t = await uno(admin, 'team_tools', '*', e.herramienta); teamId = t && !estaOculta(t) && t.tool_type === 'checklist' ? t.team_id : null; break }
     case 'crear-grupo': case 'crear-item': case 'plantillas-listar': case 'plantilla-previsualizar': case 'plantilla-aplicar': case 'plantilla-guardar': teamId = await porChecklist(e.checklistId); break
     case 'renombrar-grupo': case 'eliminar-grupo': { if (!esId(e.grupoId)) return null; const g = await uno(admin, 'service_checklist_groups', 'service_checklist_id', e.grupoId); teamId = g ? await porChecklist(g.service_checklist_id) : null; break }
     case 'editar-item': case 'mover-item': case 'eliminar-item': case 'marcar': { if (!esId(e.itemId)) return null; const i = await uno(admin, 'service_checklist_items', 'service_checklist_id', e.itemId); teamId = i ? await porChecklist(i.service_checklist_id) : null; break }
@@ -125,8 +126,8 @@ async function escribir(admin: Admin, memberId: string | null, e: any, teamId: s
 /** La vista completa del líder: las posiciones del servicio (de la nómina: las que piden cupo o tienen a alguien) con su estado, sus grupos e ítems y «General». */
 export async function leerVistaLider(admin: Admin, actorId: string | null, servicioId: unknown, herramientaId: unknown, eq: { teamId: string; orgId: string }): Promise<Resultado> {
   if (!esId(servicioId) || !esId(herramientaId)) return pedidoInvalido
-  const t = await uno(admin, 'team_tools', 'id, team_id, tool_type', herramientaId)
-  if (!t || t.tool_type !== 'checklist' || t.team_id !== eq.teamId) return noAutorizado
+  const t = await uno(admin, 'team_tools', '*', herramientaId)
+  if (!t || estaOculta(t) || t.tool_type !== 'checklist' || t.team_id !== eq.teamId) return noAutorizado
   const svc = await uno(admin, 'services', 'id, organization_id', servicioId); const equipo = await uno(admin, 'teams', 'organization_id', t.team_id)
   if (!svc || !equipo || svc.organization_id !== equipo.organization_id) return noAutorizado       // el servicio tiene que ser de la organización del equipo
   const generado = new Date().toISOString()

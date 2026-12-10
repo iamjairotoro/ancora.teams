@@ -48,6 +48,8 @@ export interface TeamTool {
   label?: string
   sort_order: number
   created_at: string
+  /** Migración 060: la herramienta quitada se OCULTA (no se borra): sus datos siguen y reaparecen al volver a añadirla. null o ausente = visible. */
+  hidden_at?: string | null
 }
 
 export interface ServiceScheduleItem {

@@ -37,3 +37,31 @@ export function mensajeProximos(p: ProximosDe): string {
   const lista = p.servicios.slice(0, MAX_EN_MENSAJE).map(s => `${fechaCorta(s.fecha)} (${s.titulo})`).join(', ') + (p.servicios.length > MAX_EN_MENSAJE ? ` y ${p.servicios.length - MAX_EN_MENSAJE} más` : '')
   return `No se puede quitar a esta persona del equipo: tiene ${partes.join(' y ')} en servicios próximos: ${lista}. Pide a quien administra que lo resuelva.`
 }
+
+/** «Servicios próximos» de UNA POSICIÓN: lo que impide archivarla (/api/lider/posiciones, acción «archivar»). Mismo criterio de «abierto» que proximosDe. Cuenta las asignaciones de alguien en esa posición y las convocatorias del equipo
+ *  cuya «foto» de posiciones confirmadas (invitations.confirmed_position_ids) la incluye. Solo LEE. */
+export async function proximosDePosicion(admin: any, organizationId: string, posicionId: string, teamId: string): Promise<ProximosDe | 'error'> {
+  const sv = await admin.from('services').select('id, fecha, titulo').eq('organization_id', organizationId).gte('fecha', hoyEnSantiago()).order('fecha', { ascending: true })
+  if (sv.error) return 'error'
+  const abiertos = ((sv.data || []) as any[]).filter(s => !convocatoriaCerrada(s.fecha))
+  const vacio: ProximosDe = { asignaciones: 0, convocatorias: 0, servicios: [] }
+  if (abiertos.length === 0) return vacio
+  const ids = abiertos.map(s => s.id as string)
+  const [bda, inv] = await Promise.all([
+    admin.from('banda_assignments').select('service_id, member_id').eq('team_position_id', posicionId).in('service_id', ids),
+    admin.from('invitations').select('service_id, confirmed_position_ids').eq('team_id', teamId).in('service_id', ids),
+  ])
+  if (bda.error || inv.error) return 'error'
+  const asig = ((bda.data || []) as any[]).filter(r => r.member_id)
+  const conv = ((inv.data || []) as any[]).filter(r => Array.isArray(r.confirmed_position_ids) && r.confirmed_position_ids.includes(posicionId))
+  const involucrados = new Set<string>([...asig.map(r => r.service_id as string), ...conv.map(r => r.service_id as string)])
+  return { asignaciones: asig.length, convocatorias: conv.length, servicios: abiertos.filter(s => involucrados.has(s.id)).map(s => ({ id: s.id, fecha: s.fecha, titulo: tituloSinFecha(s.titulo) })) }
+}
+
+export function mensajeProximosPosicion(p: ProximosDe): string {
+  const partes: string[] = []
+  if (p.asignaciones > 0) partes.push(contar(p.asignaciones, 'asignación', 'asignaciones'))
+  if (p.convocatorias > 0) partes.push(contar(p.convocatorias, 'convocatoria', 'convocatorias'))
+  const lista = p.servicios.slice(0, MAX_EN_MENSAJE).map(s => `${fechaCorta(s.fecha)} (${s.titulo})`).join(', ') + (p.servicios.length > MAX_EN_MENSAJE ? ` y ${p.servicios.length - MAX_EN_MENSAJE} más` : '')
+  return `No se puede archivar esta posición: tiene ${partes.join(' y ')} en servicios próximos: ${lista}. Quita primero a esas personas o pide a quien administra que lo resuelva.`
+}

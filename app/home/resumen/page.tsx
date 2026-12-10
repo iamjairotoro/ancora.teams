@@ -43,7 +43,7 @@ function Inner() {
       <div className="anc">
         <AppShell orgName="Iglesia Áncora" userInitials="··" memberItems={[]} canAdmin={false} themePref={themePref} onThemePref={setThemePref}
           etiquetaModo={listo ? etiquetaDeModo(false) : undefined}
-          menuMovil={listo ? <MenuLiderMovil activo="resumen" onSelect={k => { if (k !== 'resumen') window.location.href = destinoDeMenuLider(k) }} /> : undefined}
+          menuMovil={listo ? <MenuLiderMovil activo="resumen" onSelect={k => { if (k !== 'resumen') router.push(destinoDeMenuLider(k)) }} /> : undefined}
           onSignOut={salir} loadPerson={async () => { throw new Error('No disponible todavía') }} onEditPerson={() => {}}>
           {listo && <ResumenLider />}
           {gate.status === 'ready' && !permitido && (

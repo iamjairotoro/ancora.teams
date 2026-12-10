@@ -4,12 +4,15 @@
 // es de quien administra. No se puede quitar a un líder ni quitarse a uno mismo, ni a quien tenga asignaciones o convocatorias en servicios próximos de ese equipo (409 con el detalle; limpiar eso es de quien administra).
 import { NextRequest, NextResponse } from 'next/server'
 import { entrar, entrarLectura, equipoDeLaPersona, esId, falloDeBase, listo, NO_STORE, prohibido, puedeEnEquipo, rechazo, registrar } from '@/lib/lider/escritura'
+import { findMemberByEmail } from '@/lib/findMemberByEmail'
+import { MAX_CREADAS_POR_DIA, MAX_INTEGRANTES, datosDePersonaNueva } from '@/lib/lider/personaNueva'
 import { mensajeProximos, proximosDe } from '@/lib/lider/proximos'
 import { ERRORES_LIDER as E } from '@/lib/textos/servicioLider'
 
 export const dynamic = 'force-dynamic'
-const CAMPOS = ['accion', 'equipo', 'persona', 'integrante', 'posiciones'] as const
-const ACCIONES = ['agregar', 'quitar', 'posiciones']
+const CAMPOS = ['accion', 'equipo', 'persona', 'integrante', 'posiciones', 'nombre', 'apellido', 'email', 'telefono'] as const
+const ACCIONES = ['agregar', 'quitar', 'posiciones', 'crear']
+const DATOS_NUEVA = ['nombre', 'apellido', 'email', 'telefono'] as const
 
 export async function GET(req: NextRequest) {
   const e = await entrarLectura(); if ('fallo' in e) return e.fallo
@@ -40,6 +43,49 @@ export async function POST(req: NextRequest) {
   const e = await entrar(req, CAMPOS); if ('fallo' in e) return e.fallo
   const { a, b } = e; const { admin } = a
   if (!ACCIONES.includes(b.accion)) return rechazo(400, E.pedido)
+  if (b.accion !== 'crear' && DATOS_NUEVA.some(k => b[k] !== undefined)) return rechazo(400, E.pedido)      // los datos de una persona solo viajan en «crear»
+
+  if (b.accion === 'crear') {
+    // CREAR a una persona NUEVA en SU equipo (sin enviar correos). La organización sale de la SESIÓN; la persona entra como integrante sin rol (nunca administrador ni líder: no se escribe organization_members ni team_admins) y solo en el equipo de quien la crea.
+    // Si el correo ya existe en la organización se agrega a ESA persona (no se duplica ni se le cambian los datos); si existe en otra organización, o es ambiguo, se rechaza sin decir por qué.
+    if (b.persona !== undefined || b.integrante !== undefined || b.posiciones !== undefined) return rechazo(400, E.pedido)
+    const ok = await equipoDeLaPersona(a, b.equipo)
+    if (ok === 'error') return falloDeBase()
+    if (!ok) return prohibido()
+    const datos = datosDePersonaNueva(b)
+    if (!datos) return rechazo(400, E.datosPersonaInvalidos)
+    const tam = await admin.from('team_members').select('id').eq('team_id', b.equipo).eq('organization_id', a.organizationId)
+    if (tam.error) return falloDeBase()
+    if ((tam.data || []).length >= MAX_INTEGRANTES) return rechazo(409, E.equipoLleno)
+    const hallada = await findMemberByEmail(datos.email, admin)
+    if (hallada.status === 'error') return falloDeBase()
+    if (hallada.status === 'ambiguous') return rechazo(409, E.personaNoSePuedeAgregar)
+    let personaId: string, nueva = false
+    if (hallada.status === 'found') {
+      const m = await admin.from('members').select('id, organization_id').eq('id', hallada.id).maybeSingle()
+      if (m.error) return falloDeBase()
+      if (!m.data || (m.data as any).organization_id !== a.organizationId) return rechazo(409, E.personaNoSePuedeAgregar)
+      personaId = hallada.id
+    } else {
+      // FALLA CERRADA: crear personas exige la columna members.created_by_member_id (migración 061). Esta misma consulta comprueba que existe y cuenta lo que ESTE líder creó en las últimas 24 h; si la columna no existe (o la consulta falla) no se crea nada.
+      const desde = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
+      const hoy = await admin.from('members').select('id, created_by_member_id').eq('created_by_member_id', a.memberId).gte('created_at', desde)
+      if (hoy.error) return rechazo(503, E.creacionNoDisponible)
+      if ((hoy.data || []).length >= MAX_CREADAS_POR_DIA) return rechazo(429, E.topeDiarioPersonas)
+      const ins = await admin.from('members').insert({ nombre: datos.nombre, apellido: datos.apellido, email: datos.email, telefono: datos.telefono, organization_id: a.organizationId }).select('id').single()
+      if (ins.error || !ins.data) return falloDeBase()
+      personaId = (ins.data as any).id; nueva = true
+    }
+    const ya = await admin.from('team_members').select('id').eq('member_id', personaId).eq('team_id', b.equipo).maybeSingle()
+    if (ya.error) return falloDeBase()
+    if (ya.data) return rechazo(409, E.yaEsDelEquipo)
+    const w = await admin.from('team_members').insert({ member_id: personaId, team_id: b.equipo, organization_id: a.organizationId, is_leader: false })
+    if (w.error) return falloDeBase()
+    // Quién la creó: columna members.created_by_member_id (migración 061, sin ejecutar). Se anota sin romper nada si aún no existe (el error se ignora); el registro del servidor lo deja siempre.
+    if (nueva) { const marca = await admin.from('members').update({ created_by_member_id: a.memberId }).eq('id', personaId); if (marca.error) console.error('[lider] no se pudo anotar quién creó a la persona', personaId) }
+    registrar(a, nueva ? 'persona-crear' : 'equipo-agregar-existente', { equipo: b.equipo, persona: personaId })
+    return listo()
+  }
 
   if (b.accion === 'agregar') {
     if (!esId(b.persona)) return rechazo(400, E.pedido)
@@ -63,6 +109,7 @@ export async function POST(req: NextRequest) {
   if (fila.error) return falloDeBase()
   const f = fila.data as any
   if (!f || !puedeEnEquipo(a, f.team_id)) return prohibido()
+  const vivo = await equipoDeLaPersona(a, f.team_id); if (vivo === 'error') return falloDeBase(); if (!vivo) return prohibido()      // equipo archivado: nada
 
   if (b.accion === 'quitar') {
     if (f.is_leader) return rechazo(409, E.noSePuedeQuitarLider)

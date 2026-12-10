@@ -16,7 +16,9 @@ import lista from '../servicio-movil/lista.module.css'
 import pantallas from '../servicio-movil/pantallas.module.css'
 import EquipoAjeno from './EquipoAjeno'
 import EquipoPropio, { type Vista } from './EquipoPropio'
-import PantallaEquipo from './PantallaEquipo'
+import GestionarEquipoLider from './GestionarEquipoLider'
+import { quitarHerramientaLider } from './quitarHerramienta'
+import { avisar } from '@/lib/ventanas/ventanas'
 import PantallaHorario from './PantallaHorario'
 import PantallaNotas from './PantallaNotas'
 import { cuentasDelServicio, tarjetaDe } from './datosVista'
@@ -80,13 +82,14 @@ function DetalleServicio({ id, equipoId, vista: vistaPedida, refId, irA }: { id:
     const herramienta = propios.flatMap(e => e.herramientas).find(h => h.id === refId)
     const gestionado = propios.find(e => e.id === refId)
     const dueno = vista === 'equipo' ? gestionado : propios.find(e => e.herramientas.some(h => h.id === refId))
+    const quitar = herramienta && dueno ? async () => { const r = await quitarHerramientaLider(dueno.id, herramienta.tipo); if (r === 'cancelado') return; if (r) { await avisar(r); return } recargar(); irA({ servicio: id, equipo: dueno.id }) } : undefined
     return (
       <div className={pantallas.raiz}>
         <BarraSuperior atras={{ texto: dueno?.nombre ?? fechaMedia(servicio.fecha), etiqueta: TA.volverAlServicio, onClick: () => irA({ servicio: id, equipo: dueno?.id ?? null }) }} />
-        {vista === 'checklist' && herramienta?.tipo === 'checklist' ? <ChecklistLider servicioId={id} herramientaId={herramienta.id} nombre={herramienta.nombre} />
-          : vista === 'horario' && herramienta?.tipo === 'schedule' ? <PantallaHorario servicioId={id} herramientaId={herramienta.id} />
-          : vista === 'notas' && herramienta?.tipo === 'notes' ? <PantallaNotas servicioId={id} herramientaId={herramienta.id} />
-          : vista === 'equipo' && gestionado ? <PantallaEquipo equipoId={gestionado.id} nombre={gestionado.nombre} />
+        {vista === 'checklist' && herramienta?.tipo === 'checklist' ? <ChecklistLider servicioId={id} herramientaId={herramienta.id} nombre={herramienta.nombre} onQuitarHerramienta={quitar} />
+          : vista === 'horario' && herramienta?.tipo === 'schedule' ? <PantallaHorario servicioId={id} herramientaId={herramienta.id} onQuitarHerramienta={quitar} />
+          : vista === 'notas' && herramienta?.tipo === 'notes' ? <PantallaNotas servicioId={id} herramientaId={herramienta.id} onQuitarHerramienta={quitar} />
+          : vista === 'equipo' && gestionado ? <GestionarEquipoLider equipoId={gestionado.id} nombre={gestionado.nombre} color={gestionado.color ?? null} onCambio={recargar} />
           : <p className={ui.mensaje}>{T.sinAcceso}</p>}
       </div>
     )

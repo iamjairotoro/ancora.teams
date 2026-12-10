@@ -175,7 +175,7 @@ function HomePageInner() {
           .eq('organization_id', DEFAULT_ORGANIZATION_ID).is('archived_at', null).order('sort_order'),
         supabase.from('team_members').select('id, member_id, team_id, is_leader').eq('organization_id', DEFAULT_ORGANIZATION_ID),
         supabase.from('team_member_positions').select('team_member_id, team_position_id'),
-        supabase.from('team_tools').select('id, team_id, tool_type, sort_order, created_at'),
+        supabase.from('team_tools').select('*'),
         supabase.from('services').select('*').order('fecha', { ascending: true }),
         // Punto 51: los bloqueos ya no se leen crudos. La función team_blocks_in_range (migración 031)
         // entrega SOLO lo que este usuario puede ver: un admin/owner todos los equipos; un líder

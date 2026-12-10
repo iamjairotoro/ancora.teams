@@ -122,7 +122,7 @@ li:first-child > .opcion{ border-top:0; }
 /* pantalla del equipo por posiciones (Equipo-F) */
 .fichasHerr{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--anc-btn-sep); }
 .fichaHerr svg{ color:var(--anc-modo-ink); }
-.fichaHerrAnadir{ grid-column:1 / -1; }
+.fichaHerrAnadir{ min-width:0; }      /* «Añadir» es una ficha más (una celda, el mismo alto): ya no ocupa todo el ancho; va PRIMERO en el HTML */
 .posiciones{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.75rem; }
 .posCard{ position:relative; display:flex; flex-direction:column; gap:0.625rem; min-width:0; padding:0.875rem 0.75rem; border-radius:1.125rem; background:var(--anc-panel); box-shadow:var(--anc-e1); }
 .posVacia{ background:none; box-shadow:none; border:0.09375rem dashed var(--anc-ink-4); }

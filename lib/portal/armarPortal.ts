@@ -136,7 +136,7 @@ export async function armarPortal(admin: SupabaseClient, memberId: string, o: Op
   const idsEquiposConfirmados = Array.from(new Set(armados.flatMap(a => a.entradas.filter((e: any) => e.invitation?.status === 'confirmado' && e.team).map((e: any) => e.team.id as string))))
   const herramientasDe = new Map<string, HerramientaPortal[]>()
   if (idsEquiposConfirmados.length) {
-    const { data: tools } = await admin.from('team_tools').select('id, team_id, tool_type, label, sort_order').in('team_id', idsEquiposConfirmados).order('sort_order')
+    const { data: tools } = await admin.from('team_tools').select('*').in('team_id', idsEquiposConfirmados).order('sort_order')
     for (const t of soloActivas((tools || []) as any[])) herramientasDe.set(t.team_id, [...(herramientasDe.get(t.team_id) || []), { id: t.id, tipo: t.tool_type, nombre: t.label ?? null }])
   }
   const conNomina = new Set(nominaFilas.map((r: any) => r.service_id as string))
