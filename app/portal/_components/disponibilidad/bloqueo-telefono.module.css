@@ -1,16 +1,11 @@
-/* Hoja «Bloquear fecha» en TELÉFONO (≤ 768 px), opción B «Todos o elegir» (referencia: docs/mockups/bloqueo-y-carga.html).
+/* «Bloquear un rango» en TELÉFONO (≤ 768 px), opción B «Todos o elegir» (referencia: docs/mockups/bloqueo-y-carga.html). El día YA NO usa estos estilos: en teléfono abre el flujo del Inicio (FechaTelefono.tsx, fecha-telefono.module.css).
    La hoja (hoja.module.css) pasa a COLUMNA con estilos en línea desde Disponibilidad.tsx (COLUMNA_BLOQUEO: flex, columna, overflow hidden; comparte className con las demás hojas): cabecera fija, cuerpo que se desplaza y pie fijo con la línea de ayuda y el botón; nada se encoge ni depende del número de equipos.
    El pie no lleva relleno propio de la barra inferior: ya lo suma el relleno de la hoja (`--safe-bottom` / env(safe-area-inset-bottom)). Con el teclado abierto, useTecladoHoja le da a la hoja su `bottom` y `max-height`, y el pie queda encima del teclado.
    Medidas (en rem, con la escala --esc): filas de 44 px, fichas de 36 px (2,25 rem), botón de 38 px visibles (44 de toque, de .anc-bt), esquinas de --anc-btn-esq. Solo tokens --anc-*; ningún color escrito a mano. */
 @media (max-width:768px) {
-  .cuerpo{ flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:0 0.25rem 0.75rem; margin:0 -0.25rem; }   /* el relleno lateral deja ver el aro de las opciones, que el desplazamiento recortaría */
-  .pie{ flex:none; padding-top:0.5rem; border-top:1px solid var(--anc-ring); }
   .ayuda{ margin:0 2px 0.375rem; min-height:1.25rem; font-size:var(--fs-p8125rem); line-height:1.4; color:var(--anc-ink-2); }
 
   .etiqueta{ display:block; margin:0.875rem 0 0.375rem; font-size:var(--fs-11px); font-weight:var(--w-medio); letter-spacing:0.05em; text-transform:uppercase; color:var(--anc-ink-2); }
-  .campo{ display:block; width:100%; box-sizing:border-box; min-height:max(44px, 2.75rem); padding:0 0.75rem; border:0; border-radius:var(--anc-btn-esq); background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-size:var(--fs-16px); }
-  .campo::placeholder{ color:var(--anc-ink-3); opacity:1; }
-  .campo:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
 
   /* Botón apagado: legible, no desaparecido (texto secundario oscuro sobre --anc-sunk, con su candado; vale para «Bloquear fecha» y «Guardar bloqueo» del rango); gana a `.anc-bt:disabled{opacity:.55}` por especificidad. */
   .boton:global(.anc-bt):disabled{ opacity:1; background:var(--anc-sunk); color:var(--anc-ink-2); cursor:not-allowed; }

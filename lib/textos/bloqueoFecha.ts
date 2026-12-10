@@ -27,4 +27,6 @@ export const TEXTOS_FECHA = {
   motivoAyuda: 'Escribe un motivo para poder bloquear.',
   motivoSinCambios: 'Cambia el motivo para poder guardar.',
   noSePudoGuardar: 'No se pudo guardar. Intenta de nuevo.',
+  // Disponibilidad (teléfono, FechaTelefono.tsx): el día sin servicio y el día que ya pasó.
+  sinMotivo: 'Sin motivo. Escribe uno con «Editar motivo».', sinServicio: 'Sin servicio ni ensayo este día.', diaPasado: 'Este día ya pasó: no se puede bloquear.',
 }

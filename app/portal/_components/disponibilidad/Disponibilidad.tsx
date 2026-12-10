@@ -9,6 +9,8 @@ import { avisar } from '@/lib/ventanas/ventanas'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { MapPin, ChevronLeft, ChevronRight, Plus, Lock } from 'lucide-react'
 import SelectorEquipos from '../selector-equipos/SelectorEquipos'
+import FechaTelefono from './FechaTelefono'
+import { estadoDeFecha, textoSirves } from '@/lib/portal/fechaFlujo'
 import { ayudaEquipos, equiposAGuardar, equiposListos } from '@/lib/portal/selectorEquipos'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
 import { C } from '@/lib/portal/theme'
@@ -24,9 +26,6 @@ import portalUi from '../portal.module.css'
 // Colores: solo tokens v5 (lib/portal/theme.ts); el tema lo decide <html data-theme>. Los de la hoja y sus avisos (estilos en línea heredados del 51b).
 const ACCENT=C.accent
 const BG=C.bg, CARD=C.card, TXT=C.ink, MUTED=C.muted, BORDER=C.rule, NAV_BG=C.solid
-
-// Hoja «Bloquear fecha» en teléfono: columna (cabecera fija, cuerpo que se desplaza, pie fijo; ver bloqueo-telefono.module.css). En línea porque la hoja comparte className con las demás y su CSS (overflow-y:auto) es de otro módulo.
-const COLUMNA_BLOQUEO:React.CSSProperties = {display:'flex',flexDirection:'column',overflow:'hidden'}
 
 function toDateStr(d:Date){
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
@@ -81,6 +80,8 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
   const [selTeams, setSelTeams] = useState<string[]>([]) // equipos marcados en el diálogo abierto
   const [calMonth, setCalMonth] = useState(()=>{const d=new Date();return{year:d.getFullYear(),month:d.getMonth()}})
   const [selectedDay, setSelectedDay] = useState<string|null>(null)
+  // Teléfono: el día tocado abre el flujo nuevo (FechaTelefono, el mismo del Inicio); selectedDay es solo de la hoja de escritorio. Va aquí arriba, antes del «return» temprano.
+  const [fechaTel, setFechaTel] = useState<string|null>(null)
   const [savingBlock, setSavingBlock] = useState(false)
   const [showRange, setShowRange] = useState(false)
   const [rangeForm, setRangeForm] = useState({reason:'',start:'',end:''})
@@ -162,7 +163,7 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
   }
   const toggleSel = (id:string) => setSelTeams(p=>p.includes(id)?p.filter(x=>x!==id):[...p,id])
   // La hoja del día: se abre al tocar un fecha, con el formulario limpio y todos los equipos marcados.
-  const abrirDia = (d:string, el:HTMLElement) => { diaRef.current = el; setSelectedDay(d); setReasonInput(''); setSelTeams(allTeamIds); setModoEq('todos'); setConfirmDescartar(false) }
+  const abrirDia = (d:string, el:HTMLElement) => { if(telefono){ setFechaTel(d); return } diaRef.current = el; setSelectedDay(d); setReasonInput(''); setSelTeams(allTeamIds); setModoEq('todos'); setConfirmDescartar(false) }
   function cerrarRango(){
     setShowRange(false); setRangeForm({reason:'',start:'',end:''}); setConfirmDescartar(false); setFallidos([])
     setTimeout(()=>{ if(rangoBtnRef.current && document.contains(rangoBtnRef.current)) rangoBtnRef.current.focus() },0)
@@ -309,15 +310,11 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
   </div>
 )
 
-  // Hoja «Bloquear fecha» (teléfono): lo que falta para poder bloquear y la línea de ayuda del pie (la etiqueta del botón es fija; el conteo va solo aquí).
-  const puedeBloquear = !!reasonInput.trim() && !savingBlock && equiposListos(teams.length, selTeams.length)
-  const ayudaBloqueo = !reasonInput.trim() ? 'Escribe el motivo para continuar.'
-    : savingBlock ? 'Guardando…'
-    : ayudaEquipos(teams.length, selTeams.length)
-
   function fmtSelected(fecha:string){ return fechaConDia(fecha) }
   const resumen=(d:string)=>{
     const b=dateBlocks[d]
+    // Teléfono: un día «Sirves en …» (reason nulo y serving_team_ids) se dice así, no como un bloqueo sin motivo. Escritorio: igual que siempre.
+    if(telefono){ const e=estadoDeFecha(filas,d); if(e.tipo==='sirve') return textoSirves(teams.filter(t=>e.equipoIds.includes(t.id)).map(t=>t.name)) }
     const equipos=multi?(isPartial(b)?`Solo ${teams.filter(t=>b.teamIds!.includes(t.id)).map(t=>t.name).join(', ')}`:'Todos tus equipos'):null
     return [equipos,b.reason||null].filter(Boolean).join(' · ')||'Bloqueado'
   }
@@ -389,14 +386,14 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
       {presDia.montado && diaVisto && (
         <>
           <div className={hoja.velo} {...atributosHoja(presDia,true)} onClick={intentarCerrar} aria-hidden="true"/>
-          <div ref={hojaRef} role="dialog" aria-modal="true" aria-labelledby="disp-dia-titulo" tabIndex={-1} className={hoja.hoja} {...atributosHoja(presDia)} style={telefono && !isSelectedBlocked ? {background:NAV_BG, ...COLUMNA_BLOQUEO} : {background:NAV_BG}} onKeyDown={teclaHoja}>
+          <div ref={hojaRef} role="dialog" aria-modal="true" aria-labelledby="disp-dia-titulo" tabIndex={-1} className={hoja.hoja} {...atributosHoja(presDia)} style={{background:NAV_BG}} onKeyDown={teclaHoja}>
             <div className={hoja.asa} aria-hidden="true"/>
             <div className={hoja.cabeza}>
               <h2 id="disp-dia-titulo" className={hoja.titulo}>{fmtSelected(diaVisto)}</h2>
               <button type="button" className={hoja.cerrar} onClick={intentarCerrar} aria-label="Cerrar">✕</button>
             </div>
 
-            {!(telefono && !isSelectedBlocked) && tarjetaDia}
+            {tarjetaDia}
 
             {isSelectedBlocked ? (
               <>
@@ -411,23 +408,6 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
                   style={{width:'100%',minHeight:'max(44px, 2.75rem)',background:'none',border:`1px solid ${BORDER}`,color:TXT,borderRadius:'0.625rem',padding:11,fontSize:'0.8125rem',fontWeight:500,cursor:'pointer',fontFamily:'inherit'}}>
                   Quitar bloqueo
                 </button>
-              </>
-            ):telefono ? (
-              <>
-                <div className={bq.cuerpo}>
-                  {tarjetaDia}
-                  <label htmlFor="disp-motivo" className={bq.etiqueta}>Razón (obligatoria)</label>
-                  <input id="disp-motivo" className={bq.campo} placeholder="Ej: Viaje, examen, otro compromiso..." value={reasonInput} onChange={e=>setReasonInput(e.target.value)}
-                    onKeyDown={e=>{if(e.key==='Enter'&&puedeBloquear)blockDate(diaVisto,reasonInput.trim())}} />
-                  <p className={bq.etiqueta} id="disp-equipos-etiqueta">Equipos en los que estás bloqueado</p>
-                  <SelectorEquipos equipos={teams} modo={modoEq} onModo={m=>{ setModoEq(m); if(m==='todos') setSelTeams(allTeamIds) }} marcados={selTeams} onAlternar={toggleSel} idEtiqueta="disp-equipos-etiqueta"/>
-                </div>
-                <div className={bq.pie}>
-                  <p className={bq.ayuda} aria-live="polite">{ayudaBloqueo}</p>
-                  <button type="button" className={`anc-bt anc-bt--p ${bq.boton}`} onClick={()=>blockDate(diaVisto,reasonInput.trim())} disabled={!puedeBloquear} aria-busy={savingBlock||undefined}>
-                    <Lock className="anc-bt__ico" aria-hidden="true"/><span className="anc-bt__txt">Bloquear fecha</span>
-                  </button>
-                </div>
               </>
             ):(
               <>
@@ -447,6 +427,11 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
             )}
           </div>
         </>
+      )}
+
+      {telefono && fechaTel && (
+        <FechaTelefono key={fechaTel} fecha={fechaTel} hoy={todayStr} servicio={servicios.filter(x=>x.fecha===fechaTel).pop() ?? null} equipos={teams} filas={filas} token={token}
+          onFilas={onFilas} onRecargar={onRecargar} onFin={()=>setFechaTel(null)}/>
       )}
 
       {presRango.montado && (

@@ -1,7 +1,7 @@
 'use client'
 // El flujo de fecha del Home de usuario en teléfono (mockup docs/mockups/bloquear-fecha-flujo.html): una hoja con «Seleccionar equipo» y «Bloquear fecha», la lista de equipos (uno o más), la ventana del motivo
 // obligatorio y la tarjeta con el estado guardado. Aquí no hay red: quien lo usa (PanelDiaUsuario) guarda por /api/portal/bloqueos y pasa `ocupado` / `error`. Solo teléfono (≤ 768 px) y detrás del interruptor de lib/portal/fechaFlujo.ts.
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { tituloDelDia, MOTIVOS_RAPIDOS } from '@/lib/home/tira'
 import { avisoConflicto, contadorMotivo, equiposElegidos, motivoCambio, MOTIVO_MAX, ofreceSeleccionar, puedeConfirmar, puedeGuardarMotivo, textoSirves, type EquipoFecha, type EstadoFecha } from '@/lib/portal/fechaFlujo'
@@ -17,13 +17,13 @@ export type { EstadoFecha }
 const dia = (fecha: string) => tituloDelDia(fecha).toLowerCase()
 const diaCorto = (fecha: string) => tituloDelDia(fecha).toLowerCase().split(' ').slice(0, 2).join(' ')
 
-type Props = { fecha: string; equipos: EquipoFecha[]; asignados: string[]; marcadosIniciales?: string[]; ocupado?: boolean; error?: string | null; onSirve: (ids: string[]) => void; onBloquear: () => void; onCerrar: () => void }
+type Props = { fecha: string; equipos: EquipoFecha[]; asignados: string[]; /** Opcional: lo que se muestra entre el título y los botones de la primera etapa (Disponibilidad pone ahí el servicio del día). */ contexto?: ReactNode; marcadosIniciales?: string[]; ocupado?: boolean; error?: string | null; onSirve: (ids: string[]) => void; onBloquear: () => void; onCerrar: () => void }
 
 export default function HojaFecha({ abierta, ...props }: Props & { abierta: boolean }) {
   return <HojaInferior abierta={abierta} etiqueta={dia(props.fecha)} onCerrar={props.onCerrar} columna><Contenido {...props} /></HojaInferior>
 }
 
-function Contenido({ fecha, equipos, asignados, marcadosIniciales, ocupado = false, error = null, onSirve, onBloquear, onCerrar }: Props) {
+function Contenido({ fecha, equipos, asignados, contexto, marcadosIniciales, ocupado = false, error = null, onSirve, onBloquear, onCerrar }: Props) {
   const [etapa, setEtapa] = useState<'elegir' | 'equipos'>(marcadosIniciales ? 'equipos' : 'elegir')
   const [marcados, setMarcados] = useState<string[]>(marcadosIniciales ?? [])
   const alternar = (id: string) => setMarcados(m => m.includes(id) ? m.filter(x => x !== id) : [...m, id])
@@ -70,6 +70,7 @@ function Contenido({ fecha, equipos, asignados, marcadosIniciales, ocupado = fal
         <h3 className={tira.hojaTitulo}>{unoSolo ? T.unEquipoTitulo(dia(fecha)) : dia(fecha)}</h3>
         <p className={tira.hojaAviso}>{unoSolo ? (equipos.length === 1 ? T.unEquipoTexto(equipos[0].name) : T.motivoTextoVarios) : T.pregunta}</p>
       </div>
+      {contexto && <div className={tira.hojaCuerpo}>{contexto}</div>}
       <div className={tira.hojaPie}>
         {unoSolo ? (
           <div className={tira.fila2}>
@@ -129,7 +130,7 @@ export function TarjetaFecha({ estado, equipos, onQuitar, onCambiar }: { estado:
   return (
     <section className={ui.tarjeta} aria-label={T.bloqueada}>
       <h3 className={ui.tarjetaTitulo}>{T.bloqueada}</h3>
-      <p className={ui.tarjetaTexto}>{T.motivoDe(estado.motivo)}</p>
+      <p className={ui.tarjetaTexto}>{estado.motivo ? T.motivoDe(estado.motivo) : T.sinMotivo}</p>
       <p className={ui.tarjetaTexto}>{T.lideresVen(equipos.map(e => e.name))}</p>
       <div className={tira.fila2}>
         <button type="button" className="anc-bt anc-bt--s anc-bt--c" onClick={onQuitar}>{T.quitarBloqueo}</button>
