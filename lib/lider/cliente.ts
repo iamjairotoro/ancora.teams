@@ -1,7 +1,7 @@
 // El ÚNICO lugar del navegador que escribe por las rutas del líder (/api/lider/*). Solo lo importan los componentes de SU equipo: el bloque de un equipo ajeno no lo importa ni recibe ninguna función de acción.
 export type Resultado = { ok: true; id?: string | null } | { ok: false; error: string }
 
-export async function enviar(ruta: 'asignar' | 'cupos' | 'horario' | 'notas' | 'equipo' | 'herramientas' | 'posiciones', cuerpo: Record<string, unknown>): Promise<Resultado> {
+export async function enviar(ruta: 'asignar' | 'cupos' | 'horario' | 'notas' | 'equipo' | 'herramientas' | 'posiciones' | 'equipo-ajustes', cuerpo: Record<string, unknown>): Promise<Resultado> {
   try {
     const r = await fetch(`/api/lider/${ruta}`, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
     const d = await r.json().catch(() => null)
