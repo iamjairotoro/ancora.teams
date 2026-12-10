@@ -44,7 +44,7 @@ export const puedeEnEquipo = (a: AuthLider, teamId: string | null | undefined): 
 /** El equipo existe en la organización de la sesión Y esta persona puede cambiarlo. */
 export async function equipoDeLaPersona(a: AuthLider, teamId: unknown): Promise<boolean | 'error'> {
   if (!esId(teamId) || !puedeEnEquipo(a, teamId)) return false
-  const t = await a.admin.from('teams').select('id').eq('id', teamId).eq('organization_id', a.organizationId).maybeSingle()
+  const t = await a.admin.from('teams').select('id').eq('id', teamId).eq('organization_id', a.organizationId).is('archived_at', null).maybeSingle()
   return t.error ? 'error' : !!t.data
 }
 
@@ -56,6 +56,7 @@ export async function servicioDe(a: AuthLider, id: unknown): Promise<{ id: strin
 }
 export const cerrado = (s: { fecha: string }) => convocatoriaCerrada(s.fecha)
 
+/* equipoDeLaPersona exige además que el equipo NO esté archivado: el líder de un equipo archivado no puede escribir en él (hasta que la migración 059 corrija is_team_leader, esto lo cubre el servidor). */
 /** Una herramienta del tipo pedido, de un equipo que esta persona puede cambiar (el equipo sale de la herramienta). */
 export async function herramientaDe(a: AuthLider, id: unknown, tipo: string): Promise<{ id: string; team_id: string } | null | 'error'> {
   if (!esId(id)) return null

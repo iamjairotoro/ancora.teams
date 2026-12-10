@@ -16,7 +16,7 @@ const RPC = {
 }
 stubs['@/lib/supabase-server'] = { createServerSupabase: () => ({ auth: { getUser: async () => ({ data: { user: sesion.email ? { email: sesion.email } : null } }) }, rpc: async (fn, a) => { assert.ok(RPC[fn], `función desconocida ${fn}`); return { data: RPC[fn](a) } } }) }
 const real = n => require(resolver(path.join(RAIZ, n)))
-const R = { asignar: real('app/api/lider/asignar/route'), cupos: real('app/api/lider/cupos/route'), horario: real('app/api/lider/horario/route'), notas: real('app/api/lider/notas/route'), equipo: real('app/api/lider/equipo/route'), herramientas: real('app/api/lider/herramientas/route') }
+const R = { asignar: real('app/api/lider/asignar/route'), cupos: real('app/api/lider/cupos/route'), horario: real('app/api/lider/horario/route'), notas: real('app/api/lider/notas/route'), equipo: real('app/api/lider/equipo/route'), herramientas: real('app/api/lider/herramientas/route'), posiciones: real('app/api/lider/posiciones/route') }
 const fuente = n => require('fs').readFileSync(path.join(RAIZ, n), 'utf8')
 
 const ORG = 'org-1', ORG2 = 'org-2'
@@ -56,8 +56,8 @@ const NO_ESCRIBIO = () => assert.equal(estado.escrituras.length, 0, 'no debió e
 const llaves = o => Object.keys(o).sort()
 // Listas blancas PROPIAS: qué columnas se pueden escribir en cada tabla (si una ruta escribe una columna nueva, esta prueba falla).
 const ESCRIBIBLE = { banda_assignments: ['member_id', 'service_id', 'slot_index', 'team_position_id'], service_position_slots: ['service_id', 'slots_needed', 'team_position_id'], service_schedule_items: ['hora', 'service_id', 'sort_order', 'team_id', 'team_tool_id', 'texto'],
-  service_notes: ['service_id', 'team_id', 'team_tool_id', 'texto', 'updated_at'], team_members: ['is_leader', 'member_id', 'organization_id', 'team_id'], team_member_positions: ['team_member_id', 'team_position_id'], team_tools: ['hidden_at', 'sort_order', 'team_id', 'tool_type'] }
-const TABLAS_NUNCA = ['organization_members', 'team_admins', 'members', 'teams', 'team_positions', 'services', 'invitations', 'service_blocks', 'tool_templates']
+  service_notes: ['service_id', 'team_id', 'team_tool_id', 'texto', 'updated_at'], team_members: ['is_leader', 'member_id', 'organization_id', 'team_id'], team_member_positions: ['team_member_id', 'team_position_id'], team_tools: ['hidden_at', 'sort_order', 'team_id', 'tool_type'], team_positions: ['code', 'default_slots', 'name', 'organization_id', 'sort_order', 'team_id'] }
+const TABLAS_NUNCA = ['organization_members', 'team_admins', 'members', 'teams', 'services', 'invitations', 'service_blocks', 'tool_templates']
 const revisarEscrituras = () => { for (const w of estado.escrituras) { assert.ok(ESCRIBIBLE[w.tabla], `escribió en una tabla no permitida: ${w.tabla}`); assert.ok(!TABLAS_NUNCA.includes(w.tabla)); for (const v of [].concat(w.valor || [])) for (const k of Object.keys(v)) assert.ok(ESCRIBIBLE[w.tabla].includes(k), `columna no permitida ${w.tabla}.${k}`) } }
 
 correr(async () => {
@@ -255,6 +255,51 @@ correr(async () => {
       const fte = fuente('app/api/lider/herramientas/route.ts'); assert.ok(!/\.delete\(/.test(fte), 'la ruta no tiene ningún delete'); assert.ok(/if \(o\.error\) return rechazo\(503, E\.noSePuedeOcultar\)/.test(fte), 'sin la columna (060 sin ejecutar) responde un error claro y no toca nada')
     })
 
+    console.log('posiciones')
+    const pos = (email, cuerpo) => post('posiciones', email, cuerpo), activas = () => db.team_positions.filter(p => p.team_id === TA && !p.archived_at)
+    await prueba('CREAR: el líder crea una posición en SU equipo (solo team_positions; organización de la sesión; orden al final; código corto); nombre de 1 a 60; sin repetir (sin mayúsculas ni espacios); una archivada con ese nombre no cuenta; máximo de 40', async () => {
+      mundo(); const r = await pos('ana@ejemplo.test', { accion: 'crear', equipo: TA, nombre: '  Teclado  ' }); assert.equal(r.status, 200); assert.deepEqual(escrituras().map(w => [w.tabla, w.op]), [['team_positions', 'insert']]); revisarEscrituras()
+      const v = escrituras()[0].valor; assert.deepEqual(llaves(v), ESCRIBIBLE.team_positions); assert.equal(v.organization_id, ORG); assert.equal(v.team_id, TA); assert.equal(v.name, 'Teclado'); assert.equal(v.code, 'TECLADO'); assert.equal(v.sort_order, 3); assert.equal(v.default_slots, 1)
+      estado.escrituras.length = 0
+      for (const nombre of ['', '   ', 'x'.repeat(61), 7, null, undefined]) { const x = await pos('ana@ejemplo.test', { accion: 'crear', equipo: TA, nombre }); assert.equal(x.status, 400, JSON.stringify(nombre)); assert.ok(/1 a 60/.test(x.body.error)) }
+      for (const nombre of ['voz', ' VOZ ', 'Teclado']) assert.equal((await pos('ana@ejemplo.test', { accion: 'crear', equipo: TA, nombre })).status, 409, nombre); NO_ESCRIBIO()
+      assert.equal((await pos('ana@ejemplo.test', { accion: 'crear', equipo: TA, nombre: 'Archivada' })).status, 200, 'una posición archivada no bloquea el nombre'); assert.equal(escrituras().at(-1).valor.code, 'ARCHIVAD')
+      assert.equal((await pos('ana@ejemplo.test', { accion: 'crear', equipo: TA, nombre: 'Voz 2' })).status, 200); assert.equal(escrituras().at(-1).valor.code, 'VOZ2', 'código propio sin chocar')
+      assert.equal((await pos('ana@ejemplo.test', { accion: 'crear', equipo: TA, nombre: 'Órgano' })).status, 200); assert.equal(escrituras().at(-1).valor.code, 'ORGANO', 'sin tildes')
+      assert.equal((await pos('ana@ejemplo.test', { accion: 'crear', equipo: TA, nombre: '!!!' })).status, 200); assert.equal(escrituras().at(-1).valor.code, 'POS', 'un nombre sin letras ni cifras')
+      mundo(); for (let i = 0; i < 38; i++) db.team_positions.push({ id: U(300 + i), name: 'P' + i, code: 'C' + i, team_id: TA, organization_id: ORG, archived_at: null, sort_order: 10 + i })
+      assert.equal(activas().length, 40); estado.escrituras.length = 0; assert.equal((await pos('ana@ejemplo.test', { accion: 'crear', equipo: TA, nombre: 'Una más' })).status, 409, 'el máximo'); NO_ESCRIBIO() })
+    await prueba('el índice único de la base es la última barrera: su 23505 se traduce a «ya hay una posición con ese nombre» (crear y renombrar); la ruta no tiene ningún delete', async () => {
+      const c = fuente('app/api/lider/posiciones/route.ts').replace(/\/\/.*$/gm, ''); assert.equal(c.split("w.error.code === '23505' ? rechazo(409, E.posicionDuplicada) : falloDeBase()").length - 1, 2); assert.ok(!/\.delete\(/.test(c)) })
+    await prueba('RENOMBRAR: solo el nombre de una posición de SU equipo; no deja repetir el de otra; puede cambiar solo las mayúsculas del propio; una archivada no se renombra', async () => {
+      mundo(); assert.equal((await pos('ana@ejemplo.test', { accion: 'renombrar', posicion: PA2, nombre: 'Contrabajo' })).status, 200); assert.deepEqual(escrituras().map(w => [w.tabla, w.op, w.filas]), [['team_positions', 'update', [PA2]]]); assert.deepEqual(llaves(escrituras()[0].valor), ['name']); revisarEscrituras(); assert.equal(db.team_positions.find(p => p.id === PA2).name, 'Contrabajo')
+      estado.escrituras.length = 0; assert.equal((await pos('ana@ejemplo.test', { accion: 'renombrar', posicion: PA2, nombre: 'voz' })).status, 409); assert.equal((await pos('ana@ejemplo.test', { accion: 'renombrar', posicion: PA2, nombre: '' })).status, 400); NO_ESCRIBIO()
+      assert.equal((await pos('ana@ejemplo.test', { accion: 'renombrar', posicion: PA2, nombre: 'CONTRABAJO' })).status, 200, 'el propio nombre con otras mayúsculas')
+      estado.escrituras.length = 0; assert.equal((await pos('ana@ejemplo.test', { accion: 'renombrar', posicion: PARCH, nombre: 'Nueva' })).status, 409); NO_ESCRIBIO() })
+    await prueba('ORDENAR: sube o baja una posición de SU equipo intercambiando sort_order; en el extremo no escribe; dirección inválida 400', async () => {
+      mundo(); assert.equal((await pos('ana@ejemplo.test', { accion: 'ordenar', posicion: PA1, direccion: 'down' })).status, 200); revisarEscrituras(); assert.ok(escrituras().every(w => w.tabla === 'team_positions' && w.op === 'update' && llaves(w.valor).join() === 'sort_order'))
+      assert.equal(db.team_positions.find(p => p.id === PA1).sort_order, 2); assert.equal(db.team_positions.find(p => p.id === PA2).sort_order, 1); estado.escrituras.length = 0
+      assert.equal((await pos('ana@ejemplo.test', { accion: 'ordenar', posicion: PA2, direccion: 'up' })).status, 200); NO_ESCRIBIO()   // PA2 (ahora 1) ya es la primera
+      assert.equal((await pos('ana@ejemplo.test', { accion: 'ordenar', posicion: PA2, direccion: 'sideways' })).status, 400); NO_ESCRIBIO() })
+    await prueba('OTRO EQUIPO, equipo ARCHIVADO, otra organización, sin rol y sin sesión: 403/401 idéntico en crear, renombrar y ordenar, sin escribir nada (también si la posición no existe)', async () => {
+      mundo(); const cuerpos = (eq, p) => [{ accion: 'crear', equipo: eq, nombre: 'Nueva' }, { accion: 'renombrar', posicion: p, nombre: 'Nueva' }, { accion: 'ordenar', posicion: p, direccion: 'up' }]
+      const igual = async (email, cs) => { const rs = []; for (const c of cs) rs.push(await pos(email, c)); return rs }
+      for (const r of await igual('ana@ejemplo.test', cuerpos(TB, PB1))) assert.equal(r.status, 403, 'líder de Alabanza en Producción')
+      for (const r of await igual('ana@ejemplo.test', cuerpos(TX, PX))) assert.equal(r.status, 403, 'otra organización')
+      const noExiste = await pos('ana@ejemplo.test', { accion: 'renombrar', posicion: NOEXISTE, nombre: 'N' }), ajena = await pos('ana@ejemplo.test', { accion: 'renombrar', posicion: PB1, nombre: 'N' }); assert.deepEqual(noExiste.body, ajena.body, 'misma respuesta')
+      for (const r of await igual('cami@ejemplo.test', cuerpos(TA, PA1))) assert.equal(r.status, 403, 'sin rol de líder'); for (const r of await igual(null, cuerpos(TA, PA1))) assert.equal(r.status, 401); NO_ESCRIBIO()
+      db.teams.find(t => t.id === TA).archived_at = '2026-06-01'; for (const r of await igual('ana@ejemplo.test', cuerpos(TA, PA1))) assert.equal(r.status, 403, 'equipo archivado'); NO_ESCRIBIO()
+      db.teams.find(t => t.id === TA).archived_at = null; assert.equal((await pos('dani@ejemplo.test', { accion: 'crear', equipo: TA, nombre: 'Del admin' })).status, 200, 'quien administra sí') })
+    await prueba('ESCALADA: campos de más (líder, rol, equipo ajeno al renombrar, organización, código), acciones que no existen (archivar, borrar) y cuerpos mal formados se rechazan con 400 sin escribir', async () => {
+      mundo(); for (const c of [{ accion: 'crear', equipo: TA, nombre: 'X', is_leader: true }, { accion: 'crear', equipo: TA, nombre: 'X', organization_id: ORG2 }, { accion: 'crear', equipo: TA, nombre: 'X', code: 'ADMIN' }, { accion: 'crear', equipo: TA, nombre: 'X', archived_at: 'x' },
+        { accion: 'archivar', posicion: PA1 }, { accion: 'borrar', posicion: PA1 }, { accion: 'renombrar', posicion: 'no-es-id', nombre: 'X' }, { accion: 'renombrar', nombre: 'X' }, { accion: 'crear', equipo: 'no-es-id', nombre: 'X' }, {}, []]) assert.ok([400, 403].includes((await pos('ana@ejemplo.test', c)).status), JSON.stringify(c)); NO_ESCRIBIO()
+      const r = await pos('ana@ejemplo.test', { accion: 'renombrar', posicion: PA1, equipo: TB, nombre: 'X' }); assert.equal(r.status, 400, 'un equipo en «renombrar» es un campo de más: el equipo sale de la posición'); NO_ESCRIBIO() })
+
+    await prueba('EQUIPO ARCHIVADO: el líder no escribe nada en él por ninguna ruta (asignar, cupos, equipo, herramientas, horario, notas, posiciones): 403 y sin escrituras', async () => {
+      mundo(); db.teams.find(t => t.id === TA).archived_at = '2026-06-01'
+      const casos = [['asignar', { servicio: S1, posicion: PA1, slot: 1, persona: M.cami }], ['cupos', { servicio: S1, posicion: PA1, cupos: 2 }], ['equipo', { accion: 'agregar', equipo: TA, persona: M.fer }], ['equipo', { accion: 'posiciones', integrante: U(52), posiciones: [] }], ['equipo', { accion: 'quitar', integrante: U(53) }],
+        ['herramientas', { accion: 'agregar', equipo: TA, tipo: 'notes' }], ['herramientas', { accion: 'quitar', equipo: TA, tipo: 'checklist' }], ['horario', { servicio: S1, herramienta: T_SCHED_A, accion: 'crear', hora: '10:00', texto: 'x' }], ['notas', { servicio: S1, herramienta: T_NOTES_A, texto: 'x' }]]
+      for (const [ruta, c] of casos) assert.equal((await post(ruta, 'ana@ejemplo.test', c)).status, 403, ruta + ' ' + JSON.stringify(c).slice(0, 40)); NO_ESCRIBIO() })
     console.log('Server-Timing')
     mundo()
     await prueba('asignar (autenticado) lleva Server-Timing con tramos genéricos (sesion, validacion, escritura, total) y sin ids ni datos; el resto de la respuesta no cambia', async () => {
@@ -272,7 +317,7 @@ correr(async () => {
       assert.ok(c.includes('...t.cabeceras()') && c.split('t.cabeceras()').length === 2, 'solo la respuesta de éxito la lleva') })
     console.log('código')
     await prueba('ninguna ruta del líder toca roles ni tablas fuera de su alcance; todas usan no-store, la sesión y el recorte por equipo', async () => {
-      for (const n of ['asignar', 'cupos', 'horario', 'notas', 'equipo', 'herramientas']) {
+      for (const n of ['asignar', 'cupos', 'horario', 'notas', 'equipo', 'herramientas', 'posiciones']) {
         const c = fuente(`app/api/lider/${n}/route.ts`).replace(/\/\/.*$/gm, '')
         assert.ok(/lib\/lider\/escritura/.test(c), n); assert.ok(!/organization_members|team_admins|from\('members'\)\.(insert|update|delete|upsert)|\.rpc\(/.test(c), n); assert.ok(!/is_leader\s*:\s*(true|b\.|body)/.test(c), n)
         assert.ok(/CAMPOS/.test(c), `${n}: lista de campos`)

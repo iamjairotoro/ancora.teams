@@ -1,7 +1,7 @@
 // POST /api/lider/cupos — el líder cambia cuántas personas pide una posición de SU equipo en un servicio. El equipo sale de la POSICIÓN. Escribe SOLO service_position_slots.slots_needed (1 a MAX_CUPOS).
 // No deja bajar de los cupos que ya tienen a alguien asignado: primero se quita a la persona.
 import { NextRequest } from 'next/server'
-import { cerrado, entrar, esId, falloDeBase, listo, MAX_CUPOS, prohibido, puedeEnEquipo, rechazo, registrar, servicioDe } from '@/lib/lider/escritura'
+import { cerrado, entrar, equipoDeLaPersona, esId, falloDeBase, listo, MAX_CUPOS, prohibido, puedeEnEquipo, rechazo, registrar, servicioDe } from '@/lib/lider/escritura'
 import { ERRORES_LIDER as E } from '@/lib/textos/servicioLider'
 
 export const dynamic = 'force-dynamic'
@@ -15,6 +15,7 @@ export async function POST(req: NextRequest) {
   if (pos.error) return falloDeBase()
   const p = pos.data as any
   if (!p || !puedeEnEquipo(a, p.team_id)) return prohibido()
+  const vivo = await equipoDeLaPersona(a, p.team_id); if (vivo === 'error') return falloDeBase(); if (!vivo) return prohibido()      // equipo archivado: nada
   const sv = await servicioDe(a, b.servicio)
   if (sv === 'error') return falloDeBase()
   if (!sv) return prohibido()

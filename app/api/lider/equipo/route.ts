@@ -63,6 +63,7 @@ export async function POST(req: NextRequest) {
   if (fila.error) return falloDeBase()
   const f = fila.data as any
   if (!f || !puedeEnEquipo(a, f.team_id)) return prohibido()
+  const vivo = await equipoDeLaPersona(a, f.team_id); if (vivo === 'error') return falloDeBase(); if (!vivo) return prohibido()      // equipo archivado: nada
 
   if (b.accion === 'quitar') {
     if (f.is_leader) return rechazo(409, E.noSePuedeQuitarLider)

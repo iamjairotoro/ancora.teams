@@ -13,7 +13,7 @@ correr(async () => {
     assert.deepEqual(H.sinOcultas(filas).map(f => f.id), ['a', 'c']) })
   await prueba('herramientaDe: una herramienta oculta NO se puede escribir (null → 403 en las rutas); la visible sí', async () => {
     const { herramientaDe } = require(resolver(path.join(RAIZ, 'lib/lider/escritura')))
-    const doble = fila => ({ esAdmin: true, equiposLiderados: new Set(), organizationId: 'o', admin: { from: t => { const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: t === 'team_tools' ? fila : { id: EQ }, error: null }) }; return q } } })
+    const doble = fila => ({ esAdmin: true, equiposLiderados: new Set(), organizationId: 'o', admin: { from: t => { const q = { select: () => q, eq: () => q, is: () => q, maybeSingle: async () => ({ data: t === 'team_tools' ? fila : { id: EQ }, error: null }) }; return q } } })
     assert.deepEqual(await herramientaDe(doble({ id: ID, team_id: EQ, tool_type: 'checklist' }), ID, 'checklist'), { id: ID, team_id: EQ })
     assert.equal(await herramientaDe(doble({ id: ID, team_id: EQ, tool_type: 'checklist', hidden_at: '2026-12-11T10:00:00Z' }), ID, 'checklist'), null) })
   await prueba('los lectores piden select(\'*\') (no nombran hidden_at: no rompen antes de la 060) y descartan lo oculto; backup.js sigue respaldando team_tools completa', async () => {

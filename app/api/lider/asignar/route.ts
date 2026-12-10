@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
   if (pos.error) return falloDeBase()
   const p = pos.data as any
   if (!p || !puedeEnEquipo(a, p.team_id)) return prohibido()
+  const vivo = await equipoDeLaPersona(a, p.team_id); if (vivo === 'error') return falloDeBase(); if (!vivo) return prohibido()      // equipo archivado: nada
   const sv = await servicioDe(a, b.servicio)
   if (sv === 'error') return falloDeBase()
   if (!sv) return prohibido()
