@@ -42,5 +42,11 @@ correr(async () => {
   await prueba('«Añadir» del líder aparece cuando hay algo que añadir (una herramienta oculta cuenta como faltante, porque el servidor ya no la manda)', () => {
     const E = plano(leer('components/lider-movil/EquipoPropio.tsx')); assert.ok(E.includes('faltan = TIPOS_HERRAMIENTA.filter(t => herramientaActiva(t) && !tiene.has(t))') && E.includes('onAnadirHerramienta={faltan.length > 0 ?'))
     const { soloActivas } = require(path.join(RAIZ, 'lib/portal/herramientas.ts')); const manda = soloActivas([{ id: 'a', tool_type: 'checklist', hidden_at: '2026-12-11' }], { lista: 'checklist' }); assert.equal(manda.length, 0, 'oculta: el servidor no la manda, así que el equipo «no la tiene» y «Añadir» la ofrece') })
+  await prueba('Personas del líder: «Gestionar equipo» arriba de la lista de SU equipo (no de los ajenos), abre la MISMA pantalla GestionarEquipoLider con «‹ Personas», y al volver recarga; Personas sigue sin importar el cliente de escritura', () => {
+    const P = plano(leer('components/lider-movil/PersonasEquipoPropio.tsx')); const iBoton = P.indexOf('{TS.gestionarEquipo}'), iLista = P.indexOf('personasVisibles.length === 0'); assert.ok(iBoton > 0 && iBoton < iLista, 'el acceso va antes de la lista'); assert.ok(P.includes('onClick={onGestionar}'))
+    const L = plano(leer('components/lider-movil/PersonasLider.tsx')); assert.ok(L.includes('<GestionarEquipoLider equipoId={gestionando.id}') && L.includes('onGestionar={() => abrir(e)}') && L.includes('atras={{ texto: TP.titulo') && L.includes('setGestionando(null); recargar()') && L.includes('window.scrollTo(0, y)'))
+    assert.ok(!/lib\/lider\/cliente/.test(L), 'Personas no importa el cliente de escritura'); assert.ok(!/onGestionar/.test(plano(leer('components/lider-movil/PersonasEquipoAjeno.tsx'))), 'un equipo ajeno no se gestiona')
+    const R2 = require(path.join(RAIZ, 'components/lider-movil/PersonasEquipoPropio.tsx')).default; const html = R(h(R2, { equipo: { id: 't1', nombre: 'Alabanza', color: null, tuEquipo: true, catalogo: [], personas: [] }, personasVisibles: [], onCambio() {}, onGestionar() {} })); assert.ok(html.includes('Gestionar equipo'))
+  })
   terminar(); process.exit(0)
 })

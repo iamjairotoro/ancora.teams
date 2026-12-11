@@ -199,6 +199,7 @@ const MOCK = `(() => {
       return j({ personas: q.length < 2 ? [] : members.filter(m => !dentro.has(m.id) && (m.nombre + ' ' + m.apellido).toLowerCase().includes(q)).slice(0, 30).map(m => ({ id: m.id, nombre: m.nombre, apellido: m.apellido })) }) }
     if (__lider && url.startsWith('/api/lider/personas')) {
       const propios = new Set(tm.filter(x => x.member_id === 'm1' && x.is_leader).map(x => x.team_id))
+      if (new URLSearchParams(location.search).get('__dosl') === '1') propios.add('t2')      // ?__dosl=1: también lidera Producción (Personas con dos tarjetas de su equipo)
       const posDe = x => links.filter(l => l.team_member_id === x.id).map(l => positions.find(p => p.id === l.team_position_id)).filter(Boolean)
       const eq = teams.slice().sort((a, b) => a.sort_order - b.sort_order).map(t => { const filas = tm.filter(x => x.team_id === t.id), mem = x => members.find(mm => mm.id === x.member_id)
         if (propios.has(t.id)) return { id: t.id, nombre: t.name, color: t.color, tuEquipo: true, catalogo: positions.filter(p => p.team_id === t.id).map(p => ({ id: p.id, nombre: p.name })),

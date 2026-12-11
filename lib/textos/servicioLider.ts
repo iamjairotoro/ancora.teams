@@ -116,6 +116,7 @@ export const TEXTOS_PERSONAS_LIDER = {
   sinResultados: 'No hay personas que coincidan.',
   sinPersonas: 'Todavía no hay personas en este equipo.',
   agregar: 'Agregar persona',
+  volverAPersonas: 'Volver a Personas',
   agregarAlEquipo: 'Agregar al equipo',
   crearPersonaNueva: 'Crear persona nueva',
   personaCreada: (nombre: string) => `${nombre} se agregó al equipo`,
