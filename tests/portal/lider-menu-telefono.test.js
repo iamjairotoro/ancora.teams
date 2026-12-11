@@ -41,7 +41,7 @@ correr(async () => {
     assert.ok(!/lib\/lider\/cliente|enviar\(|fetch\(/.test(ajeno), 'EquipoAjeno no escribe ni pide nada'); assert.ok(!/\bon[A-Z]\w*\??:\s*\(/.test(ajeno), 'ninguna prop de acción'); assert.ok(/\{ equipo, subtitulo \}: \{ readonly equipo: Datos; readonly subtitulo: string \}/.test(ajeno))
     const lista = sinComentarios(fuente('components/lider-movil/ServiciosLider.tsx')); assert.ok(/<EquipoAjeno equipo=\{equipo\} subtitulo=\{subtitulo\} \/>/.test(lista)); assert.ok(!/lib\/lider\/cliente/.test(lista))
     const importan = fs.readdirSync(path.join(RAIZ, 'components/lider-movil')).filter(f => /\.tsx?$/.test(f) && /lib\/lider\/cliente/.test(sinComentarios(fuente('components/lider-movil/' + f)))).sort()
-    assert.deepEqual(importan, ['EquipoPropio.tsx', 'GestionarEquipoLider.tsx', 'PantallaHorario.tsx', 'PantallaNotas.tsx', 'PersonasEquipoPropio.tsx', 'quitarHerramienta.ts'])
+    assert.deepEqual(importan, ['EquipoPropio.tsx', 'GestionarEquipoLider.tsx', 'PantallaHorario.tsx', 'PantallaNotas.tsx', 'quitarHerramienta.ts', 'useEscrituraEquipo.ts'])
     const cli = sinComentarios(fuente('lib/lider/cliente.ts')); assert.ok(/`\/api\/lider\/\$\{ruta\}`/.test(cli) && !/\/api\/admin|\/api\/send|\/api\/reassign/.test(cli))
   })
   await prueba('sin «Notificar» ni «Asignar personas» para otros equipos, y la pantalla del líder tampoco ofrece quitar herramientas, cambiar líderes ni roles', async () => {

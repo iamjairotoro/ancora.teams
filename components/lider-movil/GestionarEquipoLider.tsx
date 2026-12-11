@@ -15,6 +15,7 @@ import { TEXTOS_LIDER as T, TEXTOS_PERSONAS_LIDER as TP } from '@/lib/textos/ser
 import HojaAgregarPersona from './HojaAgregarPersona'
 import HojaCrearPersona from './HojaCrearPersona'
 import { useCarga } from './useCarga'
+import { useEscrituraEquipo } from './useEscrituraEquipo'
 import ui from './lider-movil.module.css'
 
 interface Datos { posiciones: { id: string; nombre: string }[]; integrantes: { id: string; nombre: string; apellido: string; esLider: boolean; posiciones: string[] }[] }
@@ -24,6 +25,7 @@ export default function GestionarEquipoLider({ equipoId, nombre, color, onCambio
   const [filtro, setFiltro] = useState('all'), [aviso, setAviso] = useState<{ msg?: string; err?: string }>({}), [agregar, setAgregar] = useState(false), [crear, setCrear] = useState(false)
   const [nombreActual, setNombreActual] = useState(nombre), [colorActual, setColorActual] = useState<string | null>(color)
   const datos = c.estado === 'ok' ? c.datos : null
+  const esc = useEscrituraEquipo({ equipoId, nombreEquipo: nombreActual, alCambiar: recargar })
   const posiciones = useMemo<PosicionVista[]>(() => (datos ? datos.posiciones.map(p => ({ id: p.id, name: p.nombre, integrantes: datos.integrantes.filter(i => i.posiciones.includes(p.id)).length })) : []), [datos])
   const filas = useMemo<FilaIntegrante[]>(() => (datos ? datos.integrantes.map(i => ({ id: i.id, memberId: i.id, nombre: `${i.nombre} ${i.apellido}`.trim(), email: '', esLider: i.esLider,
     posiciones: datos.posiciones.filter(p => i.posiciones.includes(p.id)).map(p => ({ id: p.id, name: p.nombre })) })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')) : []), [datos])
@@ -33,15 +35,14 @@ export default function GestionarEquipoLider({ equipoId, nombre, color, onCambio
 
   const decir = (a: { msg?: string; err?: string }) => setAviso(a)
   const nombreDe = (id: string) => posiciones.find(p => p.id === id)?.name ?? ''
-  const escribir = async (ruta: 'equipo' | 'posiciones' | 'equipo-ajustes', cuerpo: Record<string, unknown>) => { const r = await enviar(ruta, cuerpo); recargar(); return r }
+  const escribir = async (ruta: 'posiciones' | 'equipo-ajustes', cuerpo: Record<string, unknown>) => { const r = await enviar(ruta, cuerpo); recargar(); return r }
 
   async function quitar(fila: FilaIntegrante): Promise<void> {
-    if (!(await confirmar(TD.confirmarQuitar(fila.nombre, nombreActual), { accion: TD.quitarAccion, peligro: true }))) return
-    decir({}); const r = await escribir('equipo', { accion: 'quitar', integrante: fila.id })
+    decir({}); const r = await esc.quitar(fila.id, fila.nombre); if (!r) return
     decir(r.ok ? { msg: TD.quitado(fila.nombre) } : { err: r.error })
   }
   async function guardarPosiciones(fila: FilaIntegrante, ids: string[]): Promise<ResultadoPosiciones> {
-    decir({}); const r = await escribir('equipo', { accion: 'posiciones', integrante: fila.id, posiciones: ids })
+    decir({}); const r = await esc.posiciones(fila.id, ids)
     if (!r.ok) return { aviso: r.error, seleccion: fila.posiciones.map(x => x.id) }
     decir({ msg: TD.posicionesGuardadas(fila.nombre) }); return { aviso: '', seleccion: ids }
   }
@@ -77,8 +78,8 @@ export default function GestionarEquipoLider({ equipoId, nombre, color, onCambio
         onCambiarLider={async (): Promise<Resultado> => null} onQuitar={quitar} onGuardarPosiciones={guardarPosiciones} onMover={mover} onCrearPosicion={crearPosicion} onRenombrarPosicion={renombrar} onArchivarPosicion={archivar}
         onGuardarAjustes={guardarAjustes} onArchivarEquipo={() => {}} />
       <Presente abierta={agregar}>{() => <HojaAgregarPersona equipoId={equipoId} onCerrar={() => setAgregar(false)} onCrear={() => { setAgregar(false); setCrear(true) }}
-        onElegir={async persona => { decir({}); const r = await escribir('equipo', { accion: 'agregar', equipo: equipoId, persona }); decir(r.ok ? { msg: TA.agregadas(1) } : { err: r.error }) }} />}</Presente>
-      <Presente abierta={crear}>{() => <HojaCrearPersona onCerrar={() => setCrear(false)} onCrear={async datos => { decir({}); const r = await escribir('equipo', { accion: 'crear', equipo: equipoId, ...datos }); if (r.ok) decir({ msg: TP.personaCreada(datos.nombre.trim()) }); return r.ok ? null : r.error }} />}</Presente>
+        onElegir={async persona => { decir({}); const r = await esc.agregar(persona); decir(r.ok ? { msg: TA.agregadas(1) } : { err: r.error }) }} />}</Presente>
+      <Presente abierta={crear}>{() => <HojaCrearPersona onCerrar={() => setCrear(false)} onCrear={async datos => { decir({}); const r = await esc.crear(datos); if (r.ok) decir({ msg: TP.personaCreada(datos.nombre.trim()) }); return r.ok ? null : r.error }} />}</Presente>
     </>
   )
 }

@@ -24,12 +24,14 @@ correr(async () => {
     assert.ok(plano(leer('components/equipos/EquiposTelefono.tsx')).includes('{onArchivar && <button')) })
   await prueba('GestionarEquipoLider usa esa pantalla en modoLider y escribe SOLO por /api/lider/{equipo, posiciones, equipo-ajustes}: sin líder, sin archivar el equipo, sin biblioteca, sin clientes de base de datos', () => {
     const g = plano(leer('components/lider-movil/GestionarEquipoLider.tsx')); assert.ok(/<DetalleEquipoTelefono modoLider /.test(g))
-    assert.deepEqual([...new Set([...g.matchAll(/(?:enviar|escribir)\('([a-z-]+)'/g)].map(m => m[1]))].sort(), ['equipo', 'equipo-ajustes', 'posiciones'].sort()); assert.ok(g.includes("escribir = async (ruta: 'equipo' | 'posiciones' | 'equipo-ajustes'"))
+    assert.deepEqual([...new Set([...g.matchAll(/(?:enviar|escribir)\('([a-z-]+)'/g)].map(m => m[1]))].sort(), ['equipo-ajustes', 'posiciones'].sort()); assert.ok(g.includes("escribir = async (ruta: 'posiciones' | 'equipo-ajustes'")); assert.ok(plano(leer('components/lider-movil/useEscrituraEquipo.ts')).includes("enviar('equipo', cuerpo)"), 'las personas se escriben en un solo lugar')
     assert.ok(!/is_leader|library|biblioteca\.onToggle\s*:\s*\(next|archived_at|\.from\(|supabase|rpc\(|accion: 'archivar', equipo/.test(g.replace('biblioteca={{ value: false, busy: false, error: null, onToggle: () => {} }}', '')), 'nada de roles, biblioteca ni base de datos')
     assert.ok(g.includes("onCambiarLider={async (): Promise<Resultado> => null}") && g.includes('onArchivarEquipo={() => {}}'), 'las dos acciones prohibidas son vacías') })
   await prueba('GestionarEquipoLider: cada acción manda lo que el servidor espera (quitar, posiciones de una persona, ordenar, crear, renombrar, archivar, ajustes solo con lo que cambió, crear persona sin correos)', () => {
     const g = plano(leer('components/lider-movil/GestionarEquipoLider.tsx'))
-    for (const x of ["{ accion: 'quitar', integrante: fila.id }", "{ accion: 'posiciones', integrante: fila.id, posiciones: ids }", "{ accion: 'ordenar', posicion: id, direccion: dir }", "{ accion: 'crear', equipo: equipoId, nombre: n }", "{ accion: 'renombrar', posicion: id, nombre: n }", "{ accion: 'archivar', posicion: id }", "{ accion: 'agregar', equipo: equipoId, persona }", "{ accion: 'crear', equipo: equipoId, ...datos }"]) assert.ok(g.includes(x), x)
+    const hk = plano(leer('components/lider-movil/useEscrituraEquipo.ts')); for (const x of ["{ accion: 'quitar', integrante }", "{ accion: 'posiciones', integrante, posiciones }", "{ accion: 'agregar', equipo: equipoId, persona }", "{ accion: 'crear', equipo: equipoId, ...datos }"]) assert.ok(hk.includes(x), 'el hook arma: ' + x)
+    for (const x of ["esc.quitar(fila.id, fila.nombre)", "esc.posiciones(fila.id, ids)", "esc.agregar(persona)", "esc.crear(datos)"]) assert.ok(g.includes(x), x)
+    for (const x of ["{ accion: 'ordenar', posicion: id, direccion: dir }", "{ accion: 'crear', equipo: equipoId, nombre: n }", "{ accion: 'renombrar', posicion: id, nombre: n }", "{ accion: 'archivar', posicion: id }"]) assert.ok(g.includes(x), x)
     assert.ok(g.includes('if (n && n !== nombreActual) cuerpo.nombre = n') && g.includes('if (col && col !== colorActual) cuerpo.color = col') && g.includes('if (Object.keys(cuerpo).length === 1) return null'), 'ajustes: solo lo que cambió, y nada si no cambió nada') })
   await prueba('la pantalla Gestionar equipo del líder es la de ServiciosLider (no la vieja) y «Añadir persona» ofrece «Crear persona nueva»', () => {
     const s = plano(leer('components/lider-movil/ServiciosLider.tsx')); assert.ok(s.includes('<GestionarEquipoLider equipoId={gestionado.id}') && !fs.existsSync(path.join(RAIZ, 'components/lider-movil/PantallaEquipo.tsx')))
@@ -47,6 +49,14 @@ correr(async () => {
     const L = plano(leer('components/lider-movil/PersonasLider.tsx')); assert.ok(L.includes('<GestionarEquipoLider equipoId={gestionando.id}') && L.includes('onGestionar={() => abrir(e)}') && L.includes('atras={{ texto: TP.titulo') && L.includes('setGestionando(null); recargar()') && L.includes('window.scrollTo(0, y)'))
     assert.ok(!/lib\/lider\/cliente/.test(L), 'Personas no importa el cliente de escritura'); assert.ok(!/onGestionar/.test(plano(leer('components/lider-movil/PersonasEquipoAjeno.tsx'))), 'un equipo ajeno no se gestiona')
     const R2 = require(path.join(RAIZ, 'components/lider-movil/PersonasEquipoPropio.tsx')).default; const html = R(h(R2, { equipo: { id: 't1', nombre: 'Alabanza', color: null, tuEquipo: true, catalogo: [], personas: [] }, personasVisibles: [], onCambio() {}, onGestionar() {} })); assert.ok(html.includes('Gestionar equipo'))
+  })
+  await prueba('Personas y Gestionar equipo escriben las personas con el MISMO código (useEscrituraEquipo: agregar, crear, quitar con su confirmación, posiciones) y la misma hoja de agregar; PersonasEquipoPropio ya no escribe ni guarda estado de escritura propio', () => {
+    const P = plano(leer('components/lider-movil/PersonasEquipoPropio.tsx')), G = plano(leer('components/lider-movil/GestionarEquipoLider.tsx')), H = plano(leer('components/lider-movil/useEscrituraEquipo.ts'))
+    assert.ok(!/lib\/lider\/cliente|enviar\(|fetch\(|confirmar\(|setOcupado|setError|accion:/.test(P), 'PersonasEquipoPropio no escribe, no confirma y no guarda estado de escritura')
+    for (const f of [P, G]) assert.ok(f.includes("from './useEscrituraEquipo'") && f.includes('useEscrituraEquipo({') && f.includes("from './HojaAgregarPersona'") && f.includes('<HojaAgregarPersona'), 'las dos pantallas usan el hook y la hoja de agregar')
+    assert.ok(P.includes('<HojaPersona') && !/integrante:|persona: |escribir\('equipo'/.test(G), 'Gestionar tampoco arma cuerpos de personas: los arma el hook')
+    for (const a of ['agregar', 'crear', 'quitar', 'posiciones']) assert.ok(H.includes(`accion: '${a}'`), a)
+    assert.ok(H.includes('TD.confirmarQuitar(nombre, nombreEquipo)') && H.includes('peligro: true') && H.includes('return null'), 'la confirmación de quitar es una sola y cancelar no escribe')
   })
   terminar(); process.exit(0)
 })
