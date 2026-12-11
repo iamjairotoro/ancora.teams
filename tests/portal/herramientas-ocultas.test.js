@@ -21,7 +21,7 @@ correr(async () => {
     for (const [f, re] of [['lib/portal/checklistServidor.ts', /estaOculta\(tool\)/], ['lib/admin/checklistLider.ts', /estaOculta\(t\) \|\| t\.tool_type/], ['lib/admin/checklistLider.ts', /!estaOculta\(t\) && t\.tool_type === 'checklist'/], ['lib/lider/escritura.ts', /estaOculta\(f\) \|\| f\.tool_type !== tipo/]]) assert.ok(re.test(plano(leer(f))), f + ' descarta la oculta')
     assert.ok(/'team_tools'/.test(leer('scripts/backup.js')) && /select\('\*'\)\.range/.test(leer('scripts/backup.js')), 'el respaldo lee todas las columnas (incluye hidden_at)') })
   await prueba('migración 060: aditiva (una columna nula), encabezado «NO EJECUTAR», con rollback; no toca políticas ni datos', async () => {
-    const m = leer('migrations/060-team-tools-hidden-at.sql'); assert.ok(/NO EJECUTAR/.test(m) && /add column if not exists hidden_at timestamptz null/.test(m) && /drop column if exists hidden_at/.test(m))
+    const m = leer('migrations/060-team-tools-hidden-at.sql'); assert.ok(/EJECUTADA por Claudia el 2026-12-10/.test(m) && /add column if not exists hidden_at timestamptz null/.test(m) && /drop column if exists hidden_at/.test(m))
     const sql = m.split('\n').filter(l => !l.trim().startsWith('--')).join('\n'); assert.ok(!/\b(drop|delete|update|create policy|alter policy|truncate)\b/i.test(sql), 'sin nada destructivo fuera del rollback comentado') })
   await prueba('administrador: «Quitar» OCULTA (update hidden_at, nunca delete; si falla avisa y no borra), «Añadir» reactiva la más antigua oculta antes de insertar, y la confirmación ya no dice que se borran los datos', async () => {
     const a = plano(leer('app/admin/page.tsx')), q = a.slice(a.indexOf('async function removeTeamTool'), a.indexOf('// ── PersonDrawer global'))
