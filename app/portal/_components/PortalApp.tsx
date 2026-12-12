@@ -164,6 +164,8 @@ export default function PortalApp({ token }: { token: string | null }) {
     const avisar = (v:boolean)=>{ if(mia===secuencia.current) setAvisoRecarga(v) }
     setErrorCarga(null)
     try{
+    // Los bloqueos de fecha no dependen de /me ni de las canciones: salen AL MISMO TIEMPO que la agenda (antes esperaban en serie hasta el final, ~un tercio del arranque). Nunca lanza (cargarBloqueos atrapa sus fallos); se espera al final, igual que antes.
+    const bloqueosListos = cargarBloqueos()
     const [portalRes, svcsRes] = await Promise.all([
       isMe ? fetch('/api/portal/me', { cache: 'no-store' }) : fetch(`/api/member-portal?token=${token}`),
       portalFetch(token,'/api/all-services'),
@@ -207,8 +209,8 @@ export default function PortalApp({ token }: { token: string | null }) {
     }
     // last_seen lo escribe el servidor (ya no el navegador con la llave pública).
     portalFetch(token,'/api/portal/visita',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{})
-    // Load date blocks
-    await cargarBloqueos()
+    // Bloqueos de fecha: ya iban en camino desde el principio (arriba)
+    await bloqueosListos
     hayDatos.current=true; avisar(fallo)      // una recarga completa y buena apaga el aviso
     setLoading(false)
     }catch(e:any){ console.error('[portal] no se pudo cargar:',e?.message||e); if(esRecarga&&hayDatos.current){ avisar(true); return } setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false) }
