@@ -37,7 +37,6 @@ export type AuthGateState =
       email: string
       userId: string
       memberId: string | null
-      portalToken: string | null
       isOrgAdmin: boolean
       isOrgOwner: boolean
       isAnyTeamLeader: boolean
@@ -83,31 +82,28 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
     if (silenciosa && usuarioRef.current && usuarioRef.current !== userId) { borrarBorradores(almacenLocal(), userId); usuarioRef.current = null; return resolve(false) }
     borrarBorradores(almacenLocal(), userId)      // y los borradores de letra que no sean de esta cuenta
 
-    const [{ data: isOrgAdmin, error: e1 }, { data: isAnyTeamLeader, error: e2 }] = await Promise.all([
-      supabase.rpc('is_org_admin', { p_email: email, p_organization_id: DEFAULT_ORGANIZATION_ID }),
-      supabase.rpc('is_any_team_leader', { p_email: email, p_organization_id: DEFAULT_ORGANIZATION_ID }),
-    ])
-
-    if (silenciosa && (e1 || e2)) return      // una falla pasajera al consultar el rol no baja a nadie de rol en silencio
-    let isOrgOwner = false
-    if (isOrgAdmin) {
-      const { data } = await supabase.rpc('is_org_owner', { p_email: email, p_organization_id: DEFAULT_ORGANIZATION_ID })
-      isOrgOwner = !!data
-    }
-
-    // Sin distinguir mayúsculas (la misma comparación que usan las funciones de rol).
-    const found = await findMemberByEmail(email)
+    // Las cuatro consultas son independientes entre sí: salen JUNTAS (antes iban en tres saltos seguidos: roles → dueño → persona → invitación). Ninguna puede CONCEDER nada por fallar:
+    //   · un error al consultar un rol deja ESE rol en falso (y en una revisión silenciosa no cambia nada: se conserva lo que había);
+    //   · «dueño» solo cuenta si además es administrador (sin sesión de administrador nunca hay dueño);
+    //   · una excepción (sin red, cliente caído) en el ingreso es «denied»; en una revisión silenciosa no saca a nadie ni da nada.
+    let resultados: [any, any, any, Awaited<ReturnType<typeof findMemberByEmail>>]
+    try {
+      resultados = await Promise.all([
+        supabase.rpc('is_org_admin', { p_email: email, p_organization_id: DEFAULT_ORGANIZATION_ID }),
+        supabase.rpc('is_any_team_leader', { p_email: email, p_organization_id: DEFAULT_ORGANIZATION_ID }),
+        supabase.rpc('is_org_owner', { p_email: email, p_organization_id: DEFAULT_ORGANIZATION_ID }),
+        findMemberByEmail(email),      // sin distinguir mayúsculas (la misma comparación que usan las funciones de rol)
+      ])
+    } catch { fallar(); return }
+    const [{ data: esAdmin, error: e1 }, { data: esLider, error: e2 }, { data: esDueno, error: e3 }, found] = resultados
+    if (silenciosa && (e1 || e2 || e3 || found.status === 'error')) return      // una falla pasajera al consultar no baja a nadie de rol en silencio
+    const isOrgAdmin = !e1 && esAdmin === true, isAnyTeamLeader = !e2 && esLider === true
+    const isOrgOwner = isOrgAdmin && !e3 && esDueno === true
     const member = found.status === 'found' ? { id: found.id } : null
-    let portalToken: string | null = null
-    if (member) {
-      const { data: inv } = await supabase.from('invitations').select('token')
-        .eq('member_id', member.id).order('created_at', { ascending: false }).limit(1).single()
-      portalToken = inv?.token || null
-    }
 
     const listo: AuthGateState = {
-      status: 'ready', email, userId, memberId: member?.id || null, portalToken,
-      isOrgAdmin: !!isOrgAdmin, isOrgOwner, isAnyTeamLeader: !!isAnyTeamLeader,
+      status: 'ready', email, userId, memberId: member?.id || null,
+      isOrgAdmin, isOrgOwner, isAnyTeamLeader,
     }
     usuarioRef.current = userId
     setState(prev => silenciosa && prev.status === 'ready' && JSON.stringify(prev) === JSON.stringify(listo) ? prev : listo)
