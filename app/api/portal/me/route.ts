@@ -11,29 +11,31 @@ import { armarPortal, paraSesion } from '@/lib/portal/armarPortal'
 import { administracionDe, equiposDeLaPersona } from '@/lib/portal/perfil'
 import { actualizarPerfil } from '@/lib/portal/actualizarPerfil'
 import { cumpleanosDeEquipos } from '@/lib/portal/companeros'
+import { conTiempos, crearTiempos, medir } from '@/lib/lider/timing'
 
 export const dynamic = 'force-dynamic'
 
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
 export async function GET(req: NextRequest) {
-  const auth = await requirePortalIdentity(req)
+  const t = crearTiempos()                                           // Server-Timing (lib/lider/timing.ts): solo mide, no cambia la respuesta
+  const auth = await medir(t, 'auth', requirePortalIdentity(req))
   if (!auth.ok) return auth.response
   const memberId = auth.identity.memberId
   const supabase = createAdminSupabase()
 
-  const { data: member } = await supabase
-    .from('members').select('*').eq('id', memberId).single()
+  const { data: member } = await medir(t, 'miembro', supabase
+    .from('members').select('*').eq('id', memberId).single())
   if (!member) return json({ error: MSG.noEncontrado }, 404)
 
   // Todo lo demás lo arma lib/portal/armarPortal.ts (el mismo armador del portal por enlace, en lote). Esta ruta devuelve todas las tarjetas, ensayos incluidos.
   const [datos, equipos, administracion, cumpleanos] = await Promise.all([
-    armarPortal(supabase, memberId, { conNominaSent: true }),
-    equiposDeLaPersona(supabase, memberId),                         // «Mis equipos y posiciones» del Perfil
-    administracionDe(supabase, memberId, auth.identity.via),        // la fila «Administración»: solo con sesión de Google y con rol; si no, null
-    cumpleanosDeEquipos(supabase, memberId),                        // Inicio: cumpleaños de quienes comparten equipo (solo día y mes)
+    medir(t, 'armado', armarPortal(supabase, memberId, { conNominaSent: true })),
+    medir(t, 'equipos', equiposDeLaPersona(supabase, memberId)),                         // «Mis equipos y posiciones» del Perfil
+    medir(t, 'administracion', administracionDe(supabase, memberId, auth.identity.via)), // la fila «Administración»: solo con sesión de Google y con rol; si no, null
+    medir(t, 'cumpleanos', cumpleanosDeEquipos(supabase, memberId)),                     // Inicio: cumpleaños de quienes comparten equipo (solo día y mes)
   ])
-  return json({ member, services: paraSesion(datos), libraryAccess: datos.libraryAccess, equipos, administracion, cumpleanos })
+  return conTiempos(json({ member, services: paraSesion(datos), libraryAccess: datos.libraryAccess, equipos, administracion, cumpleanos }), t)
 }
 
 export async function PATCH(req: NextRequest) {

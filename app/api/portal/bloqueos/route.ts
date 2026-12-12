@@ -17,6 +17,7 @@ import { NextRequest } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminSupabase } from '@/lib/supabase/admin'
 import { portalJson, requirePortalIdentity } from '@/lib/auth/requirePortalIdentity'
+import { conTiempos, crearTiempos, medir } from '@/lib/lider/timing'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,16 +42,17 @@ async function activeTeams(admin: SupabaseClient, memberId: string): Promise<Tea
 }
 
 export async function GET(req: NextRequest) {
-  const auth = await requirePortalIdentity(req, { invitation: true })
+  const t = crearTiempos()
+  const auth = await medir(t, 'auth', requirePortalIdentity(req, { invitation: true }))
   if (!auth.ok) return auth.response
   const me = auth.identity.memberId
   const admin = createAdminSupabase()
   const [{ data, error }, teams] = await Promise.all([
-    admin.from('date_blocks').select('*, service:services(fecha, titulo)').eq('member_id', me),
-    activeTeams(admin, me),
+    medir(t, 'bloqueos', admin.from('date_blocks').select('*, service:services(fecha, titulo)').eq('member_id', me)),
+    medir(t, 'equipos', activeTeams(admin, me)),
   ])
   if (error) return portalJson({ error: MSG.noSePudoLeer }, 500)
-  return portalJson({ blocks: data || [], teams })
+  return conTiempos(portalJson({ blocks: data || [], teams }), t)
 }
 
 export async function POST(req: NextRequest) {
