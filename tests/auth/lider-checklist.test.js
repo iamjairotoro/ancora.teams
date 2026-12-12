@@ -106,9 +106,9 @@ correr(async () => {
       assert.equal((await acceso(ARCH_ADMIN, TA)).ok, true); assert.equal((await lider(ARCH_ADMIN)).ok, true)
     } finally { estado.fallan.delete('teams') }
   })
-  await prueba('la migración 059: «NO EJECUTAR», filtra archivados en las DOS funciones y su vuelta atrás es EXACTAMENTE la definición de la 023', async () => {
+  await prueba('la migración 059: «EJECUTADA», filtra archivados en las DOS funciones y su vuelta atrás es EXACTAMENTE la definición de la 023', async () => {
     const fs = require('fs'); const m059 = fs.readFileSync(path.join(RAIZ, 'migrations/059-lideres-de-equipos-archivados.sql'), 'utf8'), m023 = fs.readFileSync(path.join(RAIZ, 'migrations/023-organization-roles.sql'), 'utf8')
-    assert.ok(/NO EJECUTAR hasta el OK/.test(m059), 'encabezado «NO EJECUTAR»')
+    assert.ok(/ESTADO: EJECUTADA por Claudia el 2026-12-12/.test(m059) && !/NO EJECUTAR/.test(m059), 'encabezado «EJECUTADA», sin «NO EJECUTAR»')
     const norm = t => t.replace(/\s+/g, ' ').trim()
     const fn = (t, nombre) => { const i = t.indexOf(`create or replace function ${nombre}(`); assert.ok(i >= 0, nombre); return norm(t.slice(i, t.indexOf('$$;', i) + 3)) }
     const sinComentario = m059.split('\n').filter(l => /^--   /.test(l)).map(l => l.replace(/^--   /, '')).join('\n')

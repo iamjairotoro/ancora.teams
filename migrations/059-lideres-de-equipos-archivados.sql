@@ -1,6 +1,6 @@
 -- ═════════════════════════════════════════════════════════════════════════════════════
 -- 059 · is_team_leader / is_any_team_leader IGNORAN los equipos archivados (teams.archived_at is null).
--- ESTADO: NO EJECUTAR hasta el OK explícito de Claude Code en el chat. Se ejecuta A MANO, por Claudia, en el editor SQL de Supabase, en la base real (la de dev y producción, que es una sola).
+-- ESTADO: EJECUTADA por Claudia el 2026-12-12, a mano, en el editor SQL de Supabase (base real: dev y producción son una sola). Verificación 2a: 2 filas con filtra_archivados y security_definer en true; 2b: todos los líderes siguen siendo líderes. No volver a ejecutar (es idempotente, pero ya está aplicada).
 -- Qué cambia: solo el resultado para quien es líder ÚNICAMENTE de equipos archivados (antes seguía siendo «líder»; después no). Para todo lo demás las dos funciones devuelven exactamente lo mismo que hoy.
 -- Estado de la base al 2026-12-11 (consulta (b) del paso 0, corrida por Claudia): NINGÚN líder pertenece a un equipo archivado, así que HOY ejecutarla no cambia el acceso de nadie.
 -- Qué depende de estas dos funciones (y por lo tanto cambia solo para equipos archivados): las políticas de lectura del líder (team_members, team_member_positions, banda_assignments, members, team_positions) y
