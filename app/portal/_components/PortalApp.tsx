@@ -35,7 +35,7 @@ import Chats from './chats/Chats'
 import { Servicio, type PanelServicio } from './servicio'
 import { cancionesDelProximoServicio } from '@/lib/portal/cancionesDelServicio'
 import { convocatoriaCerrada } from '@/lib/convocatoriaCerrada'
-import { pestanaTrasCarga } from '@/lib/portal/recarga'
+import { debeRecargarAlVolver, pestanaTrasCarga } from '@/lib/portal/recarga'
 
 // Types
 interface Song { id:string;nombre:string;artista:string;tono_original?:string;bpm?:number;compas?:string;link_spotify?:string;link_letras?:string;link_recursos?:string;duracion_min?:number;notas?:string }
@@ -338,9 +338,13 @@ export default function PortalApp({ token }: { token: string | null }) {
 
   // Cuando la app (instalada o en pestaña) vuelve a estar visible tras estar
   // en segundo plano, recargamos los datos — evita tener que forzar cierre/apertura.
+  const volverEnCurso = useRef(false), volverUltimo = useRef<number|null>(null)      // visibilitychange y focus llegan pegados: UNA recarga, no dos (lib/portal/recarga.ts)
   useEffect(()=>{
     function onVisible(){
-      if(document.visibilityState==='visible') recargarAlVolver()
+      if(document.visibilityState!=='visible') return
+      if(!debeRecargarAlVolver(Date.now(), volverUltimo.current, volverEnCurso.current)) return
+      volverEnCurso.current = true; volverUltimo.current = Date.now()
+      Promise.resolve(recargarAlVolver()).catch(()=>{}).finally(()=>{ volverEnCurso.current = false })
     }
     document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('focus', onVisible)
