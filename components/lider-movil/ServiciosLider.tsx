@@ -109,7 +109,7 @@ function DetalleServicio({ id, equipoId, vista: vistaPedida, refId, irA }: { id:
     <div className={pantallas.raiz}>
       <BarraSuperior atras={{ etiqueta: T.volverAServicios, onClick: () => irA({}) }} />
       <HeroServicio fecha={servicio.fecha} horas={servicio.horas} confirmados={r.confirmados} asignados={r.asignados} vacantes={r.vacantes} porcentaje={r.porcentaje} estado={null}>
-        <p className={ui.notaEquipo} style={{ marginTop: '0.875rem' }}>{TE.convoca}</p>
+        <p className={ui.notaEquipo} style={{ marginTop: '0.875rem' }}>{TE.convocaServicio}</p>
       </HeroServicio>
       <h2 className={pantallas.seccion}>{TA.equipos}</h2>
       {equipos.length === 0 ? <div className={pantallas.vacio}><p className={pantallas.vacioT}>{TA.sinEquipos}</p></div> : (

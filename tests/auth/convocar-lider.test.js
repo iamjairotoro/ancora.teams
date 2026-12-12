@@ -85,6 +85,12 @@ correr(async () => {
     preparar(); const r = await llamar(EMAIL.LIDER_TT, { serviceId: S1, teamId: TT }); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.deepEqual(correos.map(c => c.to), [EMAIL.ME]); assert.deepEqual(equiposInvitados(), [TT])
   })
 
+  await prueba('convocatoria CERRADA (servicio ya pasado): el líder recibe 409 con un texto claro y nada se escribe ni se envía; el administrador no cambia (200)', async () => {
+    preparar(); db.invitations = db.invitations.filter(i => i.service_id !== S(9))
+    const r = await llamar(EMAIL.O1, { serviceId: S(9), teamId: TA }); assert.equal(r.status, 409); assert.equal(r.body.error, 'La convocatoria de este servicio ya cerró: ya no se puede enviar.'); sinEfectos()
+    const a = await llamar(EMAIL.ADMIN_SOLO, { serviceId: S(9), teamId: TA }); assert.equal(a.status, 200, JSON.stringify(a.body)); assert.ok(correos.length > 0, 'el administrador sigue pudiendo')
+  })
+
   console.log('el administrador no cambia')
   await prueba('administrador sin teamId: convoca a todos los equipos; con teamId: solo a ese; el mismo administrador que además lidera otro equipo sigue siendo administrador', async () => {
     preparar(); let r = await llamar(EMAIL.ADMIN_SOLO, { serviceId: S1 }); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.deepEqual(equiposInvitados(), [TA, TB, TT].sort()); assert.equal(correos.length, 4); unaSolaVez()

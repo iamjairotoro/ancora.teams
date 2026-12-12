@@ -64,6 +64,7 @@
 .puntoNo{ background:var(--anc-no); }
 .puntoOtro{ background:var(--anc-ink-4); }
 .bloqueo{ font-size:var(--fs-11px); font-weight:var(--w-fuerte); color:var(--anc-no); }
+.etiquetaPersona{ font-size:var(--fs-11px); font-weight:var(--w-fuerte); color:var(--anc-ink-3); }
 .vacanteFalta{ font-size:var(--fs-1rem); font-weight:var(--w-negrita); color:var(--anc-pe); overflow-wrap:anywhere; }
 .seFueron{ margin:0; padding:0.625rem 0.75rem; border-radius:0.75rem; background:var(--anc-sunk); }
 .seFueronT{ margin:0 0 0.25rem; font-size:var(--fs-11px); font-weight:var(--w-negrita); letter-spacing:.04em; text-transform:uppercase; color:var(--anc-ink-3); }

@@ -45,7 +45,7 @@ const mundo = () => {
     { service_id: S1, member_id: 'm-p1', team_position_id: 'pos-1', slot_index: 1 }, { service_id: S1, member_id: 'm-p2', team_position_id: 'pos-2', slot_index: 1 }, { service_id: S1, member_id: null, team_position_id: 'pos-2', slot_index: 2 },
     { service_id: S1, member_id: 'm-a1', team_position_id: 'pos-3', slot_index: 1 }, { service_id: S1, member_id: 'm-a2', team_position_id: 'pos-4', slot_index: 1 }, { service_id: S1, member_id: 'm-a3', team_position_id: 'pos-4', slot_index: 2 },
     { service_id: S2, member_id: 'm-a1', team_position_id: 'pos-3', slot_index: 1 }]
-  const inv = (member_id, team_id, status) => ({ service_id: S1, member_id, team_id, status, declined_reason: 'CANARIO-MOTIVO', comentario: 'CANARIO-COMENTARIO', token: 'CANARIO-TOKEN' })
+  const inv = (member_id, team_id, status) => ({ service_id: S1, member_id, team_id, status, sent_at: '2026-10-01', declined_reason: 'CANARIO-MOTIVO', comentario: 'CANARIO-COMENTARIO', token: 'CANARIO-TOKEN' })
   db.invitations = [inv('m-p1', TA, 'confirmado'), inv('m-p2', TA, 'declinado'), inv('m-a1', TB, 'confirmado'), inv('m-a2', TB, 'pendiente'), inv('m-a3', TB, 'declinado')]
   db.date_blocks = [{ member_id: 'm-p1', blocked_date: '2026-11-01', motivo: 'CANARIO-BLOQUEO' },      // «todos los equipos» (sin team_id): cuenta para Alabanza
     { member_id: 'm-p2', blocked_date: '2026-11-01', team_id: TB, motivo: 'CANARIO-BLOQUEO' },      // solo para Producción: NO cuenta para Alabanza ni se deduce
@@ -57,7 +57,7 @@ const sinCache = r => assert.equal((r.headers || {})['Cache-Control'], 'no-store
 // Listas de campos PROPIAS de esta prueba: agregar un campo a la respuesta exige actualizarlas aquí, a propósito.
 const CAMPOS = {
   raiz: ['cerrado', 'equipos', 'servicio'], servicio: ['fecha', 'horas', 'id', 'kind', 'titulo'], equipoAjeno: ['color', 'herramientas', 'id', 'nombre', 'personas', 'posiciones', 'tuEquipo'], posicionAjena: ['cupos', 'nombre'], personaAjena: ['apellido', 'estado', 'nombre', 'posicion'],
-  equipoPropio: ['color', 'herramientas', 'id', 'integrantes', 'nombre', 'posiciones', 'tuEquipo'], posicion: ['cupos', 'id', 'nombre', 'slots'], slot: ['persona', 'slot'], personaDeSlot: ['apellido', 'estado', 'id', 'nombre'],
+  equipoPropio: ['color', 'herramientas', 'id', 'integrantes', 'nombre', 'nuevos', 'posiciones', 'tuEquipo'], posicion: ['cupos', 'id', 'nombre', 'slots'], slot: ['persona', 'slot'], personaDeSlot: ['apellido', 'estado', 'id', 'nombre', 'notificada'],
   integrante: ['apellido', 'asignadaEn', 'bloqueo', 'id', 'nombre', 'posiciones'], asignadaEn: ['nombre', 'posicion'], herramienta: ['id', 'nombre', 'tipo'],
 }
 const llaves = o => Object.keys(o).sort()
@@ -100,9 +100,19 @@ correr(async () => {
     await prueba('el líder de Alabanza ve Alabanza como «Tu equipo» (primero) con TODO su equipo (posiciones con cupos y personas, integrantes con sus posiciones) y los demás equipos con lo mínimo; el archivado no sale', async () => {
       assert.deepEqual(rA.body.equipos.map(e => [e.nombre, e.tuEquipo]), [['Alabanza', true], ['Producción', false]])
       assert.deepEqual(rA.body.equipos[0].posiciones, [
-        { id: 'pos-1', nombre: 'Voz', cupos: 2, slots: [{ slot: 1, persona: { id: 'm-p1', nombre: 'Paula', apellido: 'Propia', estado: 'confirmo' } }, { slot: 2, persona: null }] },
-        { id: 'pos-2', nombre: 'Bajo', cupos: 1, slots: [{ slot: 1, persona: { id: 'm-p2', nombre: 'Pablo', apellido: 'Propio', estado: 'declino' } }] }])
+        { id: 'pos-1', nombre: 'Voz', cupos: 2, slots: [{ slot: 1, persona: { id: 'm-p1', nombre: 'Paula', apellido: 'Propia', estado: 'confirmo', notificada: true } }, { slot: 2, persona: null }] },
+        { id: 'pos-2', nombre: 'Bajo', cupos: 1, slots: [{ slot: 1, persona: { id: 'm-p2', nombre: 'Pablo', apellido: 'Propio', estado: 'declino', notificada: true } }] }])
       assert.deepEqual(rA.body.equipos[0].integrantes.map(i => [i.id, i.posiciones]), [['m-ana', []], ['m-cami', []], ['m-p2', ['pos-2']], ['m-p1', ['pos-1']]])
+    })
+    await prueba('«nuevos» y «notificada» (solo de SU equipo): quien no tiene la convocatoria publicada (sin invitación o con sent_at nulo) cuenta como nuevo; los equipos ajenos no traen ninguno de los dos', async () => {
+      assert.equal(rA.body.equipos[0].nuevos, 0, 'todos tienen la convocatoria publicada')
+      const inv2 = db.invitations.find(i => i.member_id === 'm-p2' && i.team_id === TA); const antes = inv2.sent_at; inv2.sent_at = null
+      try {
+        const r = await ver('ana@canario-correo.test', S1); const mio = r.body.equipos.find(e => e.tuEquipo)
+        assert.equal(mio.nuevos, 1); assert.equal(mio.posiciones.flatMap(p => p.slots).find(x => x.persona && x.persona.id === 'm-p2').persona.notificada, false); assert.equal(mio.posiciones.flatMap(p => p.slots).find(x => x.persona && x.persona.id === 'm-p1').persona.notificada, true)
+        db.invitations = db.invitations.filter(i => i !== inv2); const r2 = await ver('ana@canario-correo.test', S1); assert.equal(r2.body.equipos.find(e => e.tuEquipo).nuevos, 1, 'sin invitación también es nuevo'); db.invitations.push(inv2)
+        for (const aj of r.body.equipos.filter(e => !e.tuEquipo)) assert.ok(!('nuevos' in aj) && !JSON.stringify(aj).includes('notificada'), 'un equipo ajeno no trae «nuevos» ni «notificada»')
+      } finally { inv2.sent_at = antes }
     })
     await prueba('de un equipo AJENO salen también, para dibujarlo como el del administrador, sus posiciones (SOLO nombre y cupos, sin ids) y los TIPOS de sus herramientas (sin ids, sin el nombre que le puso su equipo, sin contenido); la herramienta de archivos no sale', async () => {
       const prod = rA.body.equipos.find(e => e.nombre === 'Producción')

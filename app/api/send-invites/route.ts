@@ -6,6 +6,8 @@ import { ES_UUID } from '@/lib/auth/pertenencia'
 import { sendPushToMember, isVapidReady } from '@/lib/push'
 import { LABEL_TECNICA } from '@/lib/equipos'
 import { requireOrgAdmin, requireTeamAccess } from '@/lib/auth/authorize'
+import { convocatoriaCerrada } from '@/lib/convocatoriaCerrada'
+import { TEXTOS_LIDER_EDICION } from '@/lib/textos/servicioLider'
 import { libraryAccessChecker } from '@/lib/auth/libraryAccess'
 import { inviteSetlistTable } from '@/lib/emailSetlist'
 import { enviarCorreo, limpiarMotivo } from '@/lib/email'
@@ -56,6 +58,8 @@ async function convocar(req: NextRequest) {
     const acceso = await requireTeamAccess(equipoPedido, service.organization_id)
     if (!acceso.ok) return acceso.response
     if (force || reintento) return auth.response
+    // Pasado el día del servicio ya no se convoca desde el líder (como el resto de lo que escribe el líder). Al administrador no se le pone este tope: no cambia.
+    if (convocatoriaCerrada(service.fecha)) return NextResponse.json({ error: TEXTOS_LIDER_EDICION.convocatoriaCerrada }, { status: 409 })
   }
 
   const { data: allAssignments } = await supabase
