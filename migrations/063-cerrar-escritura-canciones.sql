@@ -1,6 +1,6 @@
 -- ═════════════════════════════════════════════════════════════════════════════════════
 -- 063 · songs, song_attachments y song_sections: la LECTURA sigue pública; INSERT/UPDATE/DELETE solo para un administrador (is_org_admin) CON SESIÓN (rol authenticated).
--- ESTADO: NO EJECUTAR hasta el OK explícito de Claude Code en el chat. La ejecuta Claudia a mano, en el editor SQL de Supabase, en la base real (dev y producción son una sola).
+-- ESTADO: EJECUTADA por Claudia el 2026-12-12, a mano, en el editor SQL de Supabase (base real: dev y producción son una sola). Verificación A: sin filas; C: todos los administradores en true; D: los líderes que no son administradores en false; E: RLS activada en las tres tablas. No volver a ejecutar.
 -- Estado de la base al 2026-12-12 (consultas de Claudia): las tres tablas tienen una política abierta (for all, rol public, using true; «public write» / «abierta»), y anon tiene insert/update/delete (has_table_privilege).
 -- Qué cambia: se borran las políticas abiertas de ESCRITURA de esas tres tablas, se deja una política de lectura pública por tabla (select, using true) y se crean tres políticas de administrador por tabla (insert, update, delete; to authenticated).
 --   · songs: is_org_admin(email de la sesión, songs.organization_id).
@@ -95,7 +95,7 @@ commit;
 -- E · RLS sigue activada en las tres (true, true, true) y song_favorites NO se tocó (su política no cambió respecto del 0a):
 --   select relname, relrowsecurity from pg_class where oid in ('public.songs'::regclass, 'public.song_attachments'::regclass, 'public.song_sections'::regclass);
 -- ═════════════════════════════════════════════════════════════════════════════════════
--- PRUEBAS MANUALES DE CLAUDIA, como ADMINISTRADORA, justo después de ejecutarla (SOLO con una canción de PRUEBA que crees para esto, p. ej. «ZZ prueba 063»; ninguna canción real; al terminar, bórrala):
+-- PRUEBAS MANUALES DE CLAUDIA, como ADMINISTRADORA, justo después de ejecutarla (se dejaron en el encabezado como referencia; si hubo que revertir, la vuelta atrás sigue abajo) (SOLO con una canción de PRUEBA que crees para esto, p. ej. «ZZ prueba 063»; ninguna canción real; al terminar, bórrala):
 --   1. Canciones → «Nueva canción» (la canción de prueba): debe crearse como borrador.                         [insert en songs]
 --   2. Edítale el título, el tono o el BPM y guarda; recarga la página y comprueba que quedó.                  [update en songs]
 --   3. Adjuntos de la canción de prueba: agrega un ENLACE, y sube un PDF pequeño de prueba; ábrelos; bórralos. [insert/delete en song_attachments + storage]

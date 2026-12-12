@@ -10,8 +10,8 @@ const atras = m063.split('-- VUELTA ATRÁS (')[1].split('\n').filter(l => /^--  
 const TABLAS = ['songs', 'song_attachments', 'song_sections']
 const archivos = (dir, out = []) => { for (const e of fs.readdirSync(path.join(RAIZ, dir), { withFileTypes: true })) { const r = dir + '/' + e.name; if (e.isDirectory()) { if (!['node_modules', '.next'].includes(e.name)) archivos(r, out) } else if (/\.(ts|tsx|js|mjs)$/.test(e.name)) out.push(r) } return out }
 correr(async () => {
-  await prueba('063: encabezado «NO EJECUTAR», una sola transacción, y solo toca políticas de songs, song_attachments y song_sections', async () => {
-    assert.ok(/ESTADO: NO EJECUTAR hasta el OK/.test(m063), 'encabezado')
+  await prueba('063: encabezado «EJECUTADA», una sola transacción, y solo toca políticas de songs, song_attachments y song_sections', async () => {
+    assert.ok(/ESTADO: EJECUTADA por Claudia el 2026-12-12/.test(m063) && !/NO EJECUTAR/.test(m063), 'encabezado «EJECUTADA», sin «NO EJECUTAR»')
     assert.ok(/^\s*begin;/.test(vivo) && /commit;\s*$/.test(vivo), 'begin … commit')
     assert.ok(!/(alter table|truncate|insert into|update\s+public|delete from|grant |revoke )/i.test(vivo), 'sin cambios de tablas, datos ni permisos')
     assert.ok(!/song_favorites|song_section_variants|service_blocks|storage\./.test(vivo), 'no toca song_favorites, variantes, setlist ni storage')
