@@ -56,7 +56,7 @@ export async function servicioDe(a: AuthLider, id: unknown): Promise<{ id: strin
 }
 export const cerrado = (s: { fecha: string }) => convocatoriaCerrada(s.fecha)
 
-/* equipoDeLaPersona exige además que el equipo NO esté archivado: el líder de un equipo archivado no puede escribir en él (hasta que la migración 059 corrija is_team_leader, esto lo cubre el servidor). */
+/* equipoDeLaPersona exige además que el equipo NO esté archivado (también el administrador: nadie escribe en un equipo archivado desde /api/lider/*). requireLiderDeLaSesion ya deja fuera de equiposLiderados a los equipos archivados, y la migración 059 hace lo mismo en la base: son capas que dicen lo mismo, no una dependencia. */
 /** Una herramienta del tipo pedido, de un equipo que esta persona puede cambiar (el equipo sale de la herramienta). */
 export async function herramientaDe(a: AuthLider, id: unknown, tipo: string): Promise<{ id: string; team_id: string } | null | 'error'> {
   if (!esId(id)) return null

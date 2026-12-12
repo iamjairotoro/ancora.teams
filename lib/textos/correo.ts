@@ -13,6 +13,7 @@ export const CORREO = {
   noSePudoComprobarATiempo: 'No se pudo comprobar la dirección a tiempo. Intenta de nuevo.',
   pushNoActivada: 'Notificación en la app: aún no está activada.',
   noSePudoCrearLaInvitacion: 'No se pudo crear la invitación. Intenta de nuevo.',
+  yaLaNotificaronAhora: 'Ya la notificó otra persona hace un momento.',
   noSePudoCrearLaConvocatoria: 'No se pudo crear la convocatoria. Intenta de nuevo.',
   noSePudoLeerLaInvitacion: 'No se pudo leer la invitación recién creada. Intenta de nuevo.',
   noSePudoLeerLaConvocatoria: 'No se pudo leer la convocatoria recién creada. Intenta de nuevo.',

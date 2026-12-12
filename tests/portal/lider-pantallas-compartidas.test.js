@@ -30,10 +30,19 @@ correr(async () => {
     assert.equal((html.match(/<button/g) || []).length, 0, 'un equipo ajeno no tiene ningún botón'); assert.ok(html.includes('fichaHerrQuieta'), 'las herramientas salen como fichas quietas')
     assert.ok(html.includes('Sonido') && html.includes('Alba Ajena') && html.includes('Faltan 2'), 've a su gente y lo que falta')
   })
-  await prueba('SU equipo tiene los controles (abrir herramientas, añadir las que faltan, «Gestionar equipo», tocar una posición), la etiqueta azul «Tu equipo» y la frase de la convocatoria; no lleva «Notificar» ni «Orden del servicio» ni el candado', () => {
+  await prueba('SU equipo tiene los controles (abrir herramientas, añadir las que faltan, «Gestionar equipo», tocar una posición), la etiqueta azul «Tu equipo» y la frase de la convocatoria; no lleva «Orden del servicio» ni el candado (y «Notificar» solo aparece con gente por notificar: ver la prueba siguiente)', () => {
     const html = R(h(Propio, { equipo: propio('a', 'Alabanza'), servicioId: 's1', fecha: '2026-11-14', subtitulo: SUB, cerrado: false, irA: () => {}, onCambio: () => {} }))
-    for (const c of ['posAbrir', 'fichaHerrAnadir', 'Gestionar equipo', 'Tu equipo', 'Quien administra envía la convocatoria. Aquí solo preparas tu equipo.']) assert.ok(html.includes(c), 'falta ' + c)
+    for (const c of ['posAbrir', 'fichaHerrAnadir', 'Gestionar equipo', 'Tu equipo', 'Tú avisas a tu equipo desde aquí; quien administra también puede enviar la convocatoria.']) assert.ok(html.includes(c), 'falta ' + c)
     assert.ok(!/Notificar|Orden del servicio|Solo lectura/.test(html)); assert.ok(!html.includes('fichaHerrQuieta'), 'sus herramientas sí se abren')
+  })
+  await prueba('«Notificar a N nuevos» en SU equipo: con gente por notificar sale el botón (N nuevos) en el pie fijo y cada persona sin convocatoria dice «Por notificar»; sin nadie por notificar no hay botón y se explica; con la convocatoria cerrada no hay botón; sin nadie asignado no se dice nada', () => {
+    const base = { servicioId: 's1', fecha: '2026-11-14', subtitulo: SUB, irA: () => {}, onCambio: () => {} }
+    const con = (nuevos, extra = {}, notificada = false) => { const e = propio('a', 'Alabanza'); e.nuevos = nuevos; e.posiciones[0].slots[0].persona.notificada = notificada; return R(h(Propio, { ...base, equipo: e, cerrado: false, ...extra })) }
+    let html = con(2); assert.ok(html.includes('Notificar a 2 nuevos') && html.includes('Por notificar') && html.includes('pie')); assert.ok(con(1).includes('Notificar a 1 nuevo<'), 'singular')
+    assert.ok(html.indexOf('Notificar a 2 nuevos') > html.indexOf('posAbrir') && html.indexOf('Notificar a 2 nuevos') < html.indexOf('Tú avisas a tu equipo'), 'después de las posiciones y antes del texto de pie')
+    html = con(0, {}, true); assert.ok(!html.includes('Notificar a') && html.includes('Todas las personas asignadas ya recibieron su convocatoria.') && !html.includes('Por notificar'), 'nadie por notificar: sin botón y con la explicación')
+    html = con(2, { cerrado: true }); assert.ok(!html.includes('Notificar a') && html.includes('ya cerró') && html.includes('ya no se les puede enviar la convocatoria'), 'cerrada: sin botón y con su aviso, que explica por qué no se puede notificar'); assert.ok(!con(0, { cerrado: true }, true).includes('ya no se les puede enviar'), 'cerrada y sin pendientes: solo el aviso de siempre')
+    const vacio = propio('a', 'Alabanza'); vacio.nuevos = 0; vacio.posiciones[0].slots[0].persona = null; html = R(h(Propio, { ...base, equipo: vacio, cerrado: false })); assert.ok(!html.includes('Notificar a') && !html.includes('ya recibieron'), 'sin asignados no hay nada que decir')
   })
   await prueba('en la rejilla del servicio cada equipo del líder lleva «Tu equipo» (también si lidera dos) y los demás llevan el candado; la tarjeta usa la misma rejilla del administrador', () => {
     const eq = [propio('a', 'Alabanza'), propio('c', 'Medios'), ajeno('b', 'Producción')]

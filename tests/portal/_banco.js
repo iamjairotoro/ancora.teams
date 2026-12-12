@@ -30,19 +30,19 @@ function proyectar(tabla, fila, sel) {
 }
 const TOPE = 1000      // tope de filas por respuesta de PostgREST (Supabase): sin .range() la respuesta se corta aquí
 const estado = { consultas: 0, acceso: true, via: 'google', fallan: new Set(), escrituras: [], n: 0, sinColumna: null }      // fallan: tablas cuyas lecturas devuelven error (para probar que se cierra)
-const from = tabla => { estado.consultas++; const f = []; let sel = '*', unico = false, ordenes = [], desc = false, tope = null, rango = null, modo = 'select', valor = null, pidioSelect = false
+const from = tabla => { estado.consultas++; const f = []; let opciones = null, sel = '*', unico = false, ordenes = [], desc = false, tope = null, rango = null, modo = 'select', valor = null, pidioSelect = false
   const api = { select(s) { sel = s || '*'; pidioSelect = true; return api }, eq(c, v) { f.push(r => r[c] === v); return api }, in(c, vs) { f.push(r => vs.includes(r[c])); return api }, neq(c, v) { f.push(r => r[c] !== v); return api }, gt(c, v) { f.push(r => r[c] > v); return api }, gte(c, v) { f.push(r => r[c] >= v); return api }, lt(c, v) { f.push(r => r[c] < v); return api }, limit(n) { tope = n; return api },
     ilike(c, v) { const pat = String(v); let re = ''; for (let i = 0; i < pat.length; i++) { const ch = pat[i]; if (ch === '\\' && i + 1 < pat.length) { re += pat[++i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') } else if (ch === '%') re += '.*'; else if (ch === '_') re += '.'; else re += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') }
       const rx = new RegExp('^' + re + '$', 'i'); f.push(r => rx.test(String(r[c] ?? ''))); return api },      // % y _ como comodines de LIKE; \x es el carácter literal x (así lo escapa findMemberByEmail)
     is(c, v) { assert.equal(v, null); f.push(r => r[c] == null); return api }, update(v) { modo = 'update'; valor = v; return api }, insert(v) { modo = 'insert'; valor = v; estado.escrituras.push({ tabla, op: 'insert', valor: v }); return api },
-    delete() { modo = 'delete'; return api }, upsert(v) { modo = 'insert'; valor = v; estado.escrituras.push({ tabla, op: 'upsert', valor: v }); return api },
+    delete() { modo = 'delete'; return api }, upsert(v, o) { modo = 'insert'; valor = v; opciones = o; estado.escrituras.push({ tabla, op: 'upsert', valor: v }); return api },
     not(c, op, v) { assert.equal(op, 'is'); f.push(r => (v === null ? r[c] != null : r[c] !== v)); return api }, order(c, o) { ordenes.push(c); if (o && o.ascending === false) desc = true; return api }, range(a, b) { rango = [a, b]; return api },
     single() { unico = true; return api }, maybeSingle() { unico = true; return api },
     then(res, rej) { if (estado.sinColumna && tabla === estado.sinColumna[0] && String(sel).includes(estado.sinColumna[1])) return Promise.resolve({ data: null, error: { code: '42703', message: 'column does not exist' } }).then(res, rej)
       if (estado.fallan.has(tabla)) return Promise.resolve({ data: null, error: { message: 'boom' } }).then(res, rej)
       if (!db[tabla]) db[tabla] = []
       let rows = db[tabla].filter(r => f.every(x => x(r)))
-      if (modo === 'insert') { const nuevos = (Array.isArray(valor) ? valor : [valor]).map((v, i) => ({ id: 'n' + (++estado.n) + '-' + i, ...v })); db[tabla].push(...nuevos); rows = nuevos }
+      if (modo === 'insert') { const claves = opciones && opciones.ignoreDuplicates && opciones.onConflict ? opciones.onConflict.split(',') : null; const vistos = (Array.isArray(valor) ? valor : [valor]).filter(v => !claves || !db[tabla].some(r => claves.every(c => (r[c] ?? null) === (v[c] ?? null)))); const nuevos = vistos.map((v, i) => ({ id: 'n' + (++estado.n) + '-' + i, ...(tabla === 'invitations' ? { token: 'tk-' + estado.n + '-' + i } : {}), ...v })); db[tabla].push(...nuevos); rows = nuevos }
       else if (modo === 'update') { estado.escrituras.push({ tabla, op: 'update', valor, filas: rows.map(r => r.id) }); rows.forEach(r => Object.assign(r, valor)); if (!pidioSelect) return Promise.resolve({ data: null, error: null }).then(res, rej) }
       else if (modo === 'delete') { estado.escrituras.push({ tabla, op: 'delete', filas: rows.map(r => r.id) }); db[tabla] = db[tabla].filter(r => !rows.includes(r)); return Promise.resolve({ data: null, error: null }).then(res, rej) }
       if (ordenes.length) rows = rows.slice().sort((a, b) => { for (const c of ordenes) { if (a[c] > b[c]) return desc ? -1 : 1; if (a[c] < b[c]) return desc ? 1 : -1 } return 0 })

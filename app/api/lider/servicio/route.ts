@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
   const liderados = Array.from(a.equiposLiderados)
   const [asig, inv, teams, cupos] = await Promise.all([
     admin.from('banda_assignments').select('member_id, team_position_id, slot_index').eq('service_id', id),
-    admin.from('invitations').select('member_id, team_id, status').eq('service_id', id),
+    admin.from('invitations').select('member_id, team_id, status, sent_at').eq('service_id', id),
     admin.from('teams').select('id, name, color, sort_order').eq('organization_id', organizationId).is('archived_at', null).order('sort_order'),
     admin.from('service_position_slots').select('team_position_id, slots_needed').eq('service_id', id),
   ])

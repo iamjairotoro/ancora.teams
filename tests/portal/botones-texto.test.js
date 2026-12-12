@@ -80,7 +80,7 @@ t('Listo y Asignar (hoja de posición, admin y líder): Listo primario con Check
 t('Cancelar / Cerrar de las hojas (equipo del líder, agregar persona, ficha de persona, añadir y menú del Orden ×2): botón secundario con X', () => {
   const casos = [['components/lider-movil/EquipoPropio.tsx', 'ui.cancelarHoja', 'Cancelar', 1], ['components/lider-movil/HojaAgregarPersona.tsx', 'ui.cancelarHoja', 'Cancelar', 1], ['components/lider-movil/HojaPersona.tsx', 'ui.cancelarHoja', '{TP.cerrarFicha}', 1], ['components/orden/HojasOrden.tsx', 'ui.cancelar', '{T.cancelar}', 2]]
   for (const [f, cl, txt, n] of casos) { const x = plano(leer(f)), esperado = `<button type="button" className={\`anc-bt anc-bt--s \${${cl}}\`} onClick={() => cerrar()}><X className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">${txt}</span></button>`
-    assert.equal(x.split(esperado).length - 1, n, f); assert.ok(!/pantallas\.boton/.test(x), f + ': ya no usa la pastilla antigua') } })
+    assert.equal(x.split(esperado).length - 1, n, f); assert.equal((x.match(/pantallas\.boton/g) || []).length, f.endsWith('EquipoPropio.tsx') ? 1 : 0, f + ': ya no usa la pastilla antigua (en EquipoPropio solo el «Notificar a N nuevos», el mismo botón del administrador)') } })
 t('Enlace de acceso (ficha de persona): en teléfono Generar/Regenerar (primario) y Revocar (secundario) sin ícono y centrados, Copiar sin ícono, Cerrar con X; en escritorio los botones de siempre', () => {
   const x = plano(leer('components/persona/AccessLinkControl.tsx'))
   assert.ok(/const telefono = useTelefonoYa\(\)/.test(x))

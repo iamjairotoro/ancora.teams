@@ -13,7 +13,7 @@ correr(async () => {
     const E = plano(leer('components/lider-movil/EquipoPropio.tsx'))
     assert.ok(E.includes('pie={<p className={ui.notaEquipo}>{TE.convoca}</p>}') && !/<\/p> <\/VistaEquipo>/.test(E.replace(/<p className=\{ui\.notaEquipo\}>[^<]*<\/p>\}/, '')), 'el pie va por `pie`')
     assert.ok(E.indexOf('{cerrado && <p className={ui.avisoCerrado}>') > E.indexOf('onAbrirPosicion={setAbierta}') && E.indexOf('{error && <p') < E.indexOf('</VistaEquipo>'))
-    assert.ok(leer('lib/textos/servicioLider.ts').includes("convoca: 'Quien administra envía la convocatoria. Aquí solo preparas tu equipo.'"), 'el texto de pie no cambia')
+    assert.ok(leer('lib/textos/servicioLider.ts').includes("convoca: 'Tú avisas a tu equipo desde aquí; quien administra también puede enviar la convocatoria.'"), 'el texto de pie es el nuevo (el líder ya convoca)')
   })
   await prueba('el administrador: la Orden del servicio (setlist) queda al FINAL de las herramientas; el resto conserva su orden', async () => {
     assert.ok(plano(leer('components/servicio-movil/PantallaEquipo.tsx')).includes("herramientasDeTelefono(seccion.tools).sort((x, y) => Number(x.tool_type === 'setlist') - Number(y.tool_type === 'setlist'))"))

@@ -70,17 +70,20 @@ const MOCK = `(() => {
     const eq = teams.slice().sort((a, b) => a.sort_order - b.sort_order).map(t => {
       const posT = positions.filter(p => p.team_id === t.id)
       const gente = banda.filter(x => x.service_id === id && x.member_id && positions.find(p => p.id === x.team_position_id)?.team_id === t.id)
-        .map(x => ({ m: members.find(mm => mm.id === x.member_id), pos: positions.find(p => p.id === x.team_position_id), st: (invitations.find(i => i.service_id === id && i.member_id === x.member_id && i.team_id === t.id) || {}).status }))
+        .map(x => ({ m: members.find(mm => mm.id === x.member_id), pos: positions.find(p => p.id === x.team_position_id), st: (invitations.find(i => i.service_id === id && i.member_id === x.member_id && i.team_id === t.id) || {}).status,
+          // ?__nuevos=1: las personas de Alabanza que aún no tienen la convocatoria (m1 queda notificada, el resto por notificar); ?__nadie=1: todas notificadas (por defecto, las que tienen invitación)
+          notif: new URLSearchParams(location.search).get('__nuevos') === '1' ? x.member_id === 'm1' : !!invitations.find(i => i.service_id === id && i.member_id === x.member_id && i.team_id === t.id) }))
       if (!propios.has(t.id)) return { id: t.id, nombre: t.name, color: t.color, tuEquipo: false, personas: gente.map(g => ({ nombre: g.m.nombre, apellido: g.m.apellido, posicion: g.pos.name, estado: g.st === 'confirmado' ? 'confirmo' : 'sin-responder' })),
         posiciones: posT.map(p => ({ nombre: p.name, cupos: Math.max(1, (slots.find(s => s.service_id === id && s.team_position_id === p.id) || {}).slots_needed || 1) })), herramientas: ['checklist', 'schedule', 'notes'].filter(k => tools.some(x => x.team_id === t.id && x.tool_type === k)) }
       const estado = st => st === 'confirmado' ? 'confirmo' : st === 'declinado' ? 'declino' : 'sin-responder'
       const posiciones = posT.map(p => { const cupos = Math.max(1, (slots.find(s => s.service_id === id && s.team_position_id === p.id) || {}).slots_needed || 1); const as = gente.filter(g => g.pos.id === p.id)
-        const slotsP = []; for (let n = 1; n <= Math.max(cupos, as.length); n++) { const g = as[n - 1]; slotsP.push({ slot: n, persona: g ? { id: g.m.id, nombre: g.m.nombre, apellido: g.m.apellido, estado: estado(g.st) } : null }) }
+        const slotsP = []; for (let n = 1; n <= Math.max(cupos, as.length); n++) { const g = as[n - 1]; slotsP.push({ slot: n, persona: g ? { id: g.m.id, nombre: g.m.nombre, apellido: g.m.apellido, estado: estado(g.st), notificada: g.notif } : null }) }
         return { id: p.id, nombre: p.name, cupos, slots: slotsP } })
       const integrantes = tm.filter(x => x.team_id === t.id).map(x => ({ id: x.member_id, nombre: members.find(m => m.id === x.member_id).nombre, apellido: members.find(m => m.id === x.member_id).apellido, posiciones: links.filter(l => l.team_member_id === x.id).map(l => l.team_position_id), asignadaEn: banda.filter(b => b.service_id === id && b.member_id === x.member_id).map(b => positions.find(p => p.id === b.team_position_id)).filter(Boolean).map(p => p.team_id === t.id ? { posicion: p.id, nombre: p.name } : { posicion: null, nombre: teams.find(tt => tt.id === p.team_id).name }), bloqueo: x.member_id === 'm3' }))
-      return { id: t.id, nombre: t.name, color: t.color, tuEquipo: true, posiciones, integrantes, herramientas: [{ id: 'k2', tipo: 'checklist', nombre: 'Checklist' }, { id: 'k3', tipo: 'schedule', nombre: 'Horario' }, ...(new URLSearchParams(location.search).get('__sinherr') === '1' ? [] : [{ id: 'k4', tipo: 'notes', nombre: 'Notas' }])] }
+      const nuevos = new Set(posiciones.flatMap(p => p.slots.flatMap(sl => sl.persona && !sl.persona.notificada ? [sl.persona.id] : []))).size
+      return { id: t.id, nombre: t.name, color: t.color, tuEquipo: true, nuevos, posiciones, integrantes, herramientas: [{ id: 'k2', tipo: 'checklist', nombre: 'Checklist' }, { id: 'k3', tipo: 'schedule', nombre: 'Horario' }, ...(new URLSearchParams(location.search).get('__sinherr') === '1' ? [] : [{ id: 'k4', tipo: 'notes', nombre: 'Notas' }])] }
     })
-    return { servicio: { id: sv0.id, fecha: sv0.fecha, titulo: (sv0.titulo || 'Servicio').split(' — ')[0], kind: sv0.kind || null, horas: '10:00 – 14:00' }, cerrado: false, equipos: [...eq.filter(e => e.tuEquipo), ...eq.filter(e => !e.tuEquipo)] }
+    return { servicio: { id: sv0.id, fecha: sv0.fecha, titulo: (sv0.titulo || 'Servicio').split(' — ')[0], kind: sv0.kind || null, horas: '10:00 – 14:00' }, cerrado: new URLSearchParams(location.search).get('__cerrado') === '1', equipos: [...eq.filter(e => e.tuEquipo), ...eq.filter(e => !e.tuEquipo)] }
   }
   window.fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : (input.url || String(input))
@@ -186,6 +189,8 @@ const MOCK = `(() => {
     if (__lider && url.startsWith('/api/lider/horario')) return j({ cerrado: false, filas: sched.filter(x => x.team_tool_id === 'k3').map(x => ({ id: x.id, hora: x.hora, texto: x.texto, orden: x.sort_order })) })
     if (__lider && url.startsWith('/api/lider/notas')) return j({ cerrado: false, texto: 'Traer cables extra.' })
     if (__lider && url.startsWith('/api/lider/equipo')) return j({ posiciones: positions.filter(p => p.team_id === 't1').map(p => ({ id: p.id, nombre: p.name })), integrantes: tm.filter(x => x.team_id === 't1').map(x => ({ id: x.id, nombre: members.find(m => m.id === x.member_id).nombre, apellido: members.find(m => m.id === x.member_id).apellido, esLider: !!x.is_leader, posiciones: links.filter(l => l.team_member_id === x.id).map(l => l.team_position_id) })), candidatos: [{ id: 'm6', nombre: 'Sofía', apellido: 'Vera' }, { id: 'm8', nombre: 'Rosa', apellido: 'Díaz' }] })
+    // SIMULADOR de la convocatoria: NO manda nada (la página corre contra este mock, nunca contra el servidor real). Responde como /api/send-invites.
+    if (init && init.method === 'POST' && url.startsWith('/api/send-invites')) return j({ message: 'Se enviaron 2 correos', resumen: { enviados: 2, fallaron: 0, omitidos: 0 }, results: [] })
     if (__lider && init && init.method === 'POST' && url.startsWith('/api/lider/')) return j({ ok: true })
     if (__lider && url.startsWith('/api/lider/estadisticas')) {      // /home/resumen: ?__dosequipos=1 (lidera dos equipos), ?__resvacio=1 (sin servicios pasados), ?__resceros=1 (con servicios pero ningún cupo pedido)
       const sp = new URL(url, 'http://x').searchParams, per = sp.get('periodo') || 'mes', dos = new URLSearchParams(location.search).get('__dosequipos') === '1', vacio = new URLSearchParams(location.search).get('__resvacio') === '1', ceros = new URLSearchParams(location.search).get('__resceros') === '1'
@@ -199,6 +204,7 @@ const MOCK = `(() => {
       return j({ personas: q.length < 2 ? [] : members.filter(m => !dentro.has(m.id) && (m.nombre + ' ' + m.apellido).toLowerCase().includes(q)).slice(0, 30).map(m => ({ id: m.id, nombre: m.nombre, apellido: m.apellido })) }) }
     if (__lider && url.startsWith('/api/lider/personas')) {
       const propios = new Set(tm.filter(x => x.member_id === 'm1' && x.is_leader).map(x => x.team_id))
+      if (new URLSearchParams(location.search).get('__dosl') === '1') propios.add('t2')      // ?__dosl=1: también lidera Producción (Personas con dos tarjetas de su equipo)
       const posDe = x => links.filter(l => l.team_member_id === x.id).map(l => positions.find(p => p.id === l.team_position_id)).filter(Boolean)
       const eq = teams.slice().sort((a, b) => a.sort_order - b.sort_order).map(t => { const filas = tm.filter(x => x.team_id === t.id), mem = x => members.find(mm => mm.id === x.member_id)
         if (propios.has(t.id)) return { id: t.id, nombre: t.name, color: t.color, tuEquipo: true, catalogo: positions.filter(p => p.team_id === t.id).map(p => ({ id: p.id, nombre: p.name })),

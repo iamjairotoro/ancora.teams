@@ -10,7 +10,8 @@ export type EstadoPropio = EstadoAjeno | 'declino'
 export type TipoHerramienta = 'checklist' | 'schedule' | 'notes'
 export const TIPOS_HERRAMIENTA: readonly TipoHerramienta[] = ['checklist', 'schedule', 'notes']
 export interface PersonaAjena { nombre: string; apellido: string; posicion: string; estado: EstadoAjeno }
-export interface SlotPropio { slot: number; persona: { id: string; nombre: string; apellido: string; estado: EstadoPropio } | null }
+/** `notificada`: ya tiene publicada la convocatoria de este equipo en este servicio (invitations.sent_at). Quien no la tiene es «nueva» y entra en «Notificar a N nuevos». */
+export interface SlotPropio { slot: number; persona: { id: string; nombre: string; apellido: string; estado: EstadoPropio; notificada: boolean } | null }
 export interface PosicionPropia { id: string; nombre: string; cupos: number; slots: SlotPropio[] }
 /** Dónde está asignada esta persona en ESTE servicio: una posición de SU equipo (con su id, para distinguir «la misma posición») o, de otro equipo, solo el nombre del equipo (sin id ni posición). */
 export interface AsignacionDeIntegrante { posicion: string | null; nombre: string }
@@ -20,7 +21,8 @@ export interface HerramientaPropia { id: string; tipo: TipoHerramienta; nombre: 
 /** De un equipo ajeno, para dibujarlo igual que el del administrador: sus posiciones con SOLO el nombre y cuántas personas piden (sin ids), y los TIPOS de sus herramientas (sin ids, sin nombre, sin contenido). */
 export interface PosicionAjena { nombre: string; cupos: number }
 export interface EquipoAjeno { id: string; nombre: string; color: string | null; tuEquipo: false; personas: PersonaAjena[]; posiciones: PosicionAjena[]; herramientas: TipoHerramienta[] }
-export interface EquipoPropio { id: string; nombre: string; color: string | null; tuEquipo: true; posiciones: PosicionPropia[]; integrantes: IntegrantePropio[]; herramientas: HerramientaPropia[] }
+/** `nuevos`: personas distintas asignadas en este equipo que todavía no tienen la convocatoria publicada (las que recibiría «Notificar a N nuevos»). */
+export interface EquipoPropio { id: string; nombre: string; color: string | null; tuEquipo: true; nuevos: number; posiciones: PosicionPropia[]; integrantes: IntegrantePropio[]; herramientas: HerramientaPropia[] }
 export type EquipoLider = EquipoPropio | EquipoAjeno
 export interface ServicioDeLista { id: string; fecha: string; titulo: string; kind: string | null; horas: string }
 export interface ServicioLider { servicio: ServicioDeLista; cerrado: boolean; equipos: EquipoLider[] }
@@ -29,7 +31,7 @@ export interface FilasServicio {
   teams: { id: string; name: string; color: string | null; sort_order: number | null }[]
   positions: { id: string; name: string; team_id: string; sort_order: number | null; archived_at?: string | null }[]
   asignaciones: { member_id: string | null; team_position_id: string | null; slot_index?: number | null }[]
-  invitaciones: { member_id: string | null; team_id: string | null; status: string | null }[]
+  invitaciones: { member_id: string | null; team_id: string | null; status: string | null; sent_at?: string | null }[]
   miembros: { id: string; nombre: string | null; apellido: string | null }[]
   herramientas: { id: string; team_id: string; tool_type: string | null; label?: string | null }[]
   cupos: { team_position_id: string; slots_needed: number | null }[]
@@ -78,7 +80,7 @@ export function armarEquipos(f: FilasServicio, lideradosIds: ReadonlySet<string>
         const slots: SlotPropio[] = []
         for (let n = 1; n <= Math.max(cupos, ultimo); n++) {
           const a = asignadas.find(x => (x.slot_index ?? 1) === n); const m = a?.member_id ? nombreDe.get(a.member_id) : undefined
-          slots.push({ slot: n, persona: a && m ? { id: m.id, nombre: m.nombre || '', apellido: m.apellido || '', estado: estadoPropio(m.id, t.id) } : null })
+          slots.push({ slot: n, persona: a && m ? { id: m.id, nombre: m.nombre || '', apellido: m.apellido || '', estado: estadoPropio(m.id, t.id), notificada: !!inv(m.id, t.id)?.sent_at } : null })
         }
         return { id: p.id, nombre: p.name, cupos, slots }
       })
@@ -87,7 +89,8 @@ export function armarEquipos(f: FilasServicio, lideradosIds: ReadonlySet<string>
         .map(({ x, m }) => ({ id: m!.id, nombre: m!.nombre || '', apellido: m!.apellido || '', posiciones: f.posicionesDeMembresia.filter(l => l.team_member_id === x.id).map(l => l.team_position_id), asignadaEn: asignadaEn(m!.id, t), bloqueo: (f.bloqueos || []).some(b => b.member_id === m!.id && (!b.team_id || b.team_id === t.id)) }))
       const herramientas: HerramientaPropia[] = f.herramientas.filter(h => h.team_id === t.id && (TIPOS_HERRAMIENTA as readonly string[]).includes(h.tool_type || ''))
         .map(h => ({ id: h.id, tipo: h.tool_type as TipoHerramienta, nombre: (h.label || '').trim() || NOMBRE_HERRAMIENTA[h.tool_type as TipoHerramienta] }))
-      return { id: t.id, nombre: t.name, color: t.color ?? null, tuEquipo: true, posiciones, integrantes, herramientas }
+      const nuevos = new Set(posiciones.flatMap(p => p.slots.flatMap(s => s.persona && !s.persona.notificada ? [s.persona.id] : []))).size
+      return { id: t.id, nombre: t.name, color: t.color ?? null, tuEquipo: true, nuevos, posiciones, integrantes, herramientas }
     }
     const personas: PersonaAjena[] = f.asignaciones
       .filter(a => a.member_id && a.team_position_id && posicion.get(a.team_position_id)?.team_id === t.id)

@@ -5,7 +5,9 @@ import { createAdminSupabase } from '@/lib/supabase/admin'
 import { ES_UUID } from '@/lib/auth/pertenencia'
 import { sendPushToMember, isVapidReady } from '@/lib/push'
 import { LABEL_TECNICA } from '@/lib/equipos'
-import { requireOrgAdmin } from '@/lib/auth/authorize'
+import { requireOrgAdmin, requireTeamAccess } from '@/lib/auth/authorize'
+import { convocatoriaCerrada } from '@/lib/convocatoriaCerrada'
+import { TEXTOS_LIDER_EDICION } from '@/lib/textos/servicioLider'
 import { libraryAccessChecker } from '@/lib/auth/libraryAccess'
 import { inviteSetlistTable } from '@/lib/emailSetlist'
 import { enviarCorreo, limpiarMotivo } from '@/lib/email'
@@ -43,8 +45,22 @@ async function convocar(req: NextRequest) {
     .from('services').select('*').eq('id', serviceId).single()
   if (!service) return NextResponse.json({ error: MSG.servicioNoEncontrado }, { status: 404 })
 
+  // Quién convoca: el administrador de la organización del servicio (como siempre, con o sin teamId, con o sin force), o el LÍDER del equipo `teamId` (o quien administra ese equipo), y solo ese equipo.
+  // El líder no usa force ni reintento de correo (siguen siendo del administrador) y sin teamId no convoca. Todo rechazo de un no-administrador es el mismo 403 genérico.
   const auth = await requireOrgAdmin(service.organization_id)
-  if (!auth.ok) return auth.response
+  if (!auth.ok) {
+    const equipoPedido = typeof teamId === 'string' && teamId ? teamId : null
+    if (!equipoPedido || auth.response.status === 401 || !ES_UUID.test(equipoPedido)) return auth.response
+    // El equipo tiene que ser de la organización DEL SERVICIO y no estar archivado (el líder de un equipo archivado no convoca).
+    const eq = await supabase.from('teams').select('id').eq('id', equipoPedido).eq('organization_id', service.organization_id).is('archived_at', null).maybeSingle()
+    if (eq.error) return NextResponse.json({ error: MSG.servicioNoDisponible }, { status: 503 })
+    if (!eq.data) return auth.response
+    const acceso = await requireTeamAccess(equipoPedido, service.organization_id)
+    if (!acceso.ok) return acceso.response
+    if (force || reintento) return auth.response
+    // Pasado el día del servicio ya no se convoca desde el líder (como el resto de lo que escribe el líder). Al administrador no se le pone este tope: no cambia.
+    if (convocatoriaCerrada(service.fecha)) return NextResponse.json({ error: TEXTOS_LIDER_EDICION.convocatoriaCerrada }, { status: 409 })
+  }
 
   const { data: allAssignments } = await supabase
     .from('banda_assignments')
@@ -131,12 +147,26 @@ async function convocar(req: NextRequest) {
   async function preparar(memberId: string, entry: MemberEntry) {
     const { member, posiciones, teamId: equipoId, teamName } = entry
     // En un reintento la invitación ya está publicada: no se vuelve a escribir (sent_at no se toca).
-    if (!reintento) {
+    if (!reintento && force) {
+      // «Reenviar a todos» (solo administrador): se vuelve a publicar a propósito, haya o no invitación.
       const { error: upErr } = await supabase
         .from('invitations')
         .upsert({ service_id: serviceId, member_id: memberId, team_id: equipoId, sent_at: new Date().toISOString() },
                  { onConflict: 'service_id,member_id,team_id' })
       if (upErr) { console.error('[send-invites] no se pudo crear la invitación:', limpiarMotivo(upErr.message)); return { omitido: CORREO.noSePudoCrearLaInvitacion } }
+    } else if (!reintento) {
+      // RECLAMO ATÓMICO: solo manda el correo y el push quien publica la invitación. O la inserta (si ya existía, no hace nada) o la actualiza SOLO si sent_at sigue en null; la base decide.
+      // Así dos líderes, o un administrador y un líder a la vez, nunca notifican dos veces a la misma persona: el que llega segundo la ve ya publicada y la omite.
+      const ahora = new Date().toISOString()
+      const ins = await supabase.from('invitations')
+        .upsert({ service_id: serviceId, member_id: memberId, team_id: equipoId, sent_at: ahora }, { onConflict: 'service_id,member_id,team_id', ignoreDuplicates: true }).select('member_id')
+      if (ins.error) { console.error('[send-invites] no se pudo crear la invitación:', limpiarMotivo(ins.error.message)); return { omitido: CORREO.noSePudoCrearLaInvitacion } }
+      if (!ins.data?.length) {
+        const upd = await supabase.from('invitations').update({ sent_at: ahora })
+          .eq('service_id', serviceId).eq('member_id', memberId).eq('team_id', equipoId).is('sent_at', null).select('member_id')
+        if (upd.error) { console.error('[send-invites] no se pudo crear la invitación:', limpiarMotivo(upd.error.message)); return { omitido: CORREO.noSePudoCrearLaInvitacion } }
+        if (!upd.data?.length) return { omitido: CORREO.yaLaNotificaronAhora }
+      }
     }
 
     const { data: fullInv } = await supabase

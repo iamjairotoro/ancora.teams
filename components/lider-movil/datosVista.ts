@@ -22,7 +22,9 @@ export function posicionesVista(e: EquipoLider): PosicionVista[] {
       const personas: PersonaVista[] = p.slots.flatMap(s => s.persona ? [{
         clave: `${p.id}-${s.slot}`, iniciales: iniciales(s.persona.nombre, s.persona.apellido), nombre: nombreCompleto(s.persona.nombre, s.persona.apellido),
         estado: s.persona.estado === 'confirmo' ? 'confirmado' as const : s.persona.estado === 'declino' ? 'rechazo' as const : 'pendiente' as const,
-        estadoTexto: s.persona.estado === 'confirmo' ? 'Confirmó' : s.persona.estado === 'declino' ? 'Declinó' : 'Sin responder',
+        estadoTexto: !s.persona.notificada ? T.porNotificar : s.persona.estado === 'confirmo' ? 'Confirmó' : s.persona.estado === 'declino' ? 'Declinó' : 'Sin responder',
+        // A la vista (no solo en el aria-label del punto): quien aún no tiene la convocatoria dice «Por notificar»; quien la tiene y no ha respondido, «Sin responder».
+        etiqueta: !s.persona.notificada ? T.porNotificar : s.persona.estado === 'sin-responder' ? 'Sin responder' : undefined,
       }] : [])
       return { id: p.id, nombre: p.nombre, asignadas: personas.length, cupos: p.cupos, personas, libres: Math.max(0, p.cupos - personas.length) }
     })
