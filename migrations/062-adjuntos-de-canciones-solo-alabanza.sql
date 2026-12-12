@@ -1,13 +1,13 @@
 -- ═════════════════════════════════════════════════════════════════════════════════════
 -- 062 · Adjuntos de canciones (storage, bucket song-attachments): INSERT/UPDATE/DELETE solo para
 --        administrador o líder de un equipo ACTIVO con teams.library_access = true («Alabanza»).
--- ESTADO: NO EJECUTAR hasta el OK explícito de Claude Code en el chat. La ejecuta Claudia a mano, en el editor SQL de Supabase, en la base real (dev y producción son una sola).
+-- ESTADO: EJECUTADA por Claudia el 2026-12-12, a mano, en el editor SQL de Supabase (base real: dev y producción son una sola). Verificación A: 3 filas, todas con usa_can_manage y sin_is_any_team_leader en true; B: puede_gestionar = true solo para los administradores y el líder de Alabanza. No volver a ejecutar.
 -- Qué cambia: reemplaza is_any_team_leader (cualquier líder de cualquier equipo; migración 023, PASO 9) por can_manage_library_files (migración 036: owner/admin, o líder de equipo activo con library_access).
 -- La lectura («miembros leen adjuntos de canciones», 021) no se toca. No toca tablas, filas ni otros buckets (song-audio ya usa esta función).
 -- La organización va FIJA (como en la 023) y no storage_path_org(name): los PDF e imágenes se guardan en {song_id}/… sin la organización por delante (lib/subirAdjunto.ts), y con storage_path_org la función daría null y negaría a todos.
 -- Estado de la base al 2026-12-12 (consultas de Claudia): library_access = true solo en Alabanza (2 líderes); Montaje, Producción y Logística en false; las tres políticas de escritura usan hoy is_org_admin OR is_any_team_leader.
 -- No rompe ninguna pantalla: subir y borrar adjuntos solo existe en /admin (solo administrador). Un líder de Montaje, Producción o Logística deja de poder escribir en este bucket con su sesión.
--- Insuficiente por sí sola: la tabla song_attachments (y songs, song_sections) siguen abiertas; eso lo cierra la 063.
+-- Insuficiente por sí sola: la tabla song_attachments (y songs, song_sections) seguían abiertas; eso lo cerró la 063 (también ejecutada el 2026-12-12).
 -- ═════════════════════════════════════════════════════════════════════════════════════
 -- 0 · ANTES (solo lectura): debe haber al menos un equipo con library_access = true y sus líderes; si no, solo los administradores podrán subir.
 --   select t.name, t.library_access, t.archived_at, (select count(*) from team_members tm where tm.team_id = t.id and tm.is_leader) as lideres from teams t order by t.name;

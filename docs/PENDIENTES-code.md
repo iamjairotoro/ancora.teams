@@ -2413,8 +2413,8 @@ Hecho: en teléfono (≤ 768 px) el día de Disponibilidad y de «Mis bloqueos»
 
 ## Adjuntos de canciones solo para Alabanza y administración (migración 062, diciembre 2026)
 
-- **`migrations/062-adjuntos-de-canciones-solo-alabanza.sql` (NO EJECUTAR hasta el OK; la ejecuta Claudia a mano):** las tres políticas de escritura de storage del bucket `song-attachments` pasan de `is_org_admin OR is_any_team_leader` (023, PASO 9) a `can_manage_library_files` (036): administrador, o líder de un equipo ACTIVO con `teams.library_access = true` (hoy solo Alabanza, 2 líderes). Lectura sin cambios. Vuelta atrás exacta = PASO 9 de la 023, fijada por `tests/auth/migracion-062.test.js`.
-- **Es necesaria pero NO suficiente:** las tablas `songs`, `song_attachments` y `song_sections` siguen abiertas a `anon` (política `true`, rol `public`; confirmado con `has_table_privilege`). Eso lo cierra la 063.
+- **`migrations/062-adjuntos-de-canciones-solo-alabanza.sql` (EJECUTADA por Claudia el 2026-12-12; verificación A con 3 filas en true y B con `puede_gestionar` solo para administradores y el líder de Alabanza):** las tres políticas de escritura de storage del bucket `song-attachments` pasan de `is_org_admin OR is_any_team_leader` (023, PASO 9) a `can_manage_library_files` (036): administrador, o líder de un equipo ACTIVO con `teams.library_access = true` (hoy solo Alabanza, 2 líderes). Lectura sin cambios. Vuelta atrás exacta = PASO 9 de la 023, fijada por `tests/auth/migracion-062.test.js`.
+- **Era necesaria pero NO suficiente:** las tablas `songs`, `song_attachments` y `song_sections` estaban abiertas a `anon` (política `true`, rol `public`; confirmado con `has_table_privilege`). Eso lo cerró la 063 (ver abajo).
 - **Criterio de «Alabanza»:** `teams.library_access` (034), no el nombre ni la herramienta `setlist` (Producción también la tiene). Mismo campo para «leer la biblioteca» y «sus líderes escriben»: marcar otro equipo le da escritura a sus líderes.
 - **Brecha de producto:** el líder de Alabanza no tiene hoy pantalla ni ruta para editar canciones o setlist (`/admin` y `/api/service-blocks` son solo de administrador).
 

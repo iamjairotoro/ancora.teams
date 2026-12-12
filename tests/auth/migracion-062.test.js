@@ -1,4 +1,4 @@
-// Migración 062 (adjuntos de canciones solo para administrador o líder de un equipo con library_access). Prueba de TEXTO, sin base real: encabezado «NO EJECUTAR», las tres políticas de escritura usan
+// Migración 062 (adjuntos de canciones solo para administrador o líder de un equipo con library_access). Prueba de TEXTO, sin base real: encabezado «EJECUTADA», las tres políticas de escritura usan
 // can_manage_library_files y ya no is_any_team_leader, no toca la lectura, y la vuelta atrás es EXACTAMENTE el PASO 9 de la 023. Correr: `node tests/auth/migracion-062.test.js`
 const { assert, prueba, terminar, correr, RAIZ } = require('../portal/_banco')
 const fs = require('fs'), path = require('path')
@@ -7,8 +7,8 @@ const m062 = leer('migrations/062-adjuntos-de-canciones-solo-alabanza.sql'), m02
 const sql = t => t.split('\n').filter(l => !/^\s*--/.test(l)).join('\n')
 const politicas = t => { const out = {}; const re = /drop policy if exists "([^"]+)" on storage\.objects;\s*create policy "[^"]+"\s*on storage\.objects for (insert|update|delete)([\s\S]*?);\s*(?=drop policy|commit|$)/g; let x; while ((x = re.exec(t))) out[x[2]] = norm(x[0]); return out }
 correr(async () => {
-  await prueba('062: encabezado «NO EJECUTAR», una sola transacción y nada fuera de las tres políticas de song-attachments', async () => {
-    assert.ok(/ESTADO: NO EJECUTAR hasta el OK/.test(m062), 'encabezado')
+  await prueba('062: encabezado «EJECUTADA», una sola transacción y nada fuera de las tres políticas de song-attachments', async () => {
+    assert.ok(/ESTADO: EJECUTADA por Claudia el 2026-12-12/.test(m062) && !/NO EJECUTAR/.test(m062), 'encabezado «EJECUTADA», sin «NO EJECUTAR»')
     const vivo = sql(m062.split('-- VERIFICACIÓN')[0])
     assert.ok(/^\s*begin;/.test(vivo) && /commit;\s*$/.test(vivo), 'begin … commit')
     assert.deepEqual((vivo.match(/create policy "[^"]+"/g) || []).sort(), ['create policy "admins borran adjuntos de canciones"', 'create policy "admins reemplazan adjuntos de canciones"', 'create policy "admins suben adjuntos de canciones"'])
