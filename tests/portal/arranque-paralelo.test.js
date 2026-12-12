@@ -10,7 +10,7 @@ const i = s.indexOf('const cargar = useCallback'), j = s.indexOf('const loadData
 correr(async () => {
   await prueba('los bloqueos se lanzan ANTES de pedir la agenda y los servicios, y se esperan al final', async () => {
     assert.ok(i > 0 && j > i)
-    const lanza = cuerpo.indexOf('const bloqueosListos = cargarBloqueos()'), primera = cuerpo.indexOf('await Promise.all(['), espera = cuerpo.indexOf('await bloqueosListos')
+    const lanza = cuerpo.indexOf('const bloqueosListos = soloAgenda ? null : cargarBloqueos()'), primera = cuerpo.indexOf('await Promise.all(['), espera = cuerpo.indexOf('await bloqueosListos')
     assert.ok(lanza > 0, 'se lanza sin esperar')
     assert.ok(lanza < primera, 'antes de /me y /all-services')
     assert.ok(espera > cuerpo.indexOf('/api/portal/visita'), 'se espera al final, tras el resto de la carga')

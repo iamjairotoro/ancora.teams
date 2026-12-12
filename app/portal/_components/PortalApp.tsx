@@ -159,16 +159,17 @@ export default function PortalApp({ token }: { token: string | null }) {
   },[token])
   const diasBloqueados=useMemo(()=>diasParaMostrar(bloqueos.estado,diasBloqueadosParaTodos(bloqueos.filas,bloqueos.equipos)),[bloqueos])
   // `esRecarga`: la recarga al volver a la app (visibilitychange / focus). La carga inicial y «Reintentar» se comportan como siempre; la recarga nunca cambia la pestaña (lib/portal/recarga.ts).
-  const cargar = useCallback(async(esRecarga:boolean)=>{
+  // `soloAgenda`: tras responder una convocatoria solo cambia la agenda (/me: invitaciones y banda). No se vuelven a pedir los servicios, el catálogo, las favoritas ni los bloqueos (antes: 6 peticiones, unas 50 consultas, por cada «Confirmo»).
+  const cargar = useCallback(async(esRecarga:boolean, soloAgenda=false)=>{
     const mia = ++secuencia.current
     const avisar = (v:boolean)=>{ if(mia===secuencia.current) setAvisoRecarga(v) }
     setErrorCarga(null)
     try{
     // Los bloqueos de fecha no dependen de /me ni de las canciones: salen AL MISMO TIEMPO que la agenda (antes esperaban en serie hasta el final, ~un tercio del arranque). Nunca lanza (cargarBloqueos atrapa sus fallos); se espera al final, igual que antes.
-    const bloqueosListos = cargarBloqueos()
+    const bloqueosListos = soloAgenda ? null : cargarBloqueos()
     const [portalRes, svcsRes] = await Promise.all([
       isMe ? fetch('/api/portal/me', { cache: 'no-store' }) : fetch(`/api/member-portal?token=${token}`),
-      portalFetch(token,'/api/all-services'),
+      soloAgenda ? Promise.resolve(null) : portalFetch(token,'/api/all-services'),
     ])
     // Sesión caída (enlace revocado o vencido): /portal vuelve a decidir qué mostrar.
     if(isMe && portalRes.status===401){
@@ -185,6 +186,7 @@ export default function PortalApp({ token }: { token: string | null }) {
     setEquipos(Array.isArray(data.equipos)?data.equipos:[])
     setAdministracion(data.administracion&&typeof data.administracion.destino==='string'?data.administracion:null)
     setCumpleanos(Array.isArray(data.cumpleanos)?data.cumpleanos:[])
+    if(soloAgenda||!svcsRes) return      // lo demás no cambia con una respuesta a la convocatoria (y sin respuesta de servicios solo pasa en este modo)
     // Biblioteca (punto 59): sin acceso NO se piden ni el catálogo ni las favoritas (el servidor igual respondería 403),
     // el menú queda sin «Canciones» y una pestaña restaurada de la sesión cae a Inicio.
     const parcial = esRecarga&&hayDatos.current      // recarga con datos en pantalla: lo que no responda se conserva como estaba y se avisa
@@ -217,6 +219,7 @@ export default function PortalApp({ token }: { token: string | null }) {
   },[token,isMe,cargarBloqueos])
   const loadData = useCallback(()=>cargar(false),[cargar])
   const recargarAlVolver = useCallback(()=>cargar(true),[cargar])
+  const recargarAgenda = useCallback(()=>cargar(true,true),[cargar])      // tras responder una convocatoria: solo la agenda; sin cambiar de pestaña si falla (como al volver a la app)
 
   useEffect(()=>{loadData()},[loadData])
   // Punto 52: responder, «Aceptar aquí en su lugar» y «Quitar mi confirmación» (piezas reutilizables de ./convocatorias).
@@ -225,7 +228,7 @@ export default function PortalApp({ token }: { token: string | null }) {
   // termine de montarse y, si se toca otra pestaña a medio dibujar, ese dibujo se descarta y gana el último toque. En escritorio y en estado de reposo `tabC === tab`.
   const tabDiferida = useDeferredValue(tab)
   const tabC: Tab = telefonoYa ? tabDiferida : tab
-  const conv = useConvocatorias({ token, entradas: services, recargar: loadData, avisarAlConfirmar: telefonoYa })
+  const conv = useConvocatorias({ token, entradas: services, recargar: recargarAgenda, avisarAlConfirmar: telefonoYa })
   // Servicios (commit 3): una entrada por tarjeta y una vacía por cada servicio sin convocatoria para la persona, como las ve la pantalla.
   const entradasServicios = useMemo<EntradaServicioPortal[]>(()=>allServices.flatMap((svc:any):EntradaServicioPortal[]=>{
     const mias=services.filter(x=>x.service.id===svc.id)
