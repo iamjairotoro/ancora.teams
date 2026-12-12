@@ -55,6 +55,13 @@ export async function requireTeamAccess(teamId: string, organizationId: string):
   if (esLider !== true) {
     return { ok: false, response: NextResponse.json({ error: MSG.noAutorizado }, { status: 403 }) }
   }
+  // El líder de un equipo ARCHIVADO no pasa (el administrador sí: va por is_team_admin, arriba). Lo exige el servidor por su cuenta, igual antes y después de la migración 059 (que lo exige también en la base).
+  // Si no se puede comprobar, se cierra: nunca se deja pasar «por si acaso».
+  let admin
+  try { admin = createAdminSupabase() } catch { return { ok: false, response: NextResponse.json({ error: MSG.servicioNoDisponible }, { status: 503 }) } }
+  const activo = await admin.from('teams').select('id').eq('id', teamId).eq('organization_id', organizationId).is('archived_at', null).maybeSingle()
+  if (activo.error) return { ok: false, response: NextResponse.json({ error: MSG.servicioNoDisponible }, { status: 503 }) }
+  if (!activo.data) return { ok: false, response: NextResponse.json({ error: MSG.noAutorizado }, { status: 403 }) }
   return { ok: true, email }
 }
 
@@ -102,7 +109,17 @@ export async function requireLiderDeLaSesion(): Promise<AuthLiderResult> {
     supabase.rpc('is_any_team_leader', { p_email: email, p_organization_id: organizationId }),
   ])
   if (esAdmin !== true && esLider !== true) return no()
-  const { data: filas } = await admin.from('team_members').select('team_id').eq('member_id', found.id).eq('organization_id', organizationId).eq('is_leader', true)
-  const equiposLiderados = new Set<string>((filas || []).map((f: any) => f.team_id as string))
+  const { data: filas, error: errFilas } = await admin.from('team_members').select('team_id').eq('member_id', found.id).eq('organization_id', organizationId).eq('is_leader', true)
+  // Solo cuentan los equipos NO archivados (igual antes y después de la migración 059): quien lidera únicamente equipos archivados y no es administrador queda fuera, con el mismo 403 genérico.
+  // Si una de estas lecturas falla, todo sigue como antes de este cambio (la ruta vuelve a leer la misma tabla y responde su propio error), y las ESCRITURAS siguen cerradas para equipos archivados
+  // porque equipoDeLaPersona (lib/lider/escritura.ts) lo comprueba de nuevo contra la base y, si falla, no escribe.
+  const idsLiderados = (filas || []).map((f: any) => f.team_id as string)
+  let equiposLiderados = new Set<string>(idsLiderados)
+  let comprobado = !errFilas
+  if (idsLiderados.length > 0) {
+    const activos = await admin.from('teams').select('id').in('id', idsLiderados).eq('organization_id', organizationId).is('archived_at', null)
+    if (activos.error) comprobado = false; else equiposLiderados = new Set<string>((activos.data || []).map((t: any) => t.id as string))
+  }
+  if (comprobado && esAdmin !== true && equiposLiderados.size === 0) return no()
   return { ok: true, email, memberId: found.id, organizationId, esAdmin: esAdmin === true, equiposLiderados, admin }
 }
