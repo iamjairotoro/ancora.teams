@@ -23,8 +23,12 @@ correr(async () => {
   console.log('cada pantalla la usa')
   await prueba('Home (escritorio y teléfono): las cinco consultas esenciales se exigen y el aviso lleva el texto nuestro, no e.message', async () => {
     const p = fuente('app/home/page.tsx')
-    assert.ok(/exigirCarga\(mRes, tRes, tpRes, tmRes, sRes\)/.test(p), 'exige personas, equipos, posiciones, membresías y servicios')
-    assert.ok(!/exigirCarga\([^)]*(tmpRes|ttRes|dbRes|rolesRes)/.test(p), 'las secundarias (posiciones por persona, herramientas, bloqueos, roles) siguen tolerantes')
+    // Desde que /home lee todo con /api/lider/inicio, la regla de lo esencial vive en el servidor: personas, equipos, posiciones, membresías y servicios; si una falla, la ruta responde 503 y la pantalla muestra «Reintentar».
+    const lectura = fuente('lib/lider/inicio.ts'), rutaInicio = fuente('app/api/lider/inicio/route.ts')
+    assert.ok(/if \(mRes\.error \|\| tRes\.error \|\| tpRes\.error \|\| tmRes\.error \|\| sRes\.error\) return null/.test(lectura), 'exige personas, equipos, posiciones, membresías y servicios')
+    assert.ok(!/(tmpRes|dbRes|rolesRes)\.error \|\||\|\| (tmpRes|dbRes|rolesRes)\.error\) return null/.test(lectura), 'las secundarias (posiciones por persona, bloqueos, roles) siguen tolerantes')
+    assert.ok(/if \(!datos\) return respuesta\(\{ error: MSG\.servicioNoDisponible \}, 503\)/.test(rutaInicio), 'sin lo esencial, 503')
+    assert.ok(/if \(!r\.ok\) throw new Error/.test(fuente('lib/lider/pedirInicio.ts')), 'la pantalla trata cualquier respuesta no válida como falla de carga')
     assert.ok(/setBaseError\(textoDeFallaDeCarga\(e, 'home'\)\)/.test(p)); assert.ok(!/setBaseError\(e\?\.message/.test(p)) })
   await prueba('/admin: las cuatro cargas iniciales son estrictas, las recargas de después son tolerantes, y Personas y Canciones reciben el error', async () => {
     const a = fuente('app/admin/page.tsx')

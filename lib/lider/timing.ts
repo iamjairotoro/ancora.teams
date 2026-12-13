@@ -8,6 +8,8 @@ export type Tramo =
   | 'sesion' | 'lectura' | 'validacion' | 'escritura'
   // portal: la identidad (auth) y cada lectura grande de /api/portal/me
   | 'auth' | 'miembro' | 'armado' | 'equipos' | 'administracion' | 'cumpleanos' | 'biblioteca' | 'favoritos' | 'bloqueos'
+  // inicio del líder: la lectura de todo /home en una llamada
+  | 'inicio'
 
 export const timingActivo = (): boolean => process.env.LIDER_SERVER_TIMING !== '0' && process.env.SERVER_TIMING !== '0'
 

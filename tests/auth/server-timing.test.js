@@ -44,7 +44,7 @@ correr(async () => {
     const src = fuente('lib/lider/timing.ts')
     const bloque = src.slice(src.indexOf('export type Tramo'), src.indexOf('export const timingActivo'))
     const nombres = [...bloque.matchAll(/'([a-z]+)'/g)].map(m => m[1]).sort()
-    assert.deepStrictEqual(nombres, ['administracion', 'armado', 'auth', 'biblioteca', 'bloqueos', 'cumpleanos', 'equipos', 'escritura', 'favoritos', 'lectura', 'miembro', 'sesion', 'validacion'])
+    assert.deepStrictEqual(nombres, ['administracion', 'armado', 'auth', 'biblioteca', 'bloqueos', 'cumpleanos', 'equipos', 'escritura', 'favoritos', 'inicio', 'lectura', 'miembro', 'sesion', 'validacion'])
   })
   await prueba('las rutas del portal solo emiten la cabecera después de la identidad', () => {
     for (const [ruta, minimo] of [['app/api/portal/me/route.ts', 1], ['app/api/all-services/route.ts', 1], ['app/api/all-songs/route.ts', 1], ['app/api/portal/favoritos/route.ts', 1], ['app/api/portal/bloqueos/route.ts', 1]]) {
