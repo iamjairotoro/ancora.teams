@@ -18,6 +18,8 @@ export interface Convocatoria { memberId: string; teamId: string | null; status:
 export interface Grupo { id: string; positionId: string | null; titulo: string | null; orden: number }
 export interface Item { id: string; groupId: string | null; positionId: string | null; texto: string; checked: boolean; checkedBy?: string | null; checkedAt?: string | null; orden: number }
 
+/** Orden estable: por `orden` y, si empatan, por id (así dos filas con el mismo número no «bailan» entre lecturas). */
+const porOrden = <T extends { orden: number; id: string }>(a: T, b: T) => a.orden - b.orden || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 const unicos = <T,>(xs: T[]): T[] => Array.from(new Set(xs))
 const convocatoriasDe = (memberId: string, teamId: string, cs: Convocatoria[]) => cs.filter(c => c.memberId === memberId && c.teamId === teamId)
 
@@ -62,9 +64,9 @@ const aVista = (i: Item): ItemVista => ({ id: i.id, texto: i.texto, checked: i.c
 
 function gruposDe(positionId: string | null, grupos: Grupo[], items: Item[], conVacios: boolean): GrupoVista[] {
   const de = items.filter(i => i.positionId === positionId)
-  const g = grupos.filter(x => x.positionId === positionId).sort((a, b) => a.orden - b.orden)
-  const salida: GrupoVista[] = g.map(x => ({ id: x.id, titulo: x.titulo, items: de.filter(i => i.groupId === x.id).sort((a, b) => a.orden - b.orden).map(aVista) }))
-  const sueltos = de.filter(i => !i.groupId || !g.some(x => x.id === i.groupId)).sort((a, b) => a.orden - b.orden).map(aVista)
+  const g = grupos.filter(x => x.positionId === positionId).sort(porOrden)
+  const salida: GrupoVista[] = g.map(x => ({ id: x.id, titulo: x.titulo, items: de.filter(i => i.groupId === x.id).sort(porOrden).map(aVista) }))
+  const sueltos = de.filter(i => !i.groupId || !g.some(x => x.id === i.groupId)).sort(porOrden).map(aVista)
   if (sueltos.length > 0) salida.unshift({ id: null, titulo: null, items: sueltos })
   return conVacios ? salida : salida.filter(x => x.items.length > 0)
 }

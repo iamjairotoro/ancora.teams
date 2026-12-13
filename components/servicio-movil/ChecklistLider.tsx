@@ -10,6 +10,7 @@ import EsqueletoLista from './EsqueletoLista'
 import PlantillasChecklist from './PlantillasChecklist'
 import HojaItemChecklist from './HojaItemChecklist'
 import { confirmar } from '@/lib/ventanas/ventanas'
+import { crearEliminacionDiferida, type EliminacionDiferida } from '@/lib/checklist/eliminacionDiferida'
 import { TEXTOS_CHECKLIST as T, añadeA, confirmarEliminarMarcado, confirmarEliminarSeccion, faltan, listosDe, marcadoPor, loMarcasteTu, pasaraA } from '@/lib/textos/checklist'
 import { TEXTOS_SERVICIO as TS } from '@/lib/textos/servicio'
 import ui from './checklist-lider.module.css'
@@ -23,6 +24,7 @@ interface Vista { checklistId: string | null; sinChecklist: boolean; posiciones:
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago' })
 const iniciales = (n: string) => n.split(' ').filter(Boolean).slice(0, 2).map(x => x[0]?.toUpperCase()).join('')
 const llave = (p: PosV) => p.positionId ?? 'general'
+const PLAZO_DESHACER = 6000      // ms para deshacer una eliminación
 
 export default function ChecklistLider({ servicioId, herramientaId, nombre, onQuitarHerramienta }: { servicioId: string; herramientaId: string; nombre: string; onQuitarHerramienta?: () => void }) {
   const [vista, setVista] = useState<Vista | null>(null)
@@ -39,6 +41,12 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   const [plantillas, setPlantillas] = useState(false)          // la ventana «Plantillas»
   const [informe, setInforme] = useState<string | null>(null)   // lo que pasó al aplicar o guardar una plantilla (no es un error)
   const version = useRef(0)
+  const conflicto = useRef(false)                                       // la última acción terminó en 409 (la vista ya se actualizó)
+  const [ocultos, setOcultos] = useState<string[]>([])                  // ítems «eliminados» que aún se pueden deshacer: se esconden y el servidor los borra al pasar el plazo
+  const [deshacer, setDeshacer] = useState<string | null>(null)
+  const borrar = useRef<(ids: string[]) => Promise<void>>(async () => {})
+  const diferida = useRef<EliminacionDiferida | null>(null)
+  if (!diferida.current) diferida.current = crearEliminacionDiferida(PLAZO_DESHACER, ids => borrar.current(ids), ids => { setOcultos(ids); if (ids.length === 0) setDeshacer(null) })
 
   const aplicar = (v: Vista) => { setVista(v); setEstado('ok'); setAbiertas(a => a ?? new Set(v.posiciones.filter(p => p.total > 0).slice(0, 1).map(llave))) }
 
@@ -62,15 +70,22 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   }, [cargar])
 
   async function accion(cuerpo: Record<string, unknown>): Promise<boolean> {
-    const mia = ++version.current
+    const mia = ++version.current; conflicto.current = false
     setOcupado(true); setAviso(null); setInforme(null)
     try {
       const r = await fetch('/api/admin/checklist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
+      if (r.status === 409) {          // la lista cambió mientras la ordenabas: el servidor no guardó nada y manda la vista fresca
+        const b = await r.json().catch(() => null); conflicto.current = true
+        if (mia === version.current && b?.vista) aplicar(b.vista)
+        setAviso(T.cambioElBloque); return false
+      }
       if (!r.ok) throw new Error('x')
       const v = await r.json(); if (mia === version.current) aplicar(v); return true
     } catch { setAviso(T.noSePudoGuardar); return false }
     finally { setOcupado(false) }
   }
+
+  useEffect(() => () => { diferida.current?.alSalir() }, [])      // si se cierra la pantalla antes del plazo, el ítem NO se borra
 
   const cerrarEdicion = () => { setAgregando(null); setEditando(null); setTexto('') }
   const alternar = (clave: string) => setAbiertas(a => { const n = new Set(a ?? []); if (n.has(clave)) n.delete(clave); else n.add(clave); return n })
@@ -122,13 +137,31 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
     { clave: `p:${p.positionId ?? 'general'}`, etiqueta: p.positionId ? `${p.nombre} · ${T.sinSeccion}` : T.general, grupoId: null as string | null, positionId: p.positionId, posNombre: p.nombre },
   ])
   const itemDeHoja = hojaItem ? vista.posiciones.flatMap(p => p.grupos.flatMap(g => g.items)).find(x => x.id === hojaItem) ?? null : null
-  const pct = vista.total > 0 ? Math.round((vista.listos / vista.total) * 100) : 0
+  const oc = new Set(ocultos)          // lo «eliminado» (con plazo para deshacer) no se ve ni cuenta
+  const posiciones = oc.size === 0 ? vista.posiciones : vista.posiciones.map(p => { const grupos = p.grupos.map(g => ({ ...g, items: g.items.filter(i => !oc.has(i.id)) })), todos = grupos.flatMap(g => g.items); return { ...p, grupos, total: todos.length, listos: todos.filter(i => i.checked).length } })
+  const total = posiciones.reduce((n, p) => n + p.total, 0), listos = posiciones.reduce((n, p) => n + p.listos, 0)
+  const pct = total > 0 ? Math.round((listos / total) * 100) : 0
 
   const marcar = async (i: ItemV) => {
     setVista(v => v && ({ ...v, posiciones: v.posiciones.map(p => ({ ...p, grupos: p.grupos.map(g => ({ ...g, items: g.items.map(x => (x.id === i.id ? { ...x, checked: !x.checked, marca: !x.checked ? { yo: true, nombre: null, hora: new Date().toISOString() } : null } : x)) })) })) }))
     if (!(await accion({ accion: 'marcar', itemId: i.id, checked: !i.checked }))) void cargar()      // no se guardó: se vuelve a lo que dice el servidor
   }
-  const eliminarItem = async (i: ItemV) => { if (i.checked && !(await confirmar(confirmarEliminarMarcado, { accion: T.eliminar, peligro: true }))) return; await accion({ accion: 'eliminar-item', itemId: i.id }) }
+  // «Eliminar» esconde el ítem y da PLAZO_DESHACER ms para «Deshacer»; pasado el plazo el servidor lo borra (lib/checklist/eliminacionDiferida.ts). Si se cierra la pantalla antes, el ítem queda.
+  borrar.current = async ids => { for (const id of ids) await accion({ accion: 'eliminar-item', itemId: id }) }
+  const eliminarItem = async (i: ItemV) => {
+    if (i.checked && !(await confirmar(confirmarEliminarMarcado, { accion: T.eliminar, peligro: true }))) return
+    await diferida.current!.programar([i.id]); setDeshacer(T.itemEliminado)
+  }
+  const deshacerEliminar = () => { diferida.current!.deshacer(); setDeshacer(null) }
+  // Subir / Bajar: se manda el orden COMPLETO del bloque; si cambió mientras tanto, el servidor responde 409 con la vista fresca.
+  const mover = async (p: PosV, g: GrupoV, i: ItemV, delta: -1 | 1) => {
+    const visibles = g.items.map(x => x.id), k = visibles.indexOf(i.id), vecino = visibles[k + delta]; if (k < 0 || !vecino) return
+    const completo = vista.posiciones.find(q => q.positionId === p.positionId)?.grupos.find(h => h.id === g.id)?.items.map(x => x.id) ?? visibles      // el orden completo incluye lo que está escondido esperando el plazo
+    const ids = [...completo], a = ids.indexOf(i.id), b = ids.indexOf(vecino); if (a < 0 || b < 0) return
+    ;[ids[a], ids[b]] = [ids[b], ids[a]]
+    setVista(v => v && ({ ...v, posiciones: v.posiciones.map(q => (q.positionId !== p.positionId ? q : { ...q, grupos: q.grupos.map(h => (h.id !== g.id ? h : { ...h, items: ids.map(id => h.items.find(x => x.id === id) as ItemV) })) })) }))
+    if (!(await accion({ accion: 'ordenar-items', checklistId: vista.checklistId, positionId: p.positionId, grupoId: g.id, ids })) && !conflicto.current) void cargar()
+  }
   const eliminarGrupo = async (g: GrupoV) => { if (g.items.length > 0 && !(await confirmar(confirmarEliminarSeccion(g.titulo ?? '', g.items.length), { accion: T.eliminarSeccion, peligro: true }))) return; await accion({ accion: 'eliminar-grupo', grupoId: g.id }) }
   const guardarEdicion = async () => {
     if (!texto.trim()) return
@@ -155,11 +188,11 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
       {cabecera}
       {informe && <p role="status" className={ui.informe}>{informe}</p>}
       <section className={ui.progreso} aria-live="polite">
-        <div className={ui.progresoFila}><b>{listosDe(vista.listos, vista.total)}</b><span>{faltan(vista.total - vista.listos)}</span></div>
-        <div className={ui.barra} role="progressbar" aria-valuemin={0} aria-valuemax={vista.total} aria-valuenow={vista.listos} aria-label={listosDe(vista.listos, vista.total)}><span style={{ width: `${pct}%` }} /></div>
+        <div className={ui.progresoFila}><b>{listosDe(listos, total)}</b><span>{faltan(total - listos)}</span></div>
+        <div className={ui.barra} role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={listos} aria-label={listosDe(listos, total)}><span style={{ width: `${pct}%` }} /></div>
       </section>
 
-      {vista.posiciones.map(p => {
+      {posiciones.map(p => {
         const clave = llave(p), abierta = !!abiertas?.has(clave), ambar = p.estado === 'sin-persona' || p.estado === 'pendiente'
         const quien = p.confirmadas.join(' · ')
         return (
@@ -201,7 +234,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                       </div>
                     )}
                     <ul className={ui.items}>
-                      {g.items.map(i => (
+                      {g.items.map((i, ii) => (
                         <li key={i.id} className={ui.item}>
                           {(
                             <>
@@ -215,6 +248,9 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                                 {menu === `item:${i.id}` && (
                                   <MenuFlotante titulo={T.accionesDeItem} onCerrar={() => setMenu(null)}>
                                     <button onClick={() => { setMenu(null); setHojaItem(i.id) }}>{T.editarTexto}</button>
+                                    <button onClick={() => { setMenu(null); void accion({ accion: 'duplicar-item', itemId: i.id }) }}>{T.duplicar}</button>
+                                    <button disabled={ii === 0} onClick={() => { setMenu(null); void mover(p, g, i, -1) }}>{T.subir}</button>
+                                    <button disabled={ii === g.items.length - 1} onClick={() => { setMenu(null); void mover(p, g, i, 1) }}>{T.bajar}</button>
                                     <button onClick={() => setTimeout(() => setMenu(`mover:${i.id}`), 0)}>{T.moverAOtroGrupo}</button>
                                     <div className="anc-rowMenuSep" />
                                     <button className="anc-rowMenuDanger" onClick={() => { setMenu(null); void eliminarItem(i) }}><Trash2 size={13} /> {T.eliminar}</button>
@@ -257,6 +293,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
         )
       })}
       {aviso && <p role="alert" className={ui.aviso}>{aviso}</p>}
+      {deshacer && <div className={ui.deshacer} role="status"><span>{deshacer}</span><button type="button" onClick={deshacerEliminar}>{T.deshacer}</button></div>}
       <p className={ui.nota}>{T.nominaNota}</p>
       <div className={ui.centro}>
         <p className={ui.nota}>{T.actualizaNota}</p>

@@ -136,5 +136,56 @@ correr(async () => {
   await prueba('pantalla: la hoja trae «Desmarcar» (solo si está marcado) y desmarca por la acción marcar con checked=false', async () => {
     const c = sinCom(leer('components/servicio-movil/ChecklistLider.tsx')), h = sinCom(leer('components/servicio-movil/HojaItemChecklist.tsx'))
     assert.ok(/onDesmarcar=\{\(\) => accion\(\{ accion: 'marcar', itemId: it!\.id, checked: false \}\)\}/.test(c)); assert.ok(/\{marca && <div className=\{ui\.marca\}>[\s\S]*?T\.desmarcar/.test(h), 'solo dentro del aviso de marcado'); assert.equal(require(resolver(path.join(RAIZ, 'lib/textos/checklist'))).TEXTOS_CHECKLIST.desmarcar, 'Desmarcar') })
+  const ordenDe = (r, posId, grupoId) => pos(r, posId).grupos.find(g => g.id === grupoId).items.map(i => i.id)
+  await prueba('ordenar ítems de un bloque: el cliente manda el orden COMPLETO; se guarda con huecos de 10 y la vista lo respeta; el marcado no cambia', async () => {
+    escenario(); const antes = { ...it(U(302)) }
+    const r = await llamar({ accion: 'ordenar-items', checklistId: CL_A, positionId: P1, grupoId: U(230), ids: [U(302), U(301)] }); assert.equal(r.status, 200)
+    assert.deepEqual(ordenDe(r, P1, U(230)), [U(302), U(301)]); assert.deepEqual([it(U(302)).sort_order, it(U(301)).sort_order], [10, 20], 'huecos de 10')
+    assert.deepEqual([it(U(302)).checked, it(U(302)).checked_by_member_id, it(U(302)).checked_at, it(U(302)).texto], [antes.checked, antes.checked_by_member_id, antes.checked_at, antes.texto])
+    assert.equal(it(U(303)).sort_order, 3, 'otros bloques no se tocan') })
+  await prueba('ordenar con la lista desactualizada (alguien agregó, quitó o movió algo): 409 con la vista fresca y NADA se guarda; ids repetidos, mal formados, vacíos o de más de 500 → 400', async () => {
+    escenario(); const antes = JSON.stringify(db.service_checklist_items)
+    await llamar({ accion: 'crear-item', checklistId: CL_A, grupoId: U(230), texto: 'Lo agregó otra persona' }); uuidear(); const despues = JSON.stringify(db.service_checklist_items)
+    const viejo = await llamar({ accion: 'ordenar-items', checklistId: CL_A, positionId: P1, grupoId: U(230), ids: [U(302), U(301)] })
+    assert.equal(viejo.status, 409); assert.equal(viejo.body.conflicto, true); assert.ok(pos(viejo.body.vista ? { body: viejo.body.vista } : viejo, P1).grupos.find(g => g.id === U(230)).items.some(i => i.texto === 'Lo agregó otra persona'), 'trae la vista fresca'); assert.equal(JSON.stringify(db.service_checklist_items), despues, 'no se guardó nada')
+    for (const ids of [[U(301), U(305)], [U(301)], [U(301), U(302), U(399)]]) { const r = await llamar({ accion: 'ordenar-items', checklistId: CL_A, positionId: P1, grupoId: U(230), ids }); assert.equal(r.status, 409, JSON.stringify(ids)) }
+    assert.equal((await llamar({ accion: 'ordenar-items', checklistId: CL_A, positionId: G33, grupoId: U(230), ids: [U(301), U(302)] })).status, 409, 'el bloque no está en esa posición')
+    for (const ids of [[U(301), U(301)], ['x', U(301)], [], 'no', null, Array.from({ length: L.MAX_LOTE + 1 }, (_, i) => U(1000 + i))]) assert.equal((await llamar({ accion: 'ordenar-items', checklistId: CL_A, positionId: P1, grupoId: U(230), ids })).status, 400, JSON.stringify(ids).slice(0, 40))
+    assert.equal((await llamar({ accion: 'ordenar-items', checklistId: CL_A, positionId: 'no-uuid', grupoId: U(230), ids: [U(301)] })).status, 400); assert.ok(antes !== despues) })
+  await prueba('empates de orden: se desempatan por id (el orden no baila) y reordenar los arregla; ordenar BLOQUES de una posición con la misma regla (orden completo, 409 si cambió)', async () => {
+    escenario(); it(U(301)).sort_order = 5; it(U(302)).sort_order = 5
+    const v1 = await llamar({ accion: 'leer', servicio: S(1), herramienta: TOOL_A }), v2 = await llamar({ accion: 'leer', servicio: S(1), herramienta: TOOL_A }); assert.deepEqual(ordenDe(v1, P1, U(230)), [U(301), U(302)]); assert.deepEqual(ordenDe(v2, P1, U(230)), ordenDe(v1, P1, U(230)))
+    await llamar({ accion: 'crear-grupo', checklistId: CL_A, positionId: P1, titulo: 'Segundo bloque' }); uuidear(); const g2 = db.service_checklist_groups.find(g => g.titulo === 'Segundo bloque').id
+    const r = await llamar({ accion: 'ordenar-grupos', checklistId: CL_A, positionId: P1, ids: [g2, U(230)] }); assert.equal(r.status, 200); assert.deepEqual(pos(r, P1).grupos.filter(g => g.id).map(g => g.id), [g2, U(230)]); assert.deepEqual([db.service_checklist_groups.find(g => g.id === g2).sort_order, db.service_checklist_groups.find(g => g.id === U(230)).sort_order], [10, 20])
+    const viejo = await llamar({ accion: 'ordenar-grupos', checklistId: CL_A, positionId: P1, ids: [U(230)] }); assert.equal(viejo.status, 409); assert.equal(viejo.body.conflicto, true) })
+  await prueba('duplicar un ítem: la copia queda justo después del original, sin marca (aunque el original esté marcado), en el mismo bloque y posición; el orden queda con huecos de 10', async () => {
+    escenario(); const r = await llamar({ accion: 'duplicar-item', itemId: U(301) }); assert.equal(r.status, 200)
+    const copia = items().find(i => i.texto === 'Cables de la voz' && i.id !== U(301)); assert.deepEqual([copia.group_id, copia.team_position_id, copia.checked], [U(230), P1, false]); assert.ok(copia.checked_by_member_id == null && copia.checked_at == null, 'sin quién ni cuándo')
+    assert.equal(ordenDe(r, P1, U(230)).join(), [U(301), copia.id, U(302)].join(), 'la copia va justo después'); assert.equal([U(301), copia.id, U(302)].map(id => it(id).sort_order).join(), '10,20,30')
+    const m = await llamar({ accion: 'duplicar-item', itemId: U(302) }); const copia2 = items().find(i => i.texto === 'Probar micrófono' && i.id !== U(302)); assert.equal(copia2.checked, false, 'la copia de un ítem marcado nace sin marcar'); assert.ok(copia2.checked_at == null && copia2.checked_by_member_id == null); assert.equal(it(U(302)).checked, true, 'el original conserva su marca')
+    assert.equal(ordenDe(m, P1, U(230)).indexOf(copia2.id), ordenDe(m, P1, U(230)).indexOf(U(302)) + 1) })
+  await prueba('mover un ítem a otro bloque: queda AL FINAL del destino y conserva texto y marca', async () => {
+    escenario(); const r = await llamar({ accion: 'mover-item', itemId: U(302), grupoId: U(231) }); assert.equal(r.status, 200)
+    const orden = ordenDe(r, G33, U(231)); assert.equal(orden[orden.length - 1], U(302), 'al final del bloque de destino'); assert.ok(it(U(302)).sort_order > Math.max(...items().filter(i => i.id !== U(302) && i.service_checklist_id === CL_A).map(i => i.sort_order)))
+    assert.deepEqual([it(U(302)).checked, it(U(302)).checked_by_member_id, it(U(302)).texto], [true, O1, 'Probar micrófono']) })
+  await prueba('«Marcar todo» de un bloque: marca solo lo pendiente (lo ya marcado conserva quién y cuándo); «Desmarcar todo» limpia todo el bloque y solo ese bloque; marcar exige persona', async () => {
+    escenario(); const r = await llamar({ accion: 'marcar-grupo', grupoId: U(230), checked: true }); assert.equal(r.status, 200)
+    assert.deepEqual([it(U(301)).checked, it(U(301)).checked_by_member_id], [true, O1]); assert.equal(it(U(302)).checked_at, '2099-01-04T13:30:00Z', 'lo que ya estaba marcado no se pisa'); assert.equal(it(U(303)).checked, false, 'otros bloques no se tocan')
+    const d = await llamar({ accion: 'marcar-grupo', grupoId: U(230), checked: false }); assert.equal(d.status, 200); for (const id of [U(301), U(302)]) assert.deepEqual([it(id).checked, it(id).checked_by_member_id, it(id).checked_at], [false, null, null])
+    const sinFicha = e => L.ejecutarComoLider(admin, async () => ({ ok: true, memberId: null }), e); assert.equal((await sinFicha({ accion: 'marcar-grupo', grupoId: U(230), checked: true })).status, 403); assert.equal(it(U(301)).checked, false)
+    assert.equal((await llamar({ accion: 'marcar-grupo', grupoId: U(230), checked: 'si' })).status, 400) })
+  await prueba('las acciones nuevas respetan el equipo: un líder de otro equipo recibe el 403 genérico y no cambia nada (ordenar, duplicar, marcar bloque); y TODA acción de escritura saca su equipo del recurso', async () => {
+    escenario(); const antes = JSON.stringify([db.service_checklist_items, db.service_checklist_groups]); const ajeno = { status: 403, body: { error: 'No autorizado' } }
+    for (const e of [{ accion: 'ordenar-items', checklistId: CL_T, positionId: P2, grupoId: U(233), ids: [U(305)] }, { accion: 'ordenar-grupos', checklistId: CL_T, positionId: P2, ids: [U(233)] }, { accion: 'duplicar-item', itemId: U(305) }, { accion: 'marcar-grupo', grupoId: U(233), checked: true }]) { const r = await llamar(e); assert.deepEqual([r.status, r.body], [ajeno.status, ajeno.body], e.accion) }
+    assert.equal(JSON.stringify([db.service_checklist_items, db.service_checklist_groups]), antes, 'nada cambió')
+    const m = sinCom(leer('lib/admin/checklistLider.ts')), sw = m.slice(m.indexOf('async function escribir')), deEscribir = [...sw.matchAll(/case '([a-z-]+)':/g)].map(x => x[1]), deEquipo = m.slice(m.indexOf('export async function equipoDeLaPeticion'), m.indexOf('/** Autoriza (sobre el equipo del recurso)'))
+    for (const a of deEscribir.filter(x => x !== 'leer')) assert.ok(deEquipo.includes(`'${a}'`), `${a} no deriva su equipo del recurso`) })
+  await prueba('pantalla: el menú del ítem trae Editar, Duplicar, Subir, Bajar, Mover a otro bloque y Eliminar; Subir/Bajar se desactivan en los extremos y mandan el orden COMPLETO; un 409 aplica la vista fresca y avisa', async () => {
+    const c = sinCom(leer('components/servicio-movil/ChecklistLider.tsx')), t = require(resolver(path.join(RAIZ, 'lib/textos/checklist'))).TEXTOS_CHECKLIST
+    for (const k of ['editarTexto', 'duplicar', 'subir', 'bajar', 'moverAOtroGrupo']) assert.ok(c.includes(`{T.${k}}`), k)
+    assert.deepEqual([t.editarTexto, t.duplicar, t.subir, t.bajar, t.moverAOtroGrupo, t.eliminar, t.deshacer], ['Editar', 'Duplicar', 'Subir', 'Bajar', 'Mover a otro bloque', 'Eliminar', 'Deshacer'])
+    assert.ok(/disabled=\{ii === 0\}[\s\S]{0,120}?\{T\.subir\}/.test(c) && /disabled=\{ii === g\.items\.length - 1\}[\s\S]{0,120}?\{T\.bajar\}/.test(c), 'extremos desactivados')
+    assert.ok(/accion: 'duplicar-item', itemId: i\.id/.test(c) && /accion: 'ordenar-items', checklistId: vista\.checklistId, positionId: p\.positionId, grupoId: g\.id, ids \}\)/.test(c))
+    assert.ok(/r\.status === 409/.test(c) && /aplicar\(b\.vista\)/.test(c) && /T\.cambioElBloque/.test(c)); assert.ok(/\{deshacer && <div className=\{ui\.deshacer\} role="status">/.test(c) && /T\.deshacer/.test(c)) })
   terminar()
 })

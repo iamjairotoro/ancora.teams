@@ -59,4 +59,8 @@
 .centro{ display:flex; flex-direction:column; align-items:center; gap:.25rem; text-align:center; }
 .aviso{ margin:0 .25rem; font-size:var(--fs-p875rem); color:var(--anc-no); }
 .informe{ margin:0 .25rem; padding:.625rem .75rem; border-radius:.875rem; background:var(--anc-sunk); font-size:var(--fs-max-11px-p875rem); line-height:1.4; color:var(--anc-ink-2); }
+/* aviso «Ítem eliminado · Deshacer» (6 s): sobre la barra de navegación, mismos colores del botón principal */
+.deshacer{ position:fixed; left:1rem; right:1rem; bottom:calc(var(--portal-nav-total, 0px) + var(--safe-bottom, 0px) + .75rem); z-index:var(--z-toast); display:flex; align-items:center; justify-content:space-between; gap:.75rem; min-height:max(44px, 3rem); padding:.25rem .5rem .25rem 1rem; border-radius:1rem; background:var(--anc-accent); color:var(--anc-on-accent); font-size:var(--fs-p9375rem); box-shadow:var(--anc-e1); }
+.deshacer button{ flex:none; min-height:max(44px, 2.75rem); padding:0 .875rem; border:0; border-radius:.75rem; background:none; color:inherit; font:inherit; font-weight:var(--w-boton); text-decoration:underline; cursor:pointer; }
+.deshacer button:focus-visible{ outline:2px solid currentColor; outline-offset:2px; }
 @media (prefers-reduced-motion:reduce){ .barra span{ transition:none; } }
