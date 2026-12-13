@@ -20,23 +20,23 @@ export const TEXTOS_CHECKLIST = {
   noSePudoGuardar: 'No se pudo guardar. Inténtalo de nuevo.',
   sinPermiso: 'No tienes un checklist en este servicio.',
   anadirItem: 'Añadir ítem',
-  nuevaSeccion: 'Nueva sección',
+  nuevaSeccion: 'Nuevo bloque',
   crearChecklist: 'Crear checklist',
   sinChecklistLider: 'Este equipo todavía no tiene un checklist para este servicio.',
   soloLoVesTu: 'Solo lo ves tú',
   escribeItem: 'Escribe el ítem',
-  tituloSeccion: 'Título de la sección',
+  tituloSeccion: 'Título del bloque',
   guardar: 'Guardar',
   cancelar: 'Cancelar',
   editarTexto: 'Editar texto',
   moverAOtroGrupo: 'Mover a otro grupo',
   moverTitulo: 'Mover a…',
-  sinSeccion: 'Sin sección',
+  sinSeccion: 'Sin bloque',
   eliminar: 'Eliminar',
   renombrar: 'Renombrar',
-  eliminarSeccion: 'Eliminar sección',
+  eliminarSeccion: 'Eliminar bloque',
   accionesDeItem: 'Acciones del ítem',
-  accionesDeSeccion: 'Acciones de la sección',
+  accionesDeSeccion: 'Acciones del bloque',
   accionesDelChecklist: 'Acciones del checklist',
   plantillas: 'Plantillas',
   plantillasAyuda: 'Agrega los ítems de una plantilla a este checklist. No se borra ni se cambia nada de lo que ya hay.',
@@ -45,7 +45,7 @@ export const TEXTOS_CHECKLIST = {
   domingoPasadoAyuda: 'Copia los ítems sin marcar',
   sinDomingoPasado: 'Todavía no hay un checklist anterior de este equipo',
   guardarComoPlantilla: 'Guardar este como plantilla',
-  guardarPlantillaIntro: 'Se guarda lo que hay ahora en este checklist, por posición y sección, sin marcas ni personas.',
+  guardarPlantillaIntro: 'Se guarda lo que hay ahora en este checklist, por posición y bloque, sin marcas ni personas.',
   nombrePlantilla: 'Nombre de la plantilla',
   predeterminada: 'Predeterminada',
   empezarConPlantilla: 'Empezar con una plantilla',
@@ -66,7 +66,7 @@ export const loMarcasteTu = (hora: string): string => `Lo marcaste tú · ${hora
 /** «Pasará a Luces»: al elegir un destino de otra posición. */
 export const pasaraA = (posicion: string): string => `Pasará a ${posicion}`
 export const confirmarEliminarMarcado = 'Este ítem ya está marcado. Si lo eliminas, se pierde quién y cuándo lo marcó.'
-export const confirmarEliminarSeccion = (titulo: string, n: number): string => `${n === 1 ? 'El ítem' : `Los ${n} ítems`} de «${titulo}» ${n === 1 ? 'queda suelto' : 'quedan sueltos'} en su posición. ¿Eliminar la sección?`
+export const confirmarEliminarSeccion = (titulo: string, n: number): string => `${n === 1 ? 'El ítem' : `Los ${n} ítems`} de «${titulo}» ${n === 1 ? 'queda suelto' : 'quedan sueltos'} en su posición. ¿Eliminar el bloque?`
 export const añadeA = (titulo: string): string => `Se añade a «${titulo}»`
 export const itemsDe = (n: number): string => contar(n, 'ítem', 'ítems')
 

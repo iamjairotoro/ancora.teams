@@ -96,6 +96,9 @@ correr(async () => {
     assert.ok(/T\.anadirItem/.test(c) && /T\.nuevaSeccion/.test(c) && /T\.sinPersona/.test(c) && /T\.pendiente/.test(c) && /T\.moverAOtroGrupo/.test(c) && /pasaraA\(d\.posNombre\)/.test(c), 'los botones del mockup')
     assert.ok(/i\.checked && !\(await confirmar\(confirmarEliminarMarcado/.test(c), 'confirma solo si estaba marcado'); assert.ok(/g\.items\.length > 0 && !\(await confirmar\(confirmarEliminarSeccion/.test(c))
     const t = require(resolver(path.join(RAIZ, 'lib/textos/checklist'))); assert.equal(t.pasaraA('Luces'), 'Pasará a Luces'); assert.equal(t.confirmarEliminarMarcado, 'Este ítem ya está marcado. Si lo eliminas, se pierde quién y cuándo lo marcó.')
-    assert.equal(t.confirmarEliminarSeccion('Al terminar', 2), 'Los 2 ítems de «Al terminar» quedan sueltos en su posición. ¿Eliminar la sección?'); assert.equal(t.confirmarEliminarSeccion('Al terminar', 1), 'El ítem de «Al terminar» queda suelto en su posición. ¿Eliminar la sección?'); assert.ok(!/al instante|en vivo|tiempo real/i.test(c + sinCom(leer('lib/textos/checklist.ts')))) })
+    assert.equal(t.confirmarEliminarSeccion('Al terminar', 2), 'Los 2 ítems de «Al terminar» quedan sueltos en su posición. ¿Eliminar el bloque?'); assert.equal(t.confirmarEliminarSeccion('Al terminar', 1), 'El ítem de «Al terminar» queda suelto en su posición. ¿Eliminar el bloque?'); assert.ok(!/al instante|en vivo|tiempo real/i.test(c + sinCom(leer('lib/textos/checklist.ts')))) })
+  await prueba('palabra «bloque» en el teléfono: ningún texto del checklist del líder dice «sección»', async () => {
+    const t = require(resolver(path.join(RAIZ, 'lib/textos/checklist'))); const todo = Object.values(t.TEXTOS_CHECKLIST).join(' ') + t.confirmarEliminarSeccion('X', 2) + t.confirmarEliminarSeccion('X', 1) + t.añadeA('X')
+    assert.ok(!/secci[oó]n|secciones/i.test(todo), 'quedó la palabra «sección»'); assert.equal(t.TEXTOS_CHECKLIST.nuevaSeccion, 'Nuevo bloque'); assert.equal(t.TEXTOS_CHECKLIST.eliminarSeccion, 'Eliminar bloque'); assert.equal(t.TEXTOS_CHECKLIST.sinSeccion, 'Sin bloque') })
   terminar()
 })
