@@ -1,7 +1,7 @@
 // El checklist del LÍDER y el acceso por equipo (etapa 1 del líder). Ejercita requireTeamAccess y requireLiderDeLaSesion REALES, con un cliente simulado cuyas funciones de la base (is_team_admin,
 // is_team_leader, is_org_admin, is_any_team_leader) tienen la MISMA semántica que las de migrations/002 y 023: el árbol de equipos para is_team_admin, el equipo exacto para is_team_leader, los correos sin
 // distinguir mayúsculas y la organización. El hueco de antes era que las pruebas del checklist usaban un autorizador falso. Correr: `npm run test:auth`.
-const { assert, db, estado, prueba, terminar, correr, stubs, resolver, RAIZ } = require('../portal/_banco')
+const { assert, db, estado, prueba, terminar, correr, stubs, resolver, RAIZ, from } = require('../portal/_banco')
 const path = require('path')
 process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://placeholder.supabase.co'; process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'placeholder'
 stubs['next/server'].NextResponse.json = (b, init) => ({ status: (init && init.status) || 200, body: JSON.parse(JSON.stringify(b)), headers: (init && init.headers) || {} })
@@ -121,5 +121,44 @@ correr(async () => {
   })
   post059 = false
 
+  console.log('checklist del líder: TODA acción de escritura, con la autorización REAL (requireTeamAccess)')
+  const { ejecutarComoLider } = require(resolver(path.join(RAIZ, 'lib/admin/checklistLider')))
+  const U = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+  const CK = U(1), G1 = U(2), I1 = U(3), I2 = U(4)
+  const montar = () => {
+    mundo(); db.team_tools = [{ id: U(9), team_id: TA, tool_type: 'checklist', label: 'Montaje', sort_order: 1 }]
+    db.service_checklists = [{ id: CK, service_id: U(8), team_id: TA, team_tool_id: U(9) }]
+    db.service_checklist_groups = [{ id: G1, service_checklist_id: CK, team_position_id: null, titulo: 'Bloque', sort_order: 1 }]
+    db.service_checklist_items = [{ id: I1, service_checklist_id: CK, group_id: G1, team_position_id: null, texto: 'Uno', checked: false, sort_order: 1 }, { id: I2, service_checklist_id: CK, group_id: G1, team_position_id: null, texto: 'Dos', checked: true, checked_by_member_id: 'm-ana', checked_at: '2099-01-01T10:00:00Z', sort_order: 2 }]
+    db.services = [{ id: U(8), organization_id: ORG }]
+  }
+  const autorizador = async (teamId, orgId) => { const a = await requireTeamAccess(teamId, orgId); return a.ok ? { ok: true, memberId: null, esAdmin: false } : { ok: false, status: a.response.status } }
+  const ESCRITURAS = [
+    { accion: 'crear-item', checklistId: CK, grupoId: G1, texto: 'x' }, { accion: 'crear-grupo', checklistId: CK, positionId: null, titulo: 'x' }, { accion: 'renombrar-grupo', grupoId: G1, titulo: 'x' }, { accion: 'eliminar-grupo', grupoId: G1, conItems: true },
+    { accion: 'editar-item', itemId: I1, texto: 'x' }, { accion: 'mover-item', itemId: I1, grupoId: G1 }, { accion: 'eliminar-item', itemId: I1 }, { accion: 'duplicar-item', itemId: I1 }, { accion: 'marcar', itemId: I1, checked: false },
+    { accion: 'marcar-grupo', grupoId: G1, checked: false }, { accion: 'ordenar-items', checklistId: CK, positionId: null, grupoId: G1, ids: [I2, I1] }, { accion: 'ordenar-grupos', checklistId: CK, positionId: null, ids: [G1] },
+    { accion: 'mover-items', itemIds: [I1, I2], grupoId: G1 }, { accion: 'marcar-items', itemIds: [I1, I2], checked: false }, { accion: 'eliminar-items', itemIds: [I1, I2] }, { accion: 'plantilla-aplicar', checklistId: CK },
+  ]
+  const intentar = async (email, e) => { sesion = { email }; return ejecutarComoLider({ from }, autorizador, e) }
+  await prueba('líder de OTRO equipo, voluntario (en el equipo, sin ser líder), correo desconocido, líder de otra organización: 403 genérico en TODA escritura y no cambia nada', async () => {
+    montar(); const antes = JSON.stringify([db.service_checklist_items, db.service_checklist_groups]); estado.escrituras.length = 0
+    for (const email of ['beto.liderb@ejemplo.test', 'cami.sinrol@ejemplo.test', 'nadie@ejemplo.test', 'fer.lider-x@ejemplo.test', 'ivo.soloarchivado@ejemplo.test']) for (const e of ESCRITURAS) { const r = await intentar(email, e); assert.deepEqual([r.status, r.body], [403, GENERICO.body], `${email} ${e.accion}`) }
+    assert.equal(JSON.stringify([db.service_checklist_items, db.service_checklist_groups]), antes, 'nada cambió'); assert.equal(estado.escrituras.length, 0, 'ni una escritura') })
+  await prueba('sin sesión: 401 en TODA escritura (también en lectura) y no cambia nada', async () => {
+    montar(); const antes = JSON.stringify([db.service_checklist_items, db.service_checklist_groups]); estado.escrituras.length = 0
+    for (const e of [...ESCRITURAS, { accion: 'leer', servicio: U(8), herramienta: U(9) }]) { const r = await intentar(null, e); assert.equal(r.status, 401, e.accion) }
+    assert.equal(JSON.stringify([db.service_checklist_items, db.service_checklist_groups]), antes); assert.equal(estado.escrituras.length, 0) })
+  await prueba('el líder de ESE equipo y el administrador sí pasan (alcance: solo su equipo); un lote con un ítem de otro equipo se rechaza entero aunque quien llama lidere el suyo', async () => {
+    montar(); for (const email of ['ana.lidera@ejemplo.test', 'dani.admin@ejemplo.test']) { const r = await intentar(email, { accion: 'editar-item', itemId: I1, texto: 'Cambiado' }); assert.equal(r.status, 200, email); assert.equal(db.service_checklist_items.find(i => i.id === I1).texto, 'Cambiado'); db.service_checklist_items.find(i => i.id === I1).texto = 'Uno' }
+    db.team_tools.push({ id: U(19), team_id: TB, tool_type: 'checklist', label: 'B', sort_order: 1 }); db.service_checklists.push({ id: U(11), service_id: U(8), team_id: TB, team_tool_id: U(19) }); db.service_checklist_items.push({ id: U(13), service_checklist_id: U(11), group_id: null, team_position_id: null, texto: 'De B', checked: false, sort_order: 1 })
+    const antes = JSON.stringify(db.service_checklist_items); for (const e of [{ accion: 'eliminar-items', itemIds: [I1, U(13)] }, { accion: 'marcar-items', itemIds: [U(13), I1], checked: true }, { accion: 'mover-items', itemIds: [I1, U(13)], grupoId: G1 }]) assert.equal((await intentar('ana.lidera@ejemplo.test', e)).status, 403, e.accion)
+    assert.equal((await intentar('ana.lidera@ejemplo.test', { accion: 'editar-item', itemId: U(13), texto: 'x' })).status, 403, 'ni uno suelto del equipo B'); assert.equal(JSON.stringify(db.service_checklist_items), antes) })
+  await prueba('el voluntario solo MARCA lo suyo por el portal: las rutas del portal no ofrecen ninguna de las acciones de edición, y la ruta de edición exige ser líder o administrador del equipo', async () => {
+    const fs = require('fs'), sinCom = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1')
+    const marcar = sinCom(fs.readFileSync(path.join(RAIZ, 'app/api/portal/checklist/marcar/route.ts'), 'utf8')), leerR = sinCom(fs.readFileSync(path.join(RAIZ, 'app/api/portal/checklist/route.ts'), 'utf8')), serv = sinCom(fs.readFileSync(path.join(RAIZ, 'lib/portal/checklistServidor.ts'), 'utf8')), adm = sinCom(fs.readFileSync(path.join(RAIZ, 'app/api/admin/checklist/route.ts'), 'utf8'))
+    assert.ok(!/export async function (PUT|PATCH|DELETE)/.test(marcar + leerR) && !/export async function POST/.test(leerR), 'el portal: leer (GET) y marcar (POST) y nada más')
+    assert.ok(/portal\/checklist\/marcar/.test('portal/checklist/marcar') && /marcarItemMusico\(createAdminSupabase\(\), auth\.identity\.memberId, b\?\.itemId, b\?\.checked\)/.test(marcar), 'solo itemId y checked; la persona sale de la sesión')
+    for (const a of ['crear-item', 'editar-item', 'mover-item', 'eliminar-item', 'duplicar-item', 'ordenar-items', 'mover-items', 'eliminar-items', 'crear-grupo', 'eliminar-grupo', 'plantilla-aplicar']) assert.ok(!serv.includes(`'${a}'`), `el portal no conoce ${a}`)
+    assert.ok(/requireTeamAccess\(teamId, orgId\)/.test(adm), 'la ruta de edición exige requireTeamAccess') })
   terminar()
 })
