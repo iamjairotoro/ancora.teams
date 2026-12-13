@@ -1,11 +1,13 @@
 /* El checklist del líder (teléfono): medidas en rem, solo tokens --anc-*, tocables de 44 px como mínimo. «Sin persona» y «Pendiente» en ámbar (--anc-pe). */
 .raiz{ display:flex; flex-direction:column; gap:1rem; }
-.cab{ display:flex; align-items:flex-start; justify-content:space-between; gap:.75rem; }
+.cab{ display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:.75rem; }
+.cab > div:first-child{ flex:1 1 10rem; min-width:0; }
 .titulo{ margin:0; font-size:var(--fs-2p125rem); font-weight:var(--w-negrita); letter-spacing:-.02em; line-height:1.1; color:var(--anc-ink); }
 .intro{ margin:.375rem 0 0; font-size:var(--fs-max-11px-p8125rem); line-height:1.4; color:var(--anc-ink-3); }
 .ancla{ position:relative; flex:none; }
 .acciones{ display:flex; align-items:center; gap:.5rem; flex:none; }
 .plantillasBtn{ display:inline-flex; align-items:center; justify-content:center; min-height:max(44px, 2.75rem); padding:0 .875rem; border:0; border-radius:.875rem; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-size:var(--fs-p9375rem); font-weight:var(--w-boton); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.plantillasBtn[aria-pressed="true"]{ background:var(--anc-accent); color:var(--anc-on-accent); }
 .plantillasBtn:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
 .tarjeta{ border-radius:1.25rem; background:var(--anc-panel); box-shadow:var(--anc-e1); overflow:hidden; padding-bottom:1rem; }
 .vacio{ margin:0; padding:1.125rem 1rem; font-size:var(--fs-p875rem); line-height:1.45; color:var(--anc-ink-3); text-align:center; }
@@ -59,6 +61,13 @@
 .centro{ display:flex; flex-direction:column; align-items:center; gap:.25rem; text-align:center; }
 .aviso{ margin:0 .25rem; font-size:var(--fs-p875rem); color:var(--anc-no); }
 .informe{ margin:0 .25rem; padding:.625rem .75rem; border-radius:.875rem; background:var(--anc-sunk); font-size:var(--fs-max-11px-p875rem); line-height:1.4; color:var(--anc-ink-2); }
+/* modo Editar: asa y Subir/Bajar de 44 px; la fila arrastrada se despega un poco (sin animar: se mueve con el dedo) */
+.asa, .btnOrden{ flex:none; display:grid; place-items:center; width:max(44px, 2.75rem); height:max(44px, 2.75rem); border:0; background:none; color:var(--anc-ink-2); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.asa{ cursor:grab; touch-action:none; }
+.btnOrden:disabled{ opacity:.35; cursor:default; }
+.asa:focus-visible, .btnOrden:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:-2px; border-radius:1rem; }
+.filaOrden{ padding-left:0; }
+.arrastrando{ position:relative; z-index:2; box-shadow:var(--anc-e1); }
 /* aviso «Ítem eliminado · Deshacer» (6 s): sobre la barra de navegación, mismos colores del botón principal */
 .deshacer{ position:fixed; left:1rem; right:1rem; bottom:calc(var(--portal-nav-total, 0px) + var(--safe-bottom, 0px) + .75rem); z-index:var(--z-toast); display:flex; align-items:center; justify-content:space-between; gap:.75rem; min-height:max(44px, 3rem); padding:.25rem .5rem .25rem 1rem; border-radius:1rem; background:var(--anc-accent); color:var(--anc-on-accent); font-size:var(--fs-p9375rem); box-shadow:var(--anc-e1); }
 .deshacer button{ flex:none; min-height:max(44px, 2.75rem); padding:0 .875rem; border:0; border-radius:.75rem; background:none; color:inherit; font:inherit; font-weight:var(--w-boton); text-decoration:underline; cursor:pointer; }

@@ -9,6 +9,8 @@ import Presente from '@/components/Presente'
 import EsqueletoLista from './EsqueletoLista'
 import PlantillasChecklist from './PlantillasChecklist'
 import HojaItemChecklist from './HojaItemChecklist'
+import FilaOrdenChecklist from './FilaOrdenChecklist'
+import { aplicarOrdenVisible, moverA } from '@/lib/checklist/orden'
 import { confirmar } from '@/lib/ventanas/ventanas'
 import { crearEliminacionDiferida, type EliminacionDiferida } from '@/lib/checklist/eliminacionDiferida'
 import { TEXTOS_CHECKLIST as T, añadeA, confirmarEliminarMarcado, confirmarEliminarSeccion, faltan, listosDe, marcadoPor, loMarcasteTu, pasaraA } from '@/lib/textos/checklist'
@@ -34,6 +36,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   const [abiertas, setAbiertas] = useState<Set<string> | null>(null)
   const [agregando, setAgregando] = useState<{ clave: string; tipo: 'item' | 'seccion'; grupoId?: string | null } | null>(null)
   const [editando, setEditando] = useState<{ tipo: 'grupo'; id: string } | null>(null)
+  const [modoEditar, setModoEditar] = useState(false)                    // «Editar» arriba: asas y Subir/Bajar para reordenar
   const [hojaItem, setHojaItem] = useState<string | null>(null)       // el ítem de la hoja «Editar ítem»
   const [texto, setTexto] = useState('')
   const [menu, setMenu] = useState<string | null>(null)       // «item:<id>» · «grupo:<id>» · «mover:<id>» · «herramienta»
@@ -102,6 +105,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
     <div className={ui.cab}>
       <div><h2 className={ui.titulo}>{nombre}</h2><p className={ui.intro}>{T.liderIntro}</p></div>
       <div className={ui.acciones}>
+        {vista.checklistId && <button type="button" className={ui.plantillasBtn} aria-pressed={modoEditar} onClick={() => { setModoEditar(m => !m); setMenu(null); cerrarEdicion() }}>{modoEditar ? T.salirModoEditar : T.modoEditar}</button>}
         {vista.checklistId && <button type="button" className={ui.plantillasBtn} onClick={() => setPlantillas(true)}>{T.plantillas}</button>}
       {onQuitarHerramienta && (
         <div className={ui.ancla}>
@@ -154,13 +158,16 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   }
   const deshacerEliminar = () => { diferida.current!.deshacer(); setDeshacer(null) }
   // Subir / Bajar: se manda el orden COMPLETO del bloque; si cambió mientras tanto, el servidor responde 409 con la vista fresca.
-  const mover = async (p: PosV, g: GrupoV, i: ItemV, delta: -1 | 1) => {
-    const visibles = g.items.map(x => x.id), k = visibles.indexOf(i.id), vecino = visibles[k + delta]; if (k < 0 || !vecino) return
-    const completo = vista.posiciones.find(q => q.positionId === p.positionId)?.grupos.find(h => h.id === g.id)?.items.map(x => x.id) ?? visibles      // el orden completo incluye lo que está escondido esperando el plazo
-    const ids = [...completo], a = ids.indexOf(i.id), b = ids.indexOf(vecino); if (a < 0 || b < 0) return
-    ;[ids[a], ids[b]] = [ids[b], ids[a]]
+  // El orden COMPLETO del bloque (con lo escondido esperando el plazo de «Deshacer» en su lugar): se ve al instante y se manda al servidor; si falló se vuelve a lo que dice el servidor, y un 409 ya trae la vista fresca.
+  const reordenar = async (p: PosV, g: GrupoV, visiblesNuevo: string[]) => {
+    const completo = vista.posiciones.find(q => q.positionId === p.positionId)?.grupos.find(h => h.id === g.id)?.items.map(x => x.id) ?? visiblesNuevo
+    const ids = aplicarOrdenVisible(completo, visiblesNuevo)
     setVista(v => v && ({ ...v, posiciones: v.posiciones.map(q => (q.positionId !== p.positionId ? q : { ...q, grupos: q.grupos.map(h => (h.id !== g.id ? h : { ...h, items: ids.map(id => h.items.find(x => x.id === id) as ItemV) })) })) }))
     if (!(await accion({ accion: 'ordenar-items', checklistId: vista.checklistId, positionId: p.positionId, grupoId: g.id, ids })) && !conflicto.current) void cargar()
+  }
+  const mover = async (p: PosV, g: GrupoV, i: ItemV, delta: -1 | 1) => {
+    const visibles = g.items.map(x => x.id), k = visibles.indexOf(i.id), n = k + delta; if (k < 0 || n < 0 || n >= visibles.length) return
+    await reordenar(p, g, moverA(visibles, i.id, n))
   }
   const eliminarGrupo = async (g: GrupoV) => { if (g.items.length > 0 && !(await confirmar(confirmarEliminarSeccion(g.titulo ?? '', g.items.length), { accion: T.eliminarSeccion, peligro: true }))) return; await accion({ accion: 'eliminar-grupo', grupoId: g.id }) }
   const guardarEdicion = async () => {
@@ -235,6 +242,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                     )}
                     <ul className={ui.items}>
                       {g.items.map((i, ii) => (
+                        modoEditar ? <FilaOrdenChecklist key={i.id} texto={i.texto} indice={ii} total={g.items.length} onAbrir={() => setHojaItem(i.id)} onMover={d => void mover(p, g, i, d)} onSoltar={d => void reordenar(p, g, moverA(g.items.map(x => x.id), i.id, d))} /> :
                         <li key={i.id} className={ui.item}>
                           {(
                             <>
