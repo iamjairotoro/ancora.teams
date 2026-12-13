@@ -100,5 +100,17 @@ correr(async () => {
   await prueba('palabra «bloque» en el teléfono: ningún texto del checklist del líder dice «sección»', async () => {
     const t = require(resolver(path.join(RAIZ, 'lib/textos/checklist'))); const todo = Object.values(t.TEXTOS_CHECKLIST).join(' ') + t.confirmarEliminarSeccion('X', 2) + t.confirmarEliminarSeccion('X', 1) + t.añadeA('X')
     assert.ok(!/secci[oó]n|secciones/i.test(todo), 'quedó la palabra «sección»'); assert.equal(t.TEXTOS_CHECKLIST.nuevaSeccion, 'Nuevo bloque'); assert.equal(t.TEXTOS_CHECKLIST.eliminarSeccion, 'Eliminar bloque'); assert.equal(t.TEXTOS_CHECKLIST.sinSeccion, 'Sin bloque') })
+  await prueba('«Añadir ítem» va al bloque donde se toca (no al último): queda al final de ESE bloque, con la posición del bloque; el otro bloque no cambia', async () => {
+    escenario(); await llamar({ accion: 'crear-grupo', checklistId: CL_A, positionId: P1, titulo: 'Al terminar' }); uuidear()
+    const primero = U(230), segundo = db.service_checklist_groups.find(g => g.titulo === 'Al terminar').id
+    const r = await llamar({ accion: 'crear-item', checklistId: CL_A, grupoId: primero, texto: '  Cambiar   baterías ' }); assert.equal(r.status, 200); uuidear()
+    const nuevo = items().find(i => i.texto === 'Cambiar baterías'); assert.deepEqual([nuevo.group_id, nuevo.team_position_id, nuevo.checked], [primero, P1, false])
+    const v = pos(r, P1), gp = v.grupos.find(g => g.id === primero), gs = v.grupos.find(g => g.id === segundo)
+    assert.equal(gp.items[gp.items.length - 1].texto, 'Cambiar baterías', 'al final del bloque donde se tocó'); assert.equal(gs.items.length, 0, 'el último bloque no recibió nada')
+    assert.equal((await llamar({ accion: 'crear-item', checklistId: CL_A, grupoId: primero, texto: ' \n\t ' })).status, 400, 'solo espacios no vale') })
+  await prueba('pantalla: cada bloque tiene su «Añadir ítem» (visible sin modo editar) que manda SU grupo; ya no existe el destino «último bloque»', async () => {
+    const c = sinCom(leer('components/servicio-movil/ChecklistLider.tsx'))
+    assert.ok(/setAgregando\(\{ clave, tipo: 'item', grupoId: g\.id \}\)/.test(c), 'el botón del bloque guarda su grupo'); assert.ok(/destinoDeAlta\(agregando\.clave, agregando\.grupoId \?\? null\)/.test(c))
+    assert.ok(!/reverse\(\)/.test(c), 'sin «último bloque»'); assert.ok(/disabled=\{ocupado \|\| !texto\.trim\(\)\}/.test(c), 'texto obligatorio: sin texto no se guarda') })
   terminar()
 })

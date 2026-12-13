@@ -29,7 +29,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   const [actualizando, setActualizando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [abiertas, setAbiertas] = useState<Set<string> | null>(null)
-  const [agregando, setAgregando] = useState<{ clave: string; tipo: 'item' | 'seccion' } | null>(null)
+  const [agregando, setAgregando] = useState<{ clave: string; tipo: 'item' | 'seccion'; grupoId?: string | null } | null>(null)
   const [editando, setEditando] = useState<{ tipo: 'item' | 'grupo'; id: string } | null>(null)
   const [texto, setTexto] = useState('')
   const [menu, setMenu] = useState<string | null>(null)       // «item:<id>» · «grupo:<id>» · «mover:<id>» · «herramienta»
@@ -131,17 +131,14 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
     if (!texto.trim()) return
     const ok = agregando
       ? await accion(agregando.tipo === 'item'
-        ? { accion: 'crear-item', checklistId: vista.checklistId, ...destinoDeAlta(agregando.clave), texto }
+        ? { accion: 'crear-item', checklistId: vista.checklistId, ...destinoDeAlta(agregando.clave, agregando.grupoId ?? null), texto }
         : { accion: 'crear-grupo', checklistId: vista.checklistId, positionId: positionDe(agregando.clave), titulo: texto })
       : editando ? await accion(editando.tipo === 'item' ? { accion: 'editar-item', itemId: editando.id, texto } : { accion: 'renombrar-grupo', grupoId: editando.id, titulo: texto }) : false
     if (ok) cerrarEdicion()
   }
   const positionDe = (clave: string) => (clave === 'general' ? null : clave)
-  // «Añadir ítem» va a la ÚLTIMA sección de esa posición (si no tiene secciones, queda suelto en la posición); se puede mover después desde el «⋯».
-  const destinoDeAlta = (clave: string) => {
-    const p = vista.posiciones.find(x => llave(x) === clave); const ultimo = p ? [...p.grupos].reverse().find(g => g.id) : undefined
-    return ultimo ? { grupoId: ultimo.id } : { grupoId: null, positionId: positionDe(clave) }
-  }
+  // «Añadir ítem» va al bloque donde se toca (cada bloque tiene su botón): al final de ESE bloque. Sin bloque (ítems sueltos o posición vacía) queda suelto en la posición.
+  const destinoDeAlta = (clave: string, grupoId: string | null) => (grupoId ? { grupoId } : { grupoId: null, positionId: positionDe(clave) })
   const formulario = (placeholder: string, nota?: string) => (
     <form className={ui.form} onSubmit={e => { e.preventDefault(); void guardarEdicion() }}>
       <input className={ui.entrada} value={texto} onChange={e => setTexto(e.target.value)} placeholder={placeholder} aria-label={placeholder} maxLength={200} autoFocus />
@@ -235,14 +232,19 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                         </li>
                       ))}
                     </ul>
+                    {agregando?.clave === clave && agregando.tipo === 'item' && (agregando.grupoId ?? null) === g.id ? formulario(T.escribeItem, g.id ? añadeA(g.titulo ?? T.sinSeccion) : undefined) : (
+                      <div className={ui.pie}>
+                        <button type="button" className="anc-bt anc-bt--s" onClick={() => { cerrarEdicion(); setAgregando({ clave, tipo: 'item', grupoId: g.id }) }}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">{T.anadirItem}</span></button>
+                      </div>
+                    )}
                   </div>
                 ))}
                 {p.total === 0 && p.grupos.length === 0 && <p className={ui.vacio}>{T.sinItems}</p>}
-                {agregando?.clave === clave && agregando.tipo === 'item' ? formulario(T.escribeItem, (() => { const u = [...p.grupos].reverse().find(g => g.id); return u ? añadeA(u.titulo ?? T.sinSeccion) : undefined })())
-                  : agregando?.clave === clave && agregando.tipo === 'seccion' ? formulario(T.tituloSeccion)
+                {agregando?.clave === clave && agregando.tipo === 'seccion' ? formulario(T.tituloSeccion)
+                  : agregando?.clave === clave && agregando.tipo === 'item' && p.grupos.length === 0 ? formulario(T.escribeItem)
                   : (
                     <div className={ui.pie}>
-                      <button type="button" className="anc-bt anc-bt--s" onClick={() => { cerrarEdicion(); setAgregando({ clave, tipo: 'item' }) }}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">{T.anadirItem}</span></button>
+                      {p.grupos.length === 0 && <button type="button" className="anc-bt anc-bt--s" onClick={() => { cerrarEdicion(); setAgregando({ clave, tipo: 'item', grupoId: null }) }}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">{T.anadirItem}</span></button>}
                       <button type="button" className="anc-bt anc-bt--s" onClick={() => { cerrarEdicion(); setAgregando({ clave, tipo: 'seccion' }) }}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">{T.nuevaSeccion}</span></button>
                     </div>
                   )}
