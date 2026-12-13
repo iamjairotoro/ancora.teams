@@ -22,8 +22,6 @@
    ════════════════════════════════════════════════════════════════════════ */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { cargarSupabase } from './supabaseBajoDemanda'
-import { DEFAULT_ORGANIZATION_ID } from './constants'
-import { findMemberByEmail } from './findMemberByEmail'
 import { almacenLocal, borrarBorradores } from './borradorCancion'
 
 export type AuthGateState =
@@ -77,32 +75,30 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
       if (!errSesion || errSesion.name !== 'AuthRetryableFetchError') borrarBorradores(almacenLocal())
       usuarioRef.current = null; setState({ status: 'denied' }); return
     }
-    const email = session.user.email, userId = session.user.id
+    const userId = session.user.id
     // Otra cuenta (otro id) tras una revisión silenciosa: lo de la persona anterior se descarta y se pasa por «Verificando acceso…» como en un ingreso nuevo, sin dejar nada suyo montado.
     if (silenciosa && usuarioRef.current && usuarioRef.current !== userId) { borrarBorradores(almacenLocal(), userId); usuarioRef.current = null; return resolve(false) }
     borrarBorradores(almacenLocal(), userId)      // y los borradores de letra que no sean de esta cuenta
 
-    // Las cuatro consultas son independientes entre sí: salen JUNTAS (antes iban en tres saltos seguidos: roles → dueño → persona → invitación). Ninguna puede CONCEDER nada por fallar:
-    //   · un error al consultar un rol deja ESE rol en falso (y en una revisión silenciosa no cambia nada: se conserva lo que había);
-    //   · «dueño» solo cuenta si además es administrador (sin sesión de administrador nunca hay dueño);
-    //   · una excepción (sin red, cliente caído) en el ingreso es «denied»; en una revisión silenciosa no saca a nadie ni da nada.
-    let resultados: [any, any, any, Awaited<ReturnType<typeof findMemberByEmail>>]
+    // Los hechos (persona y roles) los entrega UNA llamada al servidor, /api/sesion, que hace las cuatro consultas juntas con la sesión de la persona (antes salían del navegador: 4 consultas a Supabase, cada una con su verificación previa).
+    // Ninguna falla puede CONCEDER nada:
+    //   · sin respuesta válida (sin red, 401, 5xx, cuerpo raro, o una respuesta de OTRA cuenta que la de la sesión local) en el ingreso es «denied»; en una revisión silenciosa no saca a nadie ni da nada;
+    //   · un rol solo es verdadero con `true` exacto, y «dueño» solo si además es administrador;
+    //   · si el servidor avisa que alguna consulta falló (`incompleto`), ese dato queda en falso y en una revisión silenciosa se conserva lo que había.
+    let datos: any = null
     try {
-      resultados = await Promise.all([
-        supabase.rpc('is_org_admin', { p_email: email, p_organization_id: DEFAULT_ORGANIZATION_ID }),
-        supabase.rpc('is_any_team_leader', { p_email: email, p_organization_id: DEFAULT_ORGANIZATION_ID }),
-        supabase.rpc('is_org_owner', { p_email: email, p_organization_id: DEFAULT_ORGANIZATION_ID }),
-        findMemberByEmail(email),      // sin distinguir mayúsculas (la misma comparación que usan las funciones de rol)
-      ])
-    } catch { fallar(); return }
-    const [{ data: esAdmin, error: e1 }, { data: esLider, error: e2 }, { data: esDueno, error: e3 }, found] = resultados
-    if (silenciosa && (e1 || e2 || e3 || found.status === 'error')) return      // una falla pasajera al consultar no baja a nadie de rol en silencio
-    const isOrgAdmin = !e1 && esAdmin === true, isAnyTeamLeader = !e2 && esLider === true
-    const isOrgOwner = isOrgAdmin && !e3 && esDueno === true
-    const member = found.status === 'found' ? { id: found.id } : null
+      const r = await fetch('/api/sesion', { cache: 'no-store', credentials: 'same-origin' })
+      if (r.ok) datos = await r.json()
+    } catch { datos = null }
+    if (!datos || typeof datos !== 'object' || datos.userId !== userId || typeof datos.email !== 'string' || !datos.email) { fallar(); return }
+    const incompleto = datos.incompleto !== false
+    if (silenciosa && incompleto) return      // una falla pasajera al consultar no baja a nadie de rol en silencio
+    const isOrgAdmin = datos.isOrgAdmin === true, isAnyTeamLeader = datos.isAnyTeamLeader === true
+    const isOrgOwner = isOrgAdmin && datos.isOrgOwner === true
+    const member = typeof datos.memberId === 'string' && datos.memberId ? { id: datos.memberId } : null
 
     const listo: AuthGateState = {
-      status: 'ready', email, userId, memberId: member?.id || null,
+      status: 'ready', email: datos.email, userId, memberId: member?.id || null,
       isOrgAdmin, isOrgOwner, isAnyTeamLeader,
     }
     usuarioRef.current = userId
