@@ -38,6 +38,8 @@
 .circulo{ display:grid; place-items:center; width:1.75rem; height:1.75rem; box-sizing:border-box; border-radius:50%; border:2px solid var(--anc-ink-4); color:var(--anc-on-ok); }
 .hecho .circulo{ background:var(--anc-ok); border-color:var(--anc-ok); }
 .itemTexto{ display:flex; flex-direction:column; gap:.125rem; flex:1; min-width:0; font-size:var(--fs-1rem); font-weight:var(--w-fuerte); line-height:1.3; color:var(--anc-ink); overflow-wrap:anywhere; }
+.itemTextoBtn{ align-items:flex-start; padding:.25rem 0; border:0; background:none; text-align:left; font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.itemTextoBtn:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; border-radius:.5rem; }
 .itemTexto small{ font-size:var(--fs-max-11px-p75rem); font-weight:var(--w-medio); color:var(--anc-ink-3); }
 .tachado > span:first-child{ text-decoration:line-through; color:var(--anc-ink-3); }
 .pie{ display:flex; flex-wrap:wrap; gap:var(--anc-btn-sep); }      /* los dos botones son `anc-bt anc-bt--s` (ancho completo): quedan apilados, separados 8 px */

@@ -29,6 +29,8 @@ export const TEXTOS_CHECKLIST = {
   guardar: 'Guardar',
   cancelar: 'Cancelar',
   editarTexto: 'Editar texto',
+  editarItem: 'Editar ítem',
+  queHayQueHacer: 'Qué hay que hacer',
   moverAOtroGrupo: 'Mover a otro grupo',
   moverTitulo: 'Mover a…',
   sinSeccion: 'Sin bloque',
@@ -62,6 +64,8 @@ export const TEXTOS_CHECKLIST = {
 export const listosDe = (listos: number, total: number): string => `${listos} de ${total} listos`
 export const faltan = (n: number): string => `Faltan ${n}`
 export const marcadoPor = (quien: string, hora: string): string => `${quien} · ${hora}`
+/** Dentro de la hoja «Editar ítem»: quién y cuándo marcó. */
+export const marcadoPorBanner = (quien: string, hora: string): string => `Marcado por ${quien} · ${hora}`
 export const loMarcasteTu = (hora: string): string => `Lo marcaste tú · ${hora}`
 /** «Pasará a Luces»: al elegir un destino de otra posición. */
 export const pasaraA = (posicion: string): string => `Pasará a ${posicion}`

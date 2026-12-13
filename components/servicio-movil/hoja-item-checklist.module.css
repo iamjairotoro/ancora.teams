@@ -1,0 +1,16 @@
+/* La hoja «Editar ítem» del checklist del líder (teléfono). Mismos tokens y medidas que la hoja del Orden (hoja-bloque-orden.module.css); nada nuevo. */
+.form{ display:flex; flex-direction:column; gap:0.875rem; }
+.campo{ display:flex; flex-direction:column; gap:0.375rem; min-width:0; }
+.etiqueta{ font-size:var(--fs-p8125rem); font-weight:var(--w-fuerte); color:var(--anc-ink-3); }
+.entrada{ box-sizing:border-box; width:100%; min-height:max(44px, 3rem); padding:0 0.75rem; border:1px solid var(--anc-rule); border-radius:0.75rem; background:var(--anc-panel); color:var(--anc-ink); font:inherit; font-size:var(--fs-16px); }
+.entrada:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:1px; }
+.marca{ display:flex; align-items:center; gap:0.625rem; padding:0.5rem 0.75rem; border-radius:0.875rem; background:var(--anc-sunk); color:var(--anc-ink-2); font-size:var(--fs-p875rem); }
+.marca span{ flex:1; min-width:0; overflow-wrap:anywhere; }
+.desmarcar{ flex:none; min-height:max(44px, 2.75rem); padding:0 0.875rem; border:1px solid var(--anc-rule); border-radius:0.75rem; background:var(--anc-panel); color:var(--anc-ink); font:inherit; font-size:var(--fs-p875rem); font-weight:var(--w-boton); cursor:pointer; }
+.desmarcar:disabled{ opacity:.45; cursor:default; }
+.desmarcar:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
+.pie{ position:sticky; bottom:0; display:flex; flex-direction:column; gap:0.625rem; margin-top:0.25rem; padding:0.5rem 0 0; background:var(--anc-panel-solid); }
+.guardar{ display:flex; align-items:center; justify-content:center; width:100%; box-sizing:border-box; min-height:max(44px, 2.875rem); border:0; border-radius:0.8125rem; font:inherit; font-size:var(--fs-p9375rem); font-weight:var(--w-boton); cursor:pointer; background:var(--anc-accent); color:var(--anc-on-accent); }
+.guardar:disabled{ opacity:.45; cursor:default; }
+.guardar:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
+.error{ margin:0; font-size:var(--fs-p875rem); color:var(--anc-no); }

@@ -112,5 +112,16 @@ correr(async () => {
     const c = sinCom(leer('components/servicio-movil/ChecklistLider.tsx'))
     assert.ok(/setAgregando\(\{ clave, tipo: 'item', grupoId: g\.id \}\)/.test(c), 'el botón del bloque guarda su grupo'); assert.ok(/destinoDeAlta\(agregando\.clave, agregando\.grupoId \?\? null\)/.test(c))
     assert.ok(!/reverse\(\)/.test(c), 'sin «último bloque»'); assert.ok(/disabled=\{ocupado \|\| !texto\.trim\(\)\}/.test(c), 'texto obligatorio: sin texto no se guarda') })
+  await prueba('editar el texto de un ítem YA marcado: cambia solo el texto; sigue marcado y conserva quién y cuándo; sin texto o con solo espacios se rechaza y no cambia nada', async () => {
+    escenario(); const antes = { ...it(U(302)) }; assert.equal(antes.checked, true)
+    const r = await llamar({ accion: 'editar-item', itemId: U(302), texto: '  Probar   el micrófono inalámbrico ' }); assert.equal(r.status, 200)
+    const d = it(U(302)); assert.equal(d.texto, 'Probar el micrófono inalámbrico'); assert.deepEqual([d.checked, d.checked_by_member_id, d.checked_at, d.group_id, d.team_position_id, d.sort_order], [antes.checked, antes.checked_by_member_id, antes.checked_at, antes.group_id, antes.team_position_id, antes.sort_order], 'nada más cambió')
+    const v = pos(r, P1).grupos.flatMap(g => g.items).find(i => i.id === U(302)); assert.equal(v.checked, true); assert.equal(v.marca.hora, '2099-01-04T13:30:00Z'); assert.ok(v.marca.yo, 'quién marcó se conserva')
+    for (const texto of ['', '   ', null]) assert.equal((await llamar({ accion: 'editar-item', itemId: U(302), texto })).status, 400); assert.equal(it(U(302)).texto, 'Probar el micrófono inalámbrico') })
+  await prueba('pantalla: la hoja «Editar ítem» (HojaBase) se abre desde «Editar texto» y tocando el ítem; guarda por editar-item sin tocar la marca; muestra «Marcado por X · hora»; ya no hay edición en línea de ítems', async () => {
+    const c = sinCom(leer('components/servicio-movil/ChecklistLider.tsx')), h = sinCom(leer('components/servicio-movil/HojaItemChecklist.tsx'))
+    assert.ok(/setHojaItem\(i\.id\)/.test(c) && /<HojaItemChecklist/.test(c) && /accion\(\{ accion: 'editar-item', itemId: it!\.id, texto: t \}\)/.test(c)); assert.ok(!/itemEdita/.test(c))
+    assert.ok(/import HojaBase from '\.\.\/admin-movil\/HojaBase'/.test(h) && /marcadoPorBanner\(marca\.quien \|\| '—', marca\.hora\)/.test(h) && /disabled=\{guardando \|\| !valor\.trim\(\)\}/.test(h)); assert.ok(!/supabase|fetch\(/i.test(h), 'la hoja no escribe nada directo')
+    const t = require(resolver(path.join(RAIZ, 'lib/textos/checklist'))); assert.equal(t.marcadoPorBanner('Ana', '10:32'), 'Marcado por Ana · 10:32') })
   terminar()
 })

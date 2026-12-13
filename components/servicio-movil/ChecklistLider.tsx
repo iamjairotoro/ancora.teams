@@ -8,6 +8,7 @@ import MenuFlotante from '@/components/MenuFlotante'
 import Presente from '@/components/Presente'
 import EsqueletoLista from './EsqueletoLista'
 import PlantillasChecklist from './PlantillasChecklist'
+import HojaItemChecklist from './HojaItemChecklist'
 import { confirmar } from '@/lib/ventanas/ventanas'
 import { TEXTOS_CHECKLIST as T, añadeA, confirmarEliminarMarcado, confirmarEliminarSeccion, faltan, listosDe, marcadoPor, loMarcasteTu, pasaraA } from '@/lib/textos/checklist'
 import { TEXTOS_SERVICIO as TS } from '@/lib/textos/servicio'
@@ -30,7 +31,8 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   const [aviso, setAviso] = useState<string | null>(null)
   const [abiertas, setAbiertas] = useState<Set<string> | null>(null)
   const [agregando, setAgregando] = useState<{ clave: string; tipo: 'item' | 'seccion'; grupoId?: string | null } | null>(null)
-  const [editando, setEditando] = useState<{ tipo: 'item' | 'grupo'; id: string } | null>(null)
+  const [editando, setEditando] = useState<{ tipo: 'grupo'; id: string } | null>(null)
+  const [hojaItem, setHojaItem] = useState<string | null>(null)       // el ítem de la hoja «Editar ítem»
   const [texto, setTexto] = useState('')
   const [menu, setMenu] = useState<string | null>(null)       // «item:<id>» · «grupo:<id>» · «mover:<id>» · «herramienta»
   const [ocupado, setOcupado] = useState(false)
@@ -119,6 +121,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
     ...p.grupos.filter(g => g.id).map(g => ({ clave: `g:${g.id}`, etiqueta: p.positionId ? `${p.nombre} · ${g.titulo ?? T.sinSeccion}` : `${T.general} · ${g.titulo ?? T.sinSeccion}`, grupoId: g.id, positionId: p.positionId, posNombre: p.nombre })),
     { clave: `p:${p.positionId ?? 'general'}`, etiqueta: p.positionId ? `${p.nombre} · ${T.sinSeccion}` : T.general, grupoId: null as string | null, positionId: p.positionId, posNombre: p.nombre },
   ])
+  const itemDeHoja = hojaItem ? vista.posiciones.flatMap(p => p.grupos.flatMap(g => g.items)).find(x => x.id === hojaItem) ?? null : null
   const pct = vista.total > 0 ? Math.round((vista.listos / vista.total) * 100) : 0
 
   const marcar = async (i: ItemV) => {
@@ -133,7 +136,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
       ? await accion(agregando.tipo === 'item'
         ? { accion: 'crear-item', checklistId: vista.checklistId, ...destinoDeAlta(agregando.clave, agregando.grupoId ?? null), texto }
         : { accion: 'crear-grupo', checklistId: vista.checklistId, positionId: positionDe(agregando.clave), titulo: texto })
-      : editando ? await accion(editando.tipo === 'item' ? { accion: 'editar-item', itemId: editando.id, texto } : { accion: 'renombrar-grupo', grupoId: editando.id, titulo: texto }) : false
+      : editando ? await accion({ accion: 'renombrar-grupo', grupoId: editando.id, titulo: texto }) : false
     if (ok) cerrarEdicion()
   }
   const positionDe = (clave: string) => (clave === 'general' ? null : clave)
@@ -200,18 +203,18 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                     <ul className={ui.items}>
                       {g.items.map(i => (
                         <li key={i.id} className={ui.item}>
-                          {editando?.tipo === 'item' && editando.id === i.id ? <div className={ui.itemEdita}>{formulario(T.escribeItem)}</div> : (
+                          {(
                             <>
                               <button type="button" role="checkbox" aria-checked={i.checked} aria-label={i.texto} className={`${ui.marca}${i.checked ? ` ${ui.hecho}` : ''}`} onClick={() => void marcar(i)}>
                                 <span className={ui.circulo} aria-hidden="true">{i.checked && <Check size={16} strokeWidth={3} />}</span>
                               </button>
-                              <span className={`${ui.itemTexto}${i.checked ? ` ${ui.tachado}` : ''}`}><span>{i.texto}</span>
-                                {i.checked && i.marca && <small>{i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPor(i.marca.nombre || '—', hora(i.marca.hora))}</small>}</span>
+                              <button type="button" className={`${ui.itemTexto} ${ui.itemTextoBtn}${i.checked ? ` ${ui.tachado}` : ''}`} onClick={() => setHojaItem(i.id)} aria-label={`${T.editarItem}: ${i.texto}`}><span>{i.texto}</span>
+                                {i.checked && i.marca && <small>{i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPor(i.marca.nombre || '—', hora(i.marca.hora))}</small>}</button>
                               <div className={ui.ancla}>
                                 <button type="button" className="anc-rowMore" style={{ opacity: 1 }} aria-label={`${T.accionesDeItem}: ${i.texto}`} aria-haspopup="menu" onClick={() => setMenu(m => (m === `item:${i.id}` ? null : `item:${i.id}`))}><MoreHorizontal size={16} /></button>
                                 {menu === `item:${i.id}` && (
                                   <MenuFlotante titulo={T.accionesDeItem} onCerrar={() => setMenu(null)}>
-                                    <button onClick={() => { setMenu(null); setTexto(i.texto); setEditando({ tipo: 'item', id: i.id }) }}>{T.editarTexto}</button>
+                                    <button onClick={() => { setMenu(null); setHojaItem(i.id) }}>{T.editarTexto}</button>
                                     <button onClick={() => setTimeout(() => setMenu(`mover:${i.id}`), 0)}>{T.moverAOtroGrupo}</button>
                                     <div className="anc-rowMenuSep" />
                                     <button className="anc-rowMenuDanger" onClick={() => { setMenu(null); void eliminarItem(i) }}><Trash2 size={13} /> {T.eliminar}</button>
@@ -259,6 +262,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
         <p className={ui.nota}>{T.actualizaNota}</p>
         <button type="button" className={ui.actualizar} onClick={() => void cargar()} disabled={actualizando}>{actualizando ? T.actualizando : T.actualizar}</button>
       </div>
+      <Presente abierta={!!itemDeHoja} valor={itemDeHoja}>{it => <HojaItemChecklist key={it!.id} texto={it!.texto} marca={it!.checked && it!.marca ? { quien: it!.marca.nombre, yo: it!.marca.yo, hora: hora(it!.marca.hora) } : null} onGuardar={t => accion({ accion: 'editar-item', itemId: it!.id, texto: t })} onCerrar={() => setHojaItem(null)} />}</Presente>
       <Presente abierta={!!(plantillas && vista.checklistId)} valor={vista.checklistId}>{checklistId => <PlantillasChecklist checklistId={checklistId!} equipo={nombre} onCerrar={() => setPlantillas(false)} onVista={v => aplicar(v)} onInforme={setInforme} />}</Presente>
     </div>
   )
