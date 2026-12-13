@@ -39,16 +39,15 @@ Forma correcta en Postgres: un `REVOKE` de columna **no** funciona si existe el 
 - La prueba de (a)5 se queda en `verificar.sh` para que nadie vuelva a pedir `token` o `select('*')` desde el navegador.
 - Cuando los pendientes 053a/b/c (cerrar la escritura) estén en `main`, revisar que no contradigan esta migración.
 
-## Rotación (decisión de Claudia, aparte)
-Los tokens ya fueron legibles con la llave pública. Cerrar la lectura no invalida los que alguien ya haya copiado. Rotar los 42 tokens (nuevo valor, y reenviar el enlace a quien lo use) es una decisión aparte, con su propia comunicación a las personas.
+## Rotación
+**Decisión de Claudia (2026-12-13): NO rotar los tokens ahora**: rompería enlaces ya enviados y sesiones del portal. Cerrar la lectura no invalida los que alguien ya haya copiado; se reconsidera solo ante señales de uso indebido.
 
-## Discrepancias a resolver antes de ejecutar
-- `docs/PENDIENTES-code.md` dice que 053a/b/c cerraron `services`/`service_blocks`/`invitations` en la base, pero `pg_policies` vivo (12-dic) aún muestra «public read invitations» `using (true)` y «public read services/service_blocks». Confirmar el estado real con una consulta de solo lectura a `pg_policies` y `information_schema.role_table_grants` antes de armar el SQL.
-- La rama `cerrar-services-invitations` no está en `main` ni en `dev`.
+## Estado real (resuelto el 2026-12-13)
+Con el `pg_policies` vivo: `invitations` tiene solo «public read invitations» (SELECT, `{public}`, `using (true)`) y ninguna política de escritura. 053 cerró la escritura; **la lectura sigue abierta**. La rama `cerrar-services-invitations` sigue sin estar en `main` ni en `dev`. Antes de armar el SQL de (b) todavía hay que ver, de solo lectura, `information_schema.role_table_grants` (privilegios de tabla/columna), que `pg_policies` no muestra.
 
 ## Orden de ejecución
 1. (a) auditoría + columnas explícitas + prueba (c), en `dev`. Pasadas las pantallas, revisión de Claudia.
 2. Merge a `main` con OK de Claudia, fuera de días de servicio, y despliegue verificado.
 3. Verificación de solo lectura del estado real de privilegios y políticas.
 4. (b) SQL + rollback + verificación mostrados a Claudia; ella ejecuta a mano; se verifica.
-5. Decidir la rotación de tokens.
+5. Rotación de tokens: no, salvo señales de uso indebido.
