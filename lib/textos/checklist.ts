@@ -39,6 +39,9 @@ export const TEXTOS_CHECKLIST = {
   itemEliminado: 'Ítem eliminado',
   bloqueEliminado: 'Bloque eliminado',
   marcarTodo: 'Marcar todo',
+  seleccionarVarios: 'Seleccionar varios',
+  moverA: 'Mover a…',
+  marcarSel: 'Marcar',
   desmarcarTodo: 'Desmarcar todo',
   cambioElBloque: 'Otra persona cambió este bloque. Ya lo actualizamos: inténtalo de nuevo.',
   editarItem: 'Editar ítem',
@@ -85,6 +88,15 @@ export const pasaraA = (posicion: string): string => `Pasará a ${posicion}`
 export const confirmarEliminarMarcado = 'Este ítem ya está marcado. Si lo eliminas, se pierde quién y cuándo lo marcó.'
 export const confirmarEliminarSeccion = (titulo: string, n: number): string => `${n === 1 ? 'Se eliminará 1 ítem' : `Se eliminarán ${n} ítems`} junto con el bloque «${titulo}». ¿Eliminar el bloque?`
 export const añadeA = (titulo: string): string => `Se añade a «${titulo}»`
+export const seleccionados = (n: number): string => (n === 1 ? '1 seleccionado' : `${n} seleccionados`)
+/** Aviso de «Deshacer» tras eliminar uno o varios ítems. */
+export const itemsEliminados = (n: number): string => (n === 1 ? 'Ítem eliminado' : `${n} ítems eliminados`)
+/** Confirmación de eliminar ítems elegidos en lote: cuántos son y, si alguno ya está marcado, que se pierde quién y cuándo. */
+export const confirmarEliminarLote = (n: number, marcados: number): string => {
+  const cuerpo = n === 1 ? 'Se eliminará 1 ítem' : `Se eliminarán ${n} ítems`
+  const m = marcados === 0 ? '' : marcados === 1 ? ', 1 ya marcado: se pierde quién y cuándo lo marcó' : `, ${marcados} ya marcados: se pierde quién y cuándo los marcó`
+  return `${cuerpo}${m}. ${n === 1 ? '¿Eliminarlo?' : '¿Eliminarlos?'}`
+}
 export const itemsDe = (n: number): string => contar(n, 'ítem', 'ítems')
 
 // ── plantillas ──

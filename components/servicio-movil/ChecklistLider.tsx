@@ -13,7 +13,7 @@ import FilaOrdenChecklist from './FilaOrdenChecklist'
 import { aplicarOrdenVisible, moverA } from '@/lib/checklist/orden'
 import { confirmar } from '@/lib/ventanas/ventanas'
 import { crearEliminacionDiferida, type EliminacionDiferida } from '@/lib/checklist/eliminacionDiferida'
-import { TEXTOS_CHECKLIST as T, añadeA, confirmarEliminarMarcado, confirmarEliminarSeccion, faltan, listosDe, marcadoPor, loMarcasteTu, pasaraA } from '@/lib/textos/checklist'
+import { TEXTOS_CHECKLIST as T, añadeA, confirmarEliminarMarcado, confirmarEliminarSeccion, confirmarEliminarLote, faltan, itemsEliminados, listosDe, marcadoPor, seleccionados, loMarcasteTu, pasaraA } from '@/lib/textos/checklist'
 import { TEXTOS_SERVICIO as TS } from '@/lib/textos/servicio'
 import ui from './checklist-lider.module.css'
 
@@ -36,6 +36,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   const [abiertas, setAbiertas] = useState<Set<string> | null>(null)
   const [agregando, setAgregando] = useState<{ clave: string; tipo: 'item' | 'seccion'; grupoId?: string | null } | null>(null)
   const [editando, setEditando] = useState<{ tipo: 'grupo'; id: string } | null>(null)
+  const [seleccion, setSeleccion] = useState<string[] | null>(null)       // «Seleccionar varios»: los ids elegidos (null = fuera de ese modo)
   const [modoEditar, setModoEditar] = useState(false)                    // «Editar» arriba: asas y Subir/Bajar para reordenar
   const [hojaItem, setHojaItem] = useState<string | null>(null)       // el ítem de la hoja «Editar ítem»
   const [texto, setTexto] = useState('')
@@ -105,14 +106,16 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
     <div className={ui.cab}>
       <div><h2 className={ui.titulo}>{nombre}</h2><p className={ui.intro}>{T.liderIntro}</p></div>
       <div className={ui.acciones}>
-        {vista.checklistId && <button type="button" className={ui.plantillasBtn} aria-pressed={modoEditar} onClick={() => { setModoEditar(m => !m); setMenu(null); cerrarEdicion() }}>{modoEditar ? T.salirModoEditar : T.modoEditar}</button>}
+        {vista.checklistId && <button type="button" className={ui.plantillasBtn} aria-pressed={modoEditar} onClick={() => { setModoEditar(m => !m); setSeleccion(null); setMenu(null); cerrarEdicion() }}>{modoEditar ? T.salirModoEditar : T.modoEditar}</button>}
         {vista.checklistId && <button type="button" className={ui.plantillasBtn} onClick={() => setPlantillas(true)}>{T.plantillas}</button>}
-      {onQuitarHerramienta && (
+      {(onQuitarHerramienta || vista.checklistId) && (
         <div className={ui.ancla}>
           <button type="button" className="anc-rowMore" style={{ opacity: 1 }} aria-label={T.accionesDelChecklist} aria-haspopup="menu" onClick={() => setMenu(m => (m === 'herramienta' ? null : 'herramienta'))}><MoreHorizontal size={16} /></button>
           {menu === 'herramienta' && (
             <MenuFlotante titulo={T.accionesDelChecklist} onCerrar={() => setMenu(null)}>
-              <button className="anc-rowMenuDanger" onClick={() => { setMenu(null); onQuitarHerramienta() }}><Trash2 size={13} /> {TS.quitarHerramienta}</button>
+              {vista.checklistId && <button disabled={vista.total === 0} onClick={() => { setMenu(null); setModoEditar(false); cerrarEdicion(); setSeleccion([]) }}>{T.seleccionarVarios}</button>}
+              {vista.checklistId && onQuitarHerramienta && <div className="anc-rowMenuSep" />}
+              {onQuitarHerramienta && <button className="anc-rowMenuDanger" onClick={() => { setMenu(null); onQuitarHerramienta() }}><Trash2 size={13} /> {TS.quitarHerramienta}</button>}
             </MenuFlotante>
           )}
         </div>
@@ -151,7 +154,11 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
     if (!(await accion({ accion: 'marcar', itemId: i.id, checked: !i.checked }))) void cargar()      // no se guardó: se vuelve a lo que dice el servidor
   }
   // «Eliminar» esconde el ítem y da PLAZO_DESHACER ms para «Deshacer»; pasado el plazo el servidor lo borra (lib/checklist/eliminacionDiferida.ts). Si se cierra la pantalla antes, el ítem queda.
-  borrar.current = async claves => { for (const k of claves) await accion(k.startsWith('g:') ? { accion: 'eliminar-grupo', grupoId: k.slice(2), conItems: true } : { accion: 'eliminar-item', itemId: k.slice(2) }) }      // «i:<id>» = un ítem; «g:<id>» = un bloque con sus ítems
+  borrar.current = async claves => {
+    const itemIds = claves.filter(k => k.startsWith('i:')).map(k => k.slice(2))
+    if (itemIds.length === 1) await accion({ accion: 'eliminar-item', itemId: itemIds[0] }); else if (itemIds.length > 1) await accion({ accion: 'eliminar-items', itemIds })      // varios ítems: UNA sola petición
+    for (const k of claves.filter(x => x.startsWith('g:'))) await accion({ accion: 'eliminar-grupo', grupoId: k.slice(2), conItems: true })
+  }      // «i:<id>» = un ítem; «g:<id>» = un bloque con sus ítems
   const eliminarItem = async (i: ItemV) => {
     if (i.checked && !(await confirmar(confirmarEliminarMarcado, { accion: T.eliminar, peligro: true }))) return
     await diferida.current!.programar([`i:${i.id}`]); setDeshacer(T.itemEliminado)
@@ -182,6 +189,16 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
     setVista(v => v && ({ ...v, posiciones: v.posiciones.map(q => (q.positionId !== p.positionId ? q : { ...q, grupos: [...q.grupos.filter(h => !h.id), ...ids.map(id => q.grupos.find(h => h.id === id) as GrupoV)] })) }))
     if (!(await accion({ accion: 'ordenar-grupos', checklistId: vista.checklistId, positionId: p.positionId, ids })) && !conflicto.current) void cargar()
   }
+  const todosLosItems = posiciones.flatMap(p => p.grupos.flatMap(g => g.items))
+  const elegidos = todosLosItems.filter(i => seleccion?.includes(i.id))      // en el orden de la pantalla
+  const alternarSel = (id: string) => setSeleccion(s => (s ? (s.includes(id) ? s.filter(x => x !== id) : [...s, id]) : s))
+  const salirSeleccion = () => { setSeleccion(null); setMenu(null) }
+  const marcarSel = async () => { if (elegidos.length === 0) return; if (await accion({ accion: 'marcar-items', itemIds: elegidos.map(i => i.id), checked: !elegidos.every(i => i.checked) })) salirSeleccion() }
+  const moverSel = async (d: { grupoId: string | null; positionId: string | null }) => { if (elegidos.length === 0) return; if (await accion({ accion: 'mover-items', itemIds: elegidos.map(i => i.id), grupoId: d.grupoId, positionId: d.grupoId ? undefined : d.positionId })) salirSeleccion() }
+  const eliminarSel = async () => {
+    if (elegidos.length === 0 || !(await confirmar(confirmarEliminarLote(elegidos.length, elegidos.filter(i => i.checked).length), { accion: T.eliminar, peligro: true }))) return
+    await diferida.current!.programar(elegidos.map(i => `i:${i.id}`)); setDeshacer(itemsEliminados(elegidos.length)); salirSeleccion()
+  }
   const marcarBloque = (g: GrupoV) => accion({ accion: 'marcar-grupo', grupoId: g.id, checked: !g.items.every(i => i.checked) })
   const guardarEdicion = async () => {
     if (!texto.trim()) return
@@ -204,7 +221,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   )
 
   return (
-    <div className={ui.raiz}>
+    <div className={`${ui.raiz}${seleccion !== null ? ` ${ui.conBarra}` : ''}`}>
       {cabecera}
       {informe && <p role="status" className={ui.informe}>{informe}</p>}
       <section className={ui.progreso} aria-live="polite">
@@ -258,6 +275,12 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                     )}
                     <ul className={ui.items}>
                       {g.items.map((i, ii) => (
+                        seleccion !== null ? (() => { const sel = seleccion.includes(i.id); return (
+                          <li key={i.id} className={`${ui.item}${sel ? ` ${ui.seleccionado}` : ''}`}>
+                            <button type="button" role="checkbox" aria-checked={sel} aria-label={i.texto} className={`${ui.marca}${sel ? ` ${ui.hecho}` : ''}`} onClick={() => alternarSel(i.id)}><span className={ui.circulo} aria-hidden="true">{sel && <Check size={16} strokeWidth={3} />}</span></button>
+                            <button type="button" className={`${ui.itemTexto} ${ui.itemTextoBtn}${i.checked ? ` ${ui.tachado}` : ''}`} onClick={() => alternarSel(i.id)}><span>{i.texto}</span>
+                              {i.checked && i.marca && <small>{i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPor(i.marca.nombre || '—', hora(i.marca.hora))}</small>}</button>
+                          </li>) })() :
                         modoEditar ? <FilaOrdenChecklist key={i.id} texto={i.texto} indice={ii} total={g.items.length} onAbrir={() => setHojaItem(i.id)} onMover={d => void mover(p, g, i, d)} onSoltar={d => void reordenar(p, g, moverA(g.items.map(x => x.id), i.id, d))} /> :
                         <li key={i.id} className={ui.item}>
                           {(
@@ -317,6 +340,23 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
         )
       })}
       {aviso && <p role="alert" className={ui.aviso}>{aviso}</p>}
+      {seleccion !== null && (
+        <div className={ui.barraSel} role="region" aria-label={T.seleccionarVarios}>
+          <div className={ui.barraFila}><b aria-live="polite">{seleccionados(elegidos.length)}</b><button type="button" className={ui.cancelar} onClick={salirSeleccion}>{T.cancelar}</button></div>
+          <div className={ui.barraBtns}>
+            <div className={ui.ancla}>
+              <button type="button" className={ui.guardar} disabled={ocupado || elegidos.length === 0} aria-haspopup="menu" onClick={() => setMenu(m => (m === 'mover-lote' ? null : 'mover-lote'))}>{T.moverA}</button>
+              {menu === 'mover-lote' && (
+                <MenuFlotante titulo={T.moverTitulo} onCerrar={() => setMenu(null)}>
+                  {destinos.map(d => <button key={d.clave} className={ui.destino} onClick={() => { setMenu(null); void moverSel({ grupoId: d.grupoId, positionId: d.positionId }) }}><span>{d.etiqueta}</span></button>)}
+                </MenuFlotante>
+              )}
+            </div>
+            <button type="button" className={ui.cancelar} disabled={ocupado || elegidos.length === 0} onClick={() => void marcarSel()}>{elegidos.length > 0 && elegidos.every(i => i.checked) ? T.desmarcar : T.marcarSel}</button>
+            <button type="button" className={ui.cancelar} disabled={ocupado || elegidos.length === 0} onClick={() => void eliminarSel()}>{T.eliminar}</button>
+          </div>
+        </div>
+      )}
       {deshacer && <div className={ui.deshacer} role="status"><span>{deshacer}</span><button type="button" onClick={deshacerEliminar}>{T.deshacer}</button></div>}
       <p className={ui.nota}>{T.nominaNota}</p>
       <div className={ui.centro}>

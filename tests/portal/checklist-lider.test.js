@@ -202,5 +202,31 @@ correr(async () => {
     assert.ok(/accion: 'ordenar-grupos', checklistId: vista\.checklistId, positionId: p\.positionId, ids \}/.test(c)); assert.deepEqual([t.marcarTodo, t.desmarcarTodo, t.eliminarSeccion, t.bloqueEliminado, t.nuevaSeccion], ['Marcar todo', 'Desmarcar todo', 'Eliminar bloque', 'Bloque eliminado', 'Nuevo bloque'])
     assert.ok(/!\(g\.id && oc\.has\(`g:\$\{g\.id\}`\)\)/.test(c) && /!oc\.has\(`i:\$\{i\.id\}`\)/.test(c), 'lo eliminado (con plazo) se esconde: bloques e ítems')
     assert.ok(/T\.nuevaSeccion/.test(c) && /tipo: 'seccion'/.test(c), '«Nuevo bloque» sigue al final de cada posición') })
+  await prueba('en lote: eliminar, marcar y mover ítems elegidos — cada acción toca SOLO esos ids; marcar no pisa quién y cuándo de lo ya marcado; mover los deja al final del destino en el orden mandado y conserva marcas', async () => {
+    escenario(); const e1 = await llamar({ accion: 'eliminar-items', itemIds: [U(301), U(303)] }); assert.equal(e1.status, 200); assert.ok(!it(U(301)) && !it(U(303)), 'los elegidos se fueron'); assert.ok(it(U(302)) && it(U(304)) && it(U(305)), 'los demás quedan (también los de otro checklist)')
+    escenario(); const m = await llamar({ accion: 'marcar-items', itemIds: [U(301), U(302), U(303)], checked: true }); assert.equal(m.status, 200)
+    assert.deepEqual([it(U(301)).checked, it(U(301)).checked_by_member_id, it(U(303)).checked], [true, O1, true]); assert.equal(it(U(302)).checked_at, '2099-01-04T13:30:00Z', 'lo ya marcado conserva cuándo'); assert.equal(it(U(304)).checked, false, 'los no elegidos no cambian')
+    const d = await llamar({ accion: 'marcar-items', itemIds: [U(301), U(302)], checked: false }); assert.equal(d.status, 200); for (const id of [U(301), U(302)]) assert.deepEqual([it(id).checked, it(id).checked_by_member_id, it(id).checked_at], [false, null, null]); assert.equal(it(U(303)).checked, true, 'fuera de la selección no se toca')
+    escenario(); const v = await llamar({ accion: 'mover-items', itemIds: [U(302), U(301)], grupoId: U(231) }); assert.equal(v.status, 200)
+    for (const id of [U(301), U(302)]) assert.deepEqual([it(id).group_id, it(id).team_position_id], [U(231), G33]); const orden = ordenDe(v, G33, U(231)); assert.deepEqual(orden.slice(-2), [U(302), U(301)], 'al final y en el orden mandado'); assert.equal(it(U(302)).checked, true); assert.equal(it(U(302)).checked_by_member_id, O1)
+    const s2 = await llamar({ accion: 'mover-items', itemIds: [U(303)], grupoId: null, positionId: P1 }); assert.equal(s2.status, 200); assert.deepEqual([it(U(303)).group_id, it(U(303)).team_position_id], [null, P1], 'suelto en la posición')
+    const sinFicha = e => L.ejecutarComoLider(admin, async () => ({ ok: true, memberId: null }), e); assert.equal((await sinFicha({ accion: 'marcar-items', itemIds: [U(304)], checked: true })).status, 403); assert.equal(it(U(304)).checked, false) })
+  await prueba('en lote, lo ajeno se rechaza ENTERO: un ítem de otro checklist o equipo, uno que no existe, ids repetidos, mal formados, vacíos o de más de 500 → nada cambia', async () => {
+    escenario(); const antes = JSON.stringify(db.service_checklist_items)
+    for (const a of ['eliminar-items', 'marcar-items', 'mover-items']) {
+      const extra = a === 'marcar-items' ? { checked: true } : a === 'mover-items' ? { grupoId: U(231) } : {}
+      for (const ids of [[U(301), U(305)], [U(305), U(301)], [U(301), U(399)], [U(399)]]) { const r = await llamar({ accion: a, itemIds: ids, ...extra }); assert.deepEqual([r.status, r.body], [403, { error: 'No autorizado' }], `${a} ${JSON.stringify(ids)}`) }
+      for (const ids of [[], 'x', null, [U(301), U(301)], [U(301), 'no-uuid'], Array.from({ length: L.MAX_LOTE + 1 }, (_, i) => U(2000 + i))]) { const r = await llamar({ accion: a, itemIds: ids, ...extra }); assert.ok([400, 403].includes(r.status), `${a} ${JSON.stringify(ids).slice(0, 30)}`) } }
+    assert.equal((await llamar({ accion: 'marcar-items', itemIds: [U(301)], checked: 'si' })).status, 400); assert.equal((await llamar({ accion: 'mover-items', itemIds: [U(301)], grupoId: U(233) })).status, 400, 'destino de otro checklist')
+    assert.equal((await llamar({ accion: 'mover-items', itemIds: [U(301)], grupoId: null, positionId: P2 })).status, 400, 'posición de otro equipo'); assert.equal(JSON.stringify(db.service_checklist_items), antes, 'nada cambió')
+    escenario(false); equipos.add(TT); assert.equal((await llamar({ accion: 'eliminar-items', itemIds: [U(301), U(302)] })).status, 403, 'un líder de otro equipo no toca el checklist de A'); assert.ok(it(U(301)) && it(U(302))) })
+  await prueba('pantalla: «Seleccionar varios» (menú ⋯) con barra Mover a… / Marcar / Eliminar; Eliminar con aviso, Deshacer y una sola petición; Marcar/Mover mandan los ids elegidos', async () => {
+    const c = sinCom(leer('components/servicio-movil/ChecklistLider.tsx')), t = require(resolver(path.join(RAIZ, 'lib/textos/checklist')))
+    for (const a of ['mover-items', 'marcar-items', 'eliminar-items']) assert.ok(c.includes(`'${a}'`), a)
+    assert.ok(/T\.seleccionarVarios/.test(c) && /seleccion !== null/.test(c) && /role="checkbox" aria-checked=\{sel\}/.test(c) && /T\.moverA/.test(c) && /T\.cancelar/.test(c))
+    assert.ok(/accion: 'marcar-items', itemIds: elegidos\.map\(i => i\.id\), checked: !elegidos\.every\(i => i\.checked\)/.test(c) && /accion: 'mover-items', itemIds: elegidos\.map\(i => i\.id\)/.test(c), 'marcar/mover mandan los ids elegidos; marcar alterna')
+    assert.ok(/confirmar\(confirmarEliminarLote\(/.test(c) && /programar\(elegidos\.map\(i => `i:\$\{i\.id\}`\)\)/.test(c), 'aviso y Deshacer en lote')
+    assert.equal(t.seleccionados(1), '1 seleccionado'); assert.equal(t.seleccionados(3), '3 seleccionados'); assert.equal(t.itemsEliminados(2), '2 ítems eliminados'); assert.equal(t.itemsEliminados(1), 'Ítem eliminado')
+    assert.equal(t.confirmarEliminarLote(3, 0), 'Se eliminarán 3 ítems. ¿Eliminarlos?'); assert.equal(t.confirmarEliminarLote(2, 1), 'Se eliminarán 2 ítems, 1 ya marcado: se pierde quién y cuándo lo marcó. ¿Eliminarlos?'); assert.equal(t.confirmarEliminarLote(1, 0), 'Se eliminará 1 ítem. ¿Eliminarlo?') })
   terminar()
 })

@@ -38,6 +38,7 @@ export async function equipoDeLaPeticion(admin: Admin, e: any): Promise<{ teamId
     case 'crear-grupo': case 'crear-item': case 'ordenar-items': case 'ordenar-grupos': case 'plantillas-listar': case 'plantilla-previsualizar': case 'plantilla-aplicar': case 'plantilla-guardar': teamId = await porChecklist(e.checklistId); break
     case 'renombrar-grupo': case 'eliminar-grupo': case 'marcar-grupo': { if (!esId(e.grupoId)) return null; const g = await uno(admin, 'service_checklist_groups', 'service_checklist_id', e.grupoId); teamId = g ? await porChecklist(g.service_checklist_id) : null; break }
     case 'editar-item': case 'mover-item': case 'eliminar-item': case 'duplicar-item': case 'marcar': { if (!esId(e.itemId)) return null; const i = await uno(admin, 'service_checklist_items', 'service_checklist_id', e.itemId); teamId = i ? await porChecklist(i.service_checklist_id) : null; break }
+    case 'mover-items': case 'marcar-items': case 'eliminar-items': { if (!Array.isArray(e.itemIds) || !esId(e.itemIds[0])) return null; const i = await uno(admin, 'service_checklist_items', 'service_checklist_id', e.itemIds[0]); teamId = i ? await porChecklist(i.service_checklist_id) : null; break }      // en lote: el equipo sale del primer ítem y luego se exige que TODOS sean de ese checklist
     default: return null
   }
   if (!teamId) return null
@@ -145,6 +146,28 @@ async function escribir(admin: Admin, memberId: string | null, e: any, teamId: s
       if (ins.error || !ins.data) return fallo
       const orden = lista.items.map(x => x.id); orden.splice(orden.indexOf(i.id) + 1, 0, ins.data.id as string)          // la copia queda justo después del original, sin marca
       if (!(await renumerar(admin, 'service_checklist_items', orden))) return fallo
+      return ok(c)
+    }
+    case 'mover-items': case 'marcar-items': case 'eliminar-items': {
+      // Operaciones en lote sobre ítems elegidos en la pantalla. Todos deben ser del MISMO checklist y de este equipo (si uno no lo es, 403 y no se toca nada); cada acción es una sola sentencia sobre esos ids.
+      const ids = e.itemIds; if (!Array.isArray(ids) || ids.length < 1 || ids.length > MAX_LOTE || !ids.every(esId) || new Set(ids).size !== ids.length) return pedidoInvalido
+      const f = await admin.from('service_checklist_items').select('id, service_checklist_id').in('id', ids); if (f.error) return fallo
+      const filas = f.data || []; if (filas.length !== ids.length || !filas.every((x: any) => x.service_checklist_id === filas[0].service_checklist_id)) return noAutorizado
+      const c = await checklistDe(filas[0].service_checklist_id); if (!c || c.team_id !== teamId) return noAutorizado
+      if (e.accion === 'eliminar-items') { const r = await admin.from('service_checklist_items').delete().in('id', ids); if (r.error) return fallo; return ok(c) }
+      if (e.accion === 'marcar-items') {
+        if (typeof e.checked !== 'boolean') return pedidoInvalido; if (e.checked && !memberId) return noAutorizado
+        const m = registrarMarca(e.checked, memberId ?? '', new Date().toISOString())
+        let q = admin.from('service_checklist_items').update({ checked: m.checked, checked_by_member_id: m.checkedBy, checked_at: m.checkedAt }).in('id', ids)
+        if (e.checked) q = q.eq('checked', false)          // lo que ya estaba marcado conserva quién y cuándo
+        const r = await q; if (r.error) return fallo; return ok(c)
+      }
+      let grupo: string | null = null, pos: string | null = null
+      if (e.grupoId !== null && e.grupoId !== undefined) { if (!esId(e.grupoId)) return pedidoInvalido; const g = await uno(admin, 'service_checklist_groups', 'id, service_checklist_id, team_position_id', e.grupoId); if (!g || g.service_checklist_id !== c.id) return pedidoInvalido; grupo = g.id; pos = g.team_position_id ?? null }
+      else if (e.positionId !== null && e.positionId !== undefined) { if (!esId(e.positionId)) return pedidoInvalido; const ps = await posicionesDelEquipo(); if (!ps || !ps.has(e.positionId)) return pedidoInvalido; pos = e.positionId }
+      const base = await siguiente('service_checklist_items', 'service_checklist_id', c.id)          // los movidos quedan al final del destino, en el orden en que se mandaron
+      const rs = await Promise.all(ids.map((id: string, k: number) => admin.from('service_checklist_items').update({ group_id: grupo, team_position_id: pos, sort_order: base + k }).eq('id', id)))
+      if (rs.some((x: any) => x.error)) return fallo
       return ok(c)
     }
     case 'marcar-grupo': {
