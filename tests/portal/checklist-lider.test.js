@@ -123,5 +123,18 @@ correr(async () => {
     assert.ok(/setHojaItem\(i\.id\)/.test(c) && /<HojaItemChecklist/.test(c) && /accion\(\{ accion: 'editar-item', itemId: it!\.id, texto: t \}\)/.test(c)); assert.ok(!/itemEdita/.test(c))
     assert.ok(/import HojaBase from '\.\.\/admin-movil\/HojaBase'/.test(h) && /marcadoPorBanner\(marca\.quien \|\| '—', marca\.hora\)/.test(h) && /disabled=\{guardando \|\| !valor\.trim\(\)\}/.test(h)); assert.ok(!/supabase|fetch\(/i.test(h), 'la hoja no escribe nada directo')
     const t = require(resolver(path.join(RAIZ, 'lib/textos/checklist'))); assert.equal(t.marcadoPorBanner('Ana', '10:32'), 'Marcado por Ana · 10:32') })
+  await prueba('desmarcar un ítem ya hecho (desde la hoja): vuelve a pendiente y se borran quién y cuándo; el texto, el bloque y el orden no cambian; también lo puede hacer quien no tiene ficha de persona; marcar sí exige persona', async () => {
+    escenario(); const antes = { ...it(U(302)) }
+    const r = await llamar({ accion: 'marcar', itemId: U(302), checked: false }); assert.equal(r.status, 200)
+    const d = it(U(302)); assert.deepEqual([d.checked, d.checked_by_member_id, d.checked_at], [false, null, null]); assert.deepEqual([d.texto, d.group_id, d.team_position_id, d.sort_order], [antes.texto, antes.group_id, antes.team_position_id, antes.sort_order])
+    const v = pos(r, P1).grupos.flatMap(g => g.items).find(i => i.id === U(302)); assert.deepEqual([v.checked, v.marca], [false, null])
+    const sinFicha = (id) => L.ejecutarComoLider(admin, async () => ({ ok: true, memberId: null }), id)
+    assert.equal((await sinFicha({ accion: 'marcar', itemId: U(301), checked: true })).status, 403, 'marcar sin persona: no'); assert.equal(it(U(301)).checked, false)
+    await llamar({ accion: 'marcar', itemId: U(301), checked: true }); assert.equal(it(U(301)).checked_by_member_id, O1)
+    assert.equal((await sinFicha({ accion: 'marcar', itemId: U(301), checked: false })).status, 200); assert.deepEqual([it(U(301)).checked, it(U(301)).checked_by_member_id, it(U(301)).checked_at], [false, null, null])
+    assert.equal((await llamar({ accion: 'marcar', itemId: U(301), checked: 'no' })).status, 400) })
+  await prueba('pantalla: la hoja trae «Desmarcar» (solo si está marcado) y desmarca por la acción marcar con checked=false', async () => {
+    const c = sinCom(leer('components/servicio-movil/ChecklistLider.tsx')), h = sinCom(leer('components/servicio-movil/HojaItemChecklist.tsx'))
+    assert.ok(/onDesmarcar=\{\(\) => accion\(\{ accion: 'marcar', itemId: it!\.id, checked: false \}\)\}/.test(c)); assert.ok(/\{marca && <div className=\{ui\.marca\}>[\s\S]*?T\.desmarcar/.test(h), 'solo dentro del aviso de marcado'); assert.equal(require(resolver(path.join(RAIZ, 'lib/textos/checklist'))).TEXTOS_CHECKLIST.desmarcar, 'Desmarcar') })
   terminar()
 })

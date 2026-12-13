@@ -113,9 +113,9 @@ async function escribir(admin: Admin, memberId: string | null, e: any, teamId: s
     }
     case 'marcar': {
       if (typeof e.checked !== 'boolean') return pedidoInvalido
-      if (!memberId) return noAutorizado
+      if (e.checked && !memberId) return noAutorizado          // marcar deja quién; desmarcar solo borra la marca y no necesita una persona
       const i = await uno(admin, 'service_checklist_items', 'id, service_checklist_id', e.itemId); if (!i) return noAutorizado; const c = await checklistDe(i.service_checklist_id); if (!c) return noAutorizado
-      const m = registrarMarca(e.checked, memberId, new Date().toISOString())
+      const m = registrarMarca(e.checked, memberId ?? '', new Date().toISOString())
       const r = await admin.from('service_checklist_items').update({ checked: m.checked, checked_by_member_id: m.checkedBy, checked_at: m.checkedAt }).eq('id', i.id); if (r.error) return fallo
       return ok(c)
     }

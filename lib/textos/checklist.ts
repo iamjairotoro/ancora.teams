@@ -30,6 +30,7 @@ export const TEXTOS_CHECKLIST = {
   cancelar: 'Cancelar',
   editarTexto: 'Editar texto',
   editarItem: 'Editar ítem',
+  desmarcar: 'Desmarcar',
   queHayQueHacer: 'Qué hay que hacer',
   moverAOtroGrupo: 'Mover a otro grupo',
   moverTitulo: 'Mover a…',

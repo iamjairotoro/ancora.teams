@@ -262,7 +262,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
         <p className={ui.nota}>{T.actualizaNota}</p>
         <button type="button" className={ui.actualizar} onClick={() => void cargar()} disabled={actualizando}>{actualizando ? T.actualizando : T.actualizar}</button>
       </div>
-      <Presente abierta={!!itemDeHoja} valor={itemDeHoja}>{it => <HojaItemChecklist key={it!.id} texto={it!.texto} marca={it!.checked && it!.marca ? { quien: it!.marca.nombre, yo: it!.marca.yo, hora: hora(it!.marca.hora) } : null} onGuardar={t => accion({ accion: 'editar-item', itemId: it!.id, texto: t })} onCerrar={() => setHojaItem(null)} />}</Presente>
+      <Presente abierta={!!itemDeHoja} valor={itemDeHoja}>{it => <HojaItemChecklist key={it!.id} texto={it!.texto} marca={it!.checked && it!.marca ? { quien: it!.marca.nombre, yo: it!.marca.yo, hora: hora(it!.marca.hora) } : null} onGuardar={t => accion({ accion: 'editar-item', itemId: it!.id, texto: t })} onDesmarcar={() => accion({ accion: 'marcar', itemId: it!.id, checked: false })} onCerrar={() => setHojaItem(null)} />}</Presente>
       <Presente abierta={!!(plantillas && vista.checklistId)} valor={vista.checklistId}>{checklistId => <PlantillasChecklist checklistId={checklistId!} equipo={nombre} onCerrar={() => setPlantillas(false)} onVista={v => aplicar(v)} onInforme={setInforme} />}</Presente>
     </div>
   )
