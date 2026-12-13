@@ -87,7 +87,10 @@ async function escribir(admin: Admin, memberId: string | null, e: any, teamId: s
     case 'renombrar-grupo': case 'eliminar-grupo': {
       const g = await uno(admin, 'service_checklist_groups', 'id, service_checklist_id', e.grupoId); if (!g) return noAutorizado; const c = await checklistDe(g.service_checklist_id); if (!c) return noAutorizado
       if (e.accion === 'renombrar-grupo') { const titulo = limpio(e.titulo, MAX_TITULO); if (!titulo) return pedidoInvalido; const r = await admin.from('service_checklist_groups').update({ titulo }).eq('id', g.id); if (r.error) return fallo }
-      else { const r = await admin.from('service_checklist_groups').delete().eq('id', g.id); if (r.error) return fallo }       // sus ítems quedan sueltos en su posición (group_id → null): no se pierde ninguno
+      else {
+        if (e.conItems === true) { const d = await admin.from('service_checklist_items').delete().eq('service_checklist_id', c.id).eq('group_id', g.id); if (d.error) return fallo }          // «Eliminar bloque» de la pantalla: el bloque se lleva sus ítems (solo los de ESE bloque de ESTE checklist)
+        const r = await admin.from('service_checklist_groups').delete().eq('id', g.id); if (r.error) return fallo       // sin `conItems`, sus ítems quedan sueltos en su posición (group_id → null): no se pierde ninguno
+      }
       return ok(c)
     }
     case 'crear-item': {

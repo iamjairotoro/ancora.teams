@@ -37,6 +37,9 @@ export const TEXTOS_CHECKLIST = {
   salirModoEditar: 'Listo',
   arrastrar: 'Arrastrar para reordenar',
   itemEliminado: 'Ítem eliminado',
+  bloqueEliminado: 'Bloque eliminado',
+  marcarTodo: 'Marcar todo',
+  desmarcarTodo: 'Desmarcar todo',
   cambioElBloque: 'Otra persona cambió este bloque. Ya lo actualizamos: inténtalo de nuevo.',
   editarItem: 'Editar ítem',
   desmarcar: 'Desmarcar',
@@ -80,7 +83,7 @@ export const loMarcasteTu = (hora: string): string => `Lo marcaste tú · ${hora
 /** «Pasará a Luces»: al elegir un destino de otra posición. */
 export const pasaraA = (posicion: string): string => `Pasará a ${posicion}`
 export const confirmarEliminarMarcado = 'Este ítem ya está marcado. Si lo eliminas, se pierde quién y cuándo lo marcó.'
-export const confirmarEliminarSeccion = (titulo: string, n: number): string => `${n === 1 ? 'El ítem' : `Los ${n} ítems`} de «${titulo}» ${n === 1 ? 'queda suelto' : 'quedan sueltos'} en su posición. ¿Eliminar el bloque?`
+export const confirmarEliminarSeccion = (titulo: string, n: number): string => `${n === 1 ? 'Se eliminará 1 ítem' : `Se eliminarán ${n} ítems`} junto con el bloque «${titulo}». ¿Eliminar el bloque?`
 export const añadeA = (titulo: string): string => `Se añade a «${titulo}»`
 export const itemsDe = (n: number): string => contar(n, 'ítem', 'ítems')
 

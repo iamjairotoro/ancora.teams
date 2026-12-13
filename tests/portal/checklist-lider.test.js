@@ -96,7 +96,7 @@ correr(async () => {
     assert.ok(/T\.anadirItem/.test(c) && /T\.nuevaSeccion/.test(c) && /T\.sinPersona/.test(c) && /T\.pendiente/.test(c) && /T\.moverAOtroGrupo/.test(c) && /pasaraA\(d\.posNombre\)/.test(c), 'los botones del mockup')
     assert.ok(/i\.checked && !\(await confirmar\(confirmarEliminarMarcado/.test(c), 'confirma solo si estaba marcado'); assert.ok(/g\.items\.length > 0 && !\(await confirmar\(confirmarEliminarSeccion/.test(c))
     const t = require(resolver(path.join(RAIZ, 'lib/textos/checklist'))); assert.equal(t.pasaraA('Luces'), 'Pasará a Luces'); assert.equal(t.confirmarEliminarMarcado, 'Este ítem ya está marcado. Si lo eliminas, se pierde quién y cuándo lo marcó.')
-    assert.equal(t.confirmarEliminarSeccion('Al terminar', 2), 'Los 2 ítems de «Al terminar» quedan sueltos en su posición. ¿Eliminar el bloque?'); assert.equal(t.confirmarEliminarSeccion('Al terminar', 1), 'El ítem de «Al terminar» queda suelto en su posición. ¿Eliminar el bloque?'); assert.ok(!/al instante|en vivo|tiempo real/i.test(c + sinCom(leer('lib/textos/checklist.ts')))) })
+    assert.equal(t.confirmarEliminarSeccion('Al terminar', 2), 'Se eliminarán 2 ítems junto con el bloque «Al terminar». ¿Eliminar el bloque?'); assert.equal(t.confirmarEliminarSeccion('Al terminar', 1), 'Se eliminará 1 ítem junto con el bloque «Al terminar». ¿Eliminar el bloque?'); assert.ok(!/al instante|en vivo|tiempo real/i.test(c + sinCom(leer('lib/textos/checklist.ts')))) })
   await prueba('palabra «bloque» en el teléfono: ningún texto del checklist del líder dice «sección»', async () => {
     const t = require(resolver(path.join(RAIZ, 'lib/textos/checklist'))); const todo = Object.values(t.TEXTOS_CHECKLIST).join(' ') + t.confirmarEliminarSeccion('X', 2) + t.confirmarEliminarSeccion('X', 1) + t.añadeA('X')
     assert.ok(!/secci[oó]n|secciones/i.test(todo), 'quedó la palabra «sección»'); assert.equal(t.TEXTOS_CHECKLIST.nuevaSeccion, 'Nuevo bloque'); assert.equal(t.TEXTOS_CHECKLIST.eliminarSeccion, 'Eliminar bloque'); assert.equal(t.TEXTOS_CHECKLIST.sinSeccion, 'Sin bloque') })
@@ -187,5 +187,20 @@ correr(async () => {
     assert.ok(/disabled=\{ii === 0\}[\s\S]{0,120}?\{T\.subir\}/.test(c) && /disabled=\{ii === g\.items\.length - 1\}[\s\S]{0,120}?\{T\.bajar\}/.test(c), 'extremos desactivados')
     assert.ok(/accion: 'duplicar-item', itemId: i\.id/.test(c) && /accion: 'ordenar-items', checklistId: vista\.checklistId, positionId: p\.positionId, grupoId: g\.id, ids \}\)/.test(c))
     assert.ok(/r\.status === 409/.test(c) && /aplicar\(b\.vista\)/.test(c) && /T\.cambioElBloque/.test(c)); assert.ok(/\{deshacer && <div className=\{ui\.deshacer\} role="status">/.test(c) && /T\.deshacer/.test(c)) })
+  await prueba('eliminar un bloque con sus ítems (conItems): se borran el bloque y SOLO sus ítems; los de otros bloques y otros checklists quedan; sin conItems los ítems siguen quedando sueltos (conducta de siempre)', async () => {
+    escenario(); const r = await llamar({ accion: 'eliminar-grupo', grupoId: U(230), conItems: true }); assert.equal(r.status, 200)
+    assert.ok(!db.service_checklist_groups.some(g => g.id === U(230))); assert.ok(!items().some(i => i.id === U(301) || i.id === U(302)), 'sus ítems se fueron con él'); for (const id of [U(303), U(304), U(305)]) assert.ok(it(id), `el ítem ${id} sigue`)
+    assert.ok(!JSON.stringify(r.body).includes('Cables de la voz'), 'la vista fresca ya no los trae')
+    escenario(); await llamar({ accion: 'eliminar-grupo', grupoId: U(230) }); assert.ok(it(U(301)) && it(U(302)), 'sin conItems no se borra ningún ítem')
+    escenario(); const ajeno = await llamar({ accion: 'eliminar-grupo', grupoId: U(233), conItems: true }); assert.equal(ajeno.status, 403); assert.ok(it(U(305)), 'el bloque de otro equipo no se toca')
+    escenario(); assert.equal((await llamar({ accion: 'eliminar-grupo', grupoId: U(230), conItems: 'si' })).status, 200); assert.ok(it(U(301)), 'solo conItems === true borra ítems') })
+  await prueba('pantalla: el menú del bloque trae Renombrar, Subir, Bajar, Marcar todo y Eliminar bloque; avisa cuántos ítems se eliminan, elimina con Deshacer (clave «g:») y sube/baja mandando el orden completo de los bloques', async () => {
+    const c = sinCom(leer('components/servicio-movil/ChecklistLider.tsx')), t = require(resolver(path.join(RAIZ, 'lib/textos/checklist'))).TEXTOS_CHECKLIST
+    for (const k of ['renombrar', 'subir', 'bajar', 'marcarTodo', 'desmarcarTodo', 'eliminarSeccion']) assert.ok(c.includes(`T.${k}`), k)
+    assert.ok(/nombrados\.indexOf\(g\) === 0/.test(c) && /nombrados\.indexOf\(g\) === nombrados\.length - 1/.test(c), 'extremos'); assert.ok(/accion: 'marcar-grupo', grupoId: g\.id, checked: !g\.items\.every\(i => i\.checked\)/.test(c))
+    assert.ok(/programar\(\[`g:\$\{g\.id\}`\]\)/.test(c) && /accion: 'eliminar-grupo', grupoId: k\.slice\(2\), conItems: true/.test(c) && /g\.items\.length > 0 && !\(await confirmar\(confirmarEliminarSeccion\(g\.titulo \?\? '', g\.items\.length\)/.test(c))
+    assert.ok(/accion: 'ordenar-grupos', checklistId: vista\.checklistId, positionId: p\.positionId, ids \}/.test(c)); assert.deepEqual([t.marcarTodo, t.desmarcarTodo, t.eliminarSeccion, t.bloqueEliminado, t.nuevaSeccion], ['Marcar todo', 'Desmarcar todo', 'Eliminar bloque', 'Bloque eliminado', 'Nuevo bloque'])
+    assert.ok(/!\(g\.id && oc\.has\(`g:\$\{g\.id\}`\)\)/.test(c) && /!oc\.has\(`i:\$\{i\.id\}`\)/.test(c), 'lo eliminado (con plazo) se esconde: bloques e ítems')
+    assert.ok(/T\.nuevaSeccion/.test(c) && /tipo: 'seccion'/.test(c), '«Nuevo bloque» sigue al final de cada posición') })
   terminar()
 })

@@ -28,6 +28,6 @@ correr(async () => {
     const esc = []; const t = banco().t; const d = crearEliminacionDiferida(6000, async () => { throw new Error('x') }, ids => esc.push([...ids]), t); await d.programar(['a']); await d.confirmar().catch(() => {}); assert.deepEqual(esc[esc.length - 1], []) })
   await prueba('el plazo de la pantalla es de 6 s y la pantalla usa esta lógica, sin temporizadores propios para borrar', async () => {
     assert.ok(PLAZO && PLAZO[1] === '6000'); const c = fs.readFileSync(path.join(RAIZ, 'components/servicio-movil/ChecklistLider.tsx'), 'utf8').replace(/\/\/[^\n]*/g, '')
-    assert.ok(/crearEliminacionDiferida\(PLAZO_DESHACER/.test(c) && /diferida\.current!\.programar\(\[i\.id\]\)/.test(c) && /alSalir\(\)/.test(c)); assert.ok(!/clearTimeout|setTimeout\(\(\) => \{ void/.test(c), 'sin temporizadores propios para el borrado') })
+    assert.ok(/crearEliminacionDiferida\(PLAZO_DESHACER/.test(c) && /diferida\.current!\.programar\(\[`i:\$\{i\.id\}`\]\)/.test(c) && /alSalir\(\)/.test(c)); assert.ok(!/clearTimeout|setTimeout\(\(\) => \{ void/.test(c), 'sin temporizadores propios para el borrado') })
   terminar()
 })

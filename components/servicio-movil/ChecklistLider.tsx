@@ -142,7 +142,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   ])
   const itemDeHoja = hojaItem ? vista.posiciones.flatMap(p => p.grupos.flatMap(g => g.items)).find(x => x.id === hojaItem) ?? null : null
   const oc = new Set(ocultos)          // lo «eliminado» (con plazo para deshacer) no se ve ni cuenta
-  const posiciones = oc.size === 0 ? vista.posiciones : vista.posiciones.map(p => { const grupos = p.grupos.map(g => ({ ...g, items: g.items.filter(i => !oc.has(i.id)) })), todos = grupos.flatMap(g => g.items); return { ...p, grupos, total: todos.length, listos: todos.filter(i => i.checked).length } })
+  const posiciones = oc.size === 0 ? vista.posiciones : vista.posiciones.map(p => { const grupos = p.grupos.filter(g => !(g.id && oc.has(`g:${g.id}`))).map(g => ({ ...g, items: g.items.filter(i => !oc.has(`i:${i.id}`)) })), todos = grupos.flatMap(g => g.items); return { ...p, grupos, total: todos.length, listos: todos.filter(i => i.checked).length } })
   const total = posiciones.reduce((n, p) => n + p.total, 0), listos = posiciones.reduce((n, p) => n + p.listos, 0)
   const pct = total > 0 ? Math.round((listos / total) * 100) : 0
 
@@ -151,10 +151,10 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
     if (!(await accion({ accion: 'marcar', itemId: i.id, checked: !i.checked }))) void cargar()      // no se guardó: se vuelve a lo que dice el servidor
   }
   // «Eliminar» esconde el ítem y da PLAZO_DESHACER ms para «Deshacer»; pasado el plazo el servidor lo borra (lib/checklist/eliminacionDiferida.ts). Si se cierra la pantalla antes, el ítem queda.
-  borrar.current = async ids => { for (const id of ids) await accion({ accion: 'eliminar-item', itemId: id }) }
+  borrar.current = async claves => { for (const k of claves) await accion(k.startsWith('g:') ? { accion: 'eliminar-grupo', grupoId: k.slice(2), conItems: true } : { accion: 'eliminar-item', itemId: k.slice(2) }) }      // «i:<id>» = un ítem; «g:<id>» = un bloque con sus ítems
   const eliminarItem = async (i: ItemV) => {
     if (i.checked && !(await confirmar(confirmarEliminarMarcado, { accion: T.eliminar, peligro: true }))) return
-    await diferida.current!.programar([i.id]); setDeshacer(T.itemEliminado)
+    await diferida.current!.programar([`i:${i.id}`]); setDeshacer(T.itemEliminado)
   }
   const deshacerEliminar = () => { diferida.current!.deshacer(); setDeshacer(null) }
   // Subir / Bajar: se manda el orden COMPLETO del bloque; si cambió mientras tanto, el servidor responde 409 con la vista fresca.
@@ -169,7 +169,20 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
     const visibles = g.items.map(x => x.id), k = visibles.indexOf(i.id), n = k + delta; if (k < 0 || n < 0 || n >= visibles.length) return
     await reordenar(p, g, moverA(visibles, i.id, n))
   }
-  const eliminarGrupo = async (g: GrupoV) => { if (g.items.length > 0 && !(await confirmar(confirmarEliminarSeccion(g.titulo ?? '', g.items.length), { accion: T.eliminarSeccion, peligro: true }))) return; await accion({ accion: 'eliminar-grupo', grupoId: g.id }) }
+  // «Eliminar bloque» se lleva sus ítems: avisa cuántos y, como el ítem, da PLAZO_DESHACER ms para «Deshacer» antes de que el servidor lo borre.
+  const eliminarGrupo = async (g: GrupoV) => {
+    if (g.items.length > 0 && !(await confirmar(confirmarEliminarSeccion(g.titulo ?? '', g.items.length), { accion: T.eliminarSeccion, peligro: true }))) return
+    await diferida.current!.programar([`g:${g.id}`]); setDeshacer(T.bloqueEliminado)
+  }
+  // Subir / Bajar un bloque dentro de su posición: orden completo de los bloques (con el escondido en su lugar); 409 si cambió.
+  const moverGrupo = async (p: PosV, g: GrupoV, delta: -1 | 1) => {
+    const visibles = p.grupos.filter(x => x.id).map(x => x.id as string), k = visibles.indexOf(g.id as string), n = k + delta; if (k < 0 || n < 0 || n >= visibles.length) return
+    const completo = vista.posiciones.find(q => q.positionId === p.positionId)?.grupos.filter(x => x.id).map(x => x.id as string) ?? visibles
+    const ids = aplicarOrdenVisible(completo, moverA(visibles, g.id as string, n))
+    setVista(v => v && ({ ...v, posiciones: v.posiciones.map(q => (q.positionId !== p.positionId ? q : { ...q, grupos: [...q.grupos.filter(h => !h.id), ...ids.map(id => q.grupos.find(h => h.id === id) as GrupoV)] })) }))
+    if (!(await accion({ accion: 'ordenar-grupos', checklistId: vista.checklistId, positionId: p.positionId, ids })) && !conflicto.current) void cargar()
+  }
+  const marcarBloque = (g: GrupoV) => accion({ accion: 'marcar-grupo', grupoId: g.id, checked: !g.items.every(i => i.checked) })
   const guardarEdicion = async () => {
     if (!texto.trim()) return
     const ok = agregando
@@ -218,7 +231,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
             </button>
             {abierta && (
               <div className={ui.cuerpo}>
-                {p.grupos.map((g, gi) => (
+                {p.grupos.map((g, gi) => { const nombrados = p.grupos.filter(x => x.id); return (
                   <div key={g.id ?? `s${gi}`} className={ui.grupo}>
                     {g.id && (
                       <div className={ui.grupoCab}>
@@ -231,6 +244,9 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                               {menu === `grupo:${g.id}` && (
                                 <MenuFlotante titulo={T.accionesDeSeccion} onCerrar={() => setMenu(null)}>
                                   <button onClick={() => { setMenu(null); setTexto(g.titulo ?? ''); setEditando({ tipo: 'grupo', id: g.id as string }) }}>{T.renombrar}</button>
+                                  <button disabled={nombrados.indexOf(g) === 0} onClick={() => { setMenu(null); void moverGrupo(p, g, -1) }}>{T.subir}</button>
+                                  <button disabled={nombrados.indexOf(g) === nombrados.length - 1} onClick={() => { setMenu(null); void moverGrupo(p, g, 1) }}>{T.bajar}</button>
+                                  <button disabled={g.items.length === 0} onClick={() => { setMenu(null); void marcarBloque(g) }}>{g.items.length > 0 && g.items.every(i => i.checked) ? T.desmarcarTodo : T.marcarTodo}</button>
                                   <div className="anc-rowMenuSep" />
                                   <button className="anc-rowMenuDanger" onClick={() => { setMenu(null); void eliminarGrupo(g) }}><Trash2 size={13} /> {T.eliminarSeccion}</button>
                                 </MenuFlotante>
@@ -285,7 +301,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                       </div>
                     )}
                   </div>
-                ))}
+                )})}
                 {p.total === 0 && p.grupos.length === 0 && <p className={ui.vacio}>{T.sinItems}</p>}
                 {agregando?.clave === clave && agregando.tipo === 'seccion' ? formulario(T.tituloSeccion)
                   : agregando?.clave === clave && agregando.tipo === 'item' && p.grupos.length === 0 ? formulario(T.escribeItem)
