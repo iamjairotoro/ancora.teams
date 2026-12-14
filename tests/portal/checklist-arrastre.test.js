@@ -64,7 +64,7 @@ correr(async () => {
     assert.ok(/moverGrupoA\(p, g, k\)/.test(c) && /accion: 'ordenar-grupos'/.test(c), 'bloques: ordenar-grupos')
     assert.ok(/data-pos=\{clave\}/.test(c) && /data-item=\{i\.id\}/.test(c) && /data-bloque=\{g\.id \?\? '_'\}/.test(c), 'lo que el gesto mide')
     assert.ok(/await cargar\(\); setAviso\(T\.noSePudoGuardar\)/.test(c) && /\{ await fallo\(\); return \}/.test(c) && /\) await fallo\(\)\n/.test(c), 'si falla (y no es 409): vuelve a lo del servidor y avisa'); assert.ok(/setAviso\(T\.cambioElBloque\)/.test(c), '409: aviso «Otra persona cambió este bloque»')
-    assert.ok(/habilitado: !modoEditar && seleccion === null && !ocupado/.test(c), 'no arrastra con otra cosa en curso')
+    assert.ok(/habilitado: seleccion === null && !ocupado/.test(c), 'no arrastra con otra cosa en curso')
     assert.ok(/new RegExp|PointerEvent|pointerType/.test(h) || /onPointerDown/.test(h), 'gesto por punteros'); assert.ok(/navigator\.vibrate\?\./.test(h) && /passive: false/.test(h) && /addEventListener\('contextmenu', noMenu, true\)/.test(h) && /addEventListener\('selectstart', noMenu, true\)/.test(h) && /Escape/.test(h), 'vibración protegida, touchmove cancelable, sin menú ni selección, Escape cancela')
     assert.ok(/-webkit-touch-callout:none/.test(css) && /user-select:none/.test(css) && /prefers-reduced-motion:no-preference\)\{ \.hueco/.test(css), 'sin menú de copiar y con «reducir movimiento» respetado')
     for (const f of ['app/portal/_components/servicio/ChecklistServicio.tsx', 'components/ChecklistTool.tsx']) assert.ok(!/useArrastreChecklist|lib\/checklist\/arrastre|data-sin-arrastre/.test(leer(f)), `${f} no lo usa`)

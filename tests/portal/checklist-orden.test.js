@@ -1,5 +1,4 @@
-// Reordenar los ítems del checklist del líder (lógica pura + pantalla del modo Editar): mover, soltar tras arrastrar, orden completo con lo escondido, y que el modo Editar tiene asas, Subir/Bajar de 44 px y teclado.
-// Correr: `node tests/portal/checklist-orden.test.js`
+// Reordenar los ítems del checklist del líder: lógica pura (mover, soltar tras arrastrar, orden completo con lo escondido) y que el modo «Editar» y Subir/Bajar ya no existen. Correr: `node tests/portal/checklist-orden.test.js`
 const { assert, prueba, terminar, correr, resolver, RAIZ } = require('./_banco')
 const path = require('path'), fs = require('fs')
 const O = require(resolver(path.join(RAIZ, 'lib/checklist/orden')))
@@ -20,11 +19,11 @@ correr(async () => {
     let n = 0; for (let t = 0; t < 400; t++) { const completo = Array.from({ length: 1 + (t % 7) }, (_, i) => `i${i}`), ocultos = new Set(completo.filter((_, i) => (t >> i) % 3 === 0 && i % 2 === 0)), vis = completo.filter(x => !ocultos.has(x)), nuevo = [...vis].reverse()
       const r = O.aplicarOrdenVisible(completo, nuevo); assert.deepEqual([...r].sort(), [...completo].sort()); assert.deepEqual(r.filter(x => !ocultos.has(x)), nuevo); for (const o of ocultos) assert.equal(r.indexOf(o), completo.indexOf(o)); n++ }
     assert.equal(n, 400) })
-  await prueba('modo Editar (teléfono): botón «Editar»/«Listo» arriba (aria-pressed), filas con asa de 44 px (6 puntos) a la izquierda, flecha a la derecha y teclado ↑↓ (Subir/Bajar viven en la hoja del ítem); el orden se manda COMPLETO y no se toca la marca; sin acceso directo a la base', async () => {
-    const c = sinCom(leer('components/servicio-movil/ChecklistLider.tsx')), f = sinCom(leer('components/servicio-movil/FilaOrdenChecklist.tsx')), css = leer('components/servicio-movil/checklist-lider.module.css')
-    assert.ok(/aria-pressed=\{modoEditar\}[\s\S]*?>\{modoEditar \? T\.salirModoEditar : T\.modoEditar\}/.test(c)); assert.ok(/modoEditar \? <FilaOrdenChecklist/.test(c) && /onSoltar=\{d => void reordenar\(p, g, moverA\(g\.items\.map\(x => x\.id\), i\.id, d\)\)\}/.test(c))
-    assert.ok(/indiceDestino\(i\.centros, indice, e\.clientY - i\.y0\)/.test(f) || /indiceDestino\(i\.centros, indice,/.test(f)); assert.ok(/setPointerCapture/.test(f) && /ArrowUp/.test(f) && /ArrowDown/.test(f)); assert.ok(/<GripVertical/.test(f) && /<ChevronRight[^>]*className=\{ui\.flecha\}/.test(f) && !/btnOrden|ChevronUp|ChevronDown/.test(f), 'asa a la izquierda, flecha a la derecha, sin botones Subir/Bajar en la fila'); assert.ok(f.indexOf('<GripVertical') < f.indexOf('<ChevronRight'))
-    assert.ok(/\.asa\{[^}]*width:max\(44px, 2\.75rem\); height:max\(44px, 2\.75rem\)/.test(css), '44 px'); assert.ok(/\.asa\{[^}]*touch-action:none/.test(css), 'el asa no desplaza la página al arrastrar')
-    assert.ok(!/supabase|fetch\(/i.test(f), 'la fila no escribe nada'); const t = require(resolver(path.join(RAIZ, 'lib/textos/checklist'))).TEXTOS_CHECKLIST; assert.deepEqual([t.modoEditar, t.salirModoEditar], ['Editar', 'Listo']) })
+  await prueba('el modo «Editar» y los botones Subir/Bajar ya no existen: se reordena arrastrando (mantener apretado) o con el teclado; la fila con asa y el helper de «mover un lugar» se fueron', async () => {
+    const c = sinCom(leer('components/servicio-movil/ChecklistLider.tsx')), css = leer('components/servicio-movil/checklist-lider.module.css'), t = require(resolver(path.join(RAIZ, 'lib/textos/checklist'))).TEXTOS_CHECKLIST
+    assert.ok(!fs.existsSync(path.join(RAIZ, 'components/servicio-movil/FilaOrdenChecklist.tsx')), 'la fila con asa se retiró')
+    assert.ok(!/modoEditar|setModoEditar|FilaOrdenChecklist|ui\.btnBloque|ui\.asa/.test(c), 'sin modo Editar en la pantalla'); assert.ok(!/\.asa\{|\.btnBloque\{|\.filaEditar\{/.test(css), 'sin su CSS')
+    assert.deepEqual([t.modoEditar, t.salirModoEditar, t.arrastrar], [undefined, undefined, undefined], 'sin sus textos'); assert.ok(!/\bconst mover = async/.test(c), 'sin el «mover un lugar» de los botones')
+    assert.ok(/reordenar\(p, origen, moverA\(visibles, id,/.test(c) && /aplicarOrdenVisible\(completo, visiblesNuevo\)/.test(c) && /accion: 'ordenar-items'/.test(c), 'el orden se manda COMPLETO (con lo escondido en su lugar)') })
   terminar()
 })

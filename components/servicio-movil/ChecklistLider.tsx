@@ -11,7 +11,6 @@ import PlantillasChecklist from './PlantillasChecklist'
 import HojaItemChecklist from './HojaItemChecklist'
 import HojaBloqueChecklist from './HojaBloqueChecklist'
 import HojaMoverChecklist from './HojaMoverChecklist'
-import FilaOrdenChecklist from './FilaOrdenChecklist'
 import { aplicarOrdenVisible, moverA } from '@/lib/checklist/orden'
 import { colocar, type Destino, type GrupoIds } from '@/lib/checklist/arrastre'
 import { bloquesConArrastre, filasDeGrupo } from '@/lib/checklist/filas'
@@ -42,7 +41,6 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   const [hojaBloque, setHojaBloque] = useState<string | null>(null)       // el bloque de la hoja «Opciones del bloque»
   const [moverHoja, setMoverHoja] = useState<{ ids: string[]; desde: { grupoId: string | null; positionId: string | null } | null } | null>(null)       // la hoja «Mover a…»: los ítems y de dónde salen (un solo ítem)
   const [seleccion, setSeleccion] = useState<string[] | null>(null)       // «Seleccionar varios»: los ids elegidos (null = fuera de ese modo)
-  const [modoEditar, setModoEditar] = useState(false)                    // «Editar» arriba: asas y Subir/Bajar para reordenar
   const [hojaItem, setHojaItem] = useState<string | null>(null)       // el ítem de la hoja «Editar ítem»
   const [texto, setTexto] = useState('')
   const [menu, setMenu] = useState<string | null>(null)       // «item:<id>» · «grupo:<id>» · «mover:<id>» · «herramienta»
@@ -63,7 +61,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   const gruposDe = (clave: string): GrupoIds[] => (posicionesAhora.current.find(p => llave(p) === clave)?.grupos ?? []).map(g => ({ grupoId: g.id, ids: g.items.map(i => i.id) }))
   const posicionesAhora = useRef<PosV[]>([])
   const arrastre = useArrastreChecklist({
-    raiz: raizRef, habilitado: !modoEditar && seleccion === null && !ocupado && !hojaItem && !hojaBloque && !moverHoja && !plantillas && !agregando,
+    raiz: raizRef, habilitado: seleccion === null && !ocupado && !hojaItem && !hojaBloque && !moverHoja && !plantillas && !agregando,
     grupos: gruposDe, nombrados: clave => (posicionesAhora.current.find(p => llave(p) === clave)?.grupos ?? []).filter(g => g.id).map(g => g.id as string),
     alSoltarItem: (clave, id, d) => void soltarItem(clave, id, d), alSoltarBloque: (clave, id, k) => void soltarBloque(clave, id, k),
     decir: t => setAnuncio(a => (a === t ? `${t} ` : t)), textos: { elegido: T.arrastreElegido, cancelado: T.arrastreCancelado, posicion: movidoALaPosicion },
@@ -124,14 +122,13 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
     <div className={ui.cab}>
       <div><h2 className={ui.titulo}>{nombre}</h2><p className={ui.intro}>{T.liderIntro}</p></div>
       <div className={ui.acciones}>
-        {vista.checklistId && <button type="button" className={ui.plantillasBtn} aria-pressed={modoEditar} onClick={() => { setModoEditar(m => !m); setSeleccion(null); setMenu(null); cerrarEdicion() }}>{modoEditar ? T.salirModoEditar : T.modoEditar}</button>}
         {vista.checklistId && <button type="button" className={ui.plantillasBtn} onClick={() => setPlantillas(true)}>{T.plantillas}</button>}
       {(onQuitarHerramienta || vista.checklistId) && (
         <div className={ui.ancla}>
           <button type="button" className="anc-rowMore" style={{ opacity: 1 }} aria-label={T.accionesDelChecklist} aria-haspopup="menu" onClick={() => setMenu(m => (m === 'herramienta' ? null : 'herramienta'))}><MoreHorizontal size={16} /></button>
           {menu === 'herramienta' && (
             <MenuFlotante titulo={T.accionesDelChecklist} onCerrar={() => setMenu(null)}>
-              {vista.checklistId && <button disabled={vista.total === 0} onClick={() => { setMenu(null); setModoEditar(false); cerrarEdicion(); setSeleccion([]) }}>{T.seleccionarVarios}</button>}
+              {vista.checklistId && <button disabled={vista.total === 0} onClick={() => { setMenu(null); cerrarEdicion(); setSeleccion([]) }}>{T.seleccionarVarios}</button>}
               {vista.checklistId && onQuitarHerramienta && <div className="anc-rowMenuSep" />}
               {onQuitarHerramienta && <button className="anc-rowMenuDanger" onClick={() => { setMenu(null); onQuitarHerramienta() }}><Trash2 size={13} /> {TS.quitarHerramienta}</button>}
             </MenuFlotante>
@@ -191,10 +188,6 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
     const ids = aplicarOrdenVisible(completo, visiblesNuevo)
     setVista(v => v && ({ ...v, posiciones: v.posiciones.map(q => (q.positionId !== p.positionId ? q : { ...q, grupos: q.grupos.map(h => (h.id !== g.id ? h : { ...h, items: ids.map(id => h.items.find(x => x.id === id) as ItemV) })) })) }))
     if (!(await accion({ accion: 'ordenar-items', checklistId: vista.checklistId, positionId: p.positionId, grupoId: g.id, ids })) && !conflicto.current) { await cargar(); setAviso(T.noSePudoGuardar) }
-  }
-  const mover = async (p: PosV, g: GrupoV, i: ItemV, delta: -1 | 1) => {
-    const visibles = g.items.map(x => x.id), k = visibles.indexOf(i.id), n = k + delta; if (k < 0 || n < 0 || n >= visibles.length) return
-    await reordenar(p, g, moverA(visibles, i.id, n))
   }
   // «Eliminar bloque» se lleva sus ítems: avisa cuántos y, como el ítem, da PLAZO_DESHACER ms para «Deshacer» antes de que el servidor lo borre.
   const eliminarGrupo = async (g: GrupoV) => {
@@ -295,10 +288,10 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                   return (
                   <div key={g.id ?? `s${gi}`} data-bloque={g.id ?? '_'} className={`${ui.grupo}${e.levantado ? ` ${ui.levantado}` : ''}`}>
                     {g.id && (
-                      <div className={ui.grupoCab} {...(modoEditar ? {} : arrastre.propsBloque(clave, g.id, g.titulo ?? T.sinSeccion))}>
+                      <div className={ui.grupoCab} {...arrastre.propsBloque(clave, g.id, g.titulo ?? T.sinSeccion)}>
                         <>
-                          <h3 className={ui.grupoTitulo} data-foco tabIndex={modoEditar ? undefined : 0} aria-describedby="ayuda-arrastre" onKeyDown={modoEditar ? undefined : arrastre.tecladoBloque(clave, g.id, g.titulo ?? T.sinSeccion)}>{g.titulo ?? T.sinSeccion}<span className={ui.cuentaG}> · {g.items.filter(i => i.checked).length} de {g.items.length}</span></h3>
-                          <button type="button" data-sin-arrastre className={modoEditar ? ui.btnBloque : 'anc-rowMore'} style={modoEditar ? undefined : { opacity: 1 }} aria-label={`${T.accionesDeSeccion}: ${g.titulo ?? ''}`} aria-haspopup="dialog" onClick={() => { setMenu(null); setHojaBloque(g.id) }}><MoreHorizontal size={16} /></button>
+                          <h3 className={ui.grupoTitulo} data-foco tabIndex={0} aria-describedby="ayuda-arrastre" onKeyDown={arrastre.tecladoBloque(clave, g.id, g.titulo ?? T.sinSeccion)}>{g.titulo ?? T.sinSeccion}<span className={ui.cuentaG}> · {g.items.filter(i => i.checked).length} de {g.items.length}</span></h3>
+                          <button type="button" data-sin-arrastre className="anc-rowMore" style={{ opacity: 1 }} aria-label={`${T.accionesDeSeccion}: ${g.titulo ?? ''}`} aria-haspopup="dialog" onClick={() => { setMenu(null); setHojaBloque(g.id) }}><MoreHorizontal size={16} /></button>
                         </>
                       </div>
                     )}
@@ -314,7 +307,6 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                             <button type="button" className={`${ui.itemTexto} ${ui.itemTextoBtn}${i.checked ? ` ${ui.tachado}` : ''}`} onClick={() => alternarSel(i.id)}><span>{i.texto}</span>
                               {i.checked && i.marca && <small>{i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPorBanner(i.marca.nombre || '—', hora(i.marca.hora))}</small>}</button>
                           </li>) })() :
-                        modoEditar ? <FilaOrdenChecklist key={i.id} texto={i.texto} indice={ii} onAbrir={() => setHojaItem(i.id)} onMover={d => void mover(p, g, i, d)} onSoltar={d => void reordenar(p, g, moverA(g.items.map(x => x.id), i.id, d))} /> :
                         <li key={i.id} data-item={i.id} className={`${ui.item}${fila.levantado ? ` ${ui.levantado}` : ''}`} {...arrastre.propsItem(clave, i.id, i.texto, i.checked)}>
                           {(
                             <>

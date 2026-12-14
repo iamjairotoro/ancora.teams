@@ -66,12 +66,6 @@
 .centro{ display:flex; flex-direction:column; align-items:center; gap:.25rem; text-align:center; }
 .aviso{ margin:0 .25rem; font-size:var(--fs-p875rem); color:var(--anc-no); }
 .informe{ margin:0 .25rem; padding:.625rem .75rem; border-radius:.875rem; background:var(--anc-sunk); font-size:var(--fs-max-11px-p875rem); line-height:1.4; color:var(--anc-ink-2); }
-/* modo Editar: asa y Subir/Bajar de 44 px; la fila arrastrada se despega un poco (sin animar: se mueve con el dedo) */
-.asa{ flex:none; display:grid; place-items:center; width:max(44px, 2.75rem); height:max(44px, 2.75rem); border:0; background:none; color:var(--anc-ink-2); cursor:pointer; -webkit-tap-highlight-color:transparent; }
-.asa{ cursor:grab; touch-action:none; }
-.asa:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:-2px; border-radius:1rem; }
-.filaOrden{ padding-left:0; }
-.arrastrando{ position:relative; z-index:2; box-shadow:var(--anc-e1); }
 /* «Seleccionar varios»: círculo elegido (acento) y barra de acciones pegada abajo, sobre la barra de navegación */
 .seleccionado .circulo{ background:var(--anc-accent); border-color:var(--anc-accent); }
 .conBarra{ padding-bottom:9rem; }
@@ -92,11 +86,7 @@
 @media (prefers-reduced-motion:reduce){ .barra span{ transition:none; } }
 
 /* ⋯ del bloque en modo Editar: botón de 44 px */
-.btnBloque{ flex:none; display:grid; place-items:center; width:max(44px, 2.75rem); height:max(44px, 2.75rem); border:0; border-radius:.875rem; background:var(--anc-sunk); color:var(--anc-ink); cursor:pointer; -webkit-tap-highlight-color:transparent; }
-.btnBloque:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
-/* modo Editar: el texto ocupa la fila y la flecha va a la derecha; «Nuevo bloque en …» con borde punteado al final de la tarjeta */
-.filaEditar{ flex-direction:row; align-items:center; justify-content:space-between; gap:.5rem; }
-.flecha{ flex:none; color:var(--anc-ink-2); }
+/* «Nuevo bloque en …» con borde punteado al final de la tarjeta */
 .nuevoBloque{ display:flex; align-items:center; justify-content:center; gap:.625rem; width:100%; box-sizing:border-box; min-height:max(44px, 3.25rem); padding:0 1rem; border:1px dashed var(--anc-ink-4); border-radius:1rem; background:none; color:var(--anc-ink); font:inherit; font-size:var(--fs-p9375rem); cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .nuevoBloque:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
 
