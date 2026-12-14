@@ -27,6 +27,8 @@ export const TEXTOS_CHECKLIST = {
   escribeItem: 'Escribe el ítem',
   tituloSeccion: 'Título del bloque',
   guardar: 'Guardar',
+  listo: 'Listo',
+  bloque: 'Bloque',
   cancelar: 'Cancelar',
   editarTexto: 'Editar',
   duplicar: 'Duplicar',

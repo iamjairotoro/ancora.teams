@@ -159,8 +159,8 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
     for (const k of claves.filter(x => x.startsWith('g:'))) await accion({ accion: 'eliminar-grupo', grupoId: k.slice(2), conItems: true })
   }      // «i:<id>» = un ítem; «g:<id>» = un bloque con sus ítems
   const eliminarItem = async (i: ItemV) => {
-    if (i.checked && !(await confirmar(confirmarEliminarMarcado, { accion: T.eliminar, peligro: true }))) return
-    await diferida.current!.programar([`i:${i.id}`]); setDeshacer(T.itemEliminado)
+    if (i.checked && !(await confirmar(confirmarEliminarMarcado, { accion: T.eliminar, peligro: true }))) return false
+    await diferida.current!.programar([`i:${i.id}`]); setDeshacer(T.itemEliminado); return true
   }
   const deshacerEliminar = () => { diferida.current!.deshacer(); setDeshacer(null) }
   // Subir / Bajar: se manda el orden COMPLETO del bloque; si cambió mientras tanto, el servidor responde 409 con la vista fresca.
@@ -360,7 +360,17 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
         <p className={ui.nota}>{T.actualizaNota}</p>
         <button type="button" className={ui.actualizar} onClick={() => void cargar()} disabled={actualizando}>{actualizando ? T.actualizando : T.actualizar}</button>
       </div>
-      <Presente abierta={!!itemDeHoja} valor={itemDeHoja}>{it => <HojaItemChecklist key={it!.id} texto={it!.texto} marca={it!.checked && it!.marca ? { quien: it!.marca.nombre, yo: it!.marca.yo, hora: hora(it!.marca.hora) } : null} onGuardar={t => accion({ accion: 'editar-item', itemId: it!.id, texto: t })} onDesmarcar={() => accion({ accion: 'marcar', itemId: it!.id, checked: false })} onCerrar={() => setHojaItem(null)} />}</Presente>
+      <Presente abierta={!!itemDeHoja} valor={itemDeHoja}>{it => {
+        const sitio = hojaItem ? posiciones.flatMap(p => p.grupos.map(g => ({ p, g, k: g.items.findIndex(x => x.id === hojaItem) }))).find(x => x.k >= 0) : undefined
+        const clave = sitio ? (sitio.g.id ? `g:${sitio.g.id}` : `p:${sitio.p.positionId ?? 'general'}`) : ''
+        return <HojaItemChecklist key={it!.id} texto={it!.texto} marca={it!.checked && it!.marca ? { quien: it!.marca.nombre, yo: it!.marca.yo, hora: hora(it!.marca.hora) } : null}
+          bloques={destinos.map(d => ({ clave: d.clave, etiqueta: d.etiqueta, activo: d.clave === clave }))}
+          onMoverA={async c => { const d = destinos.find(x => x.clave === c); return !!d && accion({ accion: 'mover-item', itemId: it!.id, grupoId: d.grupoId, positionId: d.grupoId ? undefined : d.positionId }) }}
+          puedeSubir={!!sitio && sitio.k > 0} puedeBajar={!!sitio && sitio.k < sitio.g.items.length - 1}
+          onSubir={async () => { if (sitio) await mover(sitio.p, sitio.g, sitio.g.items[sitio.k], -1) }} onBajar={async () => { if (sitio) await mover(sitio.p, sitio.g, sitio.g.items[sitio.k], 1) }}
+          onDuplicar={() => accion({ accion: 'duplicar-item', itemId: it!.id })} onEliminar={() => (sitio ? eliminarItem(sitio.g.items[sitio.k]) : Promise.resolve(false))}
+          onGuardar={t => accion({ accion: 'editar-item', itemId: it!.id, texto: t })} onDesmarcar={() => accion({ accion: 'marcar', itemId: it!.id, checked: false })} onCerrar={() => setHojaItem(null)} />
+      }}</Presente>
       <Presente abierta={!!(plantillas && vista.checklistId)} valor={vista.checklistId}>{checklistId => <PlantillasChecklist checklistId={checklistId!} equipo={nombre} onCerrar={() => setPlantillas(false)} onVista={v => aplicar(v)} onInforme={setInforme} />}</Presente>
     </div>
   )

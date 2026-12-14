@@ -7,10 +7,21 @@ import HojaBase from '../admin-movil/HojaBase'
 import { TEXTOS_CHECKLIST as T, loMarcasteTu, marcadoPorBanner } from '@/lib/textos/checklist'
 import ui from './hoja-item-checklist.module.css'
 
-export default function HojaItemChecklist({ texto, marca, onGuardar, onDesmarcar, onCerrar }: {
+export default function HojaItemChecklist({ texto, marca, bloques, onMoverA, puedeSubir, puedeBajar, onSubir, onBajar, onDuplicar, onEliminar, onGuardar, onDesmarcar, onCerrar }: {
   texto: string
   /** Quién y a qué hora (ya formateada) si está marcado; null si no. */
   marca: { quien: string | null; yo: boolean; hora: string } | null
+  /** Los bloques a los que se puede mandar el ítem (con el actual marcado). */
+  bloques: { clave: string; etiqueta: string; activo: boolean }[]
+  onMoverA: (clave: string) => Promise<boolean>
+  puedeSubir: boolean
+  puedeBajar: boolean
+  onSubir: () => Promise<unknown>
+  onBajar: () => Promise<unknown>
+  /** Duplica y devuelve true si se hizo (la hoja se cierra). */
+  onDuplicar: () => Promise<boolean>
+  /** Elimina (con su aviso y su «Deshacer») y devuelve true si se hizo (la hoja se cierra). */
+  onEliminar: () => Promise<boolean>
   onGuardar: (texto: string) => Promise<boolean>
   /** Quita la marca (el ítem vuelve a estar pendiente; se borra quién y cuándo). */
   onDesmarcar: () => Promise<boolean>
@@ -21,6 +32,8 @@ export default function HojaItemChecklist({ texto, marca, onGuardar, onDesmarcar
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState(false)
   const [quitando, setQuitando] = useState(false)
+  const [ocupado, setOcupado] = useState(false)      // una acción de la hoja en curso (mover, subir, bajar, duplicar, eliminar)
+  const hacer = async (f: () => Promise<unknown>) => { if (ocupado || guardando) return false; setOcupado(true); setError(false); try { return await f() } finally { setOcupado(false) } }
 
   async function guardar(cerrar: (d?: () => void) => void) {
     if (!valor.trim() || guardando) return
@@ -46,8 +59,19 @@ export default function HojaItemChecklist({ texto, marca, onGuardar, onDesmarcar
           <label className={ui.campo}><span className={ui.etiqueta}>{T.queHayQueHacer}</span>
             <input className={ui.entrada} value={valor} onChange={e => setValor(e.target.value)} placeholder={T.escribeItem} maxLength={200} autoFocus />
           </label>
+          <div className={ui.campo}><span className={ui.etiqueta}>{T.bloque}</span>
+            <div className={ui.chips} role="group" aria-label={T.bloque}>
+              {bloques.map(b => <button key={b.clave} type="button" className={`${ui.chip}${b.activo ? ` ${ui.chipOn}` : ''}`} aria-pressed={b.activo} disabled={ocupado || guardando} onClick={() => { if (!b.activo) void hacer(() => onMoverA(b.clave)) }}>{b.etiqueta}</button>)}
+            </div>
+          </div>
+          <div className={ui.acciones}>
+            <button type="button" className={ui.accion} disabled={ocupado || guardando || !puedeSubir} onClick={() => void hacer(onSubir)}>{T.subir}</button>
+            <button type="button" className={ui.accion} disabled={ocupado || guardando || !puedeBajar} onClick={() => void hacer(onBajar)}>{T.bajar}</button>
+            <button type="button" className={ui.accion} disabled={ocupado || guardando} onClick={() => void hacer(onDuplicar).then(ok => { if (ok) cerrar() })}>{T.duplicar}</button>
+            <button type="button" className={ui.accion} disabled={ocupado || guardando} onClick={() => void hacer(onEliminar).then(ok => { if (ok) cerrar() })}>{T.eliminar}</button>
+          </div>
           {error && <p role="alert" className={ui.error}>{T.noSePudoGuardar}</p>}
-          <div className={ui.pie}><button type="submit" className={ui.guardar} disabled={guardando || !valor.trim()}>{T.guardar}</button></div>
+          <div className={ui.pie}><button type="submit" className={ui.guardar} disabled={guardando || ocupado || !valor.trim()}>{T.listo}</button></div>
         </form>
       )}
     </HojaBase>
