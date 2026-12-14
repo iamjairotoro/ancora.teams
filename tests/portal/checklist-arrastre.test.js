@@ -1,7 +1,7 @@
 // Arrastrar ítems y bloques del checklist del líder: adónde cae, un paso con el teclado y la pulsación larga (lógica pura). Correr: `node tests/portal/checklist-arrastre.test.js`
 const { assert, prueba, terminar, correr, resolver, RAIZ } = require('./_banco')
 const path = require('path')
-const A = require(resolver(path.join(RAIZ, 'lib/checklist/arrastre'))), P = require(resolver(path.join(RAIZ, 'lib/checklist/pulsacionLarga')))
+const F = require(resolver(path.join(RAIZ, 'lib/checklist/filas'))), A = require(resolver(path.join(RAIZ, 'lib/checklist/arrastre'))), P = require(resolver(path.join(RAIZ, 'lib/checklist/pulsacionLarga')))
 
 correr(async () => {
   await prueba('indiceHermano: el hueco solo pasa a un vecino al cruzar su CENTRO (sin parpadeo entre dos lugares) y puede cruzar varios de una vez', async () => {
@@ -39,5 +39,20 @@ correr(async () => {
     p.abajo(0, 0); assert.equal(p.mueve(3, 4), false, '5 px: dentro de la tolerancia'); assert.equal(p.mueve(20, 0), true, 'se fue: scroll'); reloj.avanza(1000); assert.equal(lista.length, 1, 'no se activó'); assert.equal(p.suelta(), false)
     p.abajo(0, 0); reloj.avanza(100); assert.equal(p.suelta(), false, 'toque corto'); reloj.avanza(1000); assert.equal(lista.length, 1)
     p.abajo(0, 0); p.cancela(); reloj.avanza(1000); assert.equal(lista.length, 1); p.abajo(5, 5); reloj.avanza(300); assert.equal(lista.length, 2); p.suelta() })
+  await prueba('filas: al arrastrar, el ítem sale de su lugar y queda un hueco en el destino (o la fila levantada con teclado); sin destino (otra posición) el hueco queda en el origen apagado; nunca pierde ni repite filas', async () => {
+    const it = id => ({ id }), g = { a: [it('1'), it('2'), it('3')], b: [it('4')] }, dr = it('2')
+    const ids = fs => fs.map(f => (f.hueco ? '·' : f.item.id)).join('')
+    assert.equal(ids(F.filasDeGrupo(g.a, 'a', null, null)), '123')
+    const a1 = { id: '2', origen: { grupoId: 'a', indice: 1 }, dest: { grupoId: 'a', indice: 2 }, modo: 'puntero' }
+    assert.equal(ids(F.filasDeGrupo(g.a, 'a', a1, dr)), '13·'); assert.equal(ids(F.filasDeGrupo(g.b, 'b', a1, dr)), '4', 'el otro bloque no cambia')
+    const a2 = { ...a1, dest: { grupoId: 'b', indice: 0 } }; assert.equal(ids(F.filasDeGrupo(g.a, 'a', a2, dr)), '13'); assert.equal(ids(F.filasDeGrupo(g.b, 'b', a2, dr)), '·4')
+    const a3 = { ...a1, dest: null }; const f3 = F.filasDeGrupo(g.a, 'a', a3, dr); assert.equal(ids(f3), '1·3'); assert.equal(f3[1].fuera, true, 'apagado')
+    const a4 = { ...a1, modo: 'teclado' }; const f4 = F.filasDeGrupo(g.a, 'a', a4, dr); assert.equal(ids(f4), '13' + '2'); assert.equal(f4[2].levantado, true)
+    for (const d of [{ grupoId: 'a', indice: 0 }, { grupoId: 'a', indice: 9 }, { grupoId: 'b', indice: 1 }, null]) for (const modo of ['puntero', 'teclado']) { const a = { ...a1, dest: d, modo }; const todo = [...F.filasDeGrupo(g.a, 'a', a, dr), ...F.filasDeGrupo(g.b, 'b', a, dr)]; const vistos = [...todo.filter(f => !f.hueco).map(f => f.item.id), ...todo.filter(f => f.hueco).map(() => '2')].sort().join(''); assert.equal(vistos, '1234', 'ninguno se pierde ni se repite'); assert.equal(todo.filter(f => f.hueco || f.levantado).length, 1, 'un solo lugar para lo arrastrado') } })
+  await prueba('bloques: el suelto va siempre primero; el arrastrado sale y su hueco (o el bloque levantado) queda en el índice de destino entre los de nombre', async () => {
+    const bl = [{ id: null }, { id: 'x' }, { id: 'y' }, { id: 'z' }], ids = es => es.map(e => (e.hueco ? '·' : (e.g.id ?? '_'))).join('')
+    assert.equal(ids(F.bloquesConArrastre(bl, null)), '_xyz'); assert.equal(ids(F.bloquesConArrastre(bl, { id: 'x', origen: 0, dest: 2, modo: 'puntero' })), '_yz·'); assert.equal(ids(F.bloquesConArrastre(bl, { id: 'z', origen: 2, dest: 0, modo: 'puntero' })), '_·xy')
+    assert.equal(ids(F.bloquesConArrastre(bl, { id: 'y', origen: 1, dest: null, modo: 'puntero' })), '_x·z'); const t = F.bloquesConArrastre(bl, { id: 'y', origen: 1, dest: 0, modo: 'teclado' }); assert.equal(ids(t), '_yxz'); assert.equal(t[1].levantado, true)
+    assert.equal(ids(F.bloquesConArrastre(bl, { id: 'x', origen: 0, dest: -5, modo: 'puntero' })), '_·yz'); assert.equal(ids(F.bloquesConArrastre(bl, { id: 'q', origen: 0, dest: 1, modo: 'puntero' })), '_xyz', 'id desconocido: igual') })
   terminar()
 })
