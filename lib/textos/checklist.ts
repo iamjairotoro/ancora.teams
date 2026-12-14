@@ -46,6 +46,9 @@ export const TEXTOS_CHECKLIST = {
   sinAsignar: 'Sin asignar',
   pendienteCorto: 'pendiente',
   nadieEnLaPosicion: 'Todavía no hay nadie en esta posición ese día.',
+  asignarA: 'Asignar a…',
+  avisoLoteGeneral: 'Los ítems de «General» no tienen encargado.',
+  avisoLoteVarias: 'Elegiste ítems de posiciones distintas: solo aparece quien sirve para todas. Si no aparece nadie, elige ítems de una sola posición.',
   arrastreAyuda: 'Mantén apretado para arrastrar. Con teclado: flechas arriba y abajo para mover, Enter para soltar, Escape para cancelar.',
   arrastreElegido: 'Elemento levantado. Flechas arriba y abajo para moverlo, Enter para soltarlo, Escape para cancelar.',
   arrastreCancelado: 'Movimiento cancelado.',
@@ -149,3 +152,4 @@ export const avisoEliminarBloque = (n: number): string => (n === 0 ? 'El bloque 
 export const movidoALaPosicion = (n: number, total: number) => `Movido a la posición ${n} de ${total}.`
 /** «Encargado: Beto» (o «Encargado: tú» si eres tú) bajo el ítem. */
 export const encargadoLinea = (nombre: string, yo: boolean): string => `Encargado: ${yo ? 'tú' : nombre}`
+export const asignarItemsA = (n: number): string => `Asignar ${n === 1 ? '1 ítem' : `${n} ítems`} a…`

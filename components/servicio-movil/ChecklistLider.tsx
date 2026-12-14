@@ -12,12 +12,13 @@ import HojaItemChecklist from './HojaItemChecklist'
 import HojaBloqueChecklist from './HojaBloqueChecklist'
 import HojaMoverChecklist from './HojaMoverChecklist'
 import { aplicarOrdenVisible, moverA } from '@/lib/checklist/orden'
+import { avisoDelLote, elegiblesComunes } from '@/lib/checklist/encargado'
 import { colocar, type Destino, type GrupoIds } from '@/lib/checklist/arrastre'
 import { bloquesConArrastre, filasDeGrupo } from '@/lib/checklist/filas'
 import { useArrastreChecklist } from './useArrastreChecklist'
 import { confirmar } from '@/lib/ventanas/ventanas'
 import { crearEliminacionDiferida, type EliminacionDiferida } from '@/lib/checklist/eliminacionDiferida'
-import { TEXTOS_CHECKLIST as T, añadeA, confirmarEliminarMarcado, confirmarEliminarSeccion, confirmarEliminarLote, faltan, itemsEliminados, encargadoLinea, movidoALaPosicion, listosDe, moverItemsA, marcadoPorBanner, nuevoBloqueEn, seleccionados, loMarcasteTu, pasaraA } from '@/lib/textos/checklist'
+import { TEXTOS_CHECKLIST as T, añadeA, confirmarEliminarMarcado, confirmarEliminarSeccion, confirmarEliminarLote, faltan, itemsEliminados, encargadoLinea, asignarItemsA, movidoALaPosicion, listosDe, moverItemsA, marcadoPorBanner, nuevoBloqueEn, seleccionados, loMarcasteTu, pasaraA } from '@/lib/textos/checklist'
 import { TEXTOS_SERVICIO as TS } from '@/lib/textos/servicio'
 import ui from './checklist-lider.module.css'
 
@@ -46,6 +47,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   const [agregando, setAgregando] = useState<{ clave: string; tipo: 'item' | 'seccion'; grupoId?: string | null } | null>(null)
   const [hojaBloque, setHojaBloque] = useState<string | null>(null)       // el bloque de la hoja «Opciones del bloque»
   const [moverHoja, setMoverHoja] = useState<{ ids: string[]; desde: { grupoId: string | null; positionId: string | null } | null } | null>(null)       // la hoja «Mover a…»: los ítems y de dónde salen (un solo ítem)
+  const [asignarHoja, setAsignarHoja] = useState(false)       // la hoja «Asignar a…» del lote
   const [seleccion, setSeleccion] = useState<string[] | null>(null)       // «Seleccionar varios»: los ids elegidos (null = fuera de ese modo)
   const [hojaItem, setHojaItem] = useState<string | null>(null)       // el ítem de la hoja «Editar ítem»
   const [texto, setTexto] = useState('')
@@ -359,11 +361,12 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
         )
       })}
       {aviso && <p role="alert" className={ui.aviso}>{aviso}</p>}
-      {seleccion !== null && !moverHoja && (
+      {seleccion !== null && !moverHoja && !asignarHoja && (
         <div className={ui.barraSel} role="region" aria-label={T.seleccionarVarios}>
           <div className={ui.barraFila}><b aria-live="polite">{seleccionados(elegidos.length)}</b><button type="button" className={ui.barraCancelar} onClick={salirSeleccion}>{T.cancelar}</button></div>
           <div className={ui.barraBtns}>
             <button type="button" className={`${ui.barraBtn} ${ui.barraPrim}`} disabled={ocupado || elegidos.length === 0} aria-haspopup="dialog" onClick={() => setMoverHoja({ ids: elegidos.map(i => i.id), desde: null })}>{T.moverA}</button>
+            <button type="button" className={ui.barraBtn} disabled={ocupado || elegidos.length === 0} aria-haspopup="dialog" onClick={() => setAsignarHoja(true)}>{T.asignarA}</button>
             <button type="button" className={ui.barraBtn} disabled={ocupado || elegidos.length === 0} onClick={() => void marcarSel()}>{elegidos.length > 0 && elegidos.every(i => i.checked) ? T.desmarcar : T.marcarSel}</button>
             <button type="button" className={ui.barraBtn} disabled={ocupado || elegidos.length === 0} onClick={() => void eliminarSel()}>{T.eliminar}</button>
           </div>
@@ -389,6 +392,15 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
         return <HojaBloqueChecklist key={sb!.g.id} titulo={sb!.g.titulo ?? ''} nItems={sb!.g.items.length} todoMarcado={sb!.g.items.length > 0 && sb!.g.items.every(i => i.checked)}
           onMarcarTodo={() => marcarBloque(sb!.g)} onEliminar={() => eliminarGrupo(sb!.g)}
           onGuardar={t => accion({ accion: 'renombrar-grupo', grupoId: sb!.g.id, titulo: t })} onCerrar={() => setHojaBloque(null)} />
+      }}</Presente>
+      <Presente abierta={asignarHoja && elegidos.length > 0} valor={asignarHoja}>{() => {
+        // «Asignar a…»: quien sirve para TODAS las posiciones de los ítems elegidos (con uno de «General», nadie) y «Sin asignar»; todo o nada en el servidor.
+        const pos = elegidos.map(i => posiciones.find(p => p.grupos.some(g => g.items.some(x => x.id === i.id)))), aviso = avisoDelLote(pos.map(p => p?.positionId ?? null))
+        const personas = elegiblesComunes(pos.map(p => (p && p.positionId ? p.elegibles ?? [] : null)))
+        return <HojaMoverChecklist titulo={asignarItemsA(elegidos.length)} aviso={aviso === 'general' ? T.avisoLoteGeneral : aviso === 'varias' ? T.avisoLoteVarias : null}
+          destinos={[{ clave: '', nombre: T.sinAsignar, sub: '' }, ...personas.map(p => ({ clave: p.id, nombre: p.nombre, sub: p.pendiente ? T.pendienteCorto : '' }))]}
+          onElegir={async c => { if (await accion({ accion: 'asignar-items', itemIds: elegidos.map(i => i.id), memberId: c || null })) { salirSeleccion(); setAsignarHoja(false); return true } return false }}
+          onCerrar={() => setAsignarHoja(false)} />
       }}</Presente>
       <Presente abierta={!!moverHoja} valor={moverHoja}>{mh => {
         const aqui = (d: typeof destinos[number]) => !!mh!.desde && d.grupoId === mh!.desde.grupoId && d.positionId === mh!.desde.positionId && (d.grupoId !== null || mh!.desde.grupoId === null)

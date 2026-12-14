@@ -2,6 +2,7 @@
 // asignar no manda nada a nadie; si la persona sale de la nómina el ítem se ve «Sin asignar». Correr: `node tests/portal/checklist-encargado.test.js`
 const { assert, db, ID, S, estado, mundo, prueba, terminar, correr, from, resolver, RAIZ } = require('./_banco')
 const path = require('path'), fs = require('fs')
+const E = require(resolver(path.join(RAIZ, 'lib/checklist/encargado')))
 const L = require(resolver(path.join(RAIZ, 'lib/admin/checklistLider')))
 const U = i => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`
 const { ME, O1, O2, TA, TT, P1 } = ID, G33 = U(33), TOOL_A = U(210), CL_A = U(220), CL_T = U(221), TOOL_T = U(211)
@@ -78,5 +79,15 @@ correr(async () => {
     const T = require(resolver(path.join(RAIZ, 'lib/textos/checklist'))); assert.equal(T.encargadoLinea('Beto Prueba', false), 'Encargado: Beto Prueba'); assert.equal(T.encargadoLinea('Beto Prueba', true), 'Encargado: tú')
     assert.ok(/i\.encargado \? encargadoLinea\(i\.encargado\.nombre, i\.encargado\.yo\) : null, i\.checked && i\.marca \?/.test(c) && /\.filter\(Boolean\)[\s\S]*?partes\.length \? partes\.join\(' · '\) : null/.test(c), 'encargado y marca en una línea; null si no hay ninguno')
     assert.equal((c.match(/\{subLinea\(i\) && <small>\{subLinea\(i\)\}<\/small>\}/g) || []).length, 2, 'fila normal y de selección'); assert.ok(/\.itemTexto small\{/.test(css), 'línea pequeña de siempre (sin estilo nuevo que ensucie)') })
+  await prueba('«Asignar a…» (lote): solo aparece quien sirve para TODAS las posiciones elegidas; con un ítem de «General» nadie; se avisa por qué; «Sin asignar» siempre', async () => {
+    const A = { id: 'a', nombre: 'Ana', pendiente: false }, B = { id: 'b', nombre: 'Beto', pendiente: false }, Bp = { ...B, pendiente: true }, C = { id: 'c', nombre: 'Cami', pendiente: false }
+    assert.deepEqual(E.elegiblesComunes([[A, B]]).map(x => x.id), ['a', 'b'], 'una posición: todas sus personas'); assert.deepEqual(E.elegiblesComunes([[A, B], [A, B]]).map(x => x.id), ['a', 'b'])
+    assert.deepEqual(E.elegiblesComunes([[A, B], [B, C]]).map(x => x.id), ['b'], 'dos posiciones: la intersección'); assert.deepEqual(E.elegiblesComunes([[A], [C]]), [], 'sin nadie en común')
+    assert.deepEqual(E.elegiblesComunes([[A, B], null]), [], '«General»: nadie'); assert.deepEqual(E.elegiblesComunes([]), []); assert.equal(E.elegiblesComunes([[A, Bp], [Bp]]).find(x => x.id === 'b').pendiente, true, 'pendiente si lo es en alguna')
+    assert.equal(E.avisoDelLote(['p1', 'p1']), null); assert.equal(E.avisoDelLote(['p1', 'p2']), 'varias'); assert.equal(E.avisoDelLote(['p1', null]), 'general')
+    const sinCom = x => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1'), c = sinCom(fs.readFileSync(path.join(RAIZ, 'components/servicio-movil/ChecklistLider.tsx'), 'utf8')), TT = require(resolver(path.join(RAIZ, 'lib/textos/checklist')))
+    assert.equal(TT.TEXTOS_CHECKLIST.asignarA, 'Asignar a…'); assert.equal(TT.asignarItemsA(1), 'Asignar 1 ítem a…'); assert.equal(TT.asignarItemsA(3), 'Asignar 3 ítems a…')
+    assert.ok(/T\.asignarA\}<\/button>/.test(c) && /setAsignarHoja\(true\)/.test(c) && /elegiblesComunes\(pos\.map\(p => \(p && p\.positionId \? p\.elegibles \?\? \[\] : null\)\)\)/.test(c), 'botón en la barra y hoja con la intersección')
+    assert.ok(/accion: 'asignar-items', itemIds: elegidos\.map\(i => i\.id\), memberId: c \|\| null/.test(c) && /\{ clave: '', nombre: T\.sinAsignar, sub: '' \}/.test(c) && /seleccion !== null && !moverHoja && !asignarHoja/.test(c), 'una sola petición con los ids elegidos; Sin asignar; la barra se esconde con la hoja') })
   terminar()
 })
