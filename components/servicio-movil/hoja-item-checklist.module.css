@@ -38,3 +38,5 @@
 .destinoSub{ font-size:var(--fs-p8125rem); color:var(--anc-ink-3); }
 .secundario{ min-height:max(44px, 3.375rem); border:0; border-radius:1.125rem; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-size:var(--fs-p9375rem); cursor:pointer; }
 .secundario:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
+
+.ayuda{ margin:0; font-size:var(--fs-max-11px-p8125rem); line-height:1.4; color:var(--anc-ink-3); }

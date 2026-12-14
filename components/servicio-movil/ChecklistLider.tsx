@@ -22,9 +22,10 @@ import { TEXTOS_SERVICIO as TS } from '@/lib/textos/servicio'
 import ui from './checklist-lider.module.css'
 
 interface Marca { yo: boolean; nombre: string | null; hora: string }
-interface ItemV { id: string; texto: string; checked: boolean; marca: Marca | null }
+interface Persona { id: string; nombre: string }
+interface ItemV { id: string; texto: string; checked: boolean; marca: Marca | null; encargado?: (Persona & { yo: boolean }) | null }
 interface GrupoV { id: string | null; titulo: string | null; items: ItemV[] }
-interface PosV { positionId: string | null; nombre: string; estado: 'confirmada' | 'pendiente' | 'sin-persona' | 'general'; confirmadas: string[]; pendientes: string[]; listos: number; total: number; grupos: GrupoV[] }
+interface PosV { positionId: string | null; nombre: string; estado: 'confirmada' | 'pendiente' | 'sin-persona' | 'general'; confirmadas: string[]; pendientes: string[]; elegibles?: (Persona & { pendiente: boolean })[]; listos: number; total: number; grupos: GrupoV[] }
 interface Vista { checklistId: string | null; sinChecklist: boolean; posiciones: PosV[]; listos: number; total: number }
 
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago' })
@@ -375,6 +376,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
         return <HojaItemChecklist key={it!.id} texto={it!.texto} marca={it!.checked && it!.marca ? { quien: it!.marca.nombre, yo: it!.marca.yo, hora: hora(it!.marca.hora) } : null}
           bloques={destinos.map(d => ({ clave: d.clave, etiqueta: d.etiqueta, activo: d.clave === clave }))}
           onMoverA={async c => { const d = destinos.find(x => x.clave === c); return !!d && accion({ accion: 'mover-item', itemId: it!.id, grupoId: d.grupoId, positionId: d.grupoId ? undefined : d.positionId }) }}
+          encargado={sitio && sitio.p.positionId ? { actual: it!.encargado?.id ?? null, opciones: sitio.p.elegibles ?? [] } : null} onAsignar={id => accion({ accion: 'asignar-item', itemId: it!.id, memberId: id })}
           onDuplicar={() => accion({ accion: 'duplicar-item', itemId: it!.id })} onEliminar={() => (sitio ? eliminarItem(sitio.g.items[sitio.k]) : Promise.resolve(false))}
           onGuardar={t => accion({ accion: 'editar-item', itemId: it!.id, texto: t })} onDesmarcar={() => accion({ accion: 'marcar', itemId: it!.id, checked: false })} onCerrar={() => setHojaItem(null)} />
       }}</Presente>

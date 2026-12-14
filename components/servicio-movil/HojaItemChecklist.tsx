@@ -7,13 +7,17 @@ import HojaBase from '../admin-movil/HojaBase'
 import { TEXTOS_CHECKLIST as T, loMarcasteTu, marcadoPorBanner } from '@/lib/textos/checklist'
 import ui from './hoja-item-checklist.module.css'
 
-export default function HojaItemChecklist({ texto, marca, bloques, onMoverA, onDuplicar, onEliminar, onGuardar, onDesmarcar, onCerrar }: {
+export default function HojaItemChecklist({ texto, marca, bloques, onMoverA, encargado, onAsignar, onDuplicar, onEliminar, onGuardar, onDesmarcar, onCerrar }: {
   texto: string
   /** Quién y a qué hora (ya formateada) si está marcado; null si no. */
   marca: { quien: string | null; yo: boolean; hora: string } | null
   /** Los bloques a los que se puede mandar el ítem (con el actual marcado). */
   bloques: { clave: string; etiqueta: string; activo: boolean }[]
   onMoverA: (clave: string) => Promise<boolean>
+  /** Las personas que se pueden poner de encargado (las de ESA posición ese día) y quién lo es hoy; null = el ítem no tiene posición («General»): no hay encargado. */
+  encargado: { actual: string | null; opciones: { id: string; nombre: string; pendiente: boolean }[] } | null
+  /** Pone (o quita, con null) al encargado; true si se guardó. */
+  onAsignar: (id: string | null) => Promise<boolean>
   /** Duplica y devuelve true si se hizo (la hoja se cierra). */
   onDuplicar: () => Promise<boolean>
   /** Elimina (con su aviso y su «Deshacer») y devuelve true si se hizo (la hoja se cierra). */
@@ -60,6 +64,15 @@ export default function HojaItemChecklist({ texto, marca, bloques, onMoverA, onD
               {bloques.map(b => <button key={b.clave} type="button" className={`${ui.chip}${b.activo ? ` ${ui.chipOn}` : ''}`} aria-pressed={b.activo} disabled={ocupado || guardando} onClick={() => { if (!b.activo) void hacer(() => onMoverA(b.clave)) }}>{b.etiqueta}</button>)}
             </div>
           </div>
+          {encargado && (
+            <div className={ui.campo}><span className={ui.etiqueta}>{T.encargado}</span>
+              <div className={ui.chips} role="group" aria-label={T.encargado}>
+                <button type="button" className={`${ui.chip}${encargado.actual === null ? ` ${ui.chipOn}` : ''}`} aria-pressed={encargado.actual === null} disabled={ocupado || guardando} onClick={() => { if (encargado.actual !== null) void hacer(() => onAsignar(null)) }}>{T.sinAsignar}</button>
+                {encargado.opciones.map(o => { const on = encargado.actual === o.id; return <button key={o.id} type="button" className={`${ui.chip}${on ? ` ${ui.chipOn}` : ''}`} aria-pressed={on} disabled={ocupado || guardando} onClick={() => { if (!on) void hacer(() => onAsignar(o.id)) }}>{o.pendiente ? `${o.nombre} · ${T.pendienteCorto}` : o.nombre}</button> })}
+              </div>
+              {encargado.opciones.length === 0 && <p className={ui.ayuda}>{T.nadieEnLaPosicion}</p>}
+            </div>
+          )}
           <div className={ui.acciones}>
             <button type="button" className={ui.accion} disabled={ocupado || guardando} onClick={() => void hacer(onDuplicar).then(ok => { if (ok) cerrar() })}>{T.duplicar}</button>
             <button type="button" className={ui.accion} disabled={ocupado || guardando} onClick={() => void hacer(onEliminar).then(ok => { if (ok) cerrar() })}>{T.eliminar}</button>

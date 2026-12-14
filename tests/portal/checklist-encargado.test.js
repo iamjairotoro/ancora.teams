@@ -66,5 +66,12 @@ correr(async () => {
     const bloque = src.slice(src.indexOf("case 'asignar-item': case 'asignar-items': {"), src.indexOf("case 'duplicar-item': {")); assert.ok(bloque.length > 300)
     assert.ok(!/push|correo|mail|notific|resend|webpush|fetch\(|sendgrid/i.test(bloque), 'el bloque de asignar no avisa a nadie'); assert.ok(!/from\('(notifications|push_subscriptions|emails|outbox)'/.test(src))
     escenario(); estado.escrituras.length = 0; await asignar({ accion: 'asignar-item', itemId: I1, memberId: O1 }); assert.deepEqual([...new Set(estado.escrituras.map(w => w.tabla))], ['service_checklist_items']) })
+  await prueba('hoja «Editar ítem»: campo «Encargado» con fichas de 44 px (Sin asignar + las personas elegibles de ESA posición, el pendiente señalado), una sola persona por ítem, con la acción del servidor de siempre; «General» no lo muestra', async () => {
+    const sinCom = x => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1'), leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8')
+    const h = sinCom(leer('components/servicio-movil/HojaItemChecklist.tsx')), c = sinCom(leer('components/servicio-movil/ChecklistLider.tsx')), css = leer('components/servicio-movil/hoja-item-checklist.module.css'), T = require(resolver(path.join(RAIZ, 'lib/textos/checklist'))).TEXTOS_CHECKLIST
+    assert.deepEqual([T.encargado, T.sinAsignar], ['Encargado', 'Sin asignar'])
+    assert.ok(/\{encargado && \(/.test(h) && /aria-pressed=\{encargado\.actual === null\}/.test(h) && /encargado\.opciones\.map\(o =>/.test(h) && /onAsignar\(null\)/.test(h) && /onAsignar\(o\.id\)/.test(h) && /o\.pendiente \? `\$\{o\.nombre\} · \$\{T\.pendienteCorto\}`/.test(h), 'fichas: Sin asignar + elegibles, pendiente señalado')
+    assert.ok(/\.chip\{[^}]*min-height:max\(44px, 2\.75rem\)/.test(css), 'fichas de 44 px')
+    assert.ok(/encargado=\{sitio && sitio\.p\.positionId \? \{ actual: it!\.encargado\?\.id \?\? null, opciones: sitio\.p\.elegibles \?\? \[\] \} : null\}/.test(c) && /accion: 'asignar-item', itemId: it!\.id, memberId: id/.test(c), 'solo las elegibles de la posición del ítem; «General» (sin posición) no muestra el campo; usa la acción del servidor') })
   terminar()
 })
