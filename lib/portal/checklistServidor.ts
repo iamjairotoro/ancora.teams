@@ -46,19 +46,19 @@ export async function leerChecklistMusico(admin: Admin, memberId: string, servic
     if (!lista) return { status: 200, body: { ...vacio, sinChecklist: true } }
     const [gr, it] = await Promise.all([
       admin.from('service_checklist_groups').select('id, team_position_id, titulo, sort_order').eq('service_checklist_id', lista.id).order('sort_order'),
-      admin.from('service_checklist_items').select('id, group_id, team_position_id, texto, checked, checked_by_member_id, checked_at, sort_order').eq('service_checklist_id', lista.id).order('sort_order'),
+      admin.from('service_checklist_items').select('id, group_id, team_position_id, texto, checked, checked_by_member_id, checked_at, assigned_member_id, sort_order').eq('service_checklist_id', lista.id).order('sort_order'),
     ])
     if (gr.error || it.error) return fallo
     const grupos: Grupo[] = (gr.data || []).map((g: any) => ({ id: g.id, positionId: g.team_position_id ?? null, titulo: g.titulo ?? null, orden: g.sort_order ?? 0 }))
-    const items: Item[] = (it.data || []).map((i: any) => ({ id: i.id, groupId: i.group_id ?? null, positionId: i.team_position_id ?? null, texto: i.texto, checked: !!i.checked, checkedBy: i.checked_by_member_id ?? null, checkedAt: i.checked_at ?? null, orden: i.sort_order ?? 0 }))
+    const items: Item[] = (it.data || []).map((i: any) => ({ id: i.id, groupId: i.group_id ?? null, positionId: i.team_position_id ?? null, texto: i.texto, checked: !!i.checked, checkedBy: i.checked_by_member_id ?? null, checkedAt: i.checked_at ?? null, assignedId: i.assigned_member_id ?? null, orden: i.sort_order ?? 0 }))
     const vista = vistaDelMusico(memberId, { teamId: tool.team_id, posiciones: ctx.posiciones, nomina: ctx.nomina, convocatorias: ctx.convocatorias, grupos, items })
     // Solo el nombre de pila de quien marcó, y solo de los ítems que esta persona ya puede ver.
-    const quienes = Array.from(new Set(vista.posiciones.flatMap(p => p.grupos.flatMap(g => g.items.map(i => i.checkedBy))).filter((x): x is string => !!x && x !== memberId)))
+    const quienes = Array.from(new Set(vista.posiciones.flatMap(p => p.grupos.flatMap(g => g.items.flatMap(i => [i.checkedBy, i.assignedId]))).filter((x): x is string => !!x && x !== memberId)))
     const nombres = new Map<string, string>()
     if (quienes.length) { const { data } = await admin.from('members').select('id, nombre').in('id', quienes); for (const m of data || []) nombres.set(m.id, m.nombre || '') }
     return { status: 200, body: { ...vacio, listos: vista.listos, total: vista.total,
       posiciones: vista.posiciones.map(p => ({ nombre: p.nombre, listos: p.listos, total: p.total,
-        grupos: p.grupos.map(g => ({ titulo: g.titulo, items: g.items.map(i => ({ id: i.id, texto: i.texto, checked: i.checked, marca: i.checked && i.checkedAt ? { yo: i.checkedBy === memberId, nombre: i.checkedBy === memberId ? null : (nombres.get(i.checkedBy || '') || null), hora: i.checkedAt } : null })) })) })) } }
+        grupos: p.grupos.map(g => ({ titulo: g.titulo, items: g.items.map(i => ({ id: i.id, texto: i.texto, checked: i.checked, marca: i.checked && i.checkedAt ? { yo: i.checkedBy === memberId, nombre: i.checkedBy === memberId ? null : (nombres.get(i.checkedBy || '') || null), hora: i.checkedAt } : null, encargado: i.assignedId ? { yo: i.assignedId === memberId, nombre: i.assignedId === memberId ? null : (nombres.get(i.assignedId) || null) } : null })) })) })) } }
   } catch { return fallo }
 }
 

@@ -153,3 +153,5 @@ export const movidoALaPosicion = (n: number, total: number) => `Movido a la posi
 /** «Encargado: Beto» (o «Encargado: tú» si eres tú) bajo el ítem. */
 export const encargadoLinea = (nombre: string, yo: boolean): string => `Encargado: ${yo ? 'tú' : nombre}`
 export const asignarItemsA = (n: number): string => `Asignar ${n === 1 ? '1 ítem' : `${n} ítems`} a…`
+/** Lo que ve la persona en su propio checklist del portal: «Asignado a ti» o «Asignado a Beto» (solo nombre de pila). */
+export const asignadoA = (nombre: string | null, yo: boolean): string => (yo ? 'Asignado a ti' : nombre ? `Asignado a ${nombre}` : 'Asignado')
