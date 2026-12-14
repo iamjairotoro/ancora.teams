@@ -158,10 +158,10 @@ async function escribir(admin: Admin, memberId: string | null, e: any, teamId: s
       return ok(c)
     }
     case 'duplicar-item': {
-      const i = await uno(admin, 'service_checklist_items', 'id, service_checklist_id, group_id, team_position_id, texto', e.itemId); if (!i) return noAutorizado; const c = await checklistDe(i.service_checklist_id); if (!c || !c.team_tool_id) return noAutorizado
+      const i = await uno(admin, 'service_checklist_items', 'id, service_checklist_id, group_id, team_position_id, texto, assigned_member_id', e.itemId); if (!i) return noAutorizado; const c = await checklistDe(i.service_checklist_id); if (!c || !c.team_tool_id) return noAutorizado
       const v = await armarVista(admin, c.service_id, c.team_tool_id, { teamId, orgId: '' }); if ('status' in v) return v
       const lista = v.vista.posiciones.flatMap(p => p.grupos).find(g => g.items.some(x => x.id === i.id)); if (!lista) return fallo
-      const ins = await admin.from('service_checklist_items').insert({ service_checklist_id: c.id, group_id: i.group_id ?? null, team_position_id: i.team_position_id ?? null, texto: i.texto, checked: false, sort_order: await siguiente('service_checklist_items', 'service_checklist_id', c.id) }).select('id').single()
+      const ins = await admin.from('service_checklist_items').insert({ service_checklist_id: c.id, group_id: i.group_id ?? null, team_position_id: i.team_position_id ?? null, texto: i.texto, assigned_member_id: i.assigned_member_id ?? null, checked: false, sort_order: await siguiente('service_checklist_items', 'service_checklist_id', c.id) }).select('id').single()
       if (ins.error || !ins.data) return fallo
       const orden = lista.items.map(x => x.id); orden.splice(orden.indexOf(i.id) + 1, 0, ins.data.id as string)          // la copia queda justo después del original, sin marca
       if (!(await renumerar(admin, 'service_checklist_items', orden))) return fallo

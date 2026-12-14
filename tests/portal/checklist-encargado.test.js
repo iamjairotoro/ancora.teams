@@ -102,5 +102,12 @@ correr(async () => {
     db.banda_assignments = db.banda_assignments.filter(x => !(x.service_id === S(1) && x.member_id === O1)); b = await leer(); assert.equal(items(b).find(i => i.id === I2).encargado, null, 'salió de la nómina: sin encargado')
     const sinCom = x => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1'), ui = sinCom(fs.readFileSync(path.join(RAIZ, 'app/portal/_components/servicio/ChecklistServicio.tsx'), 'utf8')), TT = require(resolver(path.join(RAIZ, 'lib/textos/checklist')))
     assert.deepEqual([TT.asignadoA(null, true), TT.asignadoA('Beto', false)], ['Asignado a ti', 'Asignado a Beto']); assert.ok(/i\.encargado \? asignadoA\(i\.encargado\.nombre, i\.encargado\.yo\) : null/.test(ui) && /subLinea\(i\) && <small>/.test(ui), 'la línea del portal') })
+  await prueba('casos borde: «Duplicar» conserva el encargado (y no la marca); mover un ítem a otro bloque de la misma posición, uno o varios, conserva el encargado', async () => {
+    escenario(); db.service_checklist_groups.push({ id: U(240), service_checklist_id: CL_A, team_position_id: P1, titulo: 'Después', sort_order: 2 }); await asignar({ accion: 'asignar-item', itemId: I1, memberId: O1 }); Object.assign(it(I1), { checked: true, checked_by_member_id: ME, checked_at: '2099-01-04T13:30:00Z' })
+    assert.equal((await asignar({ accion: 'duplicar-item', itemId: I1 })).status, 200); const copia = db.service_checklist_items.find(i => i.texto === 'Cables de la voz' && i.id !== I1)
+    assert.deepEqual([copia.assigned_member_id, copia.checked, copia.checked_by_member_id ?? null], [O1, false, null], 'la copia: mismo encargado, sin marca'); assert.equal(it(I1).assigned_member_id, O1)
+    assert.equal((await asignar({ accion: 'mover-item', itemId: I1, grupoId: U(240) })).status, 200); assert.deepEqual([it(I1).group_id, it(I1).assigned_member_id], [U(240), O1], 'mover-item conserva el encargado')
+    await asignar({ accion: 'asignar-items', itemIds: [I1, I2], memberId: ME }); assert.equal((await asignar({ accion: 'mover-items', itemIds: [I1, I2], grupoId: U(230) })).status, 200); assert.deepEqual([it(I1).assigned_member_id, it(I2).assigned_member_id], [ME, ME], 'mover-items también')
+    const { item } = await vistaItem(I1); assert.equal(item.encargado.id, ME, 'y la vista lo sigue mostrando') })
   terminar()
 })
