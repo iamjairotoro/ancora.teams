@@ -51,6 +51,8 @@ export const TEXTOS_CHECKLIST = {
   queHayQueHacer: 'Qué hay que hacer',
   moverAOtroGrupo: 'Mover a otro bloque',
   moverTitulo: 'Mover a…',
+  opcionesDelBloque: 'Opciones del bloque',
+  nombreDelBloque: 'Nombre',
   sinSeccion: 'Sin bloque',
   eliminar: 'Eliminar',
   renombrar: 'Renombrar',
@@ -134,3 +136,7 @@ export const predeterminadaBloqueada = (nombre: string, sugerencia: string): str
 export const plantillaGuardada = (nombre: string, reemplazo: boolean): string => `Plantilla «${nombre}» ${reemplazo ? 'reemplazada' : 'guardada'}.`
 /** Botón de crear un bloque, al final de la tarjeta de una posición. */
 export const nuevoBloqueEn = (posicion: string): string => `Nuevo bloque en ${posicion}`
+/** Título de la hoja «Mover a…»: cuántos ítems se mueven. */
+export const moverItemsA = (n: number): string => `Mover ${n === 1 ? '1 ítem' : `${n} ítems`} a…`
+/** Aviso de la hoja del bloque: qué se lleva «Eliminar bloque». */
+export const avisoEliminarBloque = (n: number): string => (n === 0 ? 'El bloque está vacío.' : n === 1 ? 'Se elimina también su ítem.' : `Se eliminan también sus ${n} ítems.`)
