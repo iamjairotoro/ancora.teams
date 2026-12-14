@@ -320,11 +320,11 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
       {aviso && <p role="alert" className={ui.aviso}>{aviso}</p>}
       {seleccion !== null && !moverHoja && (
         <div className={ui.barraSel} role="region" aria-label={T.seleccionarVarios}>
-          <div className={ui.barraFila}><b aria-live="polite">{seleccionados(elegidos.length)}</b><button type="button" className={ui.cancelar} onClick={salirSeleccion}>{T.cancelar}</button></div>
+          <div className={ui.barraFila}><b aria-live="polite">{seleccionados(elegidos.length)}</b><button type="button" className={ui.barraCancelar} onClick={salirSeleccion}>{T.cancelar}</button></div>
           <div className={ui.barraBtns}>
-            <button type="button" className={ui.guardar} disabled={ocupado || elegidos.length === 0} aria-haspopup="dialog" onClick={() => setMoverHoja({ ids: elegidos.map(i => i.id), desde: null })}>{T.moverA}</button>
-            <button type="button" className={ui.cancelar} disabled={ocupado || elegidos.length === 0} onClick={() => void marcarSel()}>{elegidos.length > 0 && elegidos.every(i => i.checked) ? T.desmarcar : T.marcarSel}</button>
-            <button type="button" className={ui.cancelar} disabled={ocupado || elegidos.length === 0} onClick={() => void eliminarSel()}>{T.eliminar}</button>
+            <button type="button" className={`${ui.barraBtn} ${ui.barraPrim}`} disabled={ocupado || elegidos.length === 0} aria-haspopup="dialog" onClick={() => setMoverHoja({ ids: elegidos.map(i => i.id), desde: null })}>{T.moverA}</button>
+            <button type="button" className={ui.barraBtn} disabled={ocupado || elegidos.length === 0} onClick={() => void marcarSel()}>{elegidos.length > 0 && elegidos.every(i => i.checked) ? T.desmarcar : T.marcarSel}</button>
+            <button type="button" className={ui.barraBtn} disabled={ocupado || elegidos.length === 0} onClick={() => void eliminarSel()}>{T.eliminar}</button>
           </div>
         </div>
       )}
