@@ -19,13 +19,14 @@
    para no agrandar esta pasada.
    ════════════════════════════════════════════════════════════════════════ */
 
-import { soloActivas } from '@/lib/portal/herramientas'
+import { pedirInicio } from '@/lib/lider/pedirInicio'
+import type { DatosInicio } from '@/lib/lider/inicio'
 import { urlServicioAdmin } from '@/lib/admin/urlServicio'
-import { exigirCarga, textoDeFallaDeCarga } from '@/lib/admin/cargaConError'
-import { useState, useEffect, useCallback, useMemo, Suspense } from 'react'
+import { textoDeFallaDeCarga } from '@/lib/admin/cargaConError'
+import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import type { Service, Member, Team, TeamPosition, TeamTool, BandaAssignment, Invitation, ServicePositionSlots, ServiceBlock } from '@/lib/types'
+import type { Service, Member, Team, TeamPosition, BandaAssignment, Invitation, ServicePositionSlots, ServiceBlock } from '@/lib/types'
 import type { PersonDetail, PersonTeam, ServiceHistoryEntry } from '@/components/persona/PersonDrawer'
 import { Home, type HomeProps, type AttentionItem, type UpcomingService, type Birthday, type TeamTab, type RosterSlot, type TeamResponse, type VolunteerLoad, type DayDetail } from '@/components/home/Home'
 import AppShell, { type ShellNavItem } from '@/components/AppShell'
@@ -129,10 +130,12 @@ function HomePageInner() {
   const [teamPositions, setTeamPositions] = useState<TeamPosition[]>([])
   const [teamMembersFlat, setTeamMembersFlat] = useState<{id:string;member_id:string;team_id:string;is_leader:boolean}[]>([])
   const [teamMemberPositions, setTeamMemberPositions] = useState<{team_member_id:string;team_position_id:string}[]>([])
-  const [teamTools, setTeamTools] = useState<TeamTool[]>([])
   const [services, setServices] = useState<Service[]>([])
   // Punto 60: filas POR EQUIPO de team_blocks_in_range (se conserva el team_id; antes se colapsaban a pares fecha/persona).
   const [dateBlocks, setDateBlocks] = useState<TeamBlockRow[]>([])
+  // La última respuesta de /api/lider/inicio: de ella salen el próximo servicio, el segundo, las canciones con acordes y las respuestas por equipo.
+  const [detalle, setDetalle] = useState<DatosInicio | null>(null)
+  const reintentado = useRef<string | null>(null)
   const [roleByMember, setRoleByMember] = useState<Map<string,'owner'|'admin'> | null>(null)
 
   const [activeTeamId, setActiveTeamId] = useState<string>('')
@@ -166,35 +169,17 @@ function HomePageInner() {
   const loadBase = useCallback(async () => {
     setBaseError(null)
     try {
-      const blocksRange = blocksWindow()
-      const [mRes, tRes, tpRes, tmRes, tmpRes, ttRes, sRes, dbRes, rolesRes] = await Promise.all([
-        supabase.from('members').select('*').order('nombre'),
-        supabase.from('teams').select('id, organization_id, name, sort_order, archived_at, color, created_at')
-          .eq('organization_id', DEFAULT_ORGANIZATION_ID).is('archived_at', null).order('sort_order'),
-        supabase.from('team_positions').select('id, organization_id, team_id, name, code, default_slots, sort_order, archived_at, created_at')
-          .eq('organization_id', DEFAULT_ORGANIZATION_ID).is('archived_at', null).order('sort_order'),
-        supabase.from('team_members').select('id, member_id, team_id, is_leader').eq('organization_id', DEFAULT_ORGANIZATION_ID),
-        supabase.from('team_member_positions').select('team_member_id, team_position_id'),
-        supabase.from('team_tools').select('*'),
-        supabase.from('services').select('*').order('fecha', { ascending: true }),
-        // Punto 51: los bloqueos ya no se leen crudos. La función team_blocks_in_range (migración 031)
-        // entrega SOLO lo que este usuario puede ver: un admin/owner todos los equipos; un líder
-        // únicamente los bloqueos que aplican a SU equipo (nunca en qué otros bloqueó la persona).
-        supabase.rpc('team_blocks_in_range_v2', { p_from: blocksRange.from, p_to: blocksRange.to }),
-        // Rol de organización: solo lo leen owner/admin (política de lectura); para un
-        // líder vuelve vacío y la ficha no muestra la etiqueta (tampoco por canEdit).
-        supabase.from('organization_members').select('person_id, role').eq('organization_id', DEFAULT_ORGANIZATION_ID).in('role', ['owner', 'admin']),
-      ])
-      exigirCarga(mRes, tRes, tpRes, tmRes, sRes)      // las secundarias (membresías por posición, herramientas, bloqueos, roles) siguen tolerantes
-      setMembers(mRes.data||[])
-      setTeams(tRes.data||[])
-      setTeamPositions(tpRes.data||[])
-      setTeamMembersFlat(tmRes.data||[])
-      setTeamMemberPositions(tmpRes.data||[])
-      setTeamTools(soloActivas(ttRes.data||[]))
-      setServices(sRes.data||[])
-      setDateBlocks((dbRes.data||[]) as TeamBlockRow[])
-      setRoleByMember(rolesRes.error ? null : new Map((rolesRes.data||[]).map((r:any) => [r.person_id, r.role] as [string,'owner'|'admin'])))
+      // Todo lo de la pantalla llega en UNA llamada al servidor (/api/lider/inicio), con la sesión de la persona: lo mismo que antes pedía el navegador con ~20 consultas. Si falla una lectura esencial, «Reintentar».
+      const d = await pedirInicio()
+      setMembers(d.members as Member[])
+      setTeams(d.teams as Team[])
+      setTeamPositions(d.teamPositions as TeamPosition[])
+      setTeamMembersFlat(d.teamMembers as any[])
+      setTeamMemberPositions(d.teamMemberPositions as any[])
+      setServices(d.services as Service[])
+      setDateBlocks(d.bloqueos as TeamBlockRow[])
+      setRoleByMember(d.roles ? new Map(d.roles.map((r:any) => [r.person_id, r.role] as [string,'owner'|'admin'])) : null)      // null = no se pudo leer (la ficha no muestra la etiqueta); un líder recibe [] y tampoco la ve
+      setDetalle(d)
       // activeTeamId se fija más abajo (punto 14: admin ve el primer equipo,
       // un líder queda fijo en el suyo — ver el useEffect de viewerTeamId).
       setBaseLoaded(true)
@@ -255,50 +240,41 @@ function HomePageInner() {
   }, [soloServicios])
 
   useEffect(() => {
-    if (!nextService) { setNextBanda([]); setNextSlots([]); setNextInv([]); setNextBlocks([]); return }
-    Promise.all([
-      supabase.from('banda_assignments').select('*, member:members(*), team_position:team_positions(name,team_id)').eq('service_id', nextService.id),
-      supabase.from('service_position_slots').select('*').eq('service_id', nextService.id),
-      supabase.from('invitations').select('*').eq('service_id', nextService.id),
-      supabase.from('service_blocks').select('*, song:songs(*)').eq('service_id', nextService.id).order('orden'),
-    ]).then(([b,sl,i,bl]) => {
-      setNextBanda(b.data||[]); setNextSlots(sl.data||[]); setNextInv(i.data||[]); setNextBlocks(bl.data||[])
-    })
-  }, [nextService])
+    if (!nextService) { setNextBanda([]); setNextSlots([]); setNextInv([]); setNextBlocks([]); setSongsWithChart(new Set()); return }
+    const p = detalle?.proximo
+    if (p && p.servicioId === nextService.id) {
+      setNextBanda(p.banda as BandaAssignment[]); setNextSlots(p.slots as ServicePositionSlots[]); setNextInv(p.invitaciones as Invitation[]); setNextBlocks(p.bloques as ServiceBlock[])
+      setSongsWithChart(new Set(detalle?.conAcordes || []))      // canciones del próximo servicio con acordes cargados, para «Necesita atención»
+      return
+    }
+    // El servidor eligió otro «próximo» que el navegador (el reloj cruzó la hora de fin entre el pedido y la pantalla, o hay otra zona horaria): se pide ESTE servicio, una sola vez por servicio.
+    if (detalle && reintentado.current !== nextService.id) { reintentado.current = nextService.id; pedirInicio(nextService.id).then(setDetalle).catch(() => {}) }
+  }, [nextService, detalle])
 
   // el segundo servicio próximo (para "Próximos servicios")
   useEffect(() => {
     const idx = nextService ? soloServicios.findIndex(s=>s.id===nextService.id) : -1
     const svc = idx>=0 ? soloServicios[idx+1] : undefined
     if (!svc) { setSecondUpcoming(null); return }
-    Promise.all([
-      supabase.from('invitations').select('*').eq('service_id', svc.id),
-      supabase.from('service_position_slots').select('*').eq('service_id', svc.id),
-      supabase.from('banda_assignments').select('id, service_id, team_position_id, member_id, slot_index').eq('service_id', svc.id),      // para el resumen del líder (teléfono, «Hoy»)
-    ]).then(([i,sl,bd]) => {
-      const totalSlots = (sl.data||[]).reduce((a,s)=>a+s.slots_needed,0) || teamPositions.length
-      setSecondUpcoming({ svc, inv: i.data||[], totalSlots, filled: (i.data||[]).length, banda: (bd.data||[]) as BandaAssignment[], slots: (sl.data||[]) as ServicePositionSlots[] })
-    })
-  }, [nextService, soloServicios, teamPositions.length])
-
-  // ── canciones sin acordes, para "Necesita atención" ──
-  useEffect(() => {
-    const songIds = Array.from(new Set(nextBlocks.filter(b=>b.tipo==='cancion' && b.song_id).map(b=>b.song_id!)))
-    if (!songIds.length) { setSongsWithChart(new Set()); return }
-    supabase.from('song_sections').select('song_id').in('song_id', songIds)
-      .then(({data}) => setSongsWithChart(new Set((data||[]).map((r:any)=>r.song_id))))
-  }, [nextBlocks])
+    const sg = detalle?.segundo
+    if (!sg || sg.servicioId !== svc.id) return      // el detalle de este servicio llega con la respuesta que corresponda (ver arriba)
+    const sl = sg.slots as ServicePositionSlots[], inv = sg.invitaciones as Invitation[]
+    const totalSlots = sl.reduce((a,s)=>a+s.slots_needed,0) || teamPositions.length
+    setSecondUpcoming({ svc, inv, totalSlots, filled: inv.length, banda: sg.banda as BandaAssignment[], slots: sl })
+  }, [nextService, soloServicios, teamPositions.length, detalle])
 
   // ── respuesta por equipo + carga de voluntarios, últimos 3 meses ──
   useEffect(() => {
-    if (!teams.length) return
+    if (!teams.length || !detalle) return
     const cutoff = new Date(); cutoff.setMonth(cutoff.getMonth()-3)
     const cutoffStr = cutoff.toISOString().slice(0,10)
     const windowServiceIds = services.filter(s=>s.tipo!=='ensayo' && s.fecha>=cutoffStr && s.fecha<=new Date().toISOString().slice(0,10)).map(s=>s.id)
     if (!windowServiceIds.length) { setTeamResponses([]); setVolunteerLoad([]); return }
-    Promise.all([
-      supabase.from('banda_assignments').select('service_id, team_position_id, member_id').in('service_id', windowServiceIds),
-      supabase.from('invitations').select('service_id, member_id, team_id, status, declined_reason, sent_at').in('service_id', windowServiceIds),
+    // Las filas de la ventana ya vinieron con la respuesta del servidor (las mismas dos consultas de antes); acá solo se quedan las de los servicios de esta ventana.
+    const dentro = new Set(windowServiceIds), enVentana = (f: Record<string, any>) => dentro.has(f.service_id)
+    Promise.resolve([
+      { data: (detalle.ventana.banda||[]).filter(enVentana) },
+      { data: (detalle.ventana.invitaciones||[]).filter(enVentana) },
     ]).then(([bRes, iRes]) => {
       const banda = (bRes.data||[]) as {service_id:string; team_position_id:string|null; member_id:string|null}[]
       const invs = (iRes.data||[]) as {service_id:string; member_id:string; team_id:string|null; status:string; declined_reason:string|null; sent_at:string|null}[]
@@ -352,7 +328,7 @@ function HomePageInner() {
         .sort((a,b) => b.count-a.count)
       setVolunteerLoad(list)
     })
-  }, [teams, teamPositions, services, members])
+  }, [teams, teamPositions, services, members, detalle])
 
   // ── loadPerson para el PersonDrawer — mismo criterio que app/admin/page.tsx ──
   const loadPerson = useCallback(async (personId: string): Promise<PersonDetail> => {

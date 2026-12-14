@@ -8,3 +8,13 @@ export function pestanaTrasCarga(actual: string, motivo: MotivoCarga, esRecarga:
   if (esRecarga) return actual                                                           // la agenda no cargó al volver: se queda donde está
   return actual === 'servicios' ? actual : 'home'
 }
+
+/** Ventana en la que un segundo aviso de «volví a la app» (el `focus` que llega pegado al `visibilitychange`) NO lanza otra recarga completa. */
+export const VENTANA_VOLVER_MS = 5000
+
+/** ¿Hay que recargar al volver a la app? No si ya hay una recarga en curso ni si la última arrancó hace menos de la ventana: al volver, el navegador dispara `visibilitychange` Y `focus`
+ *  casi a la vez, y cada uno lanzaba una recarga completa (6-7 peticiones). Pasada la ventana, volver otra vez recarga como siempre. Función pura (con prueba). */
+export function debeRecargarAlVolver(ahora: number, ultimoInicio: number | null, enCurso: boolean, ventanaMs: number = VENTANA_VOLVER_MS): boolean {
+  if (enCurso) return false
+  return ultimoInicio === null || ahora - ultimoInicio >= ventanaMs
+}

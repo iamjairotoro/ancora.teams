@@ -6,6 +6,7 @@ import { NextRequest } from 'next/server'
 import { createAdminSupabase } from '@/lib/supabase/admin'
 import { portalJson, requirePortalIdentity } from '@/lib/auth/requirePortalIdentity'
 import { libraryDenied } from '@/lib/auth/libraryAccess'
+import { conTiempos, crearTiempos, medir } from '@/lib/lider/timing'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,13 +17,14 @@ const songIdOf = async (req: NextRequest): Promise<string | null> => {
 }
 
 export async function GET(req: NextRequest) {
-  const auth = await requirePortalIdentity(req, { invitation: true })
+  const t = crearTiempos()
+  const auth = await medir(t, 'auth', requirePortalIdentity(req, { invitation: true }))
   if (!auth.ok) return auth.response
-  const denied = await libraryDenied(createAdminSupabase(), auth.identity.memberId)
+  const denied = await medir(t, 'biblioteca', libraryDenied(createAdminSupabase(), auth.identity.memberId))
   if (denied) return denied
-  const { data, error } = await createAdminSupabase().from('song_favorites').select('song_id').eq('member_id', auth.identity.memberId)
+  const { data, error } = await medir(t, 'favoritos', createAdminSupabase().from('song_favorites').select('song_id').eq('member_id', auth.identity.memberId))
   if (error) return portalJson({ error: MSG.noSePudoLeer }, 500)
-  return portalJson({ songIds: (data || []).map((r: { song_id: string }) => r.song_id) })
+  return conTiempos(portalJson({ songIds: (data || []).map((r: { song_id: string }) => r.song_id) }), t)
 }
 
 export async function PUT(req: NextRequest) {

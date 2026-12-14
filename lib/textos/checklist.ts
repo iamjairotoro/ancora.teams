@@ -20,23 +20,52 @@ export const TEXTOS_CHECKLIST = {
   noSePudoGuardar: 'No se pudo guardar. Inténtalo de nuevo.',
   sinPermiso: 'No tienes un checklist en este servicio.',
   anadirItem: 'Añadir ítem',
-  nuevaSeccion: 'Nueva sección',
+  nuevaSeccion: 'Nuevo bloque',
   crearChecklist: 'Crear checklist',
   sinChecklistLider: 'Este equipo todavía no tiene un checklist para este servicio.',
   soloLoVesTu: 'Solo lo ves tú',
   escribeItem: 'Escribe el ítem',
-  tituloSeccion: 'Título de la sección',
+  tituloSeccion: 'Título del bloque',
   guardar: 'Guardar',
+  listo: 'Listo',
+  bloque: 'Bloque',
   cancelar: 'Cancelar',
-  editarTexto: 'Editar texto',
-  moverAOtroGrupo: 'Mover a otro grupo',
+  editarTexto: 'Editar',
+  duplicar: 'Duplicar',
+  subir: 'Subir',
+  bajar: 'Bajar',
+  deshacer: 'Deshacer',
+  itemEliminado: 'Ítem eliminado',
+  bloqueEliminado: 'Bloque eliminado',
+  marcarTodo: 'Marcar todo',
+  seleccionarVarios: 'Seleccionar varios',
+  moverA: 'Mover a…',
+  marcarSel: 'Marcar',
+  desmarcarTodo: 'Desmarcar todo',
+  encargado: 'Encargado',
+  sinAsignar: 'Sin asignar',
+  pendienteCorto: 'pendiente',
+  nadieEnLaPosicion: 'Todavía no hay nadie en esta posición ese día.',
+  asignarA: 'Asignar a…',
+  avisoLoteGeneral: 'Los ítems de «General» no tienen encargado.',
+  avisoLoteVarias: 'Elegiste ítems de posiciones distintas: solo aparece quien sirve para todas. Si no aparece nadie, elige ítems de una sola posición.',
+  arrastreAyuda: 'Mantén apretado para arrastrar. Con teclado: flechas arriba y abajo para mover, Enter para soltar, Escape para cancelar.',
+  arrastreElegido: 'Elemento levantado. Flechas arriba y abajo para moverlo, Enter para soltarlo, Escape para cancelar.',
+  arrastreCancelado: 'Movimiento cancelado.',
+  cambioElBloque: 'Otra persona cambió este bloque. Ya lo actualizamos: inténtalo de nuevo.',
+  editarItem: 'Editar ítem',
+  desmarcar: 'Desmarcar',
+  queHayQueHacer: 'Qué hay que hacer',
+  moverAOtroGrupo: 'Mover a otro bloque',
   moverTitulo: 'Mover a…',
-  sinSeccion: 'Sin sección',
+  opcionesDelBloque: 'Opciones del bloque',
+  nombreDelBloque: 'Nombre',
+  sinSeccion: 'Sin bloque',
   eliminar: 'Eliminar',
   renombrar: 'Renombrar',
-  eliminarSeccion: 'Eliminar sección',
+  eliminarSeccion: 'Eliminar bloque',
   accionesDeItem: 'Acciones del ítem',
-  accionesDeSeccion: 'Acciones de la sección',
+  accionesDeSeccion: 'Acciones del bloque',
   accionesDelChecklist: 'Acciones del checklist',
   plantillas: 'Plantillas',
   plantillasAyuda: 'Agrega los ítems de una plantilla a este checklist. No se borra ni se cambia nada de lo que ya hay.',
@@ -45,7 +74,7 @@ export const TEXTOS_CHECKLIST = {
   domingoPasadoAyuda: 'Copia los ítems sin marcar',
   sinDomingoPasado: 'Todavía no hay un checklist anterior de este equipo',
   guardarComoPlantilla: 'Guardar este como plantilla',
-  guardarPlantillaIntro: 'Se guarda lo que hay ahora en este checklist, por posición y sección, sin marcas ni personas.',
+  guardarPlantillaIntro: 'Se guarda lo que hay ahora en este checklist, por posición y bloque, sin marcas ni personas.',
   nombrePlantilla: 'Nombre de la plantilla',
   predeterminada: 'Predeterminada',
   empezarConPlantilla: 'Empezar con una plantilla',
@@ -62,12 +91,23 @@ export const TEXTOS_CHECKLIST = {
 export const listosDe = (listos: number, total: number): string => `${listos} de ${total} listos`
 export const faltan = (n: number): string => `Faltan ${n}`
 export const marcadoPor = (quien: string, hora: string): string => `${quien} · ${hora}`
+/** Dentro de la hoja «Editar ítem»: quién y cuándo marcó. */
+export const marcadoPorBanner = (quien: string, hora: string): string => `Marcado por ${quien} · ${hora}`
 export const loMarcasteTu = (hora: string): string => `Lo marcaste tú · ${hora}`
 /** «Pasará a Luces»: al elegir un destino de otra posición. */
 export const pasaraA = (posicion: string): string => `Pasará a ${posicion}`
 export const confirmarEliminarMarcado = 'Este ítem ya está marcado. Si lo eliminas, se pierde quién y cuándo lo marcó.'
-export const confirmarEliminarSeccion = (titulo: string, n: number): string => `${n === 1 ? 'El ítem' : `Los ${n} ítems`} de «${titulo}» ${n === 1 ? 'queda suelto' : 'quedan sueltos'} en su posición. ¿Eliminar la sección?`
+export const confirmarEliminarSeccion = (titulo: string, n: number): string => `${n === 1 ? 'Se eliminará 1 ítem' : `Se eliminarán ${n} ítems`} junto con el bloque «${titulo}». ¿Eliminar el bloque?`
 export const añadeA = (titulo: string): string => `Se añade a «${titulo}»`
+export const seleccionados = (n: number): string => (n === 1 ? '1 seleccionado' : `${n} seleccionados`)
+/** Aviso de «Deshacer» tras eliminar uno o varios ítems. */
+export const itemsEliminados = (n: number): string => (n === 1 ? 'Ítem eliminado' : `${n} ítems eliminados`)
+/** Confirmación de eliminar ítems elegidos en lote: cuántos son y, si alguno ya está marcado, que se pierde quién y cuándo. */
+export const confirmarEliminarLote = (n: number, marcados: number): string => {
+  const cuerpo = n === 1 ? 'Se eliminará 1 ítem' : `Se eliminarán ${n} ítems`
+  const m = marcados === 0 ? '' : marcados === 1 ? ', 1 ya marcado: se pierde quién y cuándo lo marcó' : `, ${marcados} ya marcados: se pierde quién y cuándo los marcó`
+  return `${cuerpo}${m}. ${n === 1 ? '¿Eliminarlo?' : '¿Eliminarlos?'}`
+}
 export const itemsDe = (n: number): string => contar(n, 'ítem', 'ítems')
 
 // ── plantillas ──
@@ -101,3 +141,17 @@ export const existeConfirmar = (nombre: string, predeterminada: boolean): string
 export const predeterminadaBloqueada = (nombre: string, sugerencia: string): string =>
   `«${nombre}» es la plantilla predeterminada de servicios y solo la puede reemplazar un administrador. Guarda con otro nombre, por ejemplo «${sugerencia}».`
 export const plantillaGuardada = (nombre: string, reemplazo: boolean): string => `Plantilla «${nombre}» ${reemplazo ? 'reemplazada' : 'guardada'}.`
+/** Botón de crear un bloque, al final de la tarjeta de una posición. */
+export const nuevoBloqueEn = (posicion: string): string => `Nuevo bloque en ${posicion}`
+/** Título de la hoja «Mover a…»: cuántos ítems se mueven. */
+export const moverItemsA = (n: number): string => `Mover ${n === 1 ? '1 ítem' : `${n} ítems`} a…`
+/** Aviso de la hoja del bloque: qué se lleva «Eliminar bloque». */
+export const avisoEliminarBloque = (n: number): string => (n === 0 ? 'El bloque está vacío.' : n === 1 ? 'Se elimina también su ítem.' : `Se eliminan también sus ${n} ítems.`)
+
+/** Lo que lee el lector de pantalla al mover con el teclado (o al soltar un arrastre). */
+export const movidoALaPosicion = (n: number, total: number) => `Movido a la posición ${n} de ${total}.`
+/** «Encargado: Beto» (o «Encargado: tú» si eres tú) bajo el ítem. */
+export const encargadoLinea = (nombre: string, yo: boolean): string => `Encargado: ${yo ? 'tú' : nombre}`
+export const asignarItemsA = (n: number): string => `Asignar ${n === 1 ? '1 ítem' : `${n} ítems`} a…`
+/** Lo que ve la persona en su propio checklist del portal: «Asignado a ti» o «Asignado a Beto» (solo nombre de pila). */
+export const asignadoA = (nombre: string | null, yo: boolean): string => (yo ? 'Asignado a ti' : nombre ? `Asignado a ${nombre}` : 'Asignado')

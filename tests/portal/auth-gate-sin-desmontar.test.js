@@ -27,6 +27,7 @@ Module._load = function (req, ...r) {
   if (/(^|\/)findMemberByEmail$/.test(req)) return { findMemberByEmail: async () => ({ status: 'found', id: 'm1' }) }
   return anterior.call(this, req, ...r)
 }
+globalThis.fetch = async () => { const u = mundo.sesion && mundo.sesion.user; return { ok: true, status: 200, json: async () => ({ email: u && u.email, userId: u && u.id, memberId: 'm1', isOrgAdmin: true, isOrgOwner: true, isAnyTeamLeader: false, incompleto: false }) } }      // /api/sesion simulado: la sesión de la persona, administrador y dueño
 const React = require(path.join(RAIZ, 'node_modules/react')), { createRoot } = require(path.join(RAIZ, 'node_modules/react-dom/client')), { act } = React
 const { AuthGateProvider, useAuthGate } = require(path.join(RAIZ, 'lib/AuthGateContext.tsx'))
 

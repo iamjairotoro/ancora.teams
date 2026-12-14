@@ -34,7 +34,7 @@ correr(async () => {
     const i = x.indexOf('async function cerrarSesion'), f = x.slice(i, x.indexOf('return (', i))
     assert.ok(f.indexOf("'/api/portal/salir'") < f.indexOf('await cargarSupabase()') && f.indexOf('await cargarSupabase()') < f.indexOf("window.location.href = esSesion ? '/portal' : '/login'"))
     assert.ok(/catch \{ await avisar\('No se pudo cerrar la sesión\./.test(f) && /\.auth\.signOut\(\)/.test(f)) })
-  await prueba('NADA de lo que carga el layout raíz (todas las rutas) importa lib/supabase de forma estática: AuthGateProvider y findMemberByEmail lo bajan bajo demanda; dbErrorText vive aparte', async () => {
+  await prueba('NADA de lo que carga el layout raíz (todas las rutas) importa lib/supabase de forma estática: AuthGateProvider lo baja bajo demanda; dbErrorText vive aparte', async () => {
     const resolverImp = (desde, spec) => { const base = spec.startsWith('@/') ? path.join(RAIZ, spec.slice(2)) : spec.startsWith('.') ? path.join(path.dirname(path.join(RAIZ, desde)), spec) : null; if (!base) return null
       for (const c of [base + '.tsx', base + '.ts', path.join(base, 'index.tsx'), path.join(base, 'index.ts')]) if (fs.existsSync(c)) return path.relative(RAIZ, c); return null }
     const vistos = new Set(), pendientes = ['app/layout.tsx'], malos = []
@@ -42,7 +42,7 @@ correr(async () => {
       for (const m of leer(f).matchAll(/(?:^|\n)\s*(?:import|export)\s+(?!type\b)[^;\n]*?from\s+['"]([^'"]+)['"]|(?:^|\n)\s*import\s+['"]([^'"]+)['"]/g)) { const spec = m[1] || m[2]; const r = resolverImp(f, spec); if (!r) continue
         if (r === 'lib/supabase.ts') malos.push(f); else pendientes.push(r) } }
     assert.deepEqual(malos, [], 'importan lib/supabase de forma estática en el camino del layout raíz: ' + malos.join(', '))
-    assert.ok(vistos.has('lib/AuthGateContext.tsx') && vistos.has('lib/findMemberByEmail.ts'), 'el recorrido sí llega a AuthGateProvider y findMemberByEmail')
+    assert.ok(vistos.has('lib/AuthGateContext.tsx'), 'el recorrido sí llega a AuthGateProvider (ya no importa findMemberByEmail: los roles los trae /api/sesion)')
     const g = leer('lib/AuthGateContext.tsx'); assert.ok(/import \{ cargarSupabase \} from '\.\/supabaseBajoDemanda'/.test(g) && /if \(!armado\) return/.test(g) && /setArmado\(true\)/.test(g), 'el listener solo se arma cuando alguien pide la sesión')
     assert.ok(/const db = client \?\? \(await import\('\.\/supabase'\)\)\.supabase/.test(leer('lib/findMemberByEmail.ts')))
     const t = leer('lib/addToTeam.ts'); assert.ok(/export \{ dbErrorText \} from '\.\/dbErrorText'/.test(t), 'quien importaba dbErrorText de addToTeam no cambia') })

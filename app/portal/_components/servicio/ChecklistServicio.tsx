@@ -4,18 +4,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import { portalFetch } from '@/lib/portal/portalFetch'
-import { TEXTOS_CHECKLIST as T, faltan, listosDe, loMarcasteTu, marcadoPor } from '@/lib/textos/checklist'
+import { TEXTOS_CHECKLIST as T, faltan, listosDe, loMarcasteTu, marcadoPor, asignadoA } from '@/lib/textos/checklist'
 import { teamColorProps } from '@/components/TeamColor'
 import EsqueletoLista from '@/components/servicio-movil/EsqueletoLista'
 import ui from './checklist.module.css'
 
 interface Marca { yo: boolean; nombre: string | null; hora: string }
-interface ItemVista { id: string; texto: string; checked: boolean; marca: Marca | null }
+interface ItemVista { id: string; texto: string; checked: boolean; marca: Marca | null; encargado?: { yo: boolean; nombre: string | null } | null }
 interface GrupoVista { titulo: string | null; items: ItemVista[] }
 interface PosicionVista { nombre: string; listos: number; total: number; grupos: GrupoVista[] }
 interface Datos { posiciones: PosicionVista[]; listos: number; total: number; sinChecklist?: boolean }
 
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago' })
+
+/** La línea pequeña bajo el ítem: «Asignado a ti» / «Asignado a Beto» (si tiene encargado) y quién lo marcó y cuándo (si está marcado), en una sola línea. */
+const subLinea = (i: ItemVista): string | null => {
+  const partes = [i.encargado ? asignadoA(i.encargado.nombre, i.encargado.yo) : null, i.checked && i.marca ? (i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPor(i.marca.nombre || '—', hora(i.marca.hora))) : null].filter(Boolean)
+  return partes.length ? partes.join(' · ') : null
+}
 
 export default function ChecklistServicio({ token, servicioId, herramientaId, color }: { token: string | null; servicioId: string; herramientaId: string; color?: string | null }) {
   const [datos, setDatos] = useState<Datos | null>(null)
@@ -95,7 +101,7 @@ export default function ChecklistServicio({ token, servicioId, herramientaId, co
                         <button type="button" role="checkbox" aria-checked={i.checked} className={`${ui.item}${i.checked ? ` ${ui.hecho}` : ''}`} onClick={() => void marcar(i)} disabled={pendientes.has(i.id)}>
                           <span className={ui.circulo} aria-hidden="true">{i.checked && <Check size={16} strokeWidth={3} />}</span>
                           <span className={ui.texto}><span className={ui.titulo}>{i.texto}</span>
-                            {i.checked && i.marca && <small>{i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPor(i.marca.nombre || '—', hora(i.marca.hora))}</small>}</span>
+                            {subLinea(i) && <small>{subLinea(i)}</small>}</span>
                         </button>
                       </li>
                     ))}

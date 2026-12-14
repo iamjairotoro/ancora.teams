@@ -16,7 +16,7 @@ correr(async () => {
   await prueba('PortalApp: visibilitychange y focus llaman a la recarga (esRecarga = true); la carga inicial, «Reintentar» y las convocatorias a la normal; ya no queda ningún setTab suelto dentro de la carga', async () => {
     const s = leer('app/portal/_components/PortalApp.tsx')
     assert.ok(/const loadData = useCallback\(\(\)=>cargar\(false\),\[cargar\]\)/.test(s) && /const recargarAlVolver = useCallback\(\(\)=>cargar\(true\),\[cargar\]\)/.test(s))
-    assert.ok(/if\(document\.visibilityState==='visible'\) recargarAlVolver\(\)/.test(s) && /\},\[recargarAlVolver\]\)/.test(s), 'el aviso de «volví a la app» usa la recarga')
+    assert.ok(/recargarAlVolver\(\)\)\.catch/.test(s) && /\},\[recargarAlVolver\]\)/.test(s), 'el aviso de «volví a la app» usa la recarga (una sola por vuelta: tests/portal/recarga-una-vez.test.js)')
     assert.ok(/useEffect\(\(\)=>\{loadData\(\)\},\[loadData\]\)/.test(s), 'la carga inicial se mantiene'); assert.ok(/onClick=\{\(\)=>\{ void loadData\(\) \}\}/.test(s), '«Reintentar» se mantiene')
     const i = s.indexOf('const cargar = useCallback'), j = s.indexOf('const loadData = useCallback'), cuerpo = s.slice(i, j)
     assert.ok(i > 0 && j > i); assert.equal((cuerpo.match(/setTab\(/g) || []).length, 3, 'tres cambios de pestaña dentro de la carga…'); assert.equal((cuerpo.match(/setTab\(t=>pestanaTrasCarga\(t,'(agenda|sin-biblioteca)',esRecarga\) as Tab\)/g) || []).length, 3, '…y los tres pasan por pestanaTrasCarga con esRecarga') })

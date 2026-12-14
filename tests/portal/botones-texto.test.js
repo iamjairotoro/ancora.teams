@@ -11,10 +11,11 @@ t('Añadir (Orden del servicio): botón primario (negro) con Plus; el CSS del bo
   const x = plano(leer('components/orden/OrdenTelefono.tsx')), c = plano(leer('components/orden/orden-telefono.module.css'))
   assert.match(x, /className=\{`\$\{ui\.anadir\} anc-bt anc-bt--p`\} onClick=\{onAnadir\}><Plus className="anc-bt__ico" aria-hidden="true" \/><span className="anc-bt__txt">\{T\.anadir\}<\/span>/)
   assert.ok(c.includes('.anadir{ flex:1; min-width:0; }') && !/\.anadir:focus-visible/.test(c)) })
-t('Añadir ítem y Nueva sección (Checklist del líder): dos botones secundarios con Plus, apilados y separados 8 px (--anc-btn-sep)', () => {
+t('Checklist del líder: «Añadir ítem» es la última fila de la caja de ítems de cada bloque (mockup «Checklist mejorado»: Plus + texto, fila de 44 px o más con línea superior); «Nuevo bloque en …» es un botón de borde punteado con Plus (mockup)', () => {
   const x = plano(leer('components/servicio-movil/ChecklistLider.tsx')), c = plano(leer('components/servicio-movil/checklist-lider.module.css'))
-  assert.match(x, boton('anc-bt anc-bt--s', 'Plus', '\\{T\\.anadirItem\\}')); assert.match(x, boton('anc-bt anc-bt--s', 'Plus', '\\{T\\.nuevaSeccion\\}'))
-  assert.ok(!/\.anadir\b/.test(c) && c.includes('.pie{ display:flex; flex-wrap:wrap; gap:var(--anc-btn-sep); }')) })
+  assert.ok(/className=\{ui\.anadir\}/.test(x) && /<Plus size=\{20\} strokeWidth=\{2\} aria-hidden="true" \/>\{T\.anadirItem\}/.test(x))
+  assert.match(x, /<button type="button" className=\{ui\.nuevoBloque\}[\s\S]*?>\s*<Plus size=\{20\} strokeWidth=\{2\} aria-hidden="true" \/>\{nuevoBloqueEn\(p\.nombre\)\}<\/button>/)
+  assert.ok(/\.anadir\{[^}]*min-height:max\(44px, 3\.5rem\)/.test(c) && /\.nuevoBloque\{[^}]*border:1px dashed/.test(c) && !/\.pie\{/.test(c)) })
 t('Bloquear un rango de fechas (Disponibilidad): en teléfono un botón secundario con Plus y etiqueta corta «Bloquear un rango» (la larga se recortaba a 320 px; auditoría de contraste, tanda 1) (el «+» deja de ser un carácter); en escritorio, el botón de siempre con su «+» escrito', () => {
   const x = plano(leer('app/portal/_components/disponibilidad/Disponibilidad.tsx'))
   assert.match(x, /\{telefono \? <button ref=\{rangoBtnRef\} type="button" className="anc-bt anc-bt--s" onClick=\{[\s\S]*?\}><Plus className="anc-bt__ico" aria-hidden="true" \/><span className="anc-bt__txt">Bloquear un rango<\/span><\/button> : <button ref=\{rangoBtnRef\} type="button" className=\{ui\.rango\}/)
