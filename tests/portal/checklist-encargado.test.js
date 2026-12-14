@@ -73,5 +73,10 @@ correr(async () => {
     assert.ok(/\{encargado && \(/.test(h) && /aria-pressed=\{encargado\.actual === null\}/.test(h) && /encargado\.opciones\.map\(o =>/.test(h) && /onAsignar\(null\)/.test(h) && /onAsignar\(o\.id\)/.test(h) && /o\.pendiente \? `\$\{o\.nombre\} · \$\{T\.pendienteCorto\}`/.test(h), 'fichas: Sin asignar + elegibles, pendiente señalado')
     assert.ok(/\.chip\{[^}]*min-height:max\(44px, 2\.75rem\)/.test(css), 'fichas de 44 px')
     assert.ok(/encargado=\{sitio && sitio\.p\.positionId \? \{ actual: it!\.encargado\?\.id \?\? null, opciones: sitio\.p\.elegibles \?\? \[\] \} : null\}/.test(c) && /accion: 'asignar-item', itemId: it!\.id, memberId: id/.test(c), 'solo las elegibles de la posición del ítem; «General» (sin posición) no muestra el campo; usa la acción del servidor') })
+  await prueba('fila del ítem: «Encargado: X» en una línea pequeña bajo el texto, junto a «Marcado por X · hora» si está marcado; sin encargado ni marca la fila no lleva nada; en la fila normal y en la de «Seleccionar varios»', async () => {
+    const sinCom = x => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1'), c = sinCom(fs.readFileSync(path.join(RAIZ, 'components/servicio-movil/ChecklistLider.tsx'), 'utf8')), css = fs.readFileSync(path.join(RAIZ, 'components/servicio-movil/checklist-lider.module.css'), 'utf8')
+    const T = require(resolver(path.join(RAIZ, 'lib/textos/checklist'))); assert.equal(T.encargadoLinea('Beto Prueba', false), 'Encargado: Beto Prueba'); assert.equal(T.encargadoLinea('Beto Prueba', true), 'Encargado: tú')
+    assert.ok(/i\.encargado \? encargadoLinea\(i\.encargado\.nombre, i\.encargado\.yo\) : null, i\.checked && i\.marca \?/.test(c) && /\.filter\(Boolean\)[\s\S]*?partes\.length \? partes\.join\(' · '\) : null/.test(c), 'encargado y marca en una línea; null si no hay ninguno')
+    assert.equal((c.match(/\{subLinea\(i\) && <small>\{subLinea\(i\)\}<\/small>\}/g) || []).length, 2, 'fila normal y de selección'); assert.ok(/\.itemTexto small\{/.test(css), 'línea pequeña de siempre (sin estilo nuevo que ensucie)') })
   terminar()
 })

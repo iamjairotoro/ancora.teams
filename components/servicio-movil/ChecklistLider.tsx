@@ -17,7 +17,7 @@ import { bloquesConArrastre, filasDeGrupo } from '@/lib/checklist/filas'
 import { useArrastreChecklist } from './useArrastreChecklist'
 import { confirmar } from '@/lib/ventanas/ventanas'
 import { crearEliminacionDiferida, type EliminacionDiferida } from '@/lib/checklist/eliminacionDiferida'
-import { TEXTOS_CHECKLIST as T, añadeA, confirmarEliminarMarcado, confirmarEliminarSeccion, confirmarEliminarLote, faltan, itemsEliminados, movidoALaPosicion, listosDe, moverItemsA, marcadoPorBanner, nuevoBloqueEn, seleccionados, loMarcasteTu, pasaraA } from '@/lib/textos/checklist'
+import { TEXTOS_CHECKLIST as T, añadeA, confirmarEliminarMarcado, confirmarEliminarSeccion, confirmarEliminarLote, faltan, itemsEliminados, encargadoLinea, movidoALaPosicion, listosDe, moverItemsA, marcadoPorBanner, nuevoBloqueEn, seleccionados, loMarcasteTu, pasaraA } from '@/lib/textos/checklist'
 import { TEXTOS_SERVICIO as TS } from '@/lib/textos/servicio'
 import ui from './checklist-lider.module.css'
 
@@ -30,6 +30,11 @@ interface Vista { checklistId: string | null; sinChecklist: boolean; posiciones:
 
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago' })
 const llave = (p: PosV) => p.positionId ?? 'general'
+/** La línea pequeña bajo el texto de un ítem: «Encargado: X» (si tiene) y «Marcado por X · hora» (si está marcado), en una sola línea; nada si no hay ninguno de los dos. */
+const subLinea = (i: ItemV): string | null => {
+  const partes = [i.encargado ? encargadoLinea(i.encargado.nombre, i.encargado.yo) : null, i.checked && i.marca ? (i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPorBanner(i.marca.nombre || '—', hora(i.marca.hora))) : null].filter(Boolean)
+  return partes.length ? partes.join(' · ') : null
+}
 const PLAZO_DESHACER = 6000      // ms para deshacer una eliminación
 
 export default function ChecklistLider({ servicioId, herramientaId, nombre, onQuitarHerramienta }: { servicioId: string; herramientaId: string; nombre: string; onQuitarHerramienta?: () => void }) {
@@ -305,7 +310,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                           <li key={i.id} className={`${ui.item} ${ui.enSel}${sel ? ` ${ui.seleccionado}` : ''}`}>
                             <button type="button" role="checkbox" aria-checked={sel} aria-label={i.texto} className={`${ui.marca}${sel ? ` ${ui.hecho}` : ''}`} onClick={() => alternarSel(i.id)}><span className={ui.circulo} aria-hidden="true">{sel && <Check size={16} strokeWidth={3} />}</span></button>
                             <button type="button" className={`${ui.itemTexto} ${ui.itemTextoBtn}${i.checked ? ` ${ui.tachado}` : ''}`} onClick={() => alternarSel(i.id)}><span>{i.texto}</span>
-                              {i.checked && i.marca && <small>{i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPorBanner(i.marca.nombre || '—', hora(i.marca.hora))}</small>}</button>
+                              {subLinea(i) && <small>{subLinea(i)}</small>}</button>
                           </li>) })() :
                         <li key={i.id} data-item={i.id} className={`${ui.item}${fila.levantado ? ` ${ui.levantado}` : ''}`} {...arrastre.propsItem(clave, i.id, i.texto, i.checked)}>
                           {(
@@ -314,7 +319,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                                 <span className={ui.circulo} aria-hidden="true">{i.checked && <Check size={16} strokeWidth={3} />}</span>
                               </button>
                               <button type="button" className={`${ui.itemTexto} ${ui.itemTextoBtn}${i.checked ? ` ${ui.tachado}` : ''}`} onClick={() => setHojaItem(i.id)} data-foco aria-describedby="ayuda-arrastre" onKeyDown={arrastre.tecladoItem(clave, i.id, i.texto, i.checked)} aria-label={`${T.editarItem}: ${i.texto}`}><span>{i.texto}</span>
-                                {i.checked && i.marca && <small>{i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPorBanner(i.marca.nombre || '—', hora(i.marca.hora))}</small>}</button>
+                                {subLinea(i) && <small>{subLinea(i)}</small>}</button>
                               <div className={ui.ancla} data-sin-arrastre>
                                 <button type="button" className="anc-rowMore" style={{ opacity: 1 }} aria-label={`${T.accionesDeItem}: ${i.texto}`} aria-haspopup="menu" onClick={() => setMenu(m => (m === `item:${i.id}` ? null : `item:${i.id}`))}><MoreHorizontal size={16} /></button>
                                 {menu === `item:${i.id}` && (

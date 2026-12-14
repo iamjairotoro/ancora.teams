@@ -147,3 +147,5 @@ export const avisoEliminarBloque = (n: number): string => (n === 0 ? 'El bloque 
 
 /** Lo que lee el lector de pantalla al mover con el teclado (o al soltar un arrastre). */
 export const movidoALaPosicion = (n: number, total: number) => `Movido a la posición ${n} de ${total}.`
+/** «Encargado: Beto» (o «Encargado: tú» si eres tú) bajo el ítem. */
+export const encargadoLinea = (nombre: string, yo: boolean): string => `Encargado: ${yo ? 'tú' : nombre}`
