@@ -7,17 +7,13 @@ import HojaBase from '../admin-movil/HojaBase'
 import { TEXTOS_CHECKLIST as T, loMarcasteTu, marcadoPorBanner } from '@/lib/textos/checklist'
 import ui from './hoja-item-checklist.module.css'
 
-export default function HojaItemChecklist({ texto, marca, bloques, onMoverA, puedeSubir, puedeBajar, onSubir, onBajar, onDuplicar, onEliminar, onGuardar, onDesmarcar, onCerrar }: {
+export default function HojaItemChecklist({ texto, marca, bloques, onMoverA, onDuplicar, onEliminar, onGuardar, onDesmarcar, onCerrar }: {
   texto: string
   /** Quién y a qué hora (ya formateada) si está marcado; null si no. */
   marca: { quien: string | null; yo: boolean; hora: string } | null
   /** Los bloques a los que se puede mandar el ítem (con el actual marcado). */
   bloques: { clave: string; etiqueta: string; activo: boolean }[]
   onMoverA: (clave: string) => Promise<boolean>
-  puedeSubir: boolean
-  puedeBajar: boolean
-  onSubir: () => Promise<unknown>
-  onBajar: () => Promise<unknown>
   /** Duplica y devuelve true si se hizo (la hoja se cierra). */
   onDuplicar: () => Promise<boolean>
   /** Elimina (con su aviso y su «Deshacer») y devuelve true si se hizo (la hoja se cierra). */
@@ -32,7 +28,7 @@ export default function HojaItemChecklist({ texto, marca, bloques, onMoverA, pue
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState(false)
   const [quitando, setQuitando] = useState(false)
-  const [ocupado, setOcupado] = useState(false)      // una acción de la hoja en curso (mover, subir, bajar, duplicar, eliminar)
+  const [ocupado, setOcupado] = useState(false)      // una acción de la hoja en curso (mover, duplicar, eliminar)
   const hacer = async (f: () => Promise<unknown>) => { if (ocupado || guardando) return false; setOcupado(true); setError(false); try { return await f() } finally { setOcupado(false) } }
 
   async function guardar(cerrar: (d?: () => void) => void) {
@@ -65,8 +61,6 @@ export default function HojaItemChecklist({ texto, marca, bloques, onMoverA, pue
             </div>
           </div>
           <div className={ui.acciones}>
-            <button type="button" className={ui.accion} disabled={ocupado || guardando || !puedeSubir} onClick={() => void hacer(onSubir)}>{T.subir}</button>
-            <button type="button" className={ui.accion} disabled={ocupado || guardando || !puedeBajar} onClick={() => void hacer(onBajar)}>{T.bajar}</button>
             <button type="button" className={ui.accion} disabled={ocupado || guardando} onClick={() => void hacer(onDuplicar).then(ok => { if (ok) cerrar() })}>{T.duplicar}</button>
             <button type="button" className={ui.accion} disabled={ocupado || guardando} onClick={() => void hacer(onEliminar).then(ok => { if (ok) cerrar() })}>{T.eliminar}</button>
           </div>

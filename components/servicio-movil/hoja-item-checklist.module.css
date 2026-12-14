@@ -20,10 +20,10 @@
 .chipOn{ background:var(--anc-accent); border-color:var(--anc-accent); color:var(--anc-on-accent); }
 .chip:disabled, .accion:disabled{ opacity:.45; cursor:default; }
 .chip:focus-visible, .accion:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
-.acciones{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:0.5rem; }
+.acciones{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.5rem; }
 .accion{ min-height:max(44px, 3.375rem); padding:0 0.25rem; border:0; border-radius:0.875rem; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-size:var(--fs-p875rem); cursor:pointer; -webkit-tap-highlight-color:transparent; }
 /* hoja «Opciones del bloque»: aviso con «Eliminar bloque»; y hoja «Mover a…»: filas de 64 px con la posición debajo y una flecha */
-.acciones3{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:0.5rem; }
+.acciones3{ display:grid; grid-template-columns:minmax(0, 1fr); gap:0.5rem; }
 .avisoFila{ display:flex; align-items:center; gap:0.625rem; padding:0.75rem 0.875rem; border-radius:1rem; background:var(--anc-sunk); }
 .avisoFila span{ flex:1; min-width:0; font-size:var(--fs-p875rem); color:var(--anc-ink-2); }
 .eliminarBloque{ flex:none; min-height:max(44px, 2.75rem); padding:0 0.875rem; border:1px solid var(--anc-ink-4); border-radius:0.75rem; background:var(--anc-panel); color:var(--anc-ink); font:inherit; font-size:var(--fs-p875rem); cursor:pointer; }

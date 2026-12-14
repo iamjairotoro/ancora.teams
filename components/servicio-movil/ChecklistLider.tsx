@@ -209,7 +209,6 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
     setVista(v => v && ({ ...v, posiciones: v.posiciones.map(q => (q.positionId !== p.positionId ? q : { ...q, grupos: [...q.grupos.filter(h => !h.id), ...ids.map(id => q.grupos.find(h => h.id === id) as GrupoV)] })) }))
     if (!(await accion({ accion: 'ordenar-grupos', checklistId: vista.checklistId, positionId: p.positionId, ids })) && !conflicto.current) { await cargar(); setAviso(T.noSePudoGuardar) }
   }
-  const moverGrupo = (p: PosV, g: GrupoV, delta: -1 | 1) => moverGrupoA(p, g, p.grupos.filter(x => x.id).findIndex(x => x.id === g.id) + delta)
   // Soltar un ítem arrastrado: en su bloque = «ordenar-items»; en OTRO bloque de la misma posición = «mover-item» (cae al final) y luego «ordenar-items» del destino con el lugar elegido. Se ve al instante; si algo falla, vuelve a donde estaba y se avisa.
   const soltarItem = async (clave: string, id: string, d: Destino) => {
     const p = posiciones.find(q => llave(q) === clave); if (!p) return
@@ -330,8 +329,6 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                                   <MenuFlotante titulo={T.accionesDeItem} onCerrar={() => setMenu(null)}>
                                     <button onClick={() => { setMenu(null); setHojaItem(i.id) }}>{T.editarTexto}</button>
                                     <button onClick={() => { setMenu(null); void accion({ accion: 'duplicar-item', itemId: i.id }) }}>{T.duplicar}</button>
-                                    <button disabled={ii === 0} onClick={() => { setMenu(null); void mover(p, g, i, -1) }}>{T.subir}</button>
-                                    <button disabled={ii === g.items.length - 1} onClick={() => { setMenu(null); void mover(p, g, i, 1) }}>{T.bajar}</button>
                                     <button onClick={() => { setMenu(null); setMoverHoja({ ids: [i.id], desde: { grupoId: g.id, positionId: p.positionId } }) }}>{T.moverAOtroGrupo}</button>
                                     <div className="anc-rowMenuSep" />
                                     <button className="anc-rowMenuDanger" onClick={() => { setMenu(null); void eliminarItem(i) }}><Trash2 size={13} /> {T.eliminar}</button>
@@ -387,16 +384,12 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
         return <HojaItemChecklist key={it!.id} texto={it!.texto} marca={it!.checked && it!.marca ? { quien: it!.marca.nombre, yo: it!.marca.yo, hora: hora(it!.marca.hora) } : null}
           bloques={destinos.map(d => ({ clave: d.clave, etiqueta: d.etiqueta, activo: d.clave === clave }))}
           onMoverA={async c => { const d = destinos.find(x => x.clave === c); return !!d && accion({ accion: 'mover-item', itemId: it!.id, grupoId: d.grupoId, positionId: d.grupoId ? undefined : d.positionId }) }}
-          puedeSubir={!!sitio && sitio.k > 0} puedeBajar={!!sitio && sitio.k < sitio.g.items.length - 1}
-          onSubir={async () => { if (sitio) await mover(sitio.p, sitio.g, sitio.g.items[sitio.k], -1) }} onBajar={async () => { if (sitio) await mover(sitio.p, sitio.g, sitio.g.items[sitio.k], 1) }}
           onDuplicar={() => accion({ accion: 'duplicar-item', itemId: it!.id })} onEliminar={() => (sitio ? eliminarItem(sitio.g.items[sitio.k]) : Promise.resolve(false))}
           onGuardar={t => accion({ accion: 'editar-item', itemId: it!.id, texto: t })} onDesmarcar={() => accion({ accion: 'marcar', itemId: it!.id, checked: false })} onCerrar={() => setHojaItem(null)} />
       }}</Presente>
       <Presente abierta={!!sitioBloque} valor={sitioBloque}>{sb => {
-        const nom = sb!.p.grupos.filter(x => x.id), ix = nom.indexOf(sb!.g)
         return <HojaBloqueChecklist key={sb!.g.id} titulo={sb!.g.titulo ?? ''} nItems={sb!.g.items.length} todoMarcado={sb!.g.items.length > 0 && sb!.g.items.every(i => i.checked)}
-          puedeSubir={ix > 0} puedeBajar={ix >= 0 && ix < nom.length - 1}
-          onSubir={() => moverGrupo(sb!.p, sb!.g, -1)} onBajar={() => moverGrupo(sb!.p, sb!.g, 1)} onMarcarTodo={() => marcarBloque(sb!.g)} onEliminar={() => eliminarGrupo(sb!.g)}
+          onMarcarTodo={() => marcarBloque(sb!.g)} onEliminar={() => eliminarGrupo(sb!.g)}
           onGuardar={t => accion({ accion: 'renombrar-grupo', grupoId: sb!.g.id, titulo: t })} onCerrar={() => setHojaBloque(null)} />
       }}</Presente>
       <Presente abierta={!!moverHoja} valor={moverHoja}>{mh => {

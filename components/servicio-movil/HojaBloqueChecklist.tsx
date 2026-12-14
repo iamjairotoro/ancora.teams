@@ -7,14 +7,10 @@ import HojaBase from '../admin-movil/HojaBase'
 import { TEXTOS_CHECKLIST as T, avisoEliminarBloque } from '@/lib/textos/checklist'
 import ui from './hoja-item-checklist.module.css'
 
-export default function HojaBloqueChecklist({ titulo, nItems, todoMarcado, puedeSubir, puedeBajar, onSubir, onBajar, onMarcarTodo, onEliminar, onGuardar, onCerrar }: {
+export default function HojaBloqueChecklist({ titulo, nItems, todoMarcado, onMarcarTodo, onEliminar, onGuardar, onCerrar }: {
   titulo: string
   nItems: number
   todoMarcado: boolean
-  puedeSubir: boolean
-  puedeBajar: boolean
-  onSubir: () => Promise<unknown>
-  onBajar: () => Promise<unknown>
   onMarcarTodo: () => Promise<unknown>
   /** Elimina el bloque (con su aviso y su «Deshacer») y devuelve true si se hizo (la hoja se cierra). */
   onEliminar: () => Promise<boolean>
@@ -43,8 +39,6 @@ export default function HojaBloqueChecklist({ titulo, nItems, todoMarcado, puede
             <input className={ui.entrada} value={valor} onChange={e => setValor(e.target.value)} placeholder={T.tituloSeccion} maxLength={200} />
           </label>
           <div className={ui.acciones3}>
-            <button type="button" className={ui.accion} disabled={ocupado || !puedeSubir} onClick={() => void hacer(onSubir)}>{T.subir}</button>
-            <button type="button" className={ui.accion} disabled={ocupado || !puedeBajar} onClick={() => void hacer(onBajar)}>{T.bajar}</button>
             <button type="button" className={ui.accion} disabled={ocupado || nItems === 0} onClick={() => void hacer(onMarcarTodo)}>{todoMarcado ? T.desmarcarTodo : T.marcarTodo}</button>
           </div>
           <div className={ui.avisoFila}><span>{avisoEliminarBloque(nItems)}</span><button type="button" className={ui.eliminarBloque} disabled={ocupado} onClick={() => void hacer(onEliminar).then(ok => { if (ok) cerrar() })}>{T.eliminarSeccion}</button></div>
