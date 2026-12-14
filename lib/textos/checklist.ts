@@ -132,3 +132,5 @@ export const existeConfirmar = (nombre: string, predeterminada: boolean): string
 export const predeterminadaBloqueada = (nombre: string, sugerencia: string): string =>
   `«${nombre}» es la plantilla predeterminada de servicios y solo la puede reemplazar un administrador. Guarda con otro nombre, por ejemplo «${sugerencia}».`
 export const plantillaGuardada = (nombre: string, reemplazo: boolean): string => `Plantilla «${nombre}» ${reemplazo ? 'reemplazada' : 'guardada'}.`
+/** Botón de crear un bloque, al final de la tarjeta de una posición. */
+export const nuevoBloqueEn = (posicion: string): string => `Nuevo bloque en ${posicion}`

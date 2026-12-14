@@ -13,7 +13,7 @@ import FilaOrdenChecklist from './FilaOrdenChecklist'
 import { aplicarOrdenVisible, moverA } from '@/lib/checklist/orden'
 import { confirmar } from '@/lib/ventanas/ventanas'
 import { crearEliminacionDiferida, type EliminacionDiferida } from '@/lib/checklist/eliminacionDiferida'
-import { TEXTOS_CHECKLIST as T, añadeA, confirmarEliminarMarcado, confirmarEliminarSeccion, confirmarEliminarLote, faltan, itemsEliminados, listosDe, marcadoPorBanner, seleccionados, loMarcasteTu, pasaraA } from '@/lib/textos/checklist'
+import { TEXTOS_CHECKLIST as T, añadeA, confirmarEliminarMarcado, confirmarEliminarSeccion, confirmarEliminarLote, faltan, itemsEliminados, listosDe, marcadoPorBanner, nuevoBloqueEn, seleccionados, loMarcasteTu, pasaraA } from '@/lib/textos/checklist'
 import { TEXTOS_SERVICIO as TS } from '@/lib/textos/servicio'
 import ui from './checklist-lider.module.css'
 
@@ -279,7 +279,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                             <button type="button" className={`${ui.itemTexto} ${ui.itemTextoBtn}${i.checked ? ` ${ui.tachado}` : ''}`} onClick={() => alternarSel(i.id)}><span>{i.texto}</span>
                               {i.checked && i.marca && <small>{i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPorBanner(i.marca.nombre || '—', hora(i.marca.hora))}</small>}</button>
                           </li>) })() :
-                        modoEditar ? <FilaOrdenChecklist key={i.id} texto={i.texto} indice={ii} total={g.items.length} onAbrir={() => setHojaItem(i.id)} onMover={d => void mover(p, g, i, d)} onSoltar={d => void reordenar(p, g, moverA(g.items.map(x => x.id), i.id, d))} /> :
+                        modoEditar ? <FilaOrdenChecklist key={i.id} texto={i.texto} indice={ii} onAbrir={() => setHojaItem(i.id)} onMover={d => void mover(p, g, i, d)} onSoltar={d => void reordenar(p, g, moverA(g.items.map(x => x.id), i.id, d))} /> :
                         <li key={i.id} className={ui.item}>
                           {(
                             <>
@@ -323,14 +323,14 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                   </div>
                 )})}
                 {p.total === 0 && p.grupos.length === 0 && <p className={ui.vacio}>{T.sinItems}</p>}
+                {p.grupos.length === 0 && (
+                  <div className={ui.caja}>
+                    {agregando?.clave === clave && agregando.tipo === 'item' ? <div className={ui.cajaForm}>{formulario(T.escribeItem)}</div>
+                      : <button type="button" className={ui.anadir} onClick={() => { cerrarEdicion(); setAgregando({ clave, tipo: 'item', grupoId: null }) }}><Plus size={20} strokeWidth={2} aria-hidden="true" />{T.anadirItem}</button>}
+                  </div>
+                )}
                 {agregando?.clave === clave && agregando.tipo === 'seccion' ? formulario(T.tituloSeccion)
-                  : agregando?.clave === clave && agregando.tipo === 'item' && p.grupos.length === 0 ? formulario(T.escribeItem)
-                  : (
-                    <div className={ui.pie}>
-                      {p.grupos.length === 0 && <button type="button" className="anc-bt anc-bt--s" onClick={() => { cerrarEdicion(); setAgregando({ clave, tipo: 'item', grupoId: null }) }}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">{T.anadirItem}</span></button>}
-                      <button type="button" className="anc-bt anc-bt--s" onClick={() => { cerrarEdicion(); setAgregando({ clave, tipo: 'seccion' }) }}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">{T.nuevaSeccion}</span></button>
-                    </div>
-                  )}
+                  : <button type="button" className={ui.nuevoBloque} onClick={() => { cerrarEdicion(); setAgregando({ clave, tipo: 'seccion' }) }}><Plus size={20} strokeWidth={2} aria-hidden="true" />{nuevoBloqueEn(p.nombre)}</button>}
               </div>
             )}
           </section>
