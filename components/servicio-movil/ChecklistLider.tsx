@@ -3,7 +3,7 @@
 // editables, ítems y «General» (lo que no es de ninguna posición: solo lo ve el líder). TODO pasa por /api/admin/checklist (el servidor decide y autoriza; aquí no se escribe nada directo en la base). Cada acción responde con la vista fresca.
 // NO hay actualización en vivo: se pide al abrir, al volver a la app y con «Actualizar». Solo teléfono: el escritorio sigue con ChecklistTool.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, MoreHorizontal, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, MoreHorizontal, Plus, Trash2 } from 'lucide-react'
 import MenuFlotante from '@/components/MenuFlotante'
 import Presente from '@/components/Presente'
 import EsqueletoLista from './EsqueletoLista'
@@ -13,7 +13,7 @@ import FilaOrdenChecklist from './FilaOrdenChecklist'
 import { aplicarOrdenVisible, moverA } from '@/lib/checklist/orden'
 import { confirmar } from '@/lib/ventanas/ventanas'
 import { crearEliminacionDiferida, type EliminacionDiferida } from '@/lib/checklist/eliminacionDiferida'
-import { TEXTOS_CHECKLIST as T, añadeA, confirmarEliminarMarcado, confirmarEliminarSeccion, confirmarEliminarLote, faltan, itemsEliminados, listosDe, marcadoPor, seleccionados, loMarcasteTu, pasaraA } from '@/lib/textos/checklist'
+import { TEXTOS_CHECKLIST as T, añadeA, confirmarEliminarMarcado, confirmarEliminarSeccion, confirmarEliminarLote, faltan, itemsEliminados, listosDe, marcadoPorBanner, seleccionados, loMarcasteTu, pasaraA } from '@/lib/textos/checklist'
 import { TEXTOS_SERVICIO as TS } from '@/lib/textos/servicio'
 import ui from './checklist-lider.module.css'
 
@@ -24,7 +24,6 @@ interface PosV { positionId: string | null; nombre: string; estado: 'confirmada'
 interface Vista { checklistId: string | null; sinChecklist: boolean; posiciones: PosV[]; listos: number; total: number }
 
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago' })
-const iniciales = (n: string) => n.split(' ').filter(Boolean).slice(0, 2).map(x => x[0]?.toUpperCase()).join('')
 const llave = (p: PosV) => p.positionId ?? 'general'
 const PLAZO_DESHACER = 6000      // ms para deshacer una eliminación
 
@@ -235,7 +234,6 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
         return (
           <section key={clave} className={ui.posicion}>
             <button type="button" className={ui.posCab} aria-expanded={abierta} onClick={() => alternar(clave)}>
-              <span className={`${ui.avatar}${ambar ? ` ${ui.avatarAmbar}` : ''}`} aria-hidden="true">{ambar ? <TriangleAlert size={18} /> : p.estado === 'general' ? '·' : iniciales(p.confirmadas[0] ?? p.nombre)}</span>
               <span className={ui.posTextos}>
                 <span className={ui.posNombre}>{p.nombre}</span>
                 {p.estado === 'sin-persona' ? <span className={ui.ambar}>{T.sinPersona}</span>
@@ -254,10 +252,9 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                       <div className={ui.grupoCab}>
                         {editando?.tipo === 'grupo' && editando.id === g.id ? formulario(T.tituloSeccion) : (
                           <>
-                            <h3 className={ui.grupoTitulo}>{g.titulo ?? T.sinSeccion}</h3>
-                            <span className={ui.cuentaG}>{g.items.filter(i => i.checked).length} de {g.items.length}</span>
+                            <h3 className={ui.grupoTitulo}>{g.titulo ?? T.sinSeccion}<span className={ui.cuentaG}> · {g.items.filter(i => i.checked).length} de {g.items.length}</span></h3>
                             <div className={ui.ancla}>
-                              <button type="button" className="anc-rowMore" style={{ opacity: 1 }} aria-label={`${T.accionesDeSeccion}: ${g.titulo ?? ''}`} aria-haspopup="menu" onClick={() => setMenu(m => (m === `grupo:${g.id}` ? null : `grupo:${g.id}`))}><MoreHorizontal size={16} /></button>
+                              <button type="button" className={modoEditar ? ui.btnBloque : 'anc-rowMore'} style={modoEditar ? undefined : { opacity: 1 }} aria-label={`${T.accionesDeSeccion}: ${g.titulo ?? ''}`} aria-haspopup="menu" onClick={() => setMenu(m => (m === `grupo:${g.id}` ? null : `grupo:${g.id}`))}><MoreHorizontal size={16} /></button>
                               {menu === `grupo:${g.id}` && (
                                 <MenuFlotante titulo={T.accionesDeSeccion} onCerrar={() => setMenu(null)}>
                                   <button onClick={() => { setMenu(null); setTexto(g.titulo ?? ''); setEditando({ tipo: 'grupo', id: g.id as string }) }}>{T.renombrar}</button>
@@ -273,13 +270,14 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                         )}
                       </div>
                     )}
+                    <div className={ui.caja}>
                     <ul className={ui.items}>
                       {g.items.map((i, ii) => (
                         seleccion !== null ? (() => { const sel = seleccion.includes(i.id); return (
-                          <li key={i.id} className={`${ui.item}${sel ? ` ${ui.seleccionado}` : ''}`}>
+                          <li key={i.id} className={`${ui.item} ${ui.enSel}${sel ? ` ${ui.seleccionado}` : ''}`}>
                             <button type="button" role="checkbox" aria-checked={sel} aria-label={i.texto} className={`${ui.marca}${sel ? ` ${ui.hecho}` : ''}`} onClick={() => alternarSel(i.id)}><span className={ui.circulo} aria-hidden="true">{sel && <Check size={16} strokeWidth={3} />}</span></button>
                             <button type="button" className={`${ui.itemTexto} ${ui.itemTextoBtn}${i.checked ? ` ${ui.tachado}` : ''}`} onClick={() => alternarSel(i.id)}><span>{i.texto}</span>
-                              {i.checked && i.marca && <small>{i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPor(i.marca.nombre || '—', hora(i.marca.hora))}</small>}</button>
+                              {i.checked && i.marca && <small>{i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPorBanner(i.marca.nombre || '—', hora(i.marca.hora))}</small>}</button>
                           </li>) })() :
                         modoEditar ? <FilaOrdenChecklist key={i.id} texto={i.texto} indice={ii} total={g.items.length} onAbrir={() => setHojaItem(i.id)} onMover={d => void mover(p, g, i, d)} onSoltar={d => void reordenar(p, g, moverA(g.items.map(x => x.id), i.id, d))} /> :
                         <li key={i.id} className={ui.item}>
@@ -289,7 +287,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                                 <span className={ui.circulo} aria-hidden="true">{i.checked && <Check size={16} strokeWidth={3} />}</span>
                               </button>
                               <button type="button" className={`${ui.itemTexto} ${ui.itemTextoBtn}${i.checked ? ` ${ui.tachado}` : ''}`} onClick={() => setHojaItem(i.id)} aria-label={`${T.editarItem}: ${i.texto}`}><span>{i.texto}</span>
-                                {i.checked && i.marca && <small>{i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPor(i.marca.nombre || '—', hora(i.marca.hora))}</small>}</button>
+                                {i.checked && i.marca && <small>{i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPorBanner(i.marca.nombre || '—', hora(i.marca.hora))}</small>}</button>
                               <div className={ui.ancla}>
                                 <button type="button" className="anc-rowMore" style={{ opacity: 1 }} aria-label={`${T.accionesDeItem}: ${i.texto}`} aria-haspopup="menu" onClick={() => setMenu(m => (m === `item:${i.id}` ? null : `item:${i.id}`))}><MoreHorizontal size={16} /></button>
                                 {menu === `item:${i.id}` && (
@@ -318,11 +316,10 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                         </li>
                       ))}
                     </ul>
-                    {agregando?.clave === clave && agregando.tipo === 'item' && (agregando.grupoId ?? null) === g.id ? formulario(T.escribeItem, g.id ? añadeA(g.titulo ?? T.sinSeccion) : undefined) : (
-                      <div className={ui.pie}>
-                        <button type="button" className="anc-bt anc-bt--s" onClick={() => { cerrarEdicion(); setAgregando({ clave, tipo: 'item', grupoId: g.id }) }}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">{T.anadirItem}</span></button>
-                      </div>
+                    {agregando?.clave === clave && agregando.tipo === 'item' && (agregando.grupoId ?? null) === g.id ? <div className={ui.cajaForm}>{formulario(T.escribeItem, g.id ? añadeA(g.titulo ?? T.sinSeccion) : undefined)}</div> : (
+                      <button type="button" className={ui.anadir} onClick={() => { cerrarEdicion(); setAgregando({ clave, tipo: 'item', grupoId: g.id }) }}><Plus size={20} strokeWidth={2} aria-hidden="true" />{T.anadirItem}</button>
                     )}
+                    </div>
                   </div>
                 )})}
                 {p.total === 0 && p.grupos.length === 0 && <p className={ui.vacio}>{T.sinItems}</p>}
