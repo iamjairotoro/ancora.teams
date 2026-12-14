@@ -45,6 +45,9 @@ export const TEXTOS_CHECKLIST = {
   moverA: 'Mover a…',
   marcarSel: 'Marcar',
   desmarcarTodo: 'Desmarcar todo',
+  arrastreAyuda: 'Mantén apretado para arrastrar. Con teclado: flechas arriba y abajo para mover, Enter para soltar, Escape para cancelar.',
+  arrastreElegido: 'Elemento levantado. Flechas arriba y abajo para moverlo, Enter para soltarlo, Escape para cancelar.',
+  arrastreCancelado: 'Movimiento cancelado.',
   cambioElBloque: 'Otra persona cambió este bloque. Ya lo actualizamos: inténtalo de nuevo.',
   editarItem: 'Editar ítem',
   desmarcar: 'Desmarcar',
@@ -140,3 +143,6 @@ export const nuevoBloqueEn = (posicion: string): string => `Nuevo bloque en ${po
 export const moverItemsA = (n: number): string => `Mover ${n === 1 ? '1 ítem' : `${n} ítems`} a…`
 /** Aviso de la hoja del bloque: qué se lleva «Eliminar bloque». */
 export const avisoEliminarBloque = (n: number): string => (n === 0 ? 'El bloque está vacío.' : n === 1 ? 'Se elimina también su ítem.' : `Se eliminan también sus ${n} ítems.`)
+
+/** Lo que lee el lector de pantalla al mover con el teclado (o al soltar un arrastre). */
+export const movidoALaPosicion = (n: number, total: number) => `Movido a la posición ${n} de ${total}.`

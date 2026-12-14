@@ -1,6 +1,7 @@
 // Arrastrar ítems y bloques del checklist del líder: adónde cae, un paso con el teclado y la pulsación larga (lógica pura). Correr: `node tests/portal/checklist-arrastre.test.js`
 const { assert, prueba, terminar, correr, resolver, RAIZ } = require('./_banco')
-const path = require('path')
+const path = require('path'), fs = require('fs')
+const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8'), sinCom = x => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1')
 const F = require(resolver(path.join(RAIZ, 'lib/checklist/filas'))), A = require(resolver(path.join(RAIZ, 'lib/checklist/arrastre'))), P = require(resolver(path.join(RAIZ, 'lib/checklist/pulsacionLarga')))
 
 correr(async () => {
@@ -54,5 +55,19 @@ correr(async () => {
     assert.equal(ids(F.bloquesConArrastre(bl, null)), '_xyz'); assert.equal(ids(F.bloquesConArrastre(bl, { id: 'x', origen: 0, dest: 2, modo: 'puntero' })), '_yz·'); assert.equal(ids(F.bloquesConArrastre(bl, { id: 'z', origen: 2, dest: 0, modo: 'puntero' })), '_·xy')
     assert.equal(ids(F.bloquesConArrastre(bl, { id: 'y', origen: 1, dest: null, modo: 'puntero' })), '_x·z'); const t = F.bloquesConArrastre(bl, { id: 'y', origen: 1, dest: 0, modo: 'teclado' }); assert.equal(ids(t), '_yxz'); assert.equal(t[1].levantado, true)
     assert.equal(ids(F.bloquesConArrastre(bl, { id: 'x', origen: 0, dest: -5, modo: 'puntero' })), '_·yz'); assert.equal(ids(F.bloquesConArrastre(bl, { id: 'q', origen: 0, dest: 1, modo: 'puntero' })), '_xyz', 'id desconocido: igual') })
+  await prueba('pantalla: mantener apretado en la fila y en el título del bloque; soltar guarda con las acciones de siempre (ordenar-items, mover-item y luego ordenar-items, ordenar-grupos); 409 y fallo avisan; nada de esto en la pantalla del voluntario ni en el escritorio', async () => {
+    const c = sinCom(leer('components/servicio-movil/ChecklistLider.tsx')), h = sinCom(leer('components/servicio-movil/useArrastreChecklist.tsx')), css = leer('components/servicio-movil/checklist-lider.module.css')
+    assert.ok(/arrastre\.propsItem\(clave, i\.id, i\.texto, i\.checked\)/.test(c) && /arrastre\.propsBloque\(clave, g\.id/.test(c), 'la fila y el título de bloque se levantan')
+    assert.ok(/arrastre\.tecladoItem\(/.test(c) && /arrastre\.tecladoBloque\(/.test(c) && /aria-live="assertive"/.test(c) && /aria-describedby="ayuda-arrastre"/.test(c), 'teclado con aviso hablado')
+    assert.ok(/data-sin-arrastre role="checkbox"/.test(c) && /className=\{ui\.ancla\} data-sin-arrastre/.test(c), 'la casilla y el ⋯ no levantan la fila')
+    assert.ok(/accion: 'mover-item', itemId: id, grupoId: destino\.id[\s\S]*?accion: 'ordenar-items'[\s\S]*?grupoId: destino\.id, ids: ordenDestino/.test(c), 'otro bloque: mover-item y luego el orden del destino')
+    assert.ok(/moverGrupoA\(p, g, k\)/.test(c) && /accion: 'ordenar-grupos'/.test(c), 'bloques: ordenar-grupos')
+    assert.ok(/data-pos=\{clave\}/.test(c) && /data-item=\{i\.id\}/.test(c) && /data-bloque=\{g\.id \?\? '_'\}/.test(c), 'lo que el gesto mide')
+    assert.ok(/await cargar\(\); setAviso\(T\.noSePudoGuardar\)/.test(c) && /\{ await fallo\(\); return \}/.test(c) && /\) await fallo\(\)\n/.test(c), 'si falla (y no es 409): vuelve a lo del servidor y avisa'); assert.ok(/setAviso\(T\.cambioElBloque\)/.test(c), '409: aviso «Otra persona cambió este bloque»')
+    assert.ok(/habilitado: !modoEditar && seleccion === null && !ocupado/.test(c), 'no arrastra con otra cosa en curso')
+    assert.ok(/new RegExp|PointerEvent|pointerType/.test(h) || /onPointerDown/.test(h), 'gesto por punteros'); assert.ok(/navigator\.vibrate\?\./.test(h) && /passive: false/.test(h) && /addEventListener\('contextmenu', noMenu, true\)/.test(h) && /addEventListener\('selectstart', noMenu, true\)/.test(h) && /Escape/.test(h), 'vibración protegida, touchmove cancelable, sin menú ni selección, Escape cancela')
+    assert.ok(/-webkit-touch-callout:none/.test(css) && /user-select:none/.test(css) && /prefers-reduced-motion:no-preference\)\{ \.hueco/.test(css), 'sin menú de copiar y con «reducir movimiento» respetado')
+    for (const f of ['app/portal/_components/servicio/ChecklistServicio.tsx', 'components/ChecklistTool.tsx']) assert.ok(!/useArrastreChecklist|lib\/checklist\/arrastre|data-sin-arrastre/.test(leer(f)), `${f} no lo usa`)
+    assert.ok(/pointerType === 'mouse' && e\.button !== 0/.test(h), 'solo el botón principal del mouse') })
   terminar()
 })

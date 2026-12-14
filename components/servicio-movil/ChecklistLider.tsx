@@ -13,9 +13,12 @@ import HojaBloqueChecklist from './HojaBloqueChecklist'
 import HojaMoverChecklist from './HojaMoverChecklist'
 import FilaOrdenChecklist from './FilaOrdenChecklist'
 import { aplicarOrdenVisible, moverA } from '@/lib/checklist/orden'
+import { colocar, type Destino, type GrupoIds } from '@/lib/checklist/arrastre'
+import { bloquesConArrastre, filasDeGrupo } from '@/lib/checklist/filas'
+import { useArrastreChecklist } from './useArrastreChecklist'
 import { confirmar } from '@/lib/ventanas/ventanas'
 import { crearEliminacionDiferida, type EliminacionDiferida } from '@/lib/checklist/eliminacionDiferida'
-import { TEXTOS_CHECKLIST as T, añadeA, confirmarEliminarMarcado, confirmarEliminarSeccion, confirmarEliminarLote, faltan, itemsEliminados, listosDe, moverItemsA, marcadoPorBanner, nuevoBloqueEn, seleccionados, loMarcasteTu, pasaraA } from '@/lib/textos/checklist'
+import { TEXTOS_CHECKLIST as T, añadeA, confirmarEliminarMarcado, confirmarEliminarSeccion, confirmarEliminarLote, faltan, itemsEliminados, movidoALaPosicion, listosDe, moverItemsA, marcadoPorBanner, nuevoBloqueEn, seleccionados, loMarcasteTu, pasaraA } from '@/lib/textos/checklist'
 import { TEXTOS_SERVICIO as TS } from '@/lib/textos/servicio'
 import ui from './checklist-lider.module.css'
 
@@ -54,6 +57,19 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   const diferida = useRef<EliminacionDiferida | null>(null)
   if (!diferida.current) diferida.current = crearEliminacionDiferida(PLAZO_DESHACER, ids => borrar.current(ids), ids => { setOcultos(ids); if (ids.length === 0) setDeshacer(null) })
 
+  // Arrastrar (mantener apretado): lo que el gesto necesita saber de la pantalla se lee SIEMPRE al momento (por eso las funciones miran `vista` ya actual)
+  const raizRef = useRef<HTMLDivElement>(null)
+  const [anuncio, setAnuncio] = useState('')
+  const gruposDe = (clave: string): GrupoIds[] => (posicionesAhora.current.find(p => llave(p) === clave)?.grupos ?? []).map(g => ({ grupoId: g.id, ids: g.items.map(i => i.id) }))
+  const posicionesAhora = useRef<PosV[]>([])
+  const arrastre = useArrastreChecklist({
+    raiz: raizRef, habilitado: !modoEditar && seleccion === null && !ocupado && !hojaItem && !hojaBloque && !moverHoja && !plantillas && !agregando,
+    grupos: gruposDe, nombrados: clave => (posicionesAhora.current.find(p => llave(p) === clave)?.grupos ?? []).filter(g => g.id).map(g => g.id as string),
+    alSoltarItem: (clave, id, d) => void soltarItem(clave, id, d), alSoltarBloque: (clave, id, k) => void soltarBloque(clave, id, k),
+    decir: t => setAnuncio(a => (a === t ? `${t} ` : t)), textos: { elegido: T.arrastreElegido, cancelado: T.arrastreCancelado, posicion: movidoALaPosicion },
+  })
+
+  const arr = arrastre.arr, arrB = arr && arr.tipo === 'bloque' ? arr : null
   const aplicar = (v: Vista) => { setVista(v); setEstado('ok'); setAbiertas(a => a ?? new Set(v.posiciones.filter(p => p.total > 0).slice(0, 1).map(llave))) }
 
   const cargar = useCallback(async () => {
@@ -148,6 +164,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   const itemDeHoja = hojaItem ? vista.posiciones.flatMap(p => p.grupos.flatMap(g => g.items)).find(x => x.id === hojaItem) ?? null : null
   const oc = new Set(ocultos)          // lo «eliminado» (con plazo para deshacer) no se ve ni cuenta
   const posiciones = oc.size === 0 ? vista.posiciones : vista.posiciones.map(p => { const grupos = p.grupos.filter(g => !(g.id && oc.has(`g:${g.id}`))).map(g => ({ ...g, items: g.items.filter(i => !oc.has(`i:${i.id}`)) })), todos = grupos.flatMap(g => g.items); return { ...p, grupos, total: todos.length, listos: todos.filter(i => i.checked).length } })
+  posicionesAhora.current = posiciones
   const sitioBloque = hojaBloque ? posiciones.flatMap(p => p.grupos.filter(x => x.id).map(g => ({ p, g }))).find(x => x.g.id === hojaBloque) ?? null : null
   const total = posiciones.reduce((n, p) => n + p.total, 0), listos = posiciones.reduce((n, p) => n + p.listos, 0)
   const pct = total > 0 ? Math.round((listos / total) * 100) : 0
@@ -173,7 +190,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
     const completo = vista.posiciones.find(q => q.positionId === p.positionId)?.grupos.find(h => h.id === g.id)?.items.map(x => x.id) ?? visiblesNuevo
     const ids = aplicarOrdenVisible(completo, visiblesNuevo)
     setVista(v => v && ({ ...v, posiciones: v.posiciones.map(q => (q.positionId !== p.positionId ? q : { ...q, grupos: q.grupos.map(h => (h.id !== g.id ? h : { ...h, items: ids.map(id => h.items.find(x => x.id === id) as ItemV) })) })) }))
-    if (!(await accion({ accion: 'ordenar-items', checklistId: vista.checklistId, positionId: p.positionId, grupoId: g.id, ids })) && !conflicto.current) void cargar()
+    if (!(await accion({ accion: 'ordenar-items', checklistId: vista.checklistId, positionId: p.positionId, grupoId: g.id, ids })) && !conflicto.current) { await cargar(); setAviso(T.noSePudoGuardar) }
   }
   const mover = async (p: PosV, g: GrupoV, i: ItemV, delta: -1 | 1) => {
     const visibles = g.items.map(x => x.id), k = visibles.indexOf(i.id), n = k + delta; if (k < 0 || n < 0 || n >= visibles.length) return
@@ -185,12 +202,33 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
     await diferida.current!.programar([`g:${g.id}`]); setDeshacer(T.bloqueEliminado); return true
   }
   // Subir / Bajar un bloque dentro de su posición: orden completo de los bloques (con el escondido en su lugar); 409 si cambió.
-  const moverGrupo = async (p: PosV, g: GrupoV, delta: -1 | 1) => {
-    const visibles = p.grupos.filter(x => x.id).map(x => x.id as string), k = visibles.indexOf(g.id as string), n = k + delta; if (k < 0 || n < 0 || n >= visibles.length) return
+  const moverGrupoA = async (p: PosV, g: GrupoV, n: number) => {
+    const visibles = p.grupos.filter(x => x.id).map(x => x.id as string), k = visibles.indexOf(g.id as string); if (k < 0 || n < 0 || n >= visibles.length || n === k) return
     const completo = vista.posiciones.find(q => q.positionId === p.positionId)?.grupos.filter(x => x.id).map(x => x.id as string) ?? visibles
     const ids = aplicarOrdenVisible(completo, moverA(visibles, g.id as string, n))
     setVista(v => v && ({ ...v, posiciones: v.posiciones.map(q => (q.positionId !== p.positionId ? q : { ...q, grupos: [...q.grupos.filter(h => !h.id), ...ids.map(id => q.grupos.find(h => h.id === id) as GrupoV)] })) }))
-    if (!(await accion({ accion: 'ordenar-grupos', checklistId: vista.checklistId, positionId: p.positionId, ids })) && !conflicto.current) void cargar()
+    if (!(await accion({ accion: 'ordenar-grupos', checklistId: vista.checklistId, positionId: p.positionId, ids })) && !conflicto.current) { await cargar(); setAviso(T.noSePudoGuardar) }
+  }
+  const moverGrupo = (p: PosV, g: GrupoV, delta: -1 | 1) => moverGrupoA(p, g, p.grupos.filter(x => x.id).findIndex(x => x.id === g.id) + delta)
+  // Soltar un ítem arrastrado: en su bloque = «ordenar-items»; en OTRO bloque de la misma posición = «mover-item» (cae al final) y luego «ordenar-items» del destino con el lugar elegido. Se ve al instante; si algo falla, vuelve a donde estaba y se avisa.
+  const soltarItem = async (clave: string, id: string, d: Destino) => {
+    const p = posiciones.find(q => llave(q) === clave); if (!p) return
+    const origen = p.grupos.find(g => g.items.some(i => i.id === id)), destino = p.grupos.find(g => g.id === d.grupoId); if (!origen || !destino) return
+    if (origen.id === destino.id) {
+      const visibles = origen.items.map(x => x.id); await reordenar(p, origen, moverA(visibles, id, Math.min(d.indice, visibles.length - 1))); return
+    }
+    const completoDestino = vista.posiciones.find(q => q.positionId === p.positionId)?.grupos.find(h => h.id === destino.id)?.items.map(x => x.id) ?? destino.items.map(x => x.id)
+    const visiblesNuevo = colocar([{ grupoId: destino.id, ids: destino.items.map(x => x.id) }, { grupoId: '__fuera', ids: [id] }], id, d)[0].ids
+    const ordenDestino = aplicarOrdenVisible([...completoDestino, id], visiblesNuevo)
+    const item = origen.items.find(x => x.id === id) as ItemV
+    setVista(v => v && ({ ...v, posiciones: v.posiciones.map(q => (q.positionId !== p.positionId ? q : { ...q, grupos: q.grupos.map(h => (h.id === origen.id ? { ...h, items: h.items.filter(x => x.id !== id) } : h.id === destino.id ? { ...h, items: ordenDestino.map(i2 => (i2 === id ? item : h.items.find(x => x.id === i2))).filter(Boolean) as ItemV[] } : h)) })) }))
+    const fallo = async () => { if (!conflicto.current) { await cargar(); setAviso(T.noSePudoGuardar) } }
+    if (!(await accion({ accion: 'mover-item', itemId: id, grupoId: destino.id, positionId: destino.id ? undefined : p.positionId }))) { await fallo(); return }
+    if (ordenDestino.length > 1 && !(await accion({ accion: 'ordenar-items', checklistId: vista.checklistId, positionId: p.positionId, grupoId: destino.id, ids: ordenDestino }))) await fallo()
+  }
+  const soltarBloque = async (clave: string, id: string, k: number) => {
+    const p = posiciones.find(q => llave(q) === clave), g = p?.grupos.find(x => x.id === id); if (!p || !g) return
+    await moverGrupoA(p, g, k)
   }
   const todosLosItems = posiciones.flatMap(p => p.grupos.flatMap(g => g.items))
   const elegidos = todosLosItems.filter(i => seleccion?.includes(i.id))      // en el orden de la pantalla
@@ -224,8 +262,11 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   )
 
   return (
-    <div className={`${ui.raiz}${seleccion !== null ? ` ${ui.conBarra}` : ''}`}>
+    <div ref={raizRef} className={`${ui.raiz}${seleccion !== null ? ` ${ui.conBarra}` : ''}`}>
       {cabecera}
+      <p id="ayuda-arrastre" className={ui.sr}>{T.arrastreAyuda}</p>
+      <p role="status" aria-live="assertive" className={ui.sr}>{anuncio}</p>
+      {arrastre.fantasma}
       {informe && <p role="status" className={ui.informe}>{informe}</p>}
       <section className={ui.progreso} aria-live="polite">
         <div className={ui.progresoFila}><b>{listosDe(listos, total)}</b><span>{faltan(total - listos)}</span></div>
@@ -236,7 +277,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
         const clave = llave(p), abierta = !!abiertas?.has(clave), ambar = p.estado === 'sin-persona' || p.estado === 'pendiente'
         const quien = p.confirmadas.join(' · ')
         return (
-          <section key={clave} className={ui.posicion}>
+          <section key={clave} data-pos={clave} className={ui.posicion}>
             <button type="button" className={ui.posCab} aria-expanded={abierta} onClick={() => alternar(clave)}>
               <span className={ui.posTextos}>
                 <span className={ui.posNombre}>{p.nombre}</span>
@@ -250,19 +291,24 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
             </button>
             {abierta && (
               <div className={ui.cuerpo}>
-                {p.grupos.map((g, gi) => { const nombrados = p.grupos.filter(x => x.id); return (
-                  <div key={g.id ?? `s${gi}`} className={ui.grupo}>
+                {bloquesConArrastre(p.grupos, arrB && arrB.posClave === clave ? { id: arrB.id, origen: arrB.origen, dest: arrB.dest, modo: arrB.modo } : null).map((e, gi) => { if ('hueco' in e) return <div key="hueco-bloque" aria-hidden="true" className={`${ui.huecoBloque}${e.fuera ? ` ${ui.huecoFuera}` : ''}`} style={{ height: arrB?.alto }} />
+                  const g = e.g, arrI = arr && arr.tipo === 'item' && arr.posClave === clave ? arr : null, itemArr = arrI ? p.grupos.flatMap(x => x.items).find(x => x.id === arrI.id) ?? null : null
+                  return (
+                  <div key={g.id ?? `s${gi}`} data-bloque={g.id ?? '_'} className={`${ui.grupo}${e.levantado ? ` ${ui.levantado}` : ''}`}>
                     {g.id && (
-                      <div className={ui.grupoCab}>
+                      <div className={ui.grupoCab} {...(modoEditar ? {} : arrastre.propsBloque(clave, g.id, g.titulo ?? T.sinSeccion))}>
                         <>
-                          <h3 className={ui.grupoTitulo}>{g.titulo ?? T.sinSeccion}<span className={ui.cuentaG}> · {g.items.filter(i => i.checked).length} de {g.items.length}</span></h3>
-                          <button type="button" className={modoEditar ? ui.btnBloque : 'anc-rowMore'} style={modoEditar ? undefined : { opacity: 1 }} aria-label={`${T.accionesDeSeccion}: ${g.titulo ?? ''}`} aria-haspopup="dialog" onClick={() => { setMenu(null); setHojaBloque(g.id) }}><MoreHorizontal size={16} /></button>
+                          <h3 className={ui.grupoTitulo} data-foco tabIndex={modoEditar ? undefined : 0} aria-describedby="ayuda-arrastre" onKeyDown={modoEditar ? undefined : arrastre.tecladoBloque(clave, g.id, g.titulo ?? T.sinSeccion)}>{g.titulo ?? T.sinSeccion}<span className={ui.cuentaG}> · {g.items.filter(i => i.checked).length} de {g.items.length}</span></h3>
+                          <button type="button" data-sin-arrastre className={modoEditar ? ui.btnBloque : 'anc-rowMore'} style={modoEditar ? undefined : { opacity: 1 }} aria-label={`${T.accionesDeSeccion}: ${g.titulo ?? ''}`} aria-haspopup="dialog" onClick={() => { setMenu(null); setHojaBloque(g.id) }}><MoreHorizontal size={16} /></button>
                         </>
                       </div>
                     )}
                     <div className={ui.caja}>
                     <ul className={ui.items}>
-                      {g.items.map((i, ii) => (
+                      {filasDeGrupo(g.items, g.id, itemArr ? { id: itemArr.id, origen: arrI!.origen as Destino, dest: arrI!.dest as Destino | null, modo: arrI!.modo } : null, itemArr).map(fila => {
+                        if ('hueco' in fila) return <li key="hueco" aria-hidden="true" className={`${ui.hueco}${fila.fuera ? ` ${ui.huecoFuera}` : ''}`} style={{ height: arrI?.alto }} />
+                        const i = fila.item, ii = g.items.indexOf(i)
+                        return (
                         seleccion !== null ? (() => { const sel = seleccion.includes(i.id); return (
                           <li key={i.id} className={`${ui.item} ${ui.enSel}${sel ? ` ${ui.seleccionado}` : ''}`}>
                             <button type="button" role="checkbox" aria-checked={sel} aria-label={i.texto} className={`${ui.marca}${sel ? ` ${ui.hecho}` : ''}`} onClick={() => alternarSel(i.id)}><span className={ui.circulo} aria-hidden="true">{sel && <Check size={16} strokeWidth={3} />}</span></button>
@@ -270,15 +316,15 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                               {i.checked && i.marca && <small>{i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPorBanner(i.marca.nombre || '—', hora(i.marca.hora))}</small>}</button>
                           </li>) })() :
                         modoEditar ? <FilaOrdenChecklist key={i.id} texto={i.texto} indice={ii} onAbrir={() => setHojaItem(i.id)} onMover={d => void mover(p, g, i, d)} onSoltar={d => void reordenar(p, g, moverA(g.items.map(x => x.id), i.id, d))} /> :
-                        <li key={i.id} className={ui.item}>
+                        <li key={i.id} data-item={i.id} className={`${ui.item}${fila.levantado ? ` ${ui.levantado}` : ''}`} {...arrastre.propsItem(clave, i.id, i.texto, i.checked)}>
                           {(
                             <>
-                              <button type="button" role="checkbox" aria-checked={i.checked} aria-label={i.texto} className={`${ui.marca}${i.checked ? ` ${ui.hecho}` : ''}`} onClick={() => void marcar(i)}>
+                              <button type="button" data-sin-arrastre role="checkbox" aria-checked={i.checked} aria-label={i.texto} className={`${ui.marca}${i.checked ? ` ${ui.hecho}` : ''}`} onClick={() => void marcar(i)}>
                                 <span className={ui.circulo} aria-hidden="true">{i.checked && <Check size={16} strokeWidth={3} />}</span>
                               </button>
-                              <button type="button" className={`${ui.itemTexto} ${ui.itemTextoBtn}${i.checked ? ` ${ui.tachado}` : ''}`} onClick={() => setHojaItem(i.id)} aria-label={`${T.editarItem}: ${i.texto}`}><span>{i.texto}</span>
+                              <button type="button" className={`${ui.itemTexto} ${ui.itemTextoBtn}${i.checked ? ` ${ui.tachado}` : ''}`} onClick={() => setHojaItem(i.id)} data-foco aria-describedby="ayuda-arrastre" onKeyDown={arrastre.tecladoItem(clave, i.id, i.texto, i.checked)} aria-label={`${T.editarItem}: ${i.texto}`}><span>{i.texto}</span>
                                 {i.checked && i.marca && <small>{i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPorBanner(i.marca.nombre || '—', hora(i.marca.hora))}</small>}</button>
-                              <div className={ui.ancla}>
+                              <div className={ui.ancla} data-sin-arrastre>
                                 <button type="button" className="anc-rowMore" style={{ opacity: 1 }} aria-label={`${T.accionesDeItem}: ${i.texto}`} aria-haspopup="menu" onClick={() => setMenu(m => (m === `item:${i.id}` ? null : `item:${i.id}`))}><MoreHorizontal size={16} /></button>
                                 {menu === `item:${i.id}` && (
                                   <MenuFlotante titulo={T.accionesDeItem} onCerrar={() => setMenu(null)}>
@@ -295,7 +341,8 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                             </>
                           )}
                         </li>
-                      ))}
+                        )
+                      })}
                     </ul>
                     {agregando?.clave === clave && agregando.tipo === 'item' && (agregando.grupoId ?? null) === g.id ? <div className={ui.cajaForm}>{formulario(T.escribeItem, g.id ? añadeA(g.titulo ?? T.sinSeccion) : undefined)}</div> : (
                       <button type="button" className={ui.anadir} onClick={() => { cerrarEdicion(); setAgregando({ clave, tipo: 'item', grupoId: g.id }) }}><Plus size={20} strokeWidth={2} aria-hidden="true" />{T.anadirItem}</button>
