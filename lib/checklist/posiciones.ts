@@ -16,7 +16,7 @@ export interface FilaNomina { memberId: string | null; positionId: string }
 export interface Convocatoria { memberId: string; teamId: string | null; status: EstadoConvocatoria; confirmedPositionIds: string[] | null }
 
 export interface Grupo { id: string; positionId: string | null; titulo: string | null; orden: number }
-export interface Item { id: string; groupId: string | null; positionId: string | null; texto: string; checked: boolean; checkedBy?: string | null; checkedAt?: string | null; orden: number }
+export interface Item { id: string; groupId: string | null; positionId: string | null; texto: string; checked: boolean; checkedBy?: string | null; checkedAt?: string | null; assignedId?: string | null; orden: number }
 
 /** Orden estable: por `orden` y, si empatan, por id (así dos filas con el mismo número no «bailan» entre lecturas). */
 const porOrden = <T extends { orden: number; id: string }>(a: T, b: T) => a.orden - b.orden || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
@@ -55,18 +55,21 @@ export function estadoDePosiciones(posiciones: Posicion[], nomina: FilaNomina[],
   })
 }
 
-export interface ItemVista { id: string; texto: string; checked: boolean; checkedBy: string | null; checkedAt: string | null }
+export interface ItemVista { id: string; texto: string; checked: boolean; checkedBy: string | null; checkedAt: string | null; assignedId: string | null }
 export interface GrupoVista { id: string | null; titulo: string | null; items: ItemVista[] }
 export interface PosicionVista { positionId: string | null; nombre: string; estado: EstadoPosicion | 'general'; confirmadas: string[]; pendientes: string[]; grupos: GrupoVista[]; listos: number; total: number }
 export interface VistaChecklist { posiciones: PosicionVista[]; listos: number; total: number }
 
-const aVista = (i: Item): ItemVista => ({ id: i.id, texto: i.texto, checked: i.checked, checkedBy: i.checkedBy ?? null, checkedAt: i.checkedAt ?? null })
+/** El encargado solo cuenta si SIGUE siendo elegible en la posición de ese día (en la nómina y sin haber declinado); si no, el ítem se ve «Sin asignar» y el dato guardado no se toca. */
+const aVista = (i: Item, elegibles?: Set<string>): ItemVista => ({ id: i.id, texto: i.texto, checked: i.checked, checkedBy: i.checkedBy ?? null, checkedAt: i.checkedAt ?? null, assignedId: i.assignedId && elegibles?.has(i.assignedId) ? i.assignedId : null })
+/** Quiénes se pueden poner como encargados en una posición: los confirmados y los pendientes de ESE servicio (no los que declinaron; «General» no tiene). */
+export const elegiblesDe = (s: { confirmadas: string[]; pendientes: string[] } | undefined): Set<string> => new Set(s ? [...s.confirmadas, ...s.pendientes] : [])
 
-function gruposDe(positionId: string | null, grupos: Grupo[], items: Item[], conVacios: boolean): GrupoVista[] {
+function gruposDe(positionId: string | null, grupos: Grupo[], items: Item[], conVacios: boolean, elegibles?: Set<string>): GrupoVista[] {
   const de = items.filter(i => i.positionId === positionId)
   const g = grupos.filter(x => x.positionId === positionId).sort(porOrden)
-  const salida: GrupoVista[] = g.map(x => ({ id: x.id, titulo: x.titulo, items: de.filter(i => i.groupId === x.id).sort(porOrden).map(aVista) }))
-  const sueltos = de.filter(i => !i.groupId || !g.some(x => x.id === i.groupId)).sort(porOrden).map(aVista)
+  const salida: GrupoVista[] = g.map(x => ({ id: x.id, titulo: x.titulo, items: de.filter(i => i.groupId === x.id).sort(porOrden).map(i => aVista(i, elegibles)) }))
+  const sueltos = de.filter(i => !i.groupId || !g.some(x => x.id === i.groupId)).sort(porOrden).map(i => aVista(i, elegibles))
   if (sueltos.length > 0) salida.unshift({ id: null, titulo: null, items: sueltos })
   return conVacios ? salida : salida.filter(x => x.items.length > 0)
 }
@@ -80,7 +83,7 @@ export function vistaDelLider(e: EntradaVista, nombreGeneral = 'General'): Vista
   const items = e.items.map(i => (i.positionId && !ids.has(i.positionId) ? { ...i, positionId: null } : i))
   const grupos = e.grupos.map(g => (g.positionId && !ids.has(g.positionId) ? { ...g, positionId: null } : g))
   const posiciones: PosicionVista[] = estadoDePosiciones(e.posiciones, e.nomina, e.teamId, e.convocatorias).map(s => {
-    const gs = gruposDe(s.positionId, grupos, items, true)
+    const gs = gruposDe(s.positionId, grupos, items, true, elegiblesDe(s))
     return { positionId: s.positionId, nombre: e.posiciones.find(p => p.id === s.positionId)!.nombre, estado: s.estado, confirmadas: s.confirmadas, pendientes: s.pendientes, grupos: gs, ...contar(gs) }
   })
   const general = gruposDe(null, grupos, items, true)
@@ -91,9 +94,9 @@ export function vistaDelLider(e: EntradaVista, nombreGeneral = 'General'): Vista
 /** Lo que ve el MÚSICO: solo las posiciones que tiene hoy y confirmó (una o varias, en el orden de la nómina), sin «General», sin pendientes ni vacantes de otros; los totales cuentan solo lo suyo. Sin convocatoria confirmada del equipo: nada. */
 export function vistaDelMusico(memberId: string, e: EntradaVista): VistaChecklist {
   if (!puedeVerEquipo(memberId, e.teamId, e.convocatorias)) return { posiciones: [], listos: 0, total: 0 }
-  const mias = new Set(posicionesConfirmadasDe(memberId, e.teamId, e.nomina, e.convocatorias))
+  const mias = new Set(posicionesConfirmadasDe(memberId, e.teamId, e.nomina, e.convocatorias)), estados = estadoDePosiciones(e.posiciones, e.nomina, e.teamId, e.convocatorias)
   const posiciones: PosicionVista[] = [...e.posiciones].sort((a, b) => a.orden - b.orden).filter(p => mias.has(p.id)).map(p => {
-    const gs = gruposDe(p.id, e.grupos, e.items, false)
+    const gs = gruposDe(p.id, e.grupos, e.items, false, elegiblesDe(estados.find(s => s.positionId === p.id)))
     return { positionId: p.id, nombre: p.nombre, estado: 'confirmada' as const, confirmadas: [memberId], pendientes: [], grupos: gs, ...contar(gs) }
   })
   return { posiciones, listos: posiciones.reduce((n, p) => n + p.listos, 0), total: posiciones.reduce((n, p) => n + p.total, 0) }

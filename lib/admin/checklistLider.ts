@@ -37,8 +37,8 @@ export async function equipoDeLaPeticion(admin: Admin, e: any): Promise<{ teamId
     case 'leer': case 'crear-checklist': { if (!esId(e.herramienta)) return null; const t = await uno(admin, 'team_tools', '*', e.herramienta); teamId = t && !estaOculta(t) && t.tool_type === 'checklist' ? t.team_id : null; break }
     case 'crear-grupo': case 'crear-item': case 'ordenar-items': case 'ordenar-grupos': case 'plantillas-listar': case 'plantilla-previsualizar': case 'plantilla-aplicar': case 'plantilla-guardar': teamId = await porChecklist(e.checklistId); break
     case 'renombrar-grupo': case 'eliminar-grupo': case 'marcar-grupo': { if (!esId(e.grupoId)) return null; const g = await uno(admin, 'service_checklist_groups', 'service_checklist_id', e.grupoId); teamId = g ? await porChecklist(g.service_checklist_id) : null; break }
-    case 'editar-item': case 'mover-item': case 'eliminar-item': case 'duplicar-item': case 'marcar': { if (!esId(e.itemId)) return null; const i = await uno(admin, 'service_checklist_items', 'service_checklist_id', e.itemId); teamId = i ? await porChecklist(i.service_checklist_id) : null; break }
-    case 'mover-items': case 'marcar-items': case 'eliminar-items': { if (!Array.isArray(e.itemIds) || !esId(e.itemIds[0])) return null; const i = await uno(admin, 'service_checklist_items', 'service_checklist_id', e.itemIds[0]); teamId = i ? await porChecklist(i.service_checklist_id) : null; break }      // en lote: el equipo sale del primer ítem y luego se exige que TODOS sean de ese checklist
+    case 'editar-item': case 'asignar-item': case 'mover-item': case 'eliminar-item': case 'duplicar-item': case 'marcar': { if (!esId(e.itemId)) return null; const i = await uno(admin, 'service_checklist_items', 'service_checklist_id', e.itemId); teamId = i ? await porChecklist(i.service_checklist_id) : null; break }
+    case 'mover-items': case 'marcar-items': case 'eliminar-items': case 'asignar-items': { if (!Array.isArray(e.itemIds) || !esId(e.itemIds[0])) return null; const i = await uno(admin, 'service_checklist_items', 'service_checklist_id', e.itemIds[0]); teamId = i ? await porChecklist(i.service_checklist_id) : null; break }      // en lote: el equipo sale del primer ítem y luego se exige que TODOS sean de ese checklist
     default: return null
   }
   if (!teamId) return null
@@ -138,6 +138,25 @@ async function escribir(admin: Admin, memberId: string | null, e: any, teamId: s
       if (!(await renumerar(admin, e.accion === 'ordenar-items' ? 'service_checklist_items' : 'service_checklist_groups', ids))) return fallo
       return ok(c)
     }
+    case 'asignar-item': case 'asignar-items': {
+      // Encargado: UNA persona por ítem (o ninguna). Debe ser elegible en la posición del ítem ESE día (confirmada o pendiente de esa posición en la nómina de este servicio y de este equipo; no declinada).
+      // Todo o nada: si uno solo de los ítems no cumple, no se escribe nada. No avisa a nadie: asignar no manda correo ni notificación.
+      const ids = e.accion === 'asignar-item' ? [e.itemId] : e.itemIds
+      if (!Array.isArray(ids) || ids.length < 1 || ids.length > MAX_LOTE || !ids.every(esId) || new Set(ids).size !== ids.length) return pedidoInvalido
+      const quien = e.memberId ?? null; if (quien !== null && !esId(quien)) return pedidoInvalido
+      const f = await admin.from('service_checklist_items').select('id, service_checklist_id').in('id', ids); if (f.error) return fallo
+      const filas = f.data || []; if (filas.length !== ids.length || !filas.every((x: any) => x.service_checklist_id === filas[0].service_checklist_id)) return noAutorizado
+      const c = await checklistDe(filas[0].service_checklist_id); if (!c || c.team_id !== teamId || !c.team_tool_id) return noAutorizado
+      if (quien !== null) {
+        const v = await armarVista(admin, c.service_id, c.team_tool_id, { teamId, orgId: '' }); if ('status' in v) return v
+        for (const id of ids) {
+          const p = v.vista.posiciones.find(x => x.grupos.some(g => g.items.some(i => i.id === id)))
+          if (!p || p.positionId === null || ![...p.confirmadas, ...p.pendientes].includes(quien)) return pedidoInvalido
+        }
+      }
+      const r = await admin.from('service_checklist_items').update({ assigned_member_id: quien }).in('id', ids); if (r.error) return fallo
+      return ok(c)
+    }
     case 'duplicar-item': {
       const i = await uno(admin, 'service_checklist_items', 'id, service_checklist_id, group_id, team_position_id, texto', e.itemId); if (!i) return noAutorizado; const c = await checklistDe(i.service_checklist_id); if (!c || !c.team_tool_id) return noAutorizado
       const v = await armarVista(admin, c.service_id, c.team_tool_id, { teamId, orgId: '' }); if ('status' in v) return v
@@ -222,11 +241,11 @@ async function armarVista(admin: Admin, servicioId: unknown, herramientaId: unkn
   if (lista.data) {
     const [gr, it] = await Promise.all([
       admin.from('service_checklist_groups').select('id, team_position_id, titulo, sort_order').eq('service_checklist_id', lista.data.id).order('sort_order'),
-      admin.from('service_checklist_items').select('id, group_id, team_position_id, texto, checked, checked_by_member_id, checked_at, sort_order').eq('service_checklist_id', lista.data.id).order('sort_order'),
+      admin.from('service_checklist_items').select('id, group_id, team_position_id, texto, checked, checked_by_member_id, checked_at, assigned_member_id, sort_order').eq('service_checklist_id', lista.data.id).order('sort_order'),
     ])
     if (gr.error || it.error) return fallo
     grupos = (gr.data || []).map((g: any) => ({ id: g.id, positionId: g.team_position_id ?? null, titulo: g.titulo ?? null, orden: g.sort_order ?? 0 }))
-    items = (it.data || []).map((i: any) => ({ id: i.id, groupId: i.group_id ?? null, positionId: i.team_position_id ?? null, texto: i.texto, checked: !!i.checked, checkedBy: i.checked_by_member_id ?? null, checkedAt: i.checked_at ?? null, orden: i.sort_order ?? 0 }))
+    items = (it.data || []).map((i: any) => ({ id: i.id, groupId: i.group_id ?? null, positionId: i.team_position_id ?? null, texto: i.texto, checked: !!i.checked, checkedBy: i.checked_by_member_id ?? null, checkedAt: i.checked_at ?? null, assignedId: i.assigned_member_id ?? null, orden: i.sort_order ?? 0 }))
   }
   const vista = vistaDelLider({ teamId: t.team_id, posiciones, nomina, convocatorias, grupos, items })
   return { generado, listaId: lista.data?.id ?? null, vista, posiciones }
@@ -235,14 +254,15 @@ async function armarVista(admin: Admin, servicioId: unknown, herramientaId: unkn
 export async function leerVistaLider(admin: Admin, actorId: string | null, servicioId: unknown, herramientaId: unknown, eq: { teamId: string; orgId: string }): Promise<Resultado> {
   const a = await armarVista(admin, servicioId, herramientaId, eq); if ('status' in a) return a
   const { generado, listaId, vista, posiciones } = a
-  const ids = Array.from(new Set([...vista.posiciones.flatMap(p => [...p.confirmadas, ...p.pendientes]), ...vista.posiciones.flatMap(p => p.grupos.flatMap(g => g.items.map(i => i.checkedBy)))].filter((x): x is string => !!x)))
+  const ids = Array.from(new Set([...vista.posiciones.flatMap(p => [...p.confirmadas, ...p.pendientes]), ...vista.posiciones.flatMap(p => p.grupos.flatMap(g => g.items.flatMap(i => [i.checkedBy, i.assignedId])))].filter((x): x is string => !!x)))
   const nombres = new Map<string, string>()
   if (ids.length) { const { data } = await admin.from('members').select('id, nombre, apellido').in('id', ids); for (const m of data || []) nombres.set(m.id, [m.nombre, m.apellido].filter(Boolean).join(' ')) }
   const nombre = (id: string) => nombres.get(id) || '—'
   return { status: 200, body: {
     generado, checklistId: listaId, sinChecklist: !listaId, listos: vista.listos, total: vista.total,
     posiciones: vista.posiciones.map(p => ({ positionId: p.positionId, nombre: p.nombre, estado: p.estado, confirmadas: p.confirmadas.map(nombre), pendientes: p.pendientes.map(nombre), listos: p.listos, total: p.total,
-      grupos: p.grupos.map(g => ({ id: g.id, titulo: g.titulo, items: g.items.map(i => ({ id: i.id, texto: i.texto, checked: i.checked, marca: i.checked && i.checkedAt ? { yo: !!actorId && i.checkedBy === actorId, nombre: i.checkedBy ? nombre(i.checkedBy).split(' ')[0] : null, hora: i.checkedAt } : null })) })) })),
+      grupos: p.grupos.map(g => ({ id: g.id, titulo: g.titulo, items: g.items.map(i => ({ id: i.id, texto: i.texto, checked: i.checked, marca: i.checked && i.checkedAt ? { yo: !!actorId && i.checkedBy === actorId, nombre: i.checkedBy ? nombre(i.checkedBy).split(' ')[0] : null, hora: i.checkedAt } : null, encargado: i.assignedId ? { id: i.assignedId, nombre: nombre(i.assignedId), yo: !!actorId && i.assignedId === actorId } : null })) })),
+      elegibles: p.positionId ? [...p.confirmadas.map(id => ({ id, nombre: nombre(id), pendiente: false })), ...p.pendientes.map(id => ({ id, nombre: nombre(id), pendiente: true }))] : [] })),
     posicionesDelEquipo: posiciones.map(p => ({ positionId: p.id, nombre: p.nombre })),
   } }
 }
