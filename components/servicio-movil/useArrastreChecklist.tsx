@@ -2,8 +2,7 @@
 // Arrastrar ítems y bloques del checklist del líder (teléfono): mantener apretado ~300 ms levanta el ítem (o el bloque, por su título); se arrastra, los demás se apartan dejando un hueco y la pantalla se desplaza sola en los bordes.
 // Un toque corto sigue abriendo la hoja y deslizar sin mantener sigue siendo scroll. Alternativa sin arrastre: con el foco en un ítem (o título de bloque), ↑ ↓ lo mueven, Enter lo suelta y Escape cancela, con aviso hablado.
 // Este archivo solo MIDE y DECIDE (con lib/checklist/arrastre.ts) y avisa lo que pasó; lo que se guarda en el servidor lo hace ChecklistLider con las acciones de siempre.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as TeclaReact, type PointerEvent as PunteroReact, type ReactNode, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as TeclaReact, type PointerEvent as PunteroReact, type RefObject } from 'react'
 import { crearPulsacionLarga } from '@/lib/checklist/pulsacionLarga'
 import { destinoBloque, destinoItem, lugarDe, pasoTeclado, type Destino, type GeomBloque, type GrupoIds } from '@/lib/checklist/arrastre'
 import ui from './checklist-lider.module.css'
@@ -26,7 +25,8 @@ interface Opciones {
   textos: { elegido: string; cancelado: string; posicion: (n: number, total: number) => string }
 }
 
-const ZONA = 88, VELOCIDAD = 18
+const ZONA = 88, VELOCIDAD = 18, LEVANTE = 10, MS_MOVER = 180
+const sinMovimiento = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function contenedorDeScroll(el: HTMLElement | null): HTMLElement | null {
   for (let e = el?.parentElement ?? null; e; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight) return e }
@@ -36,7 +36,7 @@ function contenedorDeScroll(el: HTMLElement | null): HTMLElement | null {
 export function useArrastreChecklist(o: Opciones) {
   const [arr, setArr] = useState<Arrastre | null>(null)
   const arrRef = useRef<Arrastre | null>(null), ob = useRef(o); ob.current = o
-  const ptr = useRef({ y: 0, dy: 0 }), fantasma = useRef<HTMLDivElement>(null), raf = useRef(0), foco = useRef<{ tipo: 'item' | 'bloque'; id: string } | null>(null)
+  const ptr = useRef({ y: 0, dy: 0 }), fantasma = useRef<HTMLDivElement | null>(null), posPrevias = useRef(new Map<string, number>()), raf = useRef(0), foco = useRef<{ tipo: 'item' | 'bloque'; id: string } | null>(null)
   const limpiarSesion = useRef<(() => void) | null>(null)
   const poner = useCallback((a: Arrastre | null) => { arrRef.current = a; setArr(a) }, [])
 
@@ -44,10 +44,50 @@ export function useArrastreChecklist(o: Opciones) {
   useEffect(() => {
     const f = (e: TouchEvent) => { if (arrRef.current?.modo === 'puntero' && e.cancelable) e.preventDefault() }
     window.addEventListener('touchmove', f, { passive: false })
-    return () => { window.removeEventListener('touchmove', f); limpiarSesion.current?.(); cancelAnimationFrame(raf.current) }
+    return () => { window.removeEventListener('touchmove', f); limpiarSesion.current?.(); cancelAnimationFrame(raf.current); quitarFantasma(); sinSeleccion(false) }
   }, [])
 
-  const aplicarFantasma = () => { const f = fantasma.current; if (f) f.style.transform = `translate3d(0, ${ptr.current.y - ptr.current.dy}px, 0) scale(1.02)` }
+  // El «fantasma» es una COPIA de la misma fila (o del título del bloque): casilla, texto y ⋯ incluidos, mismo ancho y alto, levantada con sombra suave.
+  function sinSeleccion(si: boolean) {
+    const st = document.body.style as CSSStyleDeclaration & { webkitUserSelect?: string }
+    st.userSelect = si ? 'none' : ''; st.webkitUserSelect = si ? 'none' : ''
+    if (si) document.getSelection()?.removeAllRanges()
+  }
+  function crearFantasma(el: HTMLElement, tipo: 'item' | 'bloque') {
+    quitarFantasma()
+    const r = el.getBoundingClientRect(), clon = el.cloneNode(true) as HTMLElement
+    clon.removeAttribute('data-item'); clon.querySelectorAll('[id],[data-item],[tabindex]').forEach(n => { n.removeAttribute('id'); n.removeAttribute('data-item'); n.removeAttribute('tabindex') })
+    const f = document.createElement('div'); f.className = tipo === 'bloque' ? ui.fantasmaBloque : ui.fantasma; f.setAttribute('aria-hidden', 'true'); f.appendChild(clon)
+    Object.assign(f.style, { left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px` })
+    if (tipo === 'item') { const caja = el.closest<HTMLElement>('[class*="caja"]'); if (caja) f.style.borderRadius = getComputedStyle(caja).borderRadius }
+    document.body.appendChild(f); fantasma.current = f; aplicarFantasma()
+  }
+  function quitarFantasma() { fantasma.current?.remove(); fantasma.current = null }
+  /** Al soltar: el fantasma «aterriza» sobre el hueco, pierde la sombra y se va; sin movimiento reducido, desaparece sin más. */
+  function aterrizar() {
+    const f = fantasma.current; if (!f) return; fantasma.current = null
+    const hueco = ob.current.raiz.current?.querySelector<HTMLElement>('[data-hueco]')
+    if (!hueco || sinMovimiento()) { f.remove(); return }
+    f.dataset.aterrizando = '1'; f.style.transition = `transform ${MS_MOVER}ms ease-out, box-shadow ${MS_MOVER}ms ease-out`
+    f.style.transform = `translate3d(0, ${hueco.getBoundingClientRect().top}px, 0) scale(1)`; f.style.boxShadow = 'none'
+    setTimeout(() => f.remove(), MS_MOVER + 40)
+  }
+  // Los vecinos se apartan con una transición corta (FLIP: se mide dónde estaba cada uno y dónde quedó, y se anima la diferencia con transform).
+  const destClave = arr ? (arr.dest === null ? 'x' : typeof arr.dest === 'number' ? String(arr.dest) : `${arr.dest.grupoId}:${arr.dest.indice}`) : ''
+  function medirPosiciones(tipo: 'item' | 'bloque') {
+    const raiz = ob.current.raiz.current, m = new Map<string, { el: HTMLElement; top: number }>(); if (!raiz) return m
+    const base = raiz.getBoundingClientRect().top
+    raiz.querySelectorAll<HTMLElement>(tipo === 'item' ? 'li[data-item]' : '[data-bloque]').forEach(el => m.set(el.dataset.item ?? `b${el.dataset.bloque}`, { el, top: el.getBoundingClientRect().top - base }))
+    return m
+  }
+  useLayoutEffect(() => {
+    if (!arr) { posPrevias.current = new Map(); return }
+    const ahora = medirPosiciones(arr.tipo), antes = posPrevias.current
+    if (!sinMovimiento()) ahora.forEach(({ el, top }, k) => { const p = antes.get(k); if (p !== undefined && Math.abs(p - top) > 1) el.animate([{ transform: `translateY(${p - top}px)` }, { transform: 'none' }], { duration: MS_MOVER, easing: 'ease-out' }) })
+    posPrevias.current = new Map(Array.from(ahora, ([k, v]) => [k, v.top] as [string, number]))
+  }, [arr?.id, destClave])  // eslint-disable-line react-hooks/exhaustive-deps
+
+  const aplicarFantasma = () => { const f = fantasma.current; if (f && !f.dataset.aterrizando) f.style.transform = `translate3d(0, ${ptr.current.y - ptr.current.dy - LEVANTE}px, 0) scale(1.02)` }
   useLayoutEffect(() => { aplicarFantasma() }, [arr?.id, arr?.tipo])
 
   // tras soltar con el teclado, y en cada paso, el foco vuelve a lo que se mueve (la fila se vuelve a dibujar en otro lugar)
@@ -92,6 +132,8 @@ export function useArrastreChecklist(o: Opciones) {
     const a = arrRef.current; cancelAnimationFrame(raf.current); raf.current = 0; limpiarSesion.current?.(); limpiarSesion.current = null
     if (!a) return
     if (a.modo === 'teclado') foco.current = { tipo: a.tipo, id: a.id }
+    if (a.modo === 'puntero') aterrizar()
+    sinSeleccion(false)
     poner(null)
     if (cancelado || a.dest === null) { if (a.modo === 'teclado' || cancelado) ob.current.decir(ob.current.textos.cancelado); return }
     if (a.tipo === 'item') { const d = a.dest, o2 = a.origen; if (d.grupoId === o2.grupoId && d.indice === o2.indice) return; anunciarPosicion(a, d); ob.current.alSoltarItem(a.posClave, a.id, d) }
@@ -106,12 +148,12 @@ export function useArrastreChecklist(o: Opciones) {
     const quitar = () => { window.removeEventListener('pointermove', mueve); window.removeEventListener('pointerup', arriba); window.removeEventListener('pointercancel', cancela); window.removeEventListener('keydown', tecla, true); window.removeEventListener('contextmenu', noMenu, true); window.removeEventListener('selectstart', noMenu, true) }
     const pl = crearPulsacionLarga((x, y) => {
       const r = el.getBoundingClientRect(), gs = ob.current.grupos(base.posClave)
-      activo = true; navigator.vibrate?.(12)
+      activo = true; navigator.vibrate?.(12); sinSeleccion(true)
       ptr.current = { y, dy: y - r.top }
       const comun = { posClave: base.posClave, id: base.id, modo: 'puntero' as const, texto: base.texto, left: r.left, top: r.top, ancho: r.width, alto: r.height }
       if (base.tipo === 'item') { const l = lugarDe(gs, base.id); if (!l) { activo = false; quitar(); return } poner({ tipo: 'item', ...comun, checked: base.checked, origen: l, dest: l }) }
       else { const k = ob.current.nombrados(base.posClave).indexOf(base.id); if (k < 0) { activo = false; quitar(); return } poner({ tipo: 'bloque', ...comun, origen: k, dest: k }) }
-      raf.current = requestAnimationFrame(bucle)
+      crearFantasma(el, base.tipo); raf.current = requestAnimationFrame(bucle)
     })
     const mueve = (ev: PointerEvent) => { if (activo) { ptr.current.y = ev.clientY; aplicarFantasma(); recalcular() } else if (pl.mueve(ev.clientX, ev.clientY)) quitar() }
     const fin = (cancelado: boolean) => {
@@ -155,15 +197,8 @@ export function useArrastreChecklist(o: Opciones) {
     ob.current.decir(a.dest !== a.origen && a.dest !== null ? `${ob.current.textos.elegido} ${textoPosicion(a, a.dest)}` : ob.current.textos.elegido)
   }
 
-  const fantasmaNodo: ReactNode = arr && arr.modo === 'puntero' && typeof document !== 'undefined'
-    ? createPortal(
-      <div ref={fantasma} className={arr.tipo === 'bloque' ? ui.fantasmaBloque : `${ui.fantasma}${arr.tipo === 'item' && arr.checked ? ` ${ui.tachado}` : ''}`} style={{ left: arr.left, top: 0, width: arr.ancho, height: arr.alto }} aria-hidden="true">
-        <span>{arr.texto}</span>
-      </div>, document.body)
-    : null
-
   return {
-    arr, fantasma: fantasmaNodo,
+    arr,
     propsItem: (posClave: string, id: string, texto: string, checked: boolean) => ({ onPointerDown: (e: PunteroReact<HTMLElement>) => pulsar(e, { tipo: 'item', posClave, id, texto, checked }), onContextMenu: (e: { preventDefault: () => void }) => { if (ob.current.habilitado) e.preventDefault() } }),
     tecladoItem: (posClave: string, id: string, texto: string, checked: boolean) => (e: TeclaReact<HTMLElement>) => teclado(e, { tipo: 'item', posClave, id, texto, checked }),
     propsBloque: (posClave: string, id: string, texto: string) => ({ onPointerDown: (e: PunteroReact<HTMLElement>) => pulsar(e, { tipo: 'bloque', posClave, id, texto, checked: false }), onContextMenu: (e: { preventDefault: () => void }) => { if (ob.current.habilitado) e.preventDefault() } }),

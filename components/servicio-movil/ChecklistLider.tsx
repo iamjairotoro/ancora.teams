@@ -258,7 +258,6 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
       {cabecera}
       <p id="ayuda-arrastre" className={ui.sr}>{T.arrastreAyuda}</p>
       <p role="status" aria-live="assertive" className={ui.sr}>{anuncio}</p>
-      {arrastre.fantasma}
       {informe && <p role="status" className={ui.informe}>{informe}</p>}
       <section className={ui.progreso} aria-live="polite">
         <div className={ui.progresoFila}><b>{listosDe(listos, total)}</b><span>{faltan(total - listos)}</span></div>
@@ -283,7 +282,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
             </button>
             {abierta && (
               <div className={ui.cuerpo}>
-                {bloquesConArrastre(p.grupos, arrB && arrB.posClave === clave ? { id: arrB.id, origen: arrB.origen, dest: arrB.dest, modo: arrB.modo } : null).map((e, gi) => { if ('hueco' in e) return <div key="hueco-bloque" aria-hidden="true" className={`${ui.huecoBloque}${e.fuera ? ` ${ui.huecoFuera}` : ''}`} style={{ height: arrB?.alto }} />
+                {bloquesConArrastre(p.grupos, arrB && arrB.posClave === clave ? { id: arrB.id, origen: arrB.origen, dest: arrB.dest, modo: arrB.modo } : null).map((e, gi) => { if ('hueco' in e) return <div key="hueco-bloque" data-hueco aria-hidden="true" className={`${ui.huecoBloque}${e.fuera ? ` ${ui.huecoFuera}` : ''}`} style={{ height: arrB?.alto }} />
                   const g = e.g, arrI = arr && arr.tipo === 'item' && arr.posClave === clave ? arr : null, itemArr = arrI ? p.grupos.flatMap(x => x.items).find(x => x.id === arrI.id) ?? null : null
                   return (
                   <div key={g.id ?? `s${gi}`} data-bloque={g.id ?? '_'} className={`${ui.grupo}${e.levantado ? ` ${ui.levantado}` : ''}`}>
@@ -298,7 +297,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
                     <div className={ui.caja}>
                     <ul className={ui.items}>
                       {filasDeGrupo(g.items, g.id, itemArr ? { id: itemArr.id, origen: arrI!.origen as Destino, dest: arrI!.dest as Destino | null, modo: arrI!.modo } : null, itemArr).map(fila => {
-                        if ('hueco' in fila) return <li key="hueco" aria-hidden="true" className={`${ui.hueco}${fila.fuera ? ` ${ui.huecoFuera}` : ''}`} style={{ height: arrI?.alto }} />
+                        if ('hueco' in fila) return <li key="hueco" data-hueco aria-hidden="true" className={`${ui.hueco}${fila.fuera ? ` ${ui.huecoFuera}` : ''}`} style={{ height: arrI?.alto }} />
                         const i = fila.item, ii = g.items.indexOf(i)
                         return (
                         seleccion !== null ? (() => { const sel = seleccion.includes(i.id); return (

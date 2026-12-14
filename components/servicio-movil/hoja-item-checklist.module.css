@@ -2,7 +2,7 @@
 .form{ display:flex; flex-direction:column; gap:0.875rem; }
 .campo{ display:flex; flex-direction:column; gap:0.375rem; min-width:0; }
 .etiqueta{ font-size:var(--fs-p8125rem); font-weight:var(--w-fuerte); color:var(--anc-ink-3); }
-.entrada{ box-sizing:border-box; width:100%; min-height:max(44px, 3.25rem); padding:0 0.875rem; border:1px solid var(--anc-ink-4); border-radius:1rem; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-size:var(--fs-16px); }
+.entrada{ -webkit-user-select:text; user-select:text; box-sizing:border-box; width:100%; min-height:max(44px, 3.25rem); padding:0 0.875rem; border:1px solid var(--anc-ink-4); border-radius:1rem; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-size:var(--fs-16px); }
 .entrada:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:1px; }
 .marca{ display:flex; align-items:center; gap:0.625rem; padding:0.5rem 0.75rem; border-radius:0.875rem; background:var(--anc-sunk); color:var(--anc-ink-2); font-size:var(--fs-p875rem); }
 .marca span{ flex:1; min-width:0; overflow-wrap:anywhere; }
