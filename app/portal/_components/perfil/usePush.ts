@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { portalFetch } from '@/lib/portal/portalFetch'
 import { activarEnEsteDispositivo } from '@/lib/push/activar'
+import { quitarSuscripcionDeEsteDispositivo } from '@/lib/push/dispositivo'
 import type { Permiso } from '@/lib/push/invitacion'
 import type { ControlPush } from './tipos'
 
@@ -35,6 +36,20 @@ export function usePush(token: string | null, memberId: string | undefined): Con
       setActivadas(!!sub)
     }).catch(() => setSoportado(false))
   }, [])
+
+  // Si el permiso se revocó desde Ajustes (o el navegador lo quitó) y este dispositivo seguía suscrito, se limpia la suscripción (servidor y navegador) para que no quede una fila huérfana. Se revisa al abrir y al volver a la app.
+  useEffect(() => {
+    if (!memberId || !('Notification' in window)) return
+    const revisar = () => {
+      setPermiso(Notification.permission)
+      if (Notification.permission === 'granted') return
+      void quitarSuscripcionDeEsteDispositivo(token).then(r => { if (r !== 'sin-suscripcion') setActivadas(false) })
+    }
+    revisar()
+    const alVolver = () => { if (document.visibilityState === 'visible') revisar() }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => document.removeEventListener('visibilitychange', alVolver)
+  }, [memberId, token])
 
   // Activa los avisos en ESTE dispositivo. Debe llamarse desde un toque de la persona (iOS no deja pedir el permiso de otra forma): por eso lo primero es pedir el permiso, antes de cualquier espera.
   // Solo devuelve 'ok' si la suscripción quedó GUARDADA en el servidor; si algo falla, se deshace la suscripción del navegador y no se deja a la persona creyendo que quedó activo.

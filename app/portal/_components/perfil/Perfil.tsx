@@ -17,6 +17,7 @@ import FotoPerfil from './FotoPerfil'
 import MisDatos from './MisDatos'
 import MisEquipos from './MisEquipos'
 import { TEXTOS_AVISOS } from '@/lib/textos/avisos'
+import { conLimite, quitarSuscripcionDeEsteDispositivo } from '@/lib/push/dispositivo'
 import type { ControlPush, DatosPersona, EquipoPerfil } from './tipos'
 import ui from './perfil.module.css'
 
@@ -68,6 +69,8 @@ export default function Perfil({ token, esSesion, persona, equipos, themePref, o
   useEffect(() => precargarEnReposo(), [])
 
   async function cerrarSesion() {
+    // Primero se quita la suscripción de avisos de ESTE dispositivo (necesita la sesión todavía abierta); no se espera más de 4 s ni se frena el cierre si falla.
+    await conLimite(quitarSuscripcionDeEsteDispositivo(token), 4000)
     // Cierra la sesión del enlace de acceso (cookie + fila) y también la de Google.
     await portalFetch(token, '/api/portal/salir', { method: 'POST' }).catch(() => {})
     try { await (await cargarSupabase()).auth.signOut() }
