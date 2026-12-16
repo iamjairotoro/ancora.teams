@@ -19,11 +19,13 @@ export function usePush(token: string | null, memberId: string | undefined): Con
   const [esIOS, setEsIOS] = useState(false)
   const [instalada, setInstalada] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [permiso, setPermiso] = useState<'default' | 'granted' | 'denied' | null>(null)
   // Esta variable se «hornea» en el bundle del cliente al construir. Si quedó vacía, faltaba configurar VAPID o no se ha vuelto a desplegar: sin ella no hay push posible.
   const sinClave = !process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
 
   useEffect(() => {
     setEsIOS(/iPad|iPhone|iPod/.test(navigator.userAgent))
+    setPermiso('Notification' in window ? Notification.permission : null)
     setInstalada(window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true)
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) { setSoportado(false); return }
     navigator.serviceWorker.register('/sw.js').then(async reg => {
@@ -47,8 +49,8 @@ export function usePush(token: string | null, memberId: string | undefined): Con
         }
         setActivadas(false)
       } else {
-        const permiso = await Notification.requestPermission()
-        if (permiso !== 'granted') { setError('No diste permiso para las notificaciones. Puedes cambiarlo en los ajustes de tu navegador o de tu teléfono.'); setCargando(false); return }
+        const permisoNuevo = await Notification.requestPermission(); setPermiso(permisoNuevo)
+        if (permisoNuevo !== 'granted') { setError('No diste permiso para las notificaciones. Puedes cambiarlo en los ajustes de tu navegador o de tu teléfono.'); setCargando(false); return }
         const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '') })
         const guardada = await portalFetch(token, '/api/portal/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: sub.toJSON() }) })
         if (!guardada.ok) { await sub.unsubscribe().catch(() => {}); throw new Error('push-save') }
@@ -60,5 +62,5 @@ export function usePush(token: string | null, memberId: string | undefined): Con
     setCargando(false)
   }, [memberId, sinClave, activadas, token])
 
-  return { soportado, esIOS, instalada, sinClave, activadas, cargando, error, alternar }
+  return { soportado, esIOS, instalada, sinClave, permiso, activadas, cargando, error, alternar }
 }

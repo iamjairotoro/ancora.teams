@@ -22,6 +22,8 @@ export interface ControlPush {
   instalada: boolean
   /** Falta la clave VAPID en el servidor (variable NEXT_PUBLIC_VAPID_PUBLIC_KEY al construir). */
   sinClave: boolean
+  /** El permiso del navegador: 'default' = aún no decidió; null = todavía no se mira (primer render) o el navegador no lo conoce. */
+  permiso: 'default' | 'granted' | 'denied' | null
   activadas: boolean
   cargando: boolean
   error: string | null
