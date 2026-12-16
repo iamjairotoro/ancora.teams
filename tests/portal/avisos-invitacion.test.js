@@ -42,4 +42,8 @@ t('la tarjeta: «Activar avisos» grande y «Ahora no» discreto; «Activando…
   assert.ok(/T\.ayudaPaso1[\s\S]*T\.ayudaPaso2[\s\S]*T\.ayudaPaso3/.test(c) && /onClick=\{onEntendido\}>\{T\.entendido\}/.test(c), 'ayuda con tres pasos')
   assert.ok(/\.principal\{[^}]*min-height:max\(44px, 3\.125rem\)/.test(css) && /\.discreto\{[^}]*min-height:max\(44px, 2\.75rem\)/.test(css) && /@media \(min-width:769px\)\{ \.tarjeta\{ display:none; \} \}/.test(css), '50 px, 44 px y escondida en escritorio')
   assert.ok(/var\(--anc-accent\)/.test(css) && !/#[0-9a-fA-F]{3,8}\b|rgb\(/.test(css), 'solo tokens') })
+t('Perfil con el permiso rechazado: una nota breve con dónde activarlo (sin interruptor que no podría funcionar); no hay nada que insista en cada apertura', () => {
+  const sc = x => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1'), p = sc(fs.readFileSync(path.join(RAIZ, 'app/portal/_components/perfil/Perfil.tsx'), 'utf8'))
+  assert.ok(/if \(push\.permiso === 'denied' && !push\.activadas\) return info\(TEXTOS_AVISOS\.perfilRechazado\)/.test(p), 'la nota va antes del interruptor'); assert.ok(p.indexOf("push.permiso === 'denied'") < p.indexOf('role="switch"'))
+  assert.ok(/Ajustes de tu iPhone[\s\S]*Notificaciones[\s\S]*Ancora Teams/.test(T.perfilRechazado), 'el nombre de la app como aparece en el iPhone') })
 console.log(`\n${n} comprobaciones OK`)

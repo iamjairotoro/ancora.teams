@@ -16,6 +16,7 @@ import { useTelefonoYa } from '@/lib/useTelefonoYa'
 import FotoPerfil from './FotoPerfil'
 import MisDatos from './MisDatos'
 import MisEquipos from './MisEquipos'
+import { TEXTOS_AVISOS } from '@/lib/textos/avisos'
 import type { ControlPush, DatosPersona, EquipoPerfil } from './tipos'
 import ui from './perfil.module.css'
 
@@ -29,6 +30,7 @@ function FilaNotificaciones({ push }: { push: ControlPush }) {
     </>
   )
   if (!push.soportado) return info('Este navegador no admite notificaciones.')
+  if (push.permiso === 'denied' && !push.activadas) return info(TEXTOS_AVISOS.perfilRechazado)
   if (push.sinClave) return info('Aún no están habilitadas para este equipo — falta un ajuste del administrador en el servidor.')
   if (push.esIOS && !push.instalada) return info(<>Para recibir notificaciones en iPhone, agrega esta app a tu pantalla de inicio: toca <b>Compartir</b> (el cuadrado con la flecha) en Safari y luego <b>«Agregar a pantalla de inicio»</b>.</>)
   return (
