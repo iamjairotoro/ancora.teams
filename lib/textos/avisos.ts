@@ -5,6 +5,7 @@ export const TEXTOS_AVISOS = {
   tarjetaTitulo: 'Activa los avisos',
   tarjetaTexto: 'Para enterarte cuando te convoquen.',
   activar: 'Activar avisos',
+  activarCorto: 'Activar',
   activando: 'Activando…',
   ahoraNo: 'Ahora no',
   listo: 'Listo, te avisaremos',
