@@ -1,0 +1,14 @@
+/* La invitación a activar los avisos (portal, teléfono). Solo tokens --anc-*; claro y oscuro. Tarjeta de radio 16 px como las del Perfil, botón principal de 50 px, «Ahora no» discreto de 44 px.
+   En escritorio no se dibuja (la decisión de mostrarla la toma PortalApp solo en teléfono; esto es un seguro). */
+.tarjeta{ display:flex; flex-direction:column; gap:0.875rem; margin:0 0 1rem; padding:1rem; border-radius:1rem; background:var(--anc-panel); box-shadow:var(--anc-e1); }
+.cabeza{ display:flex; align-items:flex-start; gap:0.75rem; }
+.icono{ flex:none; display:grid; place-items:center; width:2.5rem; height:2.5rem; border-radius:50%; background:var(--anc-accent); color:var(--anc-on-accent); }
+.titulo{ margin:0; font-size:var(--fs-1p125rem--nombre); font-weight:var(--w-nombre); line-height:1.25; color:var(--anc-ink); }
+.texto{ margin:2px 0 0; font-size:var(--fs-p875rem); line-height:1.4; color:var(--anc-ink-3); }
+.pasos{ margin:0; padding-left:1.25rem; display:flex; flex-direction:column; gap:0.375rem; font-size:var(--fs-p9375rem); line-height:1.4; color:var(--anc-ink); }
+.error{ margin:0; font-size:var(--fs-p8125rem); font-weight:var(--w-fuerte); color:var(--anc-no); }
+.principal{ min-height:max(44px, 3.125rem); border:0; border-radius:1rem; background:var(--anc-accent); color:var(--anc-on-accent); font:inherit; font-size:var(--fs-p9375rem); font-weight:var(--w-fuerte); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.discreto{ min-height:max(44px, 2.75rem); border:0; background:none; color:var(--anc-ink-3); font:inherit; font-size:var(--fs-p875rem); text-decoration:underline; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.principal:disabled, .discreto:disabled{ opacity:.55; cursor:default; }
+.principal:focus-visible, .discreto:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
+@media (min-width:769px){ .tarjeta{ display:none; } }
