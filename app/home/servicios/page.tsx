@@ -16,6 +16,7 @@ import { useAuthGate } from '@/lib/AuthGateContext'
 import { useDarkMode } from '@/lib/useDarkMode'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { TEXTOS_LIDER as T } from '@/lib/textos/servicioLider'
+import { limpiarAvisosAntesDeSalir } from '@/lib/push/dispositivo'
 
 export default function ServiciosLiderPage() {
   return <Suspense fallback={null}><Inner /></Suspense>
@@ -50,7 +51,7 @@ function Inner() {
     if (d.servicio && d.vista) { q.set('vista', d.vista); if (d.ref) q.set('ref', d.ref) }
     router.push(`/home/servicios${q.size ? `?${q}` : ''}`)
   }
-  const salir = async () => { await supabase.auth.signOut(); window.location.href = '/login' }
+  const salir = async () => { await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href = '/login' }
   const verificando = gate.status === 'idle' || gate.status === 'loading'
   const listo = permitido && !esAdmin && telefono === true
 

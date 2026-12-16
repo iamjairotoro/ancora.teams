@@ -24,10 +24,14 @@ export async function quitarDeEsteDispositivo(d: DependenciasLimpieza): Promise<
 export function quitarSuscripcionDeEsteDispositivo(token: string | null): Promise<ResultadoLimpieza> {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) return Promise.resolve('sin-suscripcion')
   return quitarDeEsteDispositivo({
-    suscripcion: async () => (await navigator.serviceWorker.ready).pushManager.getSubscription(),
+    // getRegistration (no `ready`): si este dispositivo nunca registró el service worker (escritorio, por ejemplo) responde al instante en vez de esperar para siempre.
+    suscripcion: async () => (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription() ?? null,
     quitarEnServidor: async endpoint => (await portalFetch(token, '/api/portal/push', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint }) })).ok,
   }).catch(() => 'sin-suscripcion' as const)
 }
 
 /** Espera como máximo `ms`: cerrar sesión no se queda esperando si el servidor no responde. */
 export const conLimite = <T,>(p: Promise<T>, ms: number): Promise<T | 'tiempo'> => Promise.race([p, new Promise<'tiempo'>(r => setTimeout(() => r('tiempo'), ms))])
+
+/** Para los «Cerrar sesión» de /home y /admin (sesión de Google): quita la suscripción de este dispositivo ANTES de cerrar la sesión, con tope de 4 s; nunca lanza ni frena el cierre. */
+export const limpiarAvisosAntesDeSalir = (): Promise<unknown> => conLimite(quitarSuscripcionDeEsteDispositivo(null), 4000)
