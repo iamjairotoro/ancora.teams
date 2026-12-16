@@ -34,7 +34,7 @@ t('los textos: tuteo, cortos, y el de «rechazado» dice dónde se activa', () =
   assert.ok(!/\bvos\b|\busted\b|tenés|activá/i.test(Object.values(T).join(' '))) })
 t('el hook expone el permiso real del navegador (se lee al abrir y se actualiza al pedirlo)', () => {
   const h = fs.readFileSync(path.join(RAIZ, 'app/portal/_components/perfil/usePush.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1')
-  assert.ok(/setPermiso\('Notification' in window \? Notification\.permission : null\)/.test(h) && /setPermiso\(permisoNuevo\)/.test(h) && /return \{[^}]*\bpermiso\b[^}]*\}/.test(h)) })
+  assert.ok(/setPermiso\('Notification' in window \? Notification\.permission : null\)/.test(h) && /if \(r\.permiso\) setPermiso\(r\.permiso\)/.test(h) && /return \{[^}]*\bpermiso\b[^}]*\}/.test(h)) })
 t('la tarjeta: «Activar avisos» grande y «Ahora no» discreto; «Activando…» bloquea los dos; error y «Intentar de nuevo»; «Listo, te avisaremos»; la ayuda de Safari con sus tres pasos; solo teléfono, tokens', () => {
   const sc = x => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1'), c = sc(fs.readFileSync(path.join(RAIZ, 'app/portal/_components/perfil/InvitacionAvisos.tsx'), 'utf8')), css = fs.readFileSync(path.join(RAIZ, 'app/portal/_components/perfil/invitacion-avisos.module.css'), 'utf8')
   assert.ok(/className=\{ui\.principal\} disabled=\{ocupado\} onClick=\{onActivar\}>\{ocupado \? T\.activando : fase === 'fallo' \? T\.reintentar : T\.activar\}/.test(c) && /className=\{ui\.discreto\} disabled=\{ocupado\} onClick=\{onAhoraNo\}/.test(c), 'los dos botones')
