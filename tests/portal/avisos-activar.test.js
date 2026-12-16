@@ -34,7 +34,7 @@ const equipo = ({ permiso = 'granted', suscribirFalla = false, guardarOk = true,
     const hk = leer('app/portal/_components/perfil/useInvitacionAvisos.ts'), p = leer('app/portal/_components/PortalApp.tsx')
     assert.ok(/void push\.activar\(\)\.then\(r => setFase\(r === 'ok' \? 'listo' : r === 'sin-permiso' \? 'sin-permiso' : 'fallo'\)\)/.test(hk), 'fases según el resultado'); assert.ok(/setTimeout\(\(\) => setOculta\(true\), 4000\)/.test(hk), '4 segundos de confirmación')
     assert.ok(/const enCurso = fase === 'listo' \|\| fase === 'sin-permiso'/.test(hk) && /enCurso && !oculta \? 'tarjeta' : base/.test(hk), 'la tarjeta no desaparece a mitad de la confirmación'); assert.ok(/useTelefonoYa\(\)/.test(hk) && /telefono, sesion: !!memberId/.test(hk), 'solo teléfono y con sesión')
-    assert.ok(/tabC==='home'&&avisos\.tipo&&<InvitacionAvisos tipo=\{avisos\.tipo\} fase=\{avisos\.fase\} onActivar=\{avisos\.activar\}/.test(p), 'montada en Inicio') })
+    assert.ok(/<Inicio avisos=\{avisos\.tipo&&<InvitacionAvisos tipo=\{avisos\.tipo\} fase=\{avisos\.fase\} onActivar=\{avisos\.activar\}/.test(p), 'montada en Inicio') })
   await t('«Ahora no» y «Entendido» se recuerdan en el dispositivo y por persona; el aviso de «no diste permiso» no cuenta como un «Ahora no»; no se muestra nada hasta leer lo recordado', async () => {
     const hk = leer('app/portal/_components/perfil/useInvitacionAvisos.ts')
     assert.ok(/setMemoria\(leerMemoria\(almacen\(\), memberId\)\)/.test(hk) && /memoria === null \|\| oculta \? null/.test(hk), 'se lee al abrir y no parpadea')

@@ -24,7 +24,9 @@ import ui from './inicio-telefono.module.css'
 
 export interface EquipoDeLaPersona { id: string; name: string; color: string | null }
 
-export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, favoritas, bloqueos, token, onFilasBloqueos, onRecargarBloqueos, onAbrirServicio, onIrServicios, onAbrirCancion, onVerFavoritas }: {
+export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, favoritas, bloqueos, token, onFilasBloqueos, onRecargarBloqueos, onAbrirServicio, onIrServicios, onAbrirCancion, onVerFavoritas, avisos }: {
+  /** La franja de «Activa los avisos» (o nada): justo debajo de la tira de días; el espaciado lo pone el «gap» de la pantalla, igual que entre las demás tarjetas. */
+  avisos?: React.ReactNode
   nombre: string
   entradas: EntradaInicioPortal[]
   cumpleanos: Cumple[]
@@ -63,6 +65,8 @@ export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, 
         punto={f => puntoDelDia({ servicio: porDia.has(f), bloqueado: bloqueados.has(f), prioridad: 'bloqueo' })}
         clavePanel={f => (bloqueados.has(f) ? 'bloqueado' : 'libre')}
         panel={f => <PanelDiaUsuario fecha={f} hoy={hoy} entradas={porDia.get(f) ?? []} token={token} bloqueos={bloqueos} onFilas={onFilasBloqueos} onRecargar={onRecargarBloqueos} onAbrirServicio={onAbrirServicio} />} />
+
+      {avisos}
 
       {equipos.length > 0 && <MisEquipos equipos={equipos.map(e => ({ ...e, posiciones: [] }))} sinTitulo etiqueta={T.tusEquipos} />}
 

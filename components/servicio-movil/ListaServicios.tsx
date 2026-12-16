@@ -20,6 +20,8 @@ import PuntoActualizando from './PuntoActualizando'
 import ui from './lista.module.css'
 
 export interface ListaServiciosProps {
+  /** La franja de «Activa los avisos» (o nada): debajo del título, antes de la lista. */
+  avisos?: React.ReactNode
   servicios: ServicioResumen[] | null
   cargando: boolean
   /** Hay datos a la vista y se están refrescando por detrás (caché). */
@@ -53,6 +55,7 @@ export default function ListaServicios(p: ListaServiciosProps) {
         <h1 className={ui.titulo}>{T.titulo}{p.actualizando && <PuntoActualizando />}</h1>
         <button type="button" className={ui.mas} onClick={p.onNuevo} aria-label={T.nuevoServicio}><Plus size={22} aria-hidden="true" /></button>
       </div>
+      {p.avisos}
       {p.error ? (
         <div className={ui.vacio}><ErrorDeCarga compacto titulo={T.noSePudieronCargar} cuerpo={p.error} onReintentar={p.onReintentar} /></div>
       ) : p.cargando || !p.servicios ? (
