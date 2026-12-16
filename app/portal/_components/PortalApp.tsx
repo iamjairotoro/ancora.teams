@@ -28,7 +28,7 @@ import { diasParaMostrar, estadoTras, type EstadoBloqueos } from '@/lib/portal/b
 import type { BandaPortal, Vacante } from '@/lib/portal/equipoServicio'
 import Disponibilidad, { type Equipo as EquipoBloqueo } from './disponibilidad/Disponibilidad'
 import { diasBloqueadosParaTodos } from '@/lib/portal/diasBloqueados'
-import { Perfil, usePush, type Administracion, type EquipoPerfil } from './perfil'
+import { Perfil, usePush, useInvitacionAvisos, InvitacionAvisos, type Administracion, type EquipoPerfil } from './perfil'
 import Canciones, { type Segmento } from './canciones/Canciones'
 import { usePortalUrl } from './usePortalUrl'
 import Chats from './chats/Chats'
@@ -140,6 +140,7 @@ export default function PortalApp({ token }: { token: string | null }) {
   // ── Notificaciones push (punto 54, commit 1: el hook vive en ./perfil/usePush; el service worker se registra al abrir el portal, no solo en el Perfil) ──
   const push = usePush(token, member?.id)
   const isStandalone = push.instalada
+  const avisos = useInvitacionAvisos(push, member?.id)
 
   // Si detectamos que la app corre "instalada" (agregada a la pantalla de
   // inicio) y todavía no lo teníamos registrado para este músico, lo guardamos
@@ -490,6 +491,9 @@ export default function PortalApp({ token }: { token: string | null }) {
 
       {/* Sin barra superior en el teléfono (punto 54, commit 7): cada pantalla lleva su título grande, el saludo vive en Inicio y el perfil es una pestaña del menú; el margen de la muesca lo pone `.contenido`. En escritorio la marca y el perfil son piezas del menú. */}
       <div className={`portal-content-wrap ${ui.contenido}`}>
+
+      {/* La invitación a activar los avisos (solo teléfono, con la app instalada y el permiso aún sin decidir): tarjeta arriba de Inicio. */}
+      {tabC==='home'&&avisos.tipo&&<InvitacionAvisos tipo={avisos.tipo} fase={avisos.fase} onActivar={avisos.activar} onAhoraNo={avisos.ahoraNo} onEntendido={avisos.entendido}/>}
 
       {/* ── INICIO (punto 54, commit 7): componente suelto, ver ./inicio ── */}
       {tabC==='home'&&(errorCarga==='agenda'?bloqueError('No se pudo cargar tu agenda. '+TEXTOS.revisaConexion):(

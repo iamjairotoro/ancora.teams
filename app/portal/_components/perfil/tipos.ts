@@ -28,4 +28,6 @@ export interface ControlPush {
   cargando: boolean
   error: string | null
   alternar: () => void
+  /** Pide el permiso y suscribe este dispositivo (solo desde un toque). 'ok' únicamente si la suscripción quedó guardada en el servidor. */
+  activar: () => Promise<'ok' | 'sin-permiso' | 'fallo'>
 }

@@ -3,6 +3,8 @@
 // portal, no solo al entrar al Perfil, y `instalada` también la usa el aviso de «app instalada». Los errores ya no son un alert(): van a `error`, que el Perfil dibuja.
 import { useCallback, useEffect, useState } from 'react'
 import { portalFetch } from '@/lib/portal/portalFetch'
+import { activarEnEsteDispositivo } from '@/lib/push/activar'
+import type { Permiso } from '@/lib/push/invitacion'
 import type { ControlPush } from './tipos'
 
 function urlBase64ToUint8Array(base64String: string) {
@@ -34,33 +36,46 @@ export function usePush(token: string | null, memberId: string | undefined): Con
     }).catch(() => setSoportado(false))
   }, [])
 
+  // Activa los avisos en ESTE dispositivo. Debe llamarse desde un toque de la persona (iOS no deja pedir el permiso de otra forma): por eso lo primero es pedir el permiso, antes de cualquier espera.
+  // Solo devuelve 'ok' si la suscripción quedó GUARDADA en el servidor; si algo falla, se deshace la suscripción del navegador y no se deja a la persona creyendo que quedó activo.
+  const activar = useCallback(async (): Promise<'ok' | 'sin-permiso' | 'fallo'> => {
+    if (!memberId || sinClave) return 'fallo'
+    setError(null); setCargando(true)
+    const r = await activarEnEsteDispositivo({
+      pedirPermiso: () => Notification.requestPermission() as Promise<Permiso>,
+      suscribir: async () => (await navigator.serviceWorker.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '') }),
+      guardar: async sub => (await portalFetch(token, '/api/portal/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: sub }) })).ok,
+    })
+    if (r.permiso) setPermiso(r.permiso)
+    if (r.resultado === 'ok') setActivadas(true)
+    setCargando(false)
+    return r.resultado
+  }, [memberId, sinClave, token])
+
   const alternar = useCallback(async () => {
     if (!memberId) return
     setError(null)
     if (sinClave) { setError('Las notificaciones todavía no están configuradas en el servidor. Avísale al administrador.'); return }
+    if (!activadas) {
+      const r = await activar()
+      if (r === 'sin-permiso') setError('No diste permiso para las notificaciones. Puedes cambiarlo en los ajustes de tu navegador o de tu teléfono.')
+      else if (r === 'fallo') setError('No se pudieron cambiar las notificaciones. Intenta de nuevo.')
+      return
+    }
     setCargando(true)
     try {
       const reg = await navigator.serviceWorker.ready
-      if (activadas) {
-        const sub = await reg.pushManager.getSubscription()
-        if (sub) {
-          await portalFetch(token, '/api/portal/push', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) })
-          await sub.unsubscribe()
-        }
-        setActivadas(false)
-      } else {
-        const permisoNuevo = await Notification.requestPermission(); setPermiso(permisoNuevo)
-        if (permisoNuevo !== 'granted') { setError('No diste permiso para las notificaciones. Puedes cambiarlo en los ajustes de tu navegador o de tu teléfono.'); setCargando(false); return }
-        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '') })
-        const guardada = await portalFetch(token, '/api/portal/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: sub.toJSON() }) })
-        if (!guardada.ok) { await sub.unsubscribe().catch(() => {}); throw new Error('push-save') }
-        setActivadas(true)
+      const sub = await reg.pushManager.getSubscription()
+      if (sub) {
+        await portalFetch(token, '/api/portal/push', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) })
+        await sub.unsubscribe()
       }
+      setActivadas(false)
     } catch {
       setError('No se pudieron cambiar las notificaciones. Intenta de nuevo.')
     }
     setCargando(false)
-  }, [memberId, sinClave, activadas, token])
+  }, [memberId, sinClave, activadas, token, activar])
 
-  return { soportado, esIOS, instalada, sinClave, permiso, activadas, cargando, error, alternar }
+  return { soportado, esIOS, instalada, sinClave, permiso, activadas, cargando, error, alternar, activar }
 }
