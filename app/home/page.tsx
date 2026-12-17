@@ -63,6 +63,8 @@ import { contar } from '@/lib/textos/plural'
 import { TEXTO_VER, confirmadosDe } from '@/lib/textos/home'
 import { TEXTOS } from '@/lib/textos/comun'
 import { NOMBRE_MARCA } from '@/lib/organizacion'
+import { limpiarAvisosAntesDeSalir } from '@/lib/push/dispositivo'
+import AvisosDelLider from '@/app/portal/_components/perfil/AvisosDelLider'
 
 const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado']
 const MESES_ABBR = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']
@@ -616,7 +618,7 @@ function HomePageInner() {
         <AppShell
           orgName="Iglesia Áncora" userInitials="··" memberItems={[]}
           canAdmin={false} themePref={themePref} onThemePref={setThemePref}
-          onSignOut={async()=>{ await supabase.auth.signOut(); window.location.href='/login' }}
+          onSignOut={async()=>{ await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href='/login' }}
           loadPerson={async()=>{ throw new Error('No disponible todavía') }} onEditPerson={()=>{}}
         >
           {verifying && (
@@ -629,7 +631,7 @@ function HomePageInner() {
             <div style={{padding:'40px 20px',textAlign:'center'}}>
               <p style={{color:'var(--anc-ink-2)',fontSize:14,fontWeight:700,marginBottom:8}}>{TEXTOS.sinAcceso}</p>
               <p style={{color:'var(--anc-ink-3)',fontSize:13,marginBottom:20}}>Tu cuenta no tiene un rol de administrador ni de líder de equipo.</p>
-              <button onClick={async()=>{ await supabase.auth.signOut(); window.location.href='/login' }}
+              <button onClick={async()=>{ await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href='/login' }}
                 style={{background:'var(--anc-accent)',color:'var(--anc-on-accent)',border:'none',borderRadius:'var(--anc-r)',padding:'9px 18px',fontSize:'.8125rem',fontWeight:600,cursor:'pointer'}}>
                 Cerrar sesión
               </button>
@@ -698,7 +700,7 @@ function HomePageInner() {
   const abrirServicios = (servicioId?: string, teamId?: string) => router.push(urlServicioAdmin(servicioId, teamId))
   const homeMovil = (
     <HomeAdminMovil
-      orgName={NOMBRE_MARCA} hoy={hoyEnSantiago()} servicios={viewerIsAdmin ? resumenAdmin.servicios : resumenLider} cargando={viewerIsAdmin ? resumenAdmin.cargando : !baseLoaded} actualizando={viewerIsAdmin ? resumenAdmin.actualizando : false} error={viewerIsAdmin ? resumenAdmin.error : (baseError ?? null)}
+      orgName={NOMBRE_MARCA} avisos={memberId ? <AvisosDelLider memberId={memberId}/> : null} hoy={hoyEnSantiago()} servicios={viewerIsAdmin ? resumenAdmin.servicios : resumenLider} cargando={viewerIsAdmin ? resumenAdmin.cargando : !baseLoaded} actualizando={viewerIsAdmin ? resumenAdmin.actualizando : false} error={viewerIsAdmin ? resumenAdmin.error : (baseError ?? null)}
       onReintentar={viewerIsAdmin ? resumenAdmin.recargar : loadBase} viewer={viewer} equipos={teams.map(t => ({ id: t.id, name: t.name, color: t.color ?? null }))} personasPorEquipo={personasPorEquipo}
       personas={miembrosVisibles.map(m => ({ instaladaApp: !!m.instalado_pwa_at }))} cumples={cumplesMovil}
       quienBloqueo={fecha => quienBloqueo({ filas: dateBlocks, fecha, viewer, personas: members, equipos: teams.map(t => ({ id: t.id, name: t.name })), equiposDe: viewerIsAdmin ? (m: string) => teamMembersFlat.filter(tm => tm.member_id === m).map(tm => tm.team_id) : undefined })}
@@ -718,7 +720,7 @@ function HomePageInner() {
           canAdmin={viewerIsAdmin} themePref={themePref} onThemePref={setThemePref}
           menuMovil={viewerIsAdmin ? <MenuAdminMovil activo={activoDelMenu(null, true)} onSelect={k=>{ if(k!=='home') router.push(`/admin?tab=${k}`) }} navegaPorRuta={k=>k!=='home'} /> : telefono === true ? <MenuLiderMovil activo="home" onSelect={k=>{ if(k!=='home') router.push(destinoDeMenuLider(k)) }} /> : undefined}      // el administrador tiene el menú de administración; el líder, el suyo de 4 ítems (Home, Servicios, Personas, Resumen) y solo en teléfono (en escritorio el HTML no cambia)
           etiquetaModo={etiquetaDeModo(viewerIsAdmin)}      // un administrador ve «MODO ADMIN» también aquí; solo un líder que no es administrador ve «MODO LÍDER»
-          onSignOut={async()=>{ await supabase.auth.signOut(); window.location.href='/login' }}
+          onSignOut={async()=>{ await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href='/login' }}
           loadPerson={loadPerson} onEditPerson={onEditPerson}
         >
           {telefono === null ? <div aria-hidden="true" style={{minHeight:'60vh'}} /> : telefono ? homeMovil : <Home {...homeProps} />}

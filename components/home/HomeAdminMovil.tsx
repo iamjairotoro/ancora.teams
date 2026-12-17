@@ -25,6 +25,8 @@ import PanelDia, { type EventoDia } from './PanelDia'
 import ui from './home-admin-movil.module.css'
 
 export interface HomeAdminMovilProps {
+  /** La franja de «Activa los avisos» (o nada): debajo de la tira de días, antes del servicio de la semana. */
+  avisos?: React.ReactNode
   orgName: string
   hoy: string
   /** Solo para pruebas: el día que arranca elegido en la tira (en la app, ninguno). */
@@ -78,6 +80,8 @@ export default function HomeAdminMovil(p: HomeAdminMovilProps) {
           const eventos = (filasDelDia.get(f) ?? []).map(eventoDe)
           return <PanelDia fecha={f} esHoy={f === p.hoy} pasado={f < p.hoy} eventos={eventos} quienes={p.quienBloqueo(f)} acciones={accionesDelDia({ hayServicio: eventos.length > 0, pasado: f < p.hoy, bloqueado: false, esPropio: false, hayDestino: !!p.onAbrirServicio })} onAbrir={e => p.onAbrirServicio?.(e.servicioId, e.equipoId)} />
         }} />
+
+      {p.avisos}
 
       {carga ?? (
         <>

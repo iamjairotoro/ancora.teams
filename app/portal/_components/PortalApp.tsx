@@ -28,7 +28,7 @@ import { diasParaMostrar, estadoTras, type EstadoBloqueos } from '@/lib/portal/b
 import type { BandaPortal, Vacante } from '@/lib/portal/equipoServicio'
 import Disponibilidad, { type Equipo as EquipoBloqueo } from './disponibilidad/Disponibilidad'
 import { diasBloqueadosParaTodos } from '@/lib/portal/diasBloqueados'
-import { Perfil, usePush, type Administracion, type EquipoPerfil } from './perfil'
+import { Perfil, usePush, useInvitacionAvisos, InvitacionAvisos, type Administracion, type EquipoPerfil } from './perfil'
 import Canciones, { type Segmento } from './canciones/Canciones'
 import { usePortalUrl } from './usePortalUrl'
 import Chats from './chats/Chats'
@@ -140,6 +140,7 @@ export default function PortalApp({ token }: { token: string | null }) {
   // ── Notificaciones push (punto 54, commit 1: el hook vive en ./perfil/usePush; el service worker se registra al abrir el portal, no solo en el Perfil) ──
   const push = usePush(token, member?.id)
   const isStandalone = push.instalada
+  const avisos = useInvitacionAvisos(push, member?.id)
 
   // Si detectamos que la app corre "instalada" (agregada a la pantalla de
   // inicio) y todavía no lo teníamos registrado para este músico, lo guardamos
@@ -493,7 +494,7 @@ export default function PortalApp({ token }: { token: string | null }) {
 
       {/* ── INICIO (punto 54, commit 7): componente suelto, ver ./inicio ── */}
       {tabC==='home'&&(errorCarga==='agenda'?bloqueError('No se pudo cargar tu agenda. '+TEXTOS.revisaConexion):(
-        <Inicio nombre={member?.nombre||''} administracion={administracion} entradas={services} conv={conv} cumpleanos={cumpleanos}
+        <Inicio avisos={avisos.tipo&&<InvitacionAvisos tipo={avisos.tipo} fase={avisos.fase} onActivar={avisos.activar} onAhoraNo={avisos.ahoraNo} onEntendido={avisos.entendido}/>} nombre={member?.nombre||''} administracion={administracion} entradas={services} conv={conv} cumpleanos={cumpleanos}
           onAbrirServicio={(id,eq)=>abrirServicio(id,eq,'home')} onIrServicios={()=>{setSegServicios('convocatorias');setTab('servicios')}}
           equipos={equipos} favoritas={libraryAccess?fichasFavoritas(allSongs,favoriteIds):null} bloqueos={bloqueos} token={token} onFilasBloqueos={f=>setBloqueos(p=>({...p,filas:f(p.filas)}))} onRecargarBloqueos={cargarBloqueos}
           onAbrirCancion={id=>{const c=allSongs.find(x=>x.id===id); if(c) abrirCancion(c)}} onVerFavoritas={()=>{setSegmentoCanciones('favoritas');setTab('canciones')}}/>

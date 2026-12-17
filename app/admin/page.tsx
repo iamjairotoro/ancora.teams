@@ -48,6 +48,8 @@ import type { AvisoConvocatoria, ResultadoDestinatario } from '@/lib/convocatori
 import { juntarResultados } from '@/lib/problemasCorreo'
 import { soloPublicadas } from '@/lib/publicada'
 import Presente from '@/components/Presente'
+import { limpiarAvisosAntesDeSalir } from '@/lib/push/dispositivo'
+import AvisosDelLider from '@/app/portal/_components/perfil/AvisosDelLider'
 
 // punto 16 — "Ensayo" ya no es un tab propio: vive dentro de Servicio
 // (AdminServiceView), como cualquier otro kind de `services`.
@@ -742,7 +744,7 @@ function AdminPageInner() {
         <AppShell
           orgName="Iglesia Áncora" userInitials="··" memberItems={[]}
           canAdmin={false} themePref={themePref} onThemePref={setThemePref}
-          onSignOut={async()=>{ await supabase.auth.signOut(); window.location.href='/login' }}
+          onSignOut={async()=>{ await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href='/login' }}
           loadPerson={async()=>{ throw new Error('No disponible todavía') }} onEditPerson={()=>{}}
         >
           {verifying && (
@@ -755,7 +757,7 @@ function AdminPageInner() {
             <div style={{padding:'40px 20px',textAlign:'center'}}>
               <p style={{color:'var(--v3-ink-2)',fontSize:14,fontWeight:700,marginBottom:8}}>{TEXTOS.sinAcceso}</p>
               <p style={{color:'var(--v3-ink-3)',fontSize:13,marginBottom:20}}>Tu cuenta no tiene un rol de administrador en la organización.</p>
-              <button onClick={async()=>{ await supabase.auth.signOut(); window.location.href='/login' }}
+              <button onClick={async()=>{ await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href='/login' }}
                 style={{background:'var(--anc-accent)',color:'var(--anc-on-accent)',border:'none',borderRadius:'var(--anc-r)',padding:'9px 18px',fontSize:'.8125rem',fontWeight:600,cursor:'pointer'}}>
                 Cerrar sesión
               </button>
@@ -854,7 +856,7 @@ function AdminPageInner() {
         onThemePref={setThemePref}
         etiquetaModo={etiquetaDeModo(true)}      // /admin solo admite administradores y owners
         menuMovil={<MenuAdminMovil activo={activoDelMenu(tab)} onSelect={k=>{ if(k==='home') router.push('/home'); else if(k==='setlist' && tab==='setlist' && urlSrv.servicio) irServicio(VISTA_VACIA); else setTab(k) }} navegaPorRuta={k=>k==='home'} />}
-        onSignOut={async()=>{ await supabase.auth.signOut(); window.location.href='/login' }}
+        onSignOut={async()=>{ await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href='/login' }}
         loadPerson={loadPerson}
         onEditPerson={onEditPerson}
       >
@@ -866,7 +868,7 @@ function AdminPageInner() {
             </div>
           )}
           {telefono===null ? null : listaMovil ? (<>
-            <ListaServicios servicios={resumenServicios.servicios} cargando={resumenServicios.cargando} actualizando={resumenServicios.actualizando} error={resumenServicios.error} onReintentar={resumenServicios.recargar}
+            <ListaServicios avisos={memberId ? <AvisosDelLider memberId={memberId}/> : null} servicios={resumenServicios.servicios} cargando={resumenServicios.cargando} actualizando={resumenServicios.actualizando} error={resumenServicios.error} onReintentar={resumenServicios.recargar}
               viewer={VIEWER_ADMIN} onAbrir={servicio=>irServicio({ servicio, equipo: null, herramienta: null })} onNuevo={()=>setNuevoAbierto(true)} />
             <Presente abierta={nuevoAbierto}>{()=><HojaNuevoServicio services={services} crear={createService} onCerrar={()=>setNuevoAbierto(false)} onCreado={id=>irServicio({ servicio: id, equipo: null, herramienta: null })} />}</Presente>
           </>) : telefono===true ? (
@@ -895,7 +897,7 @@ function AdminPageInner() {
         {tab==='disponibilidad'   && <AvailabilityPanel services={services} darkMode={darkMode} positionsByMember={positionsByMember} members={members} teams={teams} teamMembers={teamMembersFlat} />}
         {tab==='chats'            && <ChatModerationPanel darkMode={darkMode} />}
         {tab==='admin'            && <PantallaAdmin nombreOrg="Iglesia Áncora" esOwner={isOrgOwner} themePref={themePref} onThemePref={setThemePref}
-          onIr={d=>{ if ('tab' in d) setTab(d.tab); else router.push(d.url) }} onSignOut={async()=>{ await supabase.auth.signOut(); window.location.href='/login' }} />}
+          onIr={d=>{ if ('tab' in d) setTab(d.tab); else router.push(d.url) }} onSignOut={async()=>{ await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href='/login' }} />}
       </AppShell>
       {editPersonId && members.find(m=>m.id===editPersonId) && (
         <AddPersonDialog

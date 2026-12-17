@@ -92,7 +92,9 @@ function Siguiente({ g, conv, onAbrir, onIrServicios }: { g: GrupoServicio<Entra
   )
 }
 
-export default function Inicio({ nombre, administracion, entradas, conv, cumpleanos, onAbrirServicio, onIrServicios, equipos = [], favoritas = null, bloqueos, token = null, onFilasBloqueos, onRecargarBloqueos, onAbrirCancion, onVerFavoritas }: {
+export default function Inicio({ nombre, administracion, entradas, conv, cumpleanos, onAbrirServicio, onIrServicios, equipos = [], favoritas = null, bloqueos, token = null, onFilasBloqueos, onRecargarBloqueos, onAbrirCancion, onVerFavoritas, avisos }: {
+  /** La invitación a activar los avisos (franja): va debajo de la tira de días, antes de lo demás. Solo se dibuja en teléfono. */
+  avisos?: React.ReactNode
   nombre: string
   /** Solo con sesión de Google y con rol (lo calcula el servidor): el botón «Modo Admin» / «Modo Líder» a la derecha del saludo, en teléfono. En escritorio vive en la píldora superior. */
   administracion?: AdministracionDeModo | null
@@ -118,7 +120,7 @@ export default function Inicio({ nombre, administracion, entradas, conv, cumplea
   const { destacado, siguientes } = proximosServicios(entradas, ahora)
   const sinResponder = porResponder(entradas, ahora)
   const puntos = puntosPorFecha(entradas)
-  if (telefono) return <InicioTelefono nombre={nombre} entradas={entradas} cumpleanos={cumpleanos} equipos={equipos} favoritas={favoritas} bloqueos={bloqueos ?? BLOQUEOS_VACIOS} token={token} onFilasBloqueos={onFilasBloqueos ?? (() => {})} onRecargarBloqueos={onRecargarBloqueos ?? (() => {})} onAbrirServicio={onAbrirServicio} onIrServicios={onIrServicios} onAbrirCancion={onAbrirCancion ?? (() => {})} onVerFavoritas={onVerFavoritas ?? (() => {})} />
+  if (telefono) return <InicioTelefono nombre={nombre} entradas={entradas} cumpleanos={cumpleanos} equipos={equipos} favoritas={favoritas} bloqueos={bloqueos ?? BLOQUEOS_VACIOS} token={token} onFilasBloqueos={onFilasBloqueos ?? (() => {})} onRecargarBloqueos={onRecargarBloqueos ?? (() => {})} onAbrirServicio={onAbrirServicio} onIrServicios={onIrServicios} onAbrirCancion={onAbrirCancion ?? (() => {})} onVerFavoritas={onVerFavoritas ?? (() => {})} avisos={avisos} />
   return (
     <div className={ui.pantalla}>
       <div className={ui.cab}>

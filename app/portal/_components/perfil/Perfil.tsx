@@ -16,6 +16,8 @@ import { useTelefonoYa } from '@/lib/useTelefonoYa'
 import FotoPerfil from './FotoPerfil'
 import MisDatos from './MisDatos'
 import MisEquipos from './MisEquipos'
+import { TEXTOS_AVISOS } from '@/lib/textos/avisos'
+import { conLimite, quitarSuscripcionDeEsteDispositivo } from '@/lib/push/dispositivo'
 import type { ControlPush, DatosPersona, EquipoPerfil } from './tipos'
 import ui from './perfil.module.css'
 
@@ -29,6 +31,7 @@ function FilaNotificaciones({ push }: { push: ControlPush }) {
     </>
   )
   if (!push.soportado) return info('Este navegador no admite notificaciones.')
+  if (push.permiso === 'denied' && !push.activadas) return info(TEXTOS_AVISOS.perfilRechazado)
   if (push.sinClave) return info('Aún no están habilitadas para este equipo — falta un ajuste del administrador en el servidor.')
   if (push.esIOS && !push.instalada) return info(<>Para recibir notificaciones en iPhone, agrega esta app a tu pantalla de inicio: toca <b>Compartir</b> (el cuadrado con la flecha) en Safari y luego <b>«Agregar a pantalla de inicio»</b>.</>)
   return (
@@ -66,6 +69,8 @@ export default function Perfil({ token, esSesion, persona, equipos, themePref, o
   useEffect(() => precargarEnReposo(), [])
 
   async function cerrarSesion() {
+    // Primero se quita la suscripción de avisos de ESTE dispositivo (necesita la sesión todavía abierta); no se espera más de 4 s ni se frena el cierre si falla.
+    await conLimite(quitarSuscripcionDeEsteDispositivo(token), 4000)
     // Cierra la sesión del enlace de acceso (cookie + fila) y también la de Google.
     await portalFetch(token, '/api/portal/salir', { method: 'POST' }).catch(() => {})
     try { await (await cargarSupabase()).auth.signOut() }
