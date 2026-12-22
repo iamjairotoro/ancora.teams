@@ -473,6 +473,12 @@ export default function PortalApp({ token }: { token: string | null }) {
   const delDomingo=useMemo(()=>cancionesDelProximoServicio<Song>(services as any, allSongs),[services,allSongs])
 
   // La pantalla de arranque (teléfono) va SIEMPRE en el mismo lugar, fuera de la raíz, para que al terminar la carga pueda hacer su salida animada (components/arranque/PantallaArranque.tsx).
+  // Las canciones ya abiertas se recuerdan en memoria, solo en teléfono, por persona y organización (el servidor comprueba el acceso de la biblioteca con la de siempre). Cerrar sesión, guardar algo o un 401/403 lo vacían.
+  useEffect(()=>telefonoYa?usarInvalidacion():undefined,[telefonoYa])
+  const personaId=member?.id??null, personaAnterior=useRef<string|null>(null)
+  useEffect(()=>{ if(personaAnterior.current&&personaAnterior.current!==personaId) limpiarCache(); personaAnterior.current=personaId },[personaId])
+  const claveCancion=telefonoYa&&cancionId?claveDeCache(personaId,member?.organization_id??DEFAULT_ORGANIZATION_ID,'portal',recursoCancion(cancionId)):null
+
   if(loading) return(
     <><div className={`portal-root ${ui.cargando}`}><div className={ui.giro} role="status" aria-label="Cargando"/></div><PantallaArranque key="arranque" activa /></>
   )
@@ -485,12 +491,6 @@ export default function PortalApp({ token }: { token: string | null }) {
     {key:'chats',label:'Chats',icon:MessageCircle,hasDot:unreadChatIds.size>0},
     {key:'perfil',label:'Perfil',icon:User},
   ]
-
-  // Las canciones ya abiertas se recuerdan en memoria, solo en teléfono, por persona y organización (el servidor comprueba el acceso de la biblioteca con la de siempre). Cerrar sesión, guardar algo o un 401/403 lo vacían.
-  useEffect(()=>telefonoYa?usarInvalidacion():undefined,[telefonoYa])
-  const personaId=member?.id??null, personaAnterior=useRef<string|null>(null)
-  useEffect(()=>{ if(personaAnterior.current&&personaAnterior.current!==personaId) limpiarCache(); personaAnterior.current=personaId },[personaId])
-  const claveCancion=telefonoYa&&cancionId?claveDeCache(personaId,member?.organization_id??DEFAULT_ORGANIZATION_ID,'portal',recursoCancion(cancionId)):null
 
   // Solo cuenta como espera si todavía no hay nada que mostrar: un «Reintentar» con el catálogo ya en pantalla lo deja a la vista.
   const esperandoCanciones=cancionesCargando&&allSongs.length===0, esperandoFavoritas=cancionesCargando&&favoriteIds.size===0      // las canciones pueden llegar un instante antes que las favoritas
