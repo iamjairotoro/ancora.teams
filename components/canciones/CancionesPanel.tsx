@@ -436,7 +436,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
       {view==='chart' && selectedSong && !enEditor && (
         <>
           {telefono ? (
-            <FichaCabeceraMovil cancion={selectedSong} onVolver={()=>setView('list')} onEditar={()=>setEditing({...selectedSong})}>
+            <FichaCabeceraMovil cancion={selectedSong} onVolver={()=>setView('list')} onEditar={()=>setEditing({...selectedSong})} actualizando={ficha.actualizando}>
               {botonMas}
             </FichaCabeceraMovil>
           ) : (

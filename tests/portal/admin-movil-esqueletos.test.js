@@ -25,9 +25,9 @@ correr(async () => {
     assert.ok(sonda('s1', true).includes('&quot;listo&quot;:false'), 'esperando la respuesta')
     assert.ok(sonda('s1', false).includes('&quot;listo&quot;:true') && sonda(null, true).includes('&quot;listo&quot;:true'), 'sin lectura activa no hay espera')
     const u = leer('components/canciones/useFichaAcordes.ts')
-    assert.match(u, /hojaFicha: j\?\.hojaFicha \?\? null, listo: true/, 'una respuesta (con o sin hoja) termina la espera')
-    assert.match(u, /\.catch\(\(\) => \{ if \(vivo\) setDatos\(\{ id: songId, d: VACIO \}\) \}\)/); assert.match(u, /const VACIO: DatosFicha = \{ cancion: null, hojaFicha: null, listo: true \}/, 'una falla termina la espera (la ficha cae a la letra de siempre)')
-    assert.match(u, /return datos\?\.id === songId \? datos\.d : ESPERANDO/, 'la respuesta de otra canción nunca cuenta') })
+    assert.match(u, /hojaFicha: j\.hojaFicha \?\? null, listo: true/, 'una respuesta (con o sin hoja) termina la espera')
+    assert.match(u, /r\.tipo === 'fallo' && recordada \? deRespuesta\(recordada\) : VACIO/); assert.match(u, /const VACIO: DatosFicha = \{ cancion: null, hojaFicha: null, listo: true \}/, 'una falla termina la espera (la ficha cae a la letra de siempre)')
+    assert.match(u, /if \(datos\?\.id === songId\) return datos\.d[^\n]*\n\s*const recordada = leerCache<Respuesta>\(clave\)\n\s*return recordada \? deRespuesta\(recordada, true\) : ESPERANDO/, 'la respuesta de otra canción nunca cuenta') })
 
   await prueba('marcador de la ficha: gris, avisa que está ocupado (role=status, aria-busy), NO usa .anc-sheet ni .anc-lsec (así ninguna prueba lo confunde con la hoja de letra) y no trae texto inventado', () => {
     const m = R(h(FichaEsqueleto)); assert.ok(m.includes('data-esqueleto="ficha"') && m.includes('role="status"') && m.includes('aria-busy="true"') && m.includes(`aria-label="${ACO.cargandoCancion}"`))

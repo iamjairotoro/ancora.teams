@@ -49,7 +49,7 @@ export const peticionDeDatos = (url: string): boolean => url.includes('/rest/v1/
 /** ¿Esta petición cambia datos? Supabase REST y nuestras rutas /api/ con método de escritura; las rpc de lectura (lista de abajo) no cuentan. */
 export function peticionEscribe(metodo: string | undefined, url: string): boolean {
   if (!ESCRIBE.has((metodo ?? 'GET').toUpperCase())) return false
-  if (url.includes('/auth/v1/')) return false
+  if (url.includes('/auth/v1/') || /^(https?:\/\/[^/]+)?\/api\/portal\/visita(\?|$)/.test(url)) return false      // «última visita» no cambia nada de lo que se muestra (y sale en cada vuelta a la app)
   const rpc = /\/rest\/v1\/rpc\/([a-z_0-9]+)/.exec(url)
   if (rpc && RPC_DE_LECTURA.test(rpc[1])) return false
   return url.includes('/rest/v1/') || url.includes('/storage/v1/') || /^(https?:\/\/[^/]+)?\/api\//.test(url)
@@ -63,6 +63,7 @@ export const GRACIA_DESINSTALAR_MS = 1500
 type Auth = (f: (evento: string, usuario: string | null) => void) => () => void
 let usuarios = 0
 let desinstalar: (() => void) | null = null
+let escucharAuth: ((onAuth: Auth) => void) | null = null      // el portal se instala sin escuchar la sesión de Google (no carga ese cliente); si después entra una pantalla que sí la escucha, se suma
 let temporizador: ReturnType<typeof setTimeout> | null = null
 
 function instalar(onAuth?: Auth): () => void {
@@ -88,14 +89,20 @@ function instalar(onAuth?: Auth): () => void {
   }
   window.fetch = envoltorio
   let ultimo: string | null | undefined
-  const baja = onAuth?.((evento, usuario) => {
-    if (evento === 'SIGNED_OUT' || (ultimo !== undefined && usuario !== ultimo)) limpiarCache()
-    ultimo = usuario
-  })
+  let baja: (() => void) | undefined
+  escucharAuth = f => {
+    if (baja) return
+    baja = f((evento, usuario) => {
+      if (evento === 'SIGNED_OUT' || (ultimo !== undefined && usuario !== ultimo)) limpiarCache()
+      ultimo = usuario
+    })
+  }
+  if (onAuth) escucharAuth(onAuth)
   return () => {
     vivo = false
     if (window.fetch === envoltorio) window.fetch = original   // si otro lo envolvió después, el nuestro queda inerte (deja pasar todo)
     baja?.()
+    escucharAuth = null
   }
 }
 
@@ -104,6 +111,7 @@ export function usarInvalidacion(onAuth?: Auth): () => void {
   if (typeof window === 'undefined') return () => {}
   if (temporizador) { clearTimeout(temporizador); temporizador = null }
   if (usuarios === 0 && !desinstalar) desinstalar = instalar(onAuth)
+  else if (onAuth) escucharAuth?.(onAuth)
   usuarios++
   let libre = false
   return () => {

@@ -24,6 +24,9 @@ import { Inicio } from './inicio'
 import { BotonModo } from '@/components/modo'
 import { botonDelPortal } from '@/lib/modo'
 import { cancionesDeLosServicios, dibujarConPrimeraRonda, esTelefonoAhora } from '@/lib/portal/primeraRonda'
+import { claveDeCache, limpiarCache, usarInvalidacion } from '@/lib/cache/datosMovil'
+import { recursoCancion } from '@/lib/cache/cancionMovil'
+import { DEFAULT_ORGANIZATION_ID } from '@/lib/constants'
 import EsqueletoLista from '@/components/servicio-movil/EsqueletoLista'
 import type { Cumple } from '@/lib/portal/cumpleanos'
 import { diasParaMostrar, estadoTras, type EstadoBloqueos } from '@/lib/portal/bloqueosCarga'
@@ -44,7 +47,7 @@ interface Song { id:string;nombre:string;artista:string;tono_original?:string;bp
 interface SetlistItem { orden:number;tono?:string;titulo?:string;tipo?:string;duracion_min?:number;song?:Song;lead?:{nombre:string} }
 interface BandaItem { posicion:string;member_id?:string;member?:{nombre:string;apellido?:string} }
 interface ServiceData { service:{id:string;fecha:string;titulo:string;hora_inicio?:string;hora_fin?:string;tipo?:string;lugar?:string};team?:{id:string;name:string;color:string|null}|null;reemplazadaPor?:{id:string;name:string}|null;posiciones:string[];invitation:{id?:string;status:string;token:string;sent_at?:string|null;needs_reassignment_confirm?:boolean;declined_reason?:string|null}|null;setlist:any[];banda:BandaPortal[];vacantes?:Vacante[];cronograma?:{hora:string|null;texto:string}[];nominaSent?:boolean }
-interface Member { id:string;nombre:string;apellido:string;email:string;telefono?:string;avatar_url?:string;fecha_nacimiento?:string;instrumentos?:string[];instalado_pwa_at?:string }
+interface Member { id:string;nombre:string;apellido:string;email:string;telefono?:string;avatar_url?:string;fecha_nacimiento?:string;instrumentos?:string[];instalado_pwa_at?:string; organization_id?:string|null }
 
 type Tab = 'home'|'canciones'|'servicios'|'chats'|'perfil'
 
@@ -482,6 +485,12 @@ export default function PortalApp({ token }: { token: string | null }) {
     {key:'perfil',label:'Perfil',icon:User},
   ]
 
+  // Las canciones ya abiertas se recuerdan en memoria, solo en teléfono, por persona y organización (el servidor comprueba el acceso de la biblioteca con la de siempre). Cerrar sesión, guardar algo o un 401/403 lo vacían.
+  useEffect(()=>telefonoYa?usarInvalidacion():undefined,[telefonoYa])
+  const personaId=member?.id??null, personaAnterior=useRef<string|null>(null)
+  useEffect(()=>{ if(personaAnterior.current&&personaAnterior.current!==personaId) limpiarCache(); personaAnterior.current=personaId },[personaId])
+  const claveCancion=telefonoYa&&cancionId?claveDeCache(personaId,member?.organization_id??DEFAULT_ORGANIZATION_ID,'portal',recursoCancion(cancionId)):null
+
   // Solo cuenta como espera si todavía no hay nada que mostrar: un «Reintentar» con el catálogo ya en pantalla lo deja a la vista.
   const esperandoCanciones=cancionesCargando&&allSongs.length===0, esperandoFavoritas=cancionesCargando&&favoriteIds.size===0      // las canciones pueden llegar un instante antes que las favoritas
 
@@ -517,7 +526,7 @@ export default function PortalApp({ token }: { token: string | null }) {
 
       {/* ── CANCIONES (punto 54, commit 2): la canción abierta vive en la URL (?cancion=<id>); la lista es el componente ./canciones ── */}
       {tabC==='canciones'&&libraryAccess&&(openSong?(
-        <CancionPortal token={token} song={openSong} onVolver={volverDeCancion} onOcultarMenu={setNavHideSong}
+        <CancionPortal claveMemoria={claveCancion} token={token} song={openSong} onVolver={volverDeCancion} onOcultarMenu={setNavHideSong}
           audioActivo={audioActivo} onReproducirAudio={p=>playerRef.current?.reproducir(p)}/>
       ):cancionId&&esperandoCanciones?<EsqueletoLista seccion/>:cancionId&&!loading?null:errorCarga?bloqueError(errorCarga==='canciones'?'No se pudieron cargar las canciones. '+TEXTOS.revisaConexion:'No se pudo cargar tu agenda. '+TEXTOS.revisaConexion):(
         <Canciones cargando={esperandoCanciones||(segmentoCanciones==='favoritas'&&esperandoFavoritas)} catalogo={allSongs} favoritas={favoriteIds} delDomingo={delDomingo} segmento={segmentoCanciones} onSegmento={setSegmentoCanciones}
@@ -527,7 +536,7 @@ export default function PortalApp({ token }: { token: string | null }) {
       {/* ── SERVICIOS (punto 54, commits 3 a 5): la lista agrupada por día (./servicios) y, con ?servicio=… en la URL, la pantalla del servicio (./servicio). Una canción abierta desde su Orden vive en la misma URL. ── */}
       {tabC==='servicios'&&(servicioId?(
         openSong?(
-          <CancionPortal token={token} song={openSong} onVolver={volverDeCancion} etiquetaVolver="Volver" onOcultarMenu={setNavHideSong}
+          <CancionPortal claveMemoria={claveCancion} token={token} song={openSong} onVolver={volverDeCancion} etiquetaVolver="Volver" onOcultarMenu={setNavHideSong}
             audioActivo={audioActivo} onReproducirAudio={p=>playerRef.current?.reproducir(p)} tonoServicio={tonoDeLaCancionEnElServicio}/>
         ):cancionId&&esperandoCanciones?<EsqueletoLista seccion/>:cancionId&&!loading?null:entradaServicio?(
           <Servicio token={token} entrada={entradaServicio} entradas={convocatoriasDelServicio(services as any[], entradaServicio.service.id) as any[]} yoId={member?.id} libraryAccess={libraryAccess} abribles={abribles} conv={conv}

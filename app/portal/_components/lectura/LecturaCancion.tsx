@@ -31,9 +31,9 @@ export function parteActiva(bordesDeArriba: (number | null)[], linea: number): n
 
 export interface DatosHoja { nombre: string; original_title: string | null; autor: string | null; traductor: string | null; ccli: string | null; copyright: string | null }
 
-export default function LecturaCancion({ token, hoja, artista, bpm, acordes, tonoServicio, tipografia, etiquetaVolver, onVolver, onAdjuntos }: {
+export default function LecturaCancion({ token, hoja, artista, bpm, acordes, actualizando = false, tonoServicio, tipografia, etiquetaVolver, onVolver, onAdjuntos }: {
   token: string | null; hoja: DatosHoja; artista?: string | null; bpm?: number | null
-  acordes: HojaAcordesDatos; tonoServicio?: string | null
+  acordes: HojaAcordesDatos; actualizando?: boolean; tonoServicio?: string | null
   tipografia: { prefs: LyricPrefs; elegir: (p: Partial<Pick<LyricPrefs, 'fontFamily' | 'textScale'>>) => void; errPrefs: boolean }
   etiquetaVolver: string; onVolver: () => void; onAdjuntos: () => void
 }) {
@@ -72,7 +72,7 @@ export default function LecturaCancion({ token, hoja, artista, bpm, acordes, ton
   return (
     <div className={coloresUi.colores}>
       <BarraCancion etiquetaVolver={etiquetaVolver} onVolver={onVolver} partes={partes} activa={activa} onIr={irA} tono={tono} onTono={() => setTonoAbierto({ alAbrir: tonoLocal })} onAdjuntos={alAdjuntos} onAjustes={() => setPrefsAbiertas(true)} ajustesAbiertos={prefsAbiertas} />
-      <CabeceraCancion titulo={hoja.nombre} artista={artista} bpm={bpm} original={acordes.tono} autor={hoja.autor} traductor={hoja.traductor} detalles={prefs.detalles} />
+      <CabeceraCancion actualizando={actualizando} titulo={hoja.nombre} artista={artista} bpm={bpm} original={acordes.tono} autor={hoja.autor} traductor={hoja.traductor} detalles={prefs.detalles} />
       <TiraPartes partes={partes} activa={activa} onIr={irA} />
       <HojaAcordes title={hoja.nombre} originalTitle={hoja.original_title || undefined} ccli={hoja.ccli || undefined} copyright={hoja.copyright || undefined}
         hoja={acordes} tonoServicio={tonoServicio} prefs={prefs} onPrefs={elegir} errPrefs={errPrefs} typography={tipografia.prefs} c3={{ tonoLocal, onTonoLocal: setTonoLocal }} />
