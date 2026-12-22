@@ -3,6 +3,7 @@
 // servicio o fecha bloqueada; al tocar un día aparece su tarjeta con SU servicio y SUS bloqueos; solo SUS convocatorias y ensayos y los días que bloqueó en cualquiera de sus equipos); las fichas de sus equipos (las mismas de «Mis equipos» del Perfil); «Próximos» con la ficha grande
 // del más cercano y filas para los siguientes (FichaPortal, la misma de Servicios); «Favoritos» como fichas que se deslizan (solo con acceso a la biblioteca); y, al final y solo si hay alguno esa semana, una fila discreta de cumpleaños (día y mes, nunca el año).
 // La lógica sale de lib/home/* y lib/portal/* (puras, con pruebas). El escritorio sigue con Inicio.tsx de siempre.
+import Fundido, { useSeFunde } from '@/components/movil/Fundido'
 import { Heart } from 'lucide-react'
 import TiraDias from '@/components/home/TiraDias'
 import { FilaInformativa } from '@/components/servicio-movil/FichaServicio'
@@ -20,11 +21,23 @@ import MisEquipos from '../perfil/MisEquipos'
 import type { EntradaInicioPortal } from './Inicio'
 import { useAhora } from './useAhora'
 import PanelDiaUsuario, { type BloqueosDelPortal } from './PanelDiaUsuario'
+import sk from '@/components/servicio-movil/esqueleto.module.css'
 import ui from './inicio-telefono.module.css'
+
+const NB = '\u00a0'
 
 export interface EquipoDeLaPersona { id: string; name: string; color: string | null }
 
-export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, favoritas, bloqueos, token, onFilasBloqueos, onRecargarBloqueos, onAbrirServicio, onIrServicios, onAbrirCancion, onVerFavoritas, avisos }: {
+function EsqueletoFavoritas() {
+  const ref = useSeFunde<HTMLUListElement>()
+  return (
+    <ul ref={ref} className={`${ui.favoritas} ${sk.enFila}`} aria-busy="true" aria-label={T.cargandoFavoritos}>
+      {[0, 1, 2].map(i => <li key={i} aria-hidden="true"><div className={ui.fav}><span className={sk.forma}>{NB}</span><span className={`${sk.forma} ${sk.corta}`}>{NB}</span></div></li>)}
+    </ul>
+  )
+}
+
+export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, favoritas, favoritasCargando = false, bloqueos, token, onFilasBloqueos, onRecargarBloqueos, onAbrirServicio, onIrServicios, onAbrirCancion, onVerFavoritas, avisos }: {
   /** La franja de «Activa los avisos» (o nada): justo debajo de la tira de días; el espaciado lo pone el «gap» de la pantalla, igual que entre las demás tarjetas. */
   avisos?: React.ReactNode
   nombre: string
@@ -34,6 +47,8 @@ export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, 
   equipos: EquipoDeLaPersona[]
   /** Las fichas de favoritas; null = sin acceso a la biblioteca (no hay sección). */
   favoritas: FichaFavorita[] | null
+  /** Vienen en camino: se muestra su lugar, nunca «aún no tienes». */
+  favoritasCargando?: boolean
   /** Sus bloqueos de fecha (las filas de /api/portal/bloqueos, que viven en PortalApp) y cómo guardarlas. */
   bloqueos: BloqueosDelPortal
   token: string | null
@@ -49,6 +64,7 @@ export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, 
   const ids = new Set([destacado, ...siguientes].filter(Boolean).map(g => g!.service.id))
   const filas = filasDeServicios(entradas.filter(e => ids.has(e.service.id))) as FilaPortal[]
   const porDia = entradasVigentesPorDia(entradas), bloqueados = bloqueos.estado === 'ok' ? diasConBloqueo(bloqueos.filas) : new Set<string>()      // sin bloqueos cargados no se marca ninguno
+  const revisando = bloqueos.estado === 'cargando'      // aún no se sabe qué días están bloqueados: la tira no marca NINGÚN día (ni con servicio) y la tarjeta dice que se está revisando
   const semana = semanaDe(hoy).map(d => d.fecha)
   const cumples = cumpleanosDeLaSemana(cumpleanos, semana)
   return (
@@ -62,8 +78,8 @@ export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, 
             {controles}
           </div>
         )}
-        punto={f => puntoDelDia({ servicio: porDia.has(f), bloqueado: bloqueados.has(f), prioridad: 'bloqueo' })}
-        clavePanel={f => (bloqueados.has(f) ? 'bloqueado' : 'libre')}
+        punto={f => revisando ? null : puntoDelDia({ servicio: porDia.has(f), bloqueado: bloqueados.has(f), prioridad: 'bloqueo' })}
+        clavePanel={f => (revisando ? 'revisando' : bloqueados.has(f) ? 'bloqueado' : 'libre')}
         panel={f => <PanelDiaUsuario fecha={f} hoy={hoy} entradas={porDia.get(f) ?? []} token={token} bloqueos={bloqueos} onFilas={onFilasBloqueos} onRecargar={onRecargarBloqueos} onAbrirServicio={onAbrirServicio} />} />
 
       {avisos}
@@ -78,7 +94,9 @@ export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, 
       {favoritas && (
         <>
           <div className={ui.seccionFila}><h2 className={ui.seccion}>{T.favoritos}</h2><button type="button" className={ui.enlace} onClick={onVerFavoritas}>{T.verTodas}</button></div>
-          {favoritas.length === 0 ? <p className={ui.vacio}>{T.sinFavoritos}</p> : (
+          <Fundido>{favoritasCargando ? (
+            <EsqueletoFavoritas />
+          ) : favoritas.length === 0 ? <p className={ui.vacio}>{T.sinFavoritos}</p> : (
             <ul className={ui.favoritas}>
               {favoritas.map(c => (
                 <li key={c.id}>
@@ -89,7 +107,7 @@ export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, 
                 </li>
               ))}
             </ul>
-          )}
+          )}</Fundido>
         </>
       )}
 

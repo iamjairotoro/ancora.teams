@@ -1,4 +1,5 @@
 'use client'
+import Fundido from '@/components/movil/Fundido'
 import { elegirOculta, herramientaActiva, soloActivas } from '@/lib/portal/herramientas'
 import { avisar, confirmar } from '@/lib/ventanas/ventanas'
 import { VISTA_VACIA, servicioDeUrl } from '@/lib/admin/urlServicio'
@@ -33,6 +34,7 @@ import { useDarkMode } from '@/lib/useDarkMode'
 import { DEFAULT_ORGANIZATION_ID, ADMIN_MENU_ITEMS } from '@/lib/constants'
 import { applyScheduleTemplate, applyChecklistTemplate, applyOrderTemplate } from '@/lib/toolTemplates'
 import { useAuthGate } from '@/lib/AuthGateContext'
+import { useMemoriaMovil } from '@/lib/cache/memoriaMovil'
 import { etiquetaDeModo } from '@/lib/modo'
 import MenuAdminMovil from '@/components/admin-movil/MenuAdminMovil'
 import PantallaAdmin from '@/components/admin-movil/PantallaAdmin'
@@ -115,6 +117,7 @@ function AdminPageInner() {
   const { vista: urlSrv, ir: irServicio, volver: volverServicio } = useServicioUrl()
   // En teléfono (≤ 768 px) Servicio abre en la LISTA (components/servicio-movil) y el servicio se abre con «?servicio=»; en escritorio sigue la vista de siempre. `null` = aún sin medir: no se pinta ninguna de las dos.
   const telefono = useMediaQuery('(max-width: 768px)')
+  useMemoriaMovil(telefono === true && gate.status === 'ready')
   const [nuevoAbierto, setNuevoAbierto] = useState(false)
   // `equipos` ya no es una pestaña (vive dentro de Personas, «Gestionar equipos»): el enlace viejo ?tab=equipos abre Personas y, con ella, la pantalla de gestión (lo convierte lib/admin/urlPestana.ts).
   const [tab, setTab]         = useState<Tab>(pestanaInicial(urlTab))
@@ -872,7 +875,7 @@ function AdminPageInner() {
               viewer={VIEWER_ADMIN} onAbrir={servicio=>irServicio({ servicio, equipo: null, herramienta: null })} onNuevo={()=>setNuevoAbierto(true)} />
             <Presente abierta={nuevoAbierto}>{()=><HojaNuevoServicio services={services} crear={createService} onCerrar={()=>setNuevoAbierto(false)} onCreado={id=>irServicio({ servicio: id, equipo: null, herramienta: null })} />}</Presente>
           </>) : telefono===true ? (
-            <ServicioMovil p={servicioProps} viewer={VIEWER_ADMIN} vista={urlSrv} irA={irServicio} volver={volverServicio} onIrAPersonas={()=>router.push('/admin?tab=personas&gestion=equipo')} onEditarPosiciones={teamId=>router.push(`/admin?tab=personas&gestion=equipo&team=${encodeURIComponent(teamId)}`)} />
+            <Fundido><ServicioMovil p={servicioProps} viewer={VIEWER_ADMIN} vista={urlSrv} irA={irServicio} volver={volverServicio} onIrAPersonas={()=>router.push('/admin?tab=personas&gestion=equipo')} onEditarPosiciones={teamId=>router.push(`/admin?tab=personas&gestion=equipo&team=${encodeURIComponent(teamId)}`)} /></Fundido>
           ) : (
             <AdminServiceView {...servicioProps} />
           )}

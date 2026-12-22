@@ -28,6 +28,7 @@ export const TEXTOS_TIRA = {
   seleccionarOBloquear: 'Seleccionar equipo o bloquear',
   quitar: 'Quitar bloqueo',
   fechaBloqueada: 'Fecha bloqueada',
+  revisandoBloqueos: 'Revisando si bloqueaste esta fecha…',
   motivo: (m: string) => `Motivo: ${m}`,
   sinMotivo: 'Sin motivo',
   soloEquipos: (nombres: string) => `Solo ${nombres}`,

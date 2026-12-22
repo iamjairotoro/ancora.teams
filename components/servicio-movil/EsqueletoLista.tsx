@@ -1,6 +1,7 @@
 // Esqueleto de una lista de servicios mientras llegan los datos (solo teléfono; mockup Carga-Lista). Usa los MISMOS elementos y clases de la ficha real (FichaServicio + ficha.module.css), con un espacio
 // duro como texto: la altura sale de la misma tipografía y espaciado, así no hay saltos al llegar los datos. No muestra ningún texto: solo lleva «Cargando» oculto para lectores de pantalla y aria-busy.
 // Aparece con un retraso de 150 ms (CSS): si los datos llegan antes, nunca se ve (y su lugar ya está reservado).
+import { useSeFunde } from '@/components/movil/Fundido'
 import { TEXTOS_SERVICIO as T } from '@/lib/textos/servicio'
 import ficha from './ficha.module.css'
 import sk from './esqueleto.module.css'
@@ -34,8 +35,9 @@ function FichaVacia({ grande }: { grande: boolean }) {
 }
 
 export default function EsqueletoLista({ filas = 3, seccion = false }: { filas?: number; seccion?: boolean }) {
+  const ref = useSeFunde<HTMLDivElement>()
   return (
-    <div className={sk.aparece} aria-busy="true" role="status">
+    <div ref={ref} className={sk.aparece} aria-busy="true" role="status">
       <span className={sk.oculto}>{T.cargandoOculto}</span>
       {seccion && <div className={sk.seccion} aria-hidden="true"><span className={sk.forma}>{NB.repeat(9)}</span></div>}
       <ul className={sk.lista}>{Array.from({ length: filas }, (_, i) => <FichaVacia key={i} grande={i === 0} />)}</ul>

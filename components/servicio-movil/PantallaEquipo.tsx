@@ -16,6 +16,7 @@ import { TEXTOS_SERVICIO as T, nombreDeHerramienta, notificarNuevos, voluntarios
 import ProblemaCorreo from '../ProblemaCorreo'
 import MensajeConvocatoria from '../MensajeConvocatoria'
 import type { ServicioAdminProps } from './tipos'
+import { usePrecargaChecklist } from '@/lib/cache/memoriaMovil'
 import VistaEquipo, { type EstadoPersonaVista } from './VistaEquipo'
 import ui from './pantallas.module.css'
 
@@ -40,6 +41,7 @@ export default function PantallaEquipo({ p, seccion, estado, fichaDe, onAbrirHer
   const miembro = (id: string) => p.members.find(m => m.id === id)
   const posiciones = posicionesDeEquipo(seccion, { bandaItems: p.bandaItems, getSlotsNeeded: p.getSlotsNeeded }, miembro), { llenos, total } = cuposLlenos(posiciones)
   const herramientas = herramientasDeTelefono(seccion.tools).sort((x, y) => Number(x.tool_type === 'setlist') - Number(y.tool_type === 'setlist'))      // la Orden del servicio al final de las herramientas
+  usePrecargaChecklist(servicio.id, herramientas.filter(t => t.tool_type === 'checklist').map(t => t.id))      // que al tocar «Checklist» ya esté
   const nombreDeEquipo = (id?: string | null) => p.equipoSections.find(s => s.teamId === id)?.nombre
 
   // Punto 52: quien «aceptó aquí en su lugar» dejó sus posiciones vacantes y ya no sale en la nómina: el líder necesita saber quién se fue y adónde.

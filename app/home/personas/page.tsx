@@ -12,6 +12,7 @@ import { destinoDeMenuLider } from '@/lib/lider/menuMovil'
 import { etiquetaDeModo } from '@/lib/modo'
 import { supabase } from '@/lib/supabase'
 import { useAuthGate } from '@/lib/AuthGateContext'
+import { useMemoriaMovil } from '@/lib/cache/memoriaMovil'
 import { useDarkMode } from '@/lib/useDarkMode'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { TEXTOS_LIDER as T } from '@/lib/textos/servicioLider'
@@ -25,6 +26,7 @@ function Inner() {
   const router = useRouter()
   const gate = useAuthGate()
   const telefono = useMediaQuery('(max-width: 768px)')
+  useMemoriaMovil(telefono === true && gate.status === 'ready')
   const memberId = gate.status === 'ready' ? gate.memberId : null
   const { darkMode, themePref, setThemePref } = useDarkMode(memberId, { system: true })
   const esAdmin = gate.status === 'ready' && gate.isOrgAdmin

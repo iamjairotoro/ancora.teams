@@ -71,7 +71,7 @@ correr(async () => {
       W = mundo('admin'); f(W); log = []; r = await pedir(); assert.equal(r.status, 503); assert.deepEqual(Object.keys(r.body), ['error']); assert.deepEqual(leidas(), []) }
     W = mundo('nadie'); W.rpc.is_org_admin = OK(1); W.rpc.is_any_team_leader = OK('true'); log = []; assert.equal((await pedir()).status, 403, 'solo true exacto') })
   await prueba('administrador y líder entran; la persona sale de la sesión; los roles se comprueban con su correo y la organización de la app', async () => {
-    for (const rol of ['admin', 'lider']) { W = mundo(rol); log = []; sesion = { id: 'u1', email: 'Ana@E.test' }; const r = await pedir(); assert.equal(r.status, 200, rol); assert.equal(r.headers['Cache-Control'], 'no-store'); assert.match(r.headers['Server-Timing'], /sesion;dur=/)
+    for (const rol of ['admin', 'lider']) { W = mundo(rol); log = []; sesion = { id: 'u1', email: 'Ana@E.test' }; const r = await pedir(); assert.equal(r.status, 200, rol); assert.equal(r.headers['Cache-Control'], 'no-store'); assert.equal(r.headers['X-Usuario-Id'], 'u1', 'el id de quien pregunta, sacado de la sesión'); assert.match(r.headers['Server-Timing'], /sesion;dur=/)
       for (const l of log.filter(l => l.rpc && l.rpc !== 'team_blocks_in_range_v2')) { assert.equal(l.a.p_email, 'Ana@E.test'); assert.equal(l.a.p_organization_id, '00000000-0000-0000-0000-000000000001') } } })
   await prueba('MISMO ALCANCE POR ROL: se entrega exactamente lo que la base da a la sesión; el líder recibe vacío en service_position_slots y organization_members (roles), no se amplía nada', async () => {
     sesion = { id: 'u1', email: 'a@e.test' }

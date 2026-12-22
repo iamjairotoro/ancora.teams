@@ -18,6 +18,7 @@ export const TEXTOS_HOME_NUEVO = {
   tusEquipos: 'Tus equipos',
   favoritos: 'Favoritos',
   verTodas: 'Ver todas',
+  cargandoFavoritos: 'Cargando tus favoritos',
   sinFavoritos: 'Marca canciones con el corazón y aparecerán aquí.',
   proximos: 'Próximos',
   verTodos: 'Ver todos',

@@ -18,9 +18,9 @@ function autorizador(admin: ReturnType<typeof createAdminSupabase>): Autorizar {
   return async (teamId, orgId) => {
     const a = await requireTeamAccess(teamId, orgId)
     if (!a.ok) return { ok: false, status: a.response.status }
-    const found = await findMemberByEmail(a.email, admin)
+    // Con el acceso al equipo ya comprobado, quién es y si administra la organización no dependen entre sí: salen juntas.
     // ¿Administra la organización (no solo lidera este equipo)? Lo mismo que exige la política de tool_templates; con él se decide quién puede reemplazar la plantilla predeterminada.
-    const { data: esAdmin } = await createServerSupabase().rpc('is_org_admin', { p_email: a.email, p_organization_id: orgId })
+    const [found, { data: esAdmin }] = await Promise.all([findMemberByEmail(a.email, admin), createServerSupabase().rpc('is_org_admin', { p_email: a.email, p_organization_id: orgId })])
     return { ok: true, memberId: found.status === 'found' ? found.id : null, esAdmin: esAdmin === true }
   }
 }

@@ -7,6 +7,10 @@ import { Check, ChevronDown, ChevronRight, MoreHorizontal, Plus, Trash2 } from '
 import MenuFlotante from '@/components/MenuFlotante'
 import Presente from '@/components/Presente'
 import EsqueletoLista from './EsqueletoLista'
+import PuntoActualizando from './PuntoActualizando'
+import { pedirChecklist, recursoChecklist } from '@/lib/cache/checklistMovil'
+import { generacionActual, guardarCache, leerCache } from '@/lib/cache/datosMovil'
+import { useClaveDeMemoria } from '@/lib/cache/memoriaMovil'
 import PlantillasChecklist from './PlantillasChecklist'
 import HojaItemChecklist from './HojaItemChecklist'
 import HojaBloqueChecklist from './HojaBloqueChecklist'
@@ -31,6 +35,7 @@ interface Vista { checklistId: string | null; sinChecklist: boolean; posiciones:
 
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago' })
 const llave = (p: PosV) => p.positionId ?? 'general'
+const primeraAbierta = (v: Vista) => new Set(v.posiciones.filter(p => p.total > 0).slice(0, 1).map(llave))
 /** La línea pequeña bajo el texto de un ítem: «Encargado: X» (si tiene) y «Marcado por X · hora» (si está marcado), en una sola línea; nada si no hay ninguno de los dos. */
 const subLinea = (i: ItemV): string | null => {
   const partes = [i.encargado ? encargadoLinea(i.encargado.nombre, i.encargado.yo) : null, i.checked && i.marca ? (i.marca.yo ? loMarcasteTu(hora(i.marca.hora)) : marcadoPorBanner(i.marca.nombre || '—', hora(i.marca.hora))) : null].filter(Boolean)
@@ -39,11 +44,13 @@ const subLinea = (i: ItemV): string | null => {
 const PLAZO_DESHACER = 6000      // ms para deshacer una eliminación
 
 export default function ChecklistLider({ servicioId, herramientaId, nombre, onQuitarHerramienta }: { servicioId: string; herramientaId: string; nombre: string; onQuitarHerramienta?: () => void }) {
-  const [vista, setVista] = useState<Vista | null>(null)
-  const [estado, setEstado] = useState<'cargando' | 'ok' | 'error'>('cargando')
+  // Lo último visto en esta sesión se muestra de inmediato (en memoria, por persona, organización y rol) y se actualiza por detrás, con un punto junto al título.
+  const clave = useClaveDeMemoria()(recursoChecklist(servicioId, herramientaId))
+  const [vista, setVista] = useState<Vista | null>(() => leerCache<Vista>(clave))
+  const [estado, setEstado] = useState<'cargando' | 'ok' | 'error'>(vista ? 'ok' : 'cargando')
   const [actualizando, setActualizando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
-  const [abiertas, setAbiertas] = useState<Set<string> | null>(null)
+  const [abiertas, setAbiertas] = useState<Set<string> | null>(() => (vista ? primeraAbierta(vista) : null))
   const [agregando, setAgregando] = useState<{ clave: string; tipo: 'item' | 'seccion'; grupoId?: string | null } | null>(null)
   const [hojaBloque, setHojaBloque] = useState<string | null>(null)       // el bloque de la hoja «Opciones del bloque»
   const [moverHoja, setMoverHoja] = useState<{ ids: string[]; desde: { grupoId: string | null; positionId: string | null } | null } | null>(null)       // la hoja «Mover a…»: los ítems y de dónde salen (un solo ítem)
@@ -76,19 +83,22 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
   })
 
   const arr = arrastre.arr, arrB = arr && arr.tipo === 'bloque' ? arr : null
-  const aplicar = (v: Vista) => { setVista(v); setEstado('ok'); setAbiertas(a => a ?? new Set(v.posiciones.filter(p => p.total > 0).slice(0, 1).map(llave))) }
+  const aplicar = (v: Vista) => { setVista(v); setEstado('ok'); setAbiertas(a => a ?? primeraAbierta(v)) }
+  // Si la actualización llega con un ítem en el aire, no se le mueve la lista bajo el dedo: se aplica al soltar (si soltarlo guardó algo, manda la respuesta de ese guardado).
+  const enElAire = useRef(false); enElAire.current = !!arr
+  const alSoltar = useRef<{ v: Vista; version: number } | null>(null)
+  useEffect(() => { const x = alSoltar.current; if (!arr && x) { alSoltar.current = null; if (x.version === version.current) aplicar(x.v) } }, [arr])
 
   const cargar = useCallback(async () => {
     const mia = ++version.current
     setActualizando(true); setAviso(null)
-    try {
-      const r = await fetch(`/api/admin/checklist?servicio=${encodeURIComponent(servicioId)}&herramienta=${encodeURIComponent(herramientaId)}`, { cache: 'no-store' })
-      if (mia !== version.current) return
-      if (!r.ok) throw new Error('x')
-      aplicar(await r.json())
-    } catch { if (mia === version.current) { setAviso(T.noSePudoActualizar); setEstado(e => (e === 'cargando' ? 'error' : e)) } }
-    finally { if (mia === version.current) setActualizando(false) }
-  }, [servicioId, herramientaId])
+    const r = await pedirChecklist<Vista>(clave, servicioId, herramientaId)
+    if (mia !== version.current) return
+    setActualizando(false)
+    if (r.vista) { if (enElAire.current) alSoltar.current = { v: r.vista, version: mia }; else aplicar(r.vista); return }
+    setAviso(T.noSePudoActualizar)
+    if (r.permiso) { setVista(null); setEstado('error') } else setEstado(e => (e === 'cargando' ? 'error' : e))      // 401 o 403: tampoco queda a la vista lo recordado
+  }, [servicioId, herramientaId, clave])
 
   useEffect(() => {
     void cargar()
@@ -104,13 +114,13 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
       const r = await fetch('/api/admin/checklist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
       if (r.status === 409) {          // la lista cambió mientras la ordenabas: el servidor no guardó nada y manda la vista fresca
         const b = await r.json().catch(() => null); conflicto.current = true
-        if (mia === version.current && b?.vista) aplicar(b.vista)
+        if (b?.vista) { guardarCache(clave, b.vista, generacionActual()); if (mia === version.current) aplicar(b.vista) }
         setAviso(T.cambioElBloque); return false
       }
       if (!r.ok) throw new Error('x')
-      const v = await r.json(); if (mia === version.current) aplicar(v); return true
+      const v = await r.json(); if (mia === version.current) { guardarCache(clave, v, generacionActual()); aplicar(v) } return true      // la escritura ya vació lo recordado; esto es lo que quedó en la base
     } catch { setAviso(T.noSePudoGuardar); return false }
-    finally { setOcupado(false) }
+    finally { setOcupado(false); setActualizando(false) }      // esta acción dejó sin efecto cualquier actualización que venía en camino
   }
 
   useEffect(() => () => { diferida.current?.alSalir() }, [])      // si se cierra la pantalla antes del plazo, el ítem NO se borra
@@ -128,7 +138,7 @@ export default function ChecklistLider({ servicioId, herramientaId, nombre, onQu
 
   const cabecera = (
     <div className={ui.cab}>
-      <div><h2 className={ui.titulo}>{nombre}</h2><p className={ui.intro}>{T.liderIntro}</p></div>
+      <div><h2 className={ui.titulo}>{nombre}{actualizando && <PuntoActualizando />}</h2><p className={ui.intro}>{T.liderIntro}</p></div>
       <div className={ui.acciones}>
         {vista.checklistId && <button type="button" className={ui.plantillasBtn} onClick={() => setPlantillas(true)}>{T.plantillas}</button>}
       {(onQuitarHerramienta || vista.checklistId) && (

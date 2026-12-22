@@ -17,6 +17,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 'use client'
 
+import Fundido from '@/components/movil/Fundido'
 import { confirmar, avisar } from '@/lib/ventanas/ventanas'
 import MenuFlotante from '@/components/MenuFlotante'
 import ErrorDeCarga from '../ErrorDeCarga'
@@ -436,7 +437,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
       {view==='chart' && selectedSong && !enEditor && (
         <>
           {telefono ? (
-            <FichaCabeceraMovil cancion={selectedSong} onVolver={()=>setView('list')} onEditar={()=>setEditing({...selectedSong})}>
+            <FichaCabeceraMovil cancion={selectedSong} onVolver={()=>setView('list')} onEditar={()=>setEditing({...selectedSong})} actualizando={ficha.actualizando}>
               {botonMas}
             </FichaCabeceraMovil>
           ) : (
@@ -476,7 +477,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
           {telefono && (!!ficha.hojaFicha?.hoja || !!(selectedSong.letra||'').trim()) && <h2 className="anc-fichaSeccion">{TEXTOS_CANCIONES_ADMIN.fichaSeccionLetra}</h2>}
           {/* teléfono: el título lo dibuja la cabecera de la ficha, así que la hoja no lo repite (se oculta por CSS; LyricSheet y HojaAcordes no cambian) */}
           <div className={`anc-panel${telefono ? ' anc-fichaHoja' : ''}`} style={{marginBottom:16}}>
-            {ficha.hojaFicha?.hoja ? (
+            <Fundido>{ficha.hojaFicha?.hoja ? (
               <FichaConAcordes
                 title={selectedSong.nombre} originalTitle={selectedSong.original_title}
                 autor={selectedSong.autor} traductor={selectedSong.traductor} ccli={selectedSong.ccli} copyright={selectedSong.copyright}
@@ -496,7 +497,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
               isAdmin={isAdmin} onAddLyrics={()=>editar(selectedSong)}
               attachmentsCount={attachmentsCount} attachmentsLoaded={attachmentsLoaded}
             />
-            )}
+            )}</Fundido>
           </div>
         </>
       )}

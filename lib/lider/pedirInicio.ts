@@ -12,7 +12,10 @@ export function ventanaRespuestas(ahora: Date = new Date()): { desde: string; ha
   return { desde: corte.toISOString().slice(0, 10), hasta: ahora.toISOString().slice(0, 10) }
 }
 
-export async function pedirInicio(servicio?: string | null): Promise<DatosInicio> {
+export const pedirInicio = async (servicio?: string | null): Promise<DatosInicio> => (await pedirInicioConCuenta(servicio)).datos
+
+/** Lo mismo, y además de qué cuenta es la respuesta (cabecera X-Usuario-Id): lo necesita lib/home/adelanto.ts, que pide antes de que la puerta confirme la sesión. */
+export async function pedirInicioConCuenta(servicio?: string | null): Promise<{ datos: DatosInicio; usuario: string | null }> {
   const ahora = new Date(), v = ventanaRespuestas(ahora), b = blocksWindow(ahora)
   const q = new URLSearchParams({ ahora: ahoraDePared(ahora), desde: v.desde, hasta: v.hasta, bloqueosDesde: b.from, bloqueosHasta: b.to })
   if (servicio) q.set('servicio', servicio)
@@ -21,5 +24,5 @@ export async function pedirInicio(servicio?: string | null): Promise<DatosInicio
   const d = await r.json()
   for (const k of ['members', 'teams', 'teamPositions', 'teamMembers', 'teamMemberPositions', 'services', 'bloqueos', 'conAcordes'] as const) if (!d || !Array.isArray(d[k])) throw new Error('inicio: respuesta inesperada')
   if (!d.ventana || !Array.isArray(d.ventana.banda) || !Array.isArray(d.ventana.invitaciones)) throw new Error('inicio: respuesta inesperada')
-  return d as DatosInicio
+  return { datos: d as DatosInicio, usuario: r.headers?.get('X-Usuario-Id') ?? null }
 }

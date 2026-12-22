@@ -42,7 +42,8 @@ export async function GET(req: NextRequest) {
 
     const datos = await medir(t, 'inicio', leerInicio(db, { ahora, desde, hasta, bloqueosDesde: bd, bloqueosHasta: bh, servicio }))
     if (!datos) return respuesta({ error: MSG.servicioNoDisponible }, 503)
-    return conTiempos(respuesta(datos), t)
+    // El id de la cuenta que pregunta (el suyo propio, el mismo que ya recibe de /api/sesion): el navegador lo compara con el de la puerta antes de usar una respuesta pedida por adelantado.
+    return conTiempos(NextResponse.json(datos, { headers: { ...NO_STORE, 'X-Usuario-Id': user.id } }), t)
   } catch {
     return respuesta({ error: MSG.servicioNoDisponible }, 503)
   }

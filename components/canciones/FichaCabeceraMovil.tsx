@@ -3,10 +3,11 @@
 // Solo dibuja y reenvía: «Editar» y «volver» hacen lo mismo que antes (los pasa la pantalla) y el menú «⋯» (Archivar, Eliminar) llega como hijo, sin cambios. Lo que la canción no tiene (artista, tono, bpm, compás) no se muestra.
 // Sin portada se dibuja un cuadro neutro con una nota musical (solo tokens, nada inventado). El escritorio no la usa.
 import { ChevronLeft, Music, Pencil } from 'lucide-react'
+import PuntoActualizando from '@/components/servicio-movil/PuntoActualizando'
 import type { Song } from '@/lib/types'
 import { TEXTOS_CANCIONES_ADMIN as T } from '@/lib/textos/cancionesAdmin'
 
-export default function FichaCabeceraMovil({ cancion, onVolver, onEditar, children }: { cancion: Song; onVolver: () => void; onEditar: () => void; children?: React.ReactNode }) {
+export default function FichaCabeceraMovil({ cancion, onVolver, onEditar, children, actualizando = false }: { actualizando?: boolean; cancion: Song; onVolver: () => void; onEditar: () => void; children?: React.ReactNode }) {
   const pastillas = [cancion.tono_original ? T.fichaTono(cancion.tono_original) : '', cancion.bpm ? T.fichaBpm(cancion.bpm) : '', cancion.compas || ''].filter(Boolean)
   return (
     <>
@@ -23,7 +24,7 @@ export default function FichaCabeceraMovil({ cancion, onVolver, onEditar, childr
           ? <img className="anc-fichaTit__portada" src={cancion.caratula_url} alt="" />
           : <span className="anc-fichaTit__portada anc-fichaTit__portada--vacia" aria-hidden="true"><Music size={32} /></span>}
         <div className="anc-fichaTit__texto">
-          <h1 className="anc-fichaTit__titulo">{cancion.nombre}</h1>
+          <h1 className="anc-fichaTit__titulo">{cancion.nombre}{actualizando && <PuntoActualizando />}</h1>
           {cancion.artista && <p className="anc-fichaTit__artista">{cancion.artista}</p>}
         </div>
       </div>

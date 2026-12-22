@@ -4,6 +4,7 @@
 // también «Notificar a N nuevos» (misma posición que la del administrador: después de las posiciones y antes de las herramientas): llama a /api/send-invites con el equipo, y el servidor decide si puede (líder de ESTE equipo, equipo
 // activo, convocatoria abierta). Antes de enviar pregunta en la misma hoja que el administrador (el correo no se puede retirar).
 import { herramientaActiva } from '@/lib/portal/herramientas'
+import { usePrecargaChecklist } from '@/lib/cache/memoriaMovil'
 import { SlidersHorizontal, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import HojaBase from '../admin-movil/HojaBase'
@@ -49,6 +50,7 @@ export default function EquipoPropio({ equipo, servicioId, fecha, subtitulo, cer
   const [aviso, setAviso] = useState<{ texto: string; problema: boolean } | null>(null)
   const [enviando, setEnviando] = useState(false)
   const tiene = new Set(equipo.herramientas.map(h => h.tipo)), faltan = TIPOS_HERRAMIENTA.filter(t => herramientaActiva(t) && !tiene.has(t))
+  usePrecargaChecklist(servicioId, herramientaActiva('checklist') ? equipo.herramientas.filter(h => h.tipo === 'checklist').map(h => h.id) : [])      // que al tocar «Checklist» ya esté
   const hacer = async (r: ReturnType<typeof enviar>) => { setOcupado(true); setError(null); const x = await r; setOcupado(false); if (x.ok) onCambio(); else { setError(x.error); onCambio() } }
   const c = cuentasDe(equipo)
   // «Notificar a N nuevos»: solo a este equipo. Los errores del servidor se dicen en palabras (403 sin permiso, 409 convocatoria cerrada); nunca el texto técnico.

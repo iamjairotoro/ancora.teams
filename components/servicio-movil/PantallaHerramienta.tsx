@@ -1,6 +1,7 @@
 'use client'
 // Una herramienta abierta a pantalla completa en teléfono: la Orden del servicio, el Cronograma, el Checklist o las Notas. Reutiliza TAL CUAL los componentes de escritorio (cargan sus propios datos y ya
 // muestran «No se pudo cargar…» con «Reintentar»); aquí solo se les da el marco y el menú «⋯» de la herramienta («Quitar esta herramienta»).
+import Fundido from '@/components/movil/Fundido'
 import MenuFlotante from '@/components/MenuFlotante'
 import { useState } from 'react'
 import { MoreHorizontal, Trash2 } from 'lucide-react'
@@ -35,7 +36,7 @@ export default function PantallaHerramienta({ p, seccion, tool }: { p: ServicioA
     <div className={`${ui.herramienta} anc`}>
       <h1 className={ui.soloLectores}>{tool.tool_type === 'setlist' ? T.ordenDelServicio : nombreDeHerramienta(tool.tool_type)}</h1>
       {tool.tool_type === 'checklist' ? (
-        <ChecklistLider servicioId={servicio.id} herramientaId={tool.id} nombre={tool.label?.trim() || nombreDeHerramienta(tool.tool_type)} onQuitarHerramienta={quitar} />
+        <Fundido><ChecklistLider servicioId={servicio.id} herramientaId={tool.id} nombre={tool.label?.trim() || nombreDeHerramienta(tool.tool_type)} onQuitarHerramienta={quitar} /></Fundido>
       ) : tool.tool_type === 'schedule' ? (
         <ScheduleTool teamId={seccion.teamId} teamToolId={tool.id} service={servicio} onRemoveTool={quitar} canManageTemplates={!!p.canManageTemplates} viewerMemberId={p.viewerMemberId} />
       ) : tool.tool_type === 'notes' ? (

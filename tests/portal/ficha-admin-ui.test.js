@@ -42,7 +42,7 @@ correr(async () => {
   })
   await prueba('SOLO LECTURA: ni la ficha ni su lectura escriben (sin POST/PUT/PATCH/DELETE, sin supabase, sin almacenamiento); la única petición es el GET de la ruta del editor, con la guarda contra respuestas de otra canción', () => {
     for (const f of ['components/canciones/FichaConAcordes.tsx', 'components/canciones/useFichaAcordes.ts', 'lib/admin/hojaFicha.ts']) { const c = leer(f).replace(/\/\/[^\n]*/g, ''); assert.ok(!/method:|POST|PUT|PATCH|DELETE|supabase|localStorage|sessionStorage|\.insert\(|\.update\(|\.upsert\(/.test(c), f) }
-    const u = leer('components/canciones/useFichaAcordes.ts'); assert.equal((u.match(/fetch\(/g) || []).length, 1); assert.ok(u.includes('/api/admin/canciones/acordes?id=') && u.includes('datos?.id === songId') && u.includes('if (vivo) setDatos({ id: songId, d: { cancion: j?.cancion') && u.includes('.catch(() => { if (vivo) setDatos') && u.includes('if (!activa || !songId) return'))
+    const u = leer('components/canciones/useFichaAcordes.ts'); assert.equal((u.match(/fetch\(/g) || []).length, 1); assert.ok(u.includes('/api/admin/canciones/acordes?id=') && u.includes('datos?.id === songId') && u.includes("if (vivo) setDatos({ id: songId, d: r.tipo === 'ok' ? deRespuesta(r.datos)") && u.includes('if (!activa || !songId) return'))
   })
   await prueba('la ficha de administradora: la hoja solo con `isAdmin` y en la vista de la canción; con hoja reemplaza a LyricSheet, sin ella LyricSheet queda CON LAS MISMAS propiedades que en main (byte a byte)', () => {
     const p = leer('components/canciones/CancionesPanel.tsx')

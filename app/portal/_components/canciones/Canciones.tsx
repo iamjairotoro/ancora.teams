@@ -2,6 +2,7 @@
 // La pestaña Canciones del portal (punto 54, commit 2). Referencia: docs/mockup-musico-v2.html (Canciones). Título «Canciones», buscador por título y artista, el selector Todas · Favoritas ·
 // Del domingo y la lista en una tarjeta: título, artista, tono, BPM y el corazón de favorita. «Del domingo» son las canciones del orden del próximo servicio al que ya confirmaste (con el tono
 // de ese día). Solo existe con acceso a la biblioteca (lo decide el servidor: sin él, ni la pestaña ni el catálogo). El estado del filtro vive en PortalApp, así que sobrevive a abrir una canción.
+import Fundido, { useSeFunde } from '@/components/movil/Fundido'
 import { CalendarDays, Heart, Music2, Search } from 'lucide-react'
 import Segmentado, { type OpcionSegmentada } from '../segmentado/Segmentado'
 import { filtrarCanciones } from '@/lib/portal/filtrarCanciones'
@@ -9,7 +10,11 @@ import { fechaConDia } from '@/lib/portal/fechas'
 import type { DelDomingo } from '@/lib/portal/cancionesDelServicio'
 import CampoBusqueda from '@/components/campos/CampoBusqueda'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
+import sk from '@/components/servicio-movil/esqueleto.module.css'
 import ui from './canciones.module.css'
+
+const NB = '\u00a0'
+const T = { cargando: 'Cargando canciones…' }
 
 export type Segmento = 'todas' | 'favoritas' | 'domingo'
 export interface CancionLista { id: string; nombre: string; artista?: string | null; tono_original?: string | null; bpm?: number | null }
@@ -49,7 +54,18 @@ function Fila({ c, tono, favorita, telefono, onAbrir, onFavorita }: { c: Cancion
   )
 }
 
-export default function Canciones<C extends CancionLista>({ catalogo, favoritas, delDomingo, segmento, onSegmento, texto, onTexto, onAbrir, onFavorita }: {
+function EsqueletoCanciones() {
+  const ref = useSeFunde<HTMLUListElement>()
+  return (
+    <ul ref={ref} className={`${ui.lista} ${sk.enLista}`} aria-busy="true">
+      {Array.from({ length: 8 }, (_, i) => <li key={i} className={ui.fila} aria-hidden="true"><span className={ui.abrir}><span className={ui.txt}><span className={`${ui.nombre} ${sk.forma}`} style={{ width: i % 2 ? '52%' : '68%' }}>{NB}</span><span className={`${ui.artista} ${sk.forma}`} style={{ width: '40%' }}>{NB}</span></span></span></li>)}
+    </ul>
+  )
+}
+
+export default function Canciones<C extends CancionLista>({ cargando = false, catalogo, favoritas, delDomingo, segmento, onSegmento, texto, onTexto, onAbrir, onFavorita }: {
+  /** El catálogo y las favoritas vienen en camino (solo teléfono): se muestra su lugar, nunca «no hay canciones». */
+  cargando?: boolean
   catalogo: C[]
   favoritas: Set<string>
   delDomingo: DelDomingo<C> | null
@@ -92,13 +108,15 @@ export default function Canciones<C extends CancionLista>({ catalogo, favoritas,
       {segmento === 'domingo' && delDomingo && (
         <p className={ui.contexto}>{fechaConDia(delDomingo.fecha)}{delDomingo.equipo ? ` · ${delDomingo.equipo}` : ''}</p>
       )}
-      <p className={ui.cuenta} role="status" aria-live="polite">{visibles.length === 1 ? '1 canción' : `${visibles.length} canciones`}</p>
+      {cargando ? <p className={ui.cuenta} role="status">{T.cargando}</p> : <p className={ui.cuenta} role="status" aria-live="polite">{visibles.length === 1 ? '1 canción' : `${visibles.length} canciones`}</p>}
 
-      {vacio ? <p className={ui.vacio}>{vacio}</p> : (
+      <Fundido>{cargando ? (
+        <EsqueletoCanciones />
+      ) : vacio ? <p className={ui.vacio}>{vacio}</p> : (
         <ul className={ui.lista}>
           {visibles.map(f => <Fila key={f.c.id} c={f.c} tono={f.tono} favorita={favoritas.has(f.c.id)} telefono={telefono} onAbrir={() => onAbrir(f.c)} onFavorita={() => onFavorita(f.c.id)} />)}
         </ul>
-      )}
+      )}</Fundido>
     </div>
   )
 }

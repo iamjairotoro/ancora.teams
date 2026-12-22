@@ -2,6 +2,7 @@
 // La pantalla Servicio del portal (punto 54, commit 5, diseño B de Claudia). Vive DENTRO de la envoltura (PortalApp, pestaña Servicios) y su URL es `?servicio=<id>&equipo=<id>`: el gesto de volver del iPhone y el botón
 // atrás del navegador funcionan. De arriba hacia abajo: barra («‹ Servicios» y el «⋯» con «Ya no puedo ir» y «Quitar mi confirmación»), tarjeta destacada (franja con el color del equipo, «Mañana · Alabanza», la fecha,
 // el horario, «Tu rol» y su estado), el selector Orden | Equipo | Mi cronograma y el panel elegido. Mientras la persona no confirme, nada de eso se ve (el servidor tampoco lo manda): solo el aviso.
+import Fundido from '@/components/movil/Fundido'
 import { ChevronLeft, Lock } from 'lucide-react'
 import Segmentado from '../segmentado/Segmentado'
 import { AccionesConvocatoria, IndicadorEstado, vistaDeEntrada, type EntradaConvocatoria, type ControladorConvocatorias, type VistaEstado } from '../convocatorias'
@@ -129,7 +130,7 @@ export default function Servicio({ token, entrada: entradaElegida, entradas, yoI
           {panelActual === 'orden' && (puedeVer ? <OrdenServicio items={items} titulo="Orden del servicio" yoId={yoId} libraryAccess={libraryAccess} abribles={abribles} color={team?.color} onAbrir={onAbrirCancion} /> : bloqueado(doble ? TD.bloqueadoOrden : 'Confirma tu asistencia para ver el orden del servicio'))}
           {panelActual === 'equipo' && (puedeVer ? <EquipoServicio equipos={equipos} /> : bloqueado(doble ? TD.bloqueadoEquipo : 'Confirma tu asistencia para ver quién más sirve este día'))}
           {panelActual === 'cronograma' && (puedeVer ? (team ? <CronogramaServicio equipo={team} items={entrada.cronograma ?? []} /> : <div className={ui.tarjeta}><p className={ui.vacio}>Este servicio no tiene un cronograma para ti.</p></div>) : bloqueado(doble ? TD.bloqueadoCronograma : 'Confirma tu asistencia para ver el cronograma de tu equipo'))}
-          {idChecklist && (puedeVer ? <ChecklistServicio token={token} servicioId={svc.id} herramientaId={idChecklist} color={team?.color} /> : bloqueado('Confirma tu asistencia para ver tu checklist'))}
+          {idChecklist && (puedeVer ? <Fundido><ChecklistServicio token={token} servicioId={svc.id} herramientaId={idChecklist} color={team?.color} /></Fundido> : bloqueado('Confirma tu asistencia para ver tu checklist'))}
         </>
       ))}
     </div>

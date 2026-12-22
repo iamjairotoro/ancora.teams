@@ -80,7 +80,9 @@ function FichaTelefono({ f, grande, onAbrir, onCambiarBloqueo }: { f: FilaPortal
   )
 }
 
-export default function Servicios({ entradas, conv, bloqueados, segmento, onSegmento, onAbrir, onAbrirFila, disponibilidad }: {
+export default function Servicios({ revisandoBloqueos = false, entradas, conv, bloqueados, segmento, onSegmento, onAbrir, onAbrirFila, disponibilidad }: {
+  /** Aún no se sabe qué días bloqueó (solo teléfono): se avisa junto a «Próximos», sin mover la lista. */
+  revisandoBloqueos?: boolean
   /** Una por tarjeta, más una vacía por cada servicio sin convocatoria para la persona (así las arma /api/portal/me). */
   entradas: EntradaServicioPortal[]
   conv: ControladorConvocatorias
@@ -108,7 +110,7 @@ export default function Servicios({ entradas, conv, bloqueados, segmento, onSegm
         <p className={ui.vacio}>{T.vacio}</p>
       ) : telefono ? (
         <>
-          <h2 className={ui.seccion}>{T.proximos}</h2>
+          <h2 className={ui.seccion}>{T.proximos}{revisandoBloqueos && <span className={ui.revisando} role="status"> · {T.revisandoBloqueos}</span>}</h2>
           <ul className={ui.lista}>{filas.map((f, i) => <FichaTelefono key={f.servicioId} f={f} grande={i === 0} onAbrir={x => onAbrirFila(x.servicioId, x.equipoId)} onCambiarBloqueo={() => onSegmento('disponibilidad')} />)}</ul>
         </>
       ) : (

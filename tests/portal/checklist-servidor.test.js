@@ -83,6 +83,6 @@ correr(async () => {
   await prueba('el detalle del servicio usa las pestañas del equipo: Servicio.tsx arma las opciones con panelesDelServicio, null = la primera, y dibuja ChecklistServicio solo con la convocatoria confirmada', async () => {
     const s = sinCom(leer('app/portal/_components/servicio/Servicio.tsx')), p = sinCom(leer('app/portal/_components/PortalApp.tsx'))
     assert.ok(/const opciones = panelesDelServicio\(entrada\.herramientas\)/.test(s) && /panel === null \? opciones\[0\]\.valor : panelEfectivo\(panel, opciones\)/.test(s) && /<Segmentado opciones=\{opciones\} valor=\{panelActual\}/.test(s))
-    assert.ok(/idChecklist && \(puedeVer \? <ChecklistServicio token=\{token\} servicioId=\{svc\.id\} herramientaId=\{idChecklist\}/.test(s)); assert.ok(/useState<PanelServicio \| null>\(null\)/.test(p) && /setPanelServicio\(null\)/.test(p) && /<Servicio token=\{token\}/.test(p)) })
+    assert.ok(/idChecklist && \(puedeVer \? <Fundido><ChecklistServicio token=\{token\} servicioId=\{svc\.id\} herramientaId=\{idChecklist\}/.test(s)); assert.ok(/useState<PanelServicio \| null>\(null\)/.test(p) && /setPanelServicio\(null\)/.test(p) && /<Servicio token=\{token\}/.test(p)) })
   terminar()
 })

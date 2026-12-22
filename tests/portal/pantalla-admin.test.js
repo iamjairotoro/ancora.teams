@@ -23,7 +23,7 @@ correr(async () => {
   await prueba('el cableado: «Admin» es el último ítem y abre la pantalla (ya no hay hoja «Más»); las filas navegan; solo un administrador la tiene (un líder en /home no tiene menú)', async () => {
     const page = leer('app/admin/page.tsx'), home = leer('app/home/page.tsx'), menu = leer('components/admin-movil/MenuAdminMovil.tsx')
     assert.ok(!fs.existsSync(path.join(RAIZ, 'components/admin-movil/HojaMas.tsx')), 'la hoja «Más» ya no existe'); assert.ok(!/HojaMas|masAbierto/.test(menu)); assert.ok(/tab==='admin'\s+&& <PantallaAdmin/.test(page)); assert.ok(/onIr=\{d=>\{ if \('tab' in d\) setTab\(d\.tab\); else router\.push\(d\.url\) \}\}/.test(page))
-    assert.ok(/menuMovil=\{viewerIsAdmin \? <MenuAdminMovil/.test(home) && /: undefined\}/.test(home), 'un líder no tiene menú inferior'); assert.ok(/onSelect=\{k=>\{ if\(k!=='home'\) router\.push\(`\/admin\?tab=\$\{k\}`\) \}\}/.test(home), 'desde /home, «Admin» lleva a /admin?tab=admin')
+    assert.ok(/menuMovil=\{viewerIsAdmin \? <MenuAdminMovil/.test(home) && /: undefined\}/.test(home), 'un líder no tiene menú inferior'); assert.ok(/onSelect=\{k=>\{ if\(k==='home'\) quedarse\(\); else salir\(ITEMS_MENU\.find\(i=>i\.key===k\)!\.label, `\/admin\?tab=\$\{k\}`\) \}\}/.test(home), 'desde /home, «Admin» lleva a /admin?tab=admin')
     const { VALID_TABS, pestanaInicial } = require(resolver(path.join(RAIZ, 'lib/admin/pestanas'))); assert.ok(VALID_TABS.includes('admin')); assert.equal(pestanaInicial('admin'), 'admin') })
   await prueba('Personas en teléfono: UN solo juego de pestañas («Personas | Equipos»); «Personas | Admins» solo en escritorio; «Admins» vuelve a «‹ Admin»; la letra del body desde el primer pintado', async () => {
     const p = leer('components/PersonasPanel.tsx')

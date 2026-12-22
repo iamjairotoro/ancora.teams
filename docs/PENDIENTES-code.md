@@ -2437,3 +2437,11 @@ Estado de la base después de las dos: los adjuntos de canciones (storage) los g
 ## Encargado por ítem: el escritorio asigna sin validar (anotado 14 dic 2026)
 
 El escritorio (`components/ChecklistTool.tsx`, `assignItem`) escribe `assigned_member_id` directo con el cliente de Supabase, sin pasar por el servidor, y ofrece a TODA la banda del equipo ese domingo (no solo a la posición del ítem, ni solo confirmados). El teléfono sí valida en el servidor (`asignar-item` / `asignar-items` en `lib/admin/checklistLider.ts`): solo confirmados o pendientes de la posición del ítem en ese servicio, nunca de otro equipo. Consecuencias: el escritorio puede dejar un encargado que el teléfono no considera elegible (el teléfono lo muestra «Sin asignar» sin borrar el dato) y esa vía de escritura sigue abierta (las políticas de `service_checklist_items` siguen siendo `using (true)`). Decisión de Claudia: por ahora no se toca el escritorio. Si algún día se quiere cerrar: mover `assignItem` a `/api/admin/checklist` o validar con una política/trigger (SQL para que Claudia lo ejecute, con vuelta atrás).
+
+## Movimiento y esperas en teléfono — Tanda 1 y decisiones (22 dic 2026, rama `dev`)
+
+- **Punto 10, tarjeta que se expande: DESCARTADO por ahora** (decisión de Claudia). La tarjeta del servicio no crece hasta ser su pantalla. Si se retoma, primero hay que ver cómo convive con el gesto de volver de iOS en la app instalada: con doble animación, no se hace.
+- **Punto 5, último Inicio guardado:** solo propuesta escrita, sin implementar (`docs/propuesta-inicio-guardado-2026-12-22.md`). Espera OK.
+- **Decidido para las tandas siguientes, sin hacer:** 8, animar solo al tocar «‹», no con el gesto de iOS. 9, primero: con cambios sin guardar, la «X», el fondo y el arrastre preguntan antes de descartar (sin cambios, cierran directo); después, el gesto. 11, cuatro grupos: confirmados, por responder, sin notificar y no vienen, con los cupos vacíos aparte. 13, corregir también la etiqueta verde.
+- **Al abrir la app desde cero, un líder igual provoca un pedido de `/api/admin/servicios-resumen`:** el rol todavía no se sabe. Su 403 se descarta sin mostrar error ni datos. Con el rol ya sabido no se pide.
+- **Esqueleto que se funde (M8):** se desvanece el esqueleto; el contenido no se anima. Lo que queda más abajo del esqueleto aparece de una vez.

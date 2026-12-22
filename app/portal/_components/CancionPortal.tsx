@@ -5,6 +5,7 @@
    - «Aa»: fuente y tamaño, guardados en el perfil (members.chart_prefs) por /api/portal/preferencias; valen para todas las canciones.
    - Al desplazar la letra hacia abajo el menú se esconde (onOcultarMenu); al subir, o al salir, vuelve.
    Los Adjuntos PDF tienen su propia pantalla («Adjuntos – <canción>», PantallaAdjuntos + AdjuntosCancion.tsx → VisorPdf.tsx): se abre con el clip de la lectura con acordes o con «Adjuntos · N» de la pantalla de letra. Debajo de la letra va el Audio (AudioCancion.tsx: el video de YouTube y los archivos propios, que suenan en el reproductor flotante); los demás enlaces se mantienen aquí y se ordenan en el commit 6. */
+import Fundido from '@/components/movil/Fundido'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, Paperclip } from 'lucide-react'
 import { LyricSheet } from '@/components/canciones/LyricSheet'
@@ -12,6 +13,9 @@ import LecturaCancion from './lectura/LecturaCancion'
 import LecturaEsqueleto from './lectura/LecturaEsqueleto'
 import type { HojaAcordesDatos } from '@/lib/lecturaAcordes'
 import { portalFetch } from '@/lib/portal/portalFetch'
+import { leerCache } from '@/lib/cache/datosMovil'
+import { pedirCancion } from '@/lib/cache/cancionMovil'
+import PuntoActualizando from '@/components/servicio-movil/PuntoActualizando'
 import { useTipografiaLetra } from './tipografia/useTipografiaLetra'
 import PanelTipografia from './tipografia/PanelTipografia'
 import VentanaTipografia from './tipografia/VentanaTipografia'
@@ -33,11 +37,12 @@ export interface CancionDeLista {
 }
 interface Hoja { id: string; nombre: string; original_title: string | null; autor: string | null; traductor: string | null
   letra: string | null; ccli: string | null; copyright: string | null }
+interface DatosCancion { song: Hoja; acordes?: HojaAcordesDatos | null; adjuntos?: AdjuntoPublico[]; audios?: AdjuntoPublico[]; adjuntosError?: boolean }
 // La hoja con acordes (solo si la canción tiene tono y todas sus variantes están en formato 2): `acordes` viene null en las demás.
 
 function toMMSS(min: number) { const m = Math.floor(min), s = Math.round((min - m) * 60); return `${m}:${s.toString().padStart(2, '0')}` }
 
-export default function CancionPortal({ token, song, onVolver, etiquetaVolver = 'Canciones', onOcultarMenu, audioActivo, onReproducirAudio, tonoServicio }: {
+export default function CancionPortal({ token, song, onVolver, etiquetaVolver = 'Canciones', onOcultarMenu, audioActivo, onReproducirAudio, tonoServicio, claveMemoria = null }: {
   token: string | null
   song: CancionDeLista
   onVolver: () => void
@@ -48,33 +53,41 @@ export default function CancionPortal({ token, song, onVolver, etiquetaVolver = 
   onReproducirAudio: (p: PistaAudio) => void
   /** El tono de ESTA canción en el servicio desde el que se abrió (service_blocks.tono); sin él (o desde la lista de Canciones) se lee en el original. */
   tonoServicio?: string | null
+  /** Teléfono: dónde se recuerda esta canción en esta sesión (lib/cache/cancionMovil.ts); null = no se recuerda. */
+  claveMemoria?: string | null
 }) {
-  const [hoja, setHoja] = useState<Hoja | null>(null)
-  const [acordes, setAcordes] = useState<HojaAcordesDatos | null>(null)
-  const [adjuntos, setAdjuntos] = useState<AdjuntoPublico[]>([])
-  const [audios, setAudios] = useState<AdjuntoPublico[]>([])
+  const [vista] = useState(() => leerCache<DatosCancion>(claveMemoria))      // lo recordado se pinta desde el primer dibujo, sin pasar por la espera
+  const [hoja, setHoja] = useState<Hoja | null>(vista?.song ?? null)
+  const [acordes, setAcordes] = useState<HojaAcordesDatos | null>(vista?.acordes ?? null)
+  const [adjuntos, setAdjuntos] = useState<AdjuntoPublico[]>(vista?.adjuntos ?? [])
+  const [audios, setAudios] = useState<AdjuntoPublico[]>(vista?.audios ?? [])
   const [errorAdjuntos, setErrorAdjuntos] = useState(false)
   const [adjAbiertos, setAdjAbiertos] = useState(false)      // la pantalla «Adjuntos – <canción>»
-  const [estado, setEstado] = useState<'cargando' | 'listo' | 'error'>('cargando')
+  const [estado, setEstado] = useState<'cargando' | 'listo' | 'error'>(vista ? 'listo' : 'cargando')
+  const [actualizando, setActualizando] = useState(!!vista)
   const { prefs, elegir, errPrefs } = useTipografiaLetra(token)      // fuente y tamaño del perfil (los comparte el Perfil)
   const [aaAbierto, setAaAbierto] = useState(false)
   const telefono = useTelefonoYa()
   const idActual = useRef(song.id)
 
+  const mostrar = useCallback((d: DatosCancion) => {
+    setHoja(d.song); setAcordes(d.acordes ?? null); setAdjuntos(Array.isArray(d.adjuntos) ? d.adjuntos : []); setAudios(Array.isArray(d.audios) ? d.audios : []); setErrorAdjuntos(!!d.adjuntosError); setEstado('listo')
+  }, [])
   const cargarHoja = useCallback(async () => {
     const id = song.id
     idActual.current = id
-    setEstado('cargando')
-    try {
-      const res = await portalFetch(token, `/api/portal/cancion?id=${encodeURIComponent(id)}`)
-      const data = res.ok ? await res.json() : null
-      if (idActual.current !== id) return              // respuesta tardía de otra canción
-      if (!data?.song) { setEstado('error'); return }
-      setHoja(data.song); setAcordes(data.acordes ?? null); setAdjuntos(Array.isArray(data.adjuntos) ? data.adjuntos : []); setAudios(Array.isArray(data.audios) ? data.audios : []); setErrorAdjuntos(!!data.adjuntosError); setEstado('listo')
-    } catch { if (idActual.current === id) setEstado('error') }
-  }, [token, song.id])
+    const recordada = leerCache<DatosCancion>(claveMemoria)
+    if (recordada) mostrar(recordada)
+    else { setHoja(null); setAcordes(null); setAdjuntos([]); setAudios([]); setErrorAdjuntos(false); setEstado('cargando') }
+    setActualizando(!!recordada)
+    const r = await pedirCancion<DatosCancion>(claveMemoria, () => portalFetch(token, `/api/portal/cancion?id=${encodeURIComponent(id)}`), d => !!d?.song)
+    if (idActual.current !== id) return              // respuesta tardía de otra canción
+    setActualizando(false)
+    if (r.tipo === 'ok') { if (!recordada || !r.igual) mostrar(r.datos) }      // si llegó lo mismo, la hoja no se vuelve a dibujar: nada se mueve mientras se lee
+    else if (r.tipo === 'nada' || !recordada) { setHoja(null); setAcordes(null); setAdjuntos([]); setAudios([]); setEstado('error') }
+  }, [token, song.id, claveMemoria, mostrar])
 
-  useEffect(() => { setHoja(null); setAcordes(null); setAdjuntos([]); setAudios([]); setErrorAdjuntos(false); setAdjAbiertos(false); cargarHoja(); window.scrollTo(0, 0) }, [cargarHoja])
+  useEffect(() => { setAdjAbiertos(false); cargarHoja(); window.scrollTo(0, 0); return () => { idActual.current = '' } }, [cargarHoja])
 
   // El menú se esconde al leer hacia abajo y vuelve al subir (o al llegar arriba). Siempre vuelve al salir.
   useEffect(() => {
@@ -104,9 +117,9 @@ export default function CancionPortal({ token, song, onVolver, etiquetaVolver = 
   return (
     <div className="anc" data-sin-toque="">
       <div className={ui.wrap}>
-        {nueva && acordes && hoja ? (
+        <Fundido>{nueva && acordes && hoja ? (
           // Lectura con acordes (C3): barra, cabecera, tira de partes y la hoja de siempre. Cualquier otra canción conserva la pantalla de letra de abajo, sin cambios.
-          <LecturaCancion token={token} hoja={hoja} artista={song.artista} bpm={song.bpm} acordes={acordes} tonoServicio={tonoServicio} tipografia={{ prefs, elegir, errPrefs }}
+          <LecturaCancion token={token} hoja={hoja} artista={song.artista} bpm={song.bpm} acordes={acordes} actualizando={actualizando} tonoServicio={tonoServicio} tipografia={{ prefs, elegir, errPrefs }}
             etiquetaVolver={etiquetaVolver} onVolver={onVolver} onAdjuntos={() => setAdjAbiertos(true)} />
         ) : telefono && estado === 'cargando' ? (
           // Teléfono, esperando la canción: el marco de la lectura en gris. La pantalla «Letra» de abajo ya no se dibuja un momento para después cambiarse por la lectura con acordes.
@@ -115,7 +128,7 @@ export default function CancionPortal({ token, song, onVolver, etiquetaVolver = 
         <button type="button" className={ui.back} onClick={onVolver}><ChevronLeft size={18} aria-hidden="true" />{etiquetaVolver}</button>
 
         <div className={ui.head}>
-          <h2 className={ui.title}>Letra</h2>
+          <h2 className={ui.title}>Letra{actualizando && <PuntoActualizando />}</h2>
           <button type="button" className={ui.aaBtn} onClick={() => setAdjAbiertos(true)} aria-haspopup="dialog">
             <Paperclip size={16} aria-hidden="true" />{adjuntos.length > 0 ? TEXTOS_ADJUNTOS.botonConConteo(adjuntos.length) : TEXTOS_ADJUNTOS.boton}
           </button>
@@ -156,7 +169,7 @@ export default function CancionPortal({ token, song, onVolver, etiquetaVolver = 
             </div>
           ))}
         </div>
-        </>)}
+        </>)}</Fundido>
 
         {/* Orden de la pantalla: LETRA → AUDIO. Los adjuntos tienen su propia pantalla (abajo). */}
         <Presente abierta={estado === 'listo' && adjAbiertos}>{() => (
