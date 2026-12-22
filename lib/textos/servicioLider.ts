@@ -13,9 +13,6 @@ export const TEXTOS_LIDER = {
   tuEquipo: 'Tu equipo',
   soloLectura: 'Solo lectura',
   checklist: 'Checklist',
-  confirmo: 'Confirmó',
-  sinResponder: 'Sin responder',
-  declino: 'Declinó',
   nadieAsignado: 'Nadie asignado todavía.',
   sinServicios: 'No hay servicios programados próximamente.',
   cargando: 'Cargando…',
@@ -207,9 +204,6 @@ export const TEXTOS_LIDER_SERVICIO = {
   volverALaPosicion: 'Volver a la posición',
   sinResultados: 'Nadie coincide con tu búsqueda.',
   sinIntegrantes: 'Tu equipo todavía no tiene personas. Agrégalas en «Gestionar equipo».',
-  confirmo: 'Confirmó',
-  sinResponder: 'Sin responder',
-  declino: 'Declinó',
   cerradoSoloVer: 'La convocatoria ya cerró: aquí solo puedes ver.',
 } as const
 export const faltaN = (n: number): string => `${plural(n, 'Falta', 'Faltan')} ${n}`

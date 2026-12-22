@@ -12,11 +12,12 @@ import ui from '../servicio-movil/pantallas.module.css'
 import lider from './lider-movil.module.css'
 import { filtrarPorNombre, opcionesDeAsignar } from '@/lib/lider/asignarLider'
 import type { IntegrantePropio, PosicionPropia } from '@/lib/lider/servicioLider'
+import { TEXTOS_SERVICIO as TA } from '@/lib/textos/servicio'
 import { TEXTOS_LIDER_EDICION as TE } from '@/lib/textos/servicioLider'
 import { TEXTOS_LIDER_SERVICIO as TS, asignarPosicion, contextoDeHoja, faltaPosicion, posicionDeCupo, tienenPosicionEnPerfil } from '@/lib/textos/servicioLider'
 
 const MAX_CUPOS = 20
-const ESTADO = { 'confirmo': TS.confirmo, 'sin-responder': TS.sinResponder, 'declino': TS.declino } as const
+const ESTADO = { 'confirmo': TA.confirmado, 'sin-responder': TA.porResponder, 'declino': TA.noViene } as const
 const iniciales = (n: string, a: string) => `${n[0] ?? ''}${a[0] ?? ''}`.toLocaleUpperCase('es')
 
 export default function HojaPosicionLider({ posicion, equipo, fecha, integrantes, cerrado, ocupado, onCupos, onElegir, onQuitar, onCerrar }: {

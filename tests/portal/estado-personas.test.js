@@ -1,4 +1,4 @@
-// El estado de la gente de un equipo en teléfono: la barra por segmentos de Inicio y su texto (arreglo de interfaz 11). Se dibuja el componente de verdad. Correr: `node tests/portal/estado-personas.test.js`.
+// El estado de la gente de un equipo en teléfono: la barra por segmentos de Inicio y su texto (arreglo de interfaz 11) y la palabra de cada persona en la pantalla del equipo (12). Se dibuja el componente de verdad. Correr: `node tests/portal/estado-personas.test.js`.
 const { assert, prueba, terminar, correr, resolver, RAIZ } = require('./_banco')
 const Module = require('module'), path = require('path'), fs = require('fs'), ts = require(path.join(RAIZ, 'node_modules/typescript'))
 Module._extensions['.tsx'] = (mod, file) => mod._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: 'commonjs', target: 'es2022', esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX } }).outputText, file)
@@ -38,5 +38,20 @@ correr(async () => {
     assert.ok(regla(css, '.segVacios').includes('border:1px solid') && !regla(css, '.segVacios').includes('background')); assert.ok(/gap:/.test(regla(css, '.pista'))); assert.ok(!css.includes('.completo')) })
   await prueba('un líder solo ve las cuentas de los equipos que lidera', () => {
     const h = dibujar([eq('t1', 'Alabanza', { confirmados: 1 }, 0), eq('t2', 'Producción', { noVienen: 5 }, 0)], { kind: 'leader', teamIds: new Set(['t1']) }); assert.ok(h.includes('1 confirmado') && !h.includes('no vienen') && !h.includes('Producción')) })
+
+  console.log('12 · el estado de cada persona')
+  const Vista = require(path.join(RAIZ, 'components/servicio-movil/VistaEquipo.tsx')).default, D = real('components/lider-movil/datosVista'), T = real('lib/textos/servicio')
+  const conPersonas = personas => renderToStaticMarkup(React.createElement(Vista, { nombre: 'Alabanza', color: 'cobalto', subtitulo: '', resumen: '', vacantes: 0, herramientas: [], tituloVoluntarios: '', ayudaPosiciones: '', sinPosiciones: '', posiciones: [{ id: 'p', nombre: 'Voz', asignadas: personas.length, cupos: personas.length, libres: 0, personas }] }))
+  const leidas = h => [...h.matchAll(/class="posPersonaNombre">([^<]*)<\/span><span class="estadoPersona"><span class="punto (\w*)" aria-hidden="true"><\/span>([^<]*)</g)].map(m => [m[1], m[2], m[3]])
+  await prueba('la palabra va bajo el nombre, junto a su punto; son las mismas de la barra de Inicio', () => {
+    const p = (nombre, estado, estadoTexto) => ({ clave: nombre, iniciales: 'A', nombre, estado, estadoTexto })
+    assert.deepEqual(leidas(conPersonas([p('Ana', 'confirmado', 'Confirmado'), p('Beto', 'pendiente', 'Por responder'), p('Cami', 'sin-notificar', 'Sin notificar'), p('Dani', 'rechazo', 'No viene')])), [['Ana', 'puntoOk', 'Confirmado'], ['Beto', '', 'Por responder'], ['Cami', 'puntoOtro', 'Sin notificar'], ['Dani', 'puntoNo', 'No viene']])
+    const S = real('lib/textos/homeNuevo').TEXTO_SEGMENTO, E = T.TEXTO_ESTADO_PERSONA; for (const [seg, est] of [['confirmados', 'confirmado'], ['porResponder', 'sin-responder'], ['sinNotificar', 'por-notificar'], ['noVienen', 'rechazo']]) assert.equal(S[seg](1), '1 ' + E[est].toLowerCase()) })
+  await prueba('el líder lee las mismas palabras en su equipo; de un equipo ajeno solo «Confirmado» o «Por responder» (nunca «No viene» ni «Sin notificar»)', () => {
+    const per = (nombre, estado, notificada) => ({ slot: 1, persona: { id: nombre, nombre, apellido: '', estado, notificada } })
+    const v = D.posicionesVista({ id: 'a', nombre: 'A', color: null, tuEquipo: true, nuevos: 0, integrantes: [], herramientas: [], posiciones: [{ id: 'p', nombre: 'Voz', cupos: 4, slots: [per('a', 'confirmo', true), per('b', 'sin-responder', true), per('c', 'sin-responder', false), per('d', 'declino', true)] }] })
+    assert.deepEqual(v[0].personas.map(x => [x.estado, x.estadoTexto]), [['confirmado', 'Confirmado'], ['pendiente', 'Por responder'], ['sin-notificar', 'Sin notificar'], ['rechazo', 'No viene']])
+    const aj = D.posicionesVista({ id: 'b', nombre: 'B', color: null, tuEquipo: false, herramientas: [], posiciones: [{ nombre: 'Luces', cupos: 2 }], personas: [{ nombre: 'x', apellido: '', posicion: 'Luces', estado: 'confirmo' }, { nombre: 'y', apellido: '', posicion: 'Luces', estado: 'sin-responder' }] })
+    assert.deepEqual(aj[0].personas.map(x => x.estadoTexto), ['Confirmado', 'Por responder']) })
   terminar()
 })
