@@ -2,20 +2,22 @@
 // Trae el resumen de servicios por equipo (GET /api/admin/servicios-resumen: solo conteos y estados; la organización sale de la sesión del administrador). Solo si `activo` (los dos llamadores lo
 // activan únicamente en teléfono). Con `persona` (correo de la sesión) usa la caché en memoria de lib/cache/datosMovil.ts: si hay un resumen de ESA persona y rol lo muestra de inmediato con
 // `actualizando` en true y lo vuelve a pedir por detrás; la caché se descarta sola al guardar o borrar algo y al cerrar sesión. Sin `persona`, el comportamiento de siempre.
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ServicioResumen } from '@/lib/admin/resumenServicios'
 import { alCambiarCache, claveDeCache, generacionActual, guardarCache, leerCache, usarInvalidacion } from '@/lib/cache/datosMovil'
 import { supabase } from '@/lib/supabase'
 
 export type EstadoResumen = { servicios: ServicioResumen[] | null; cargando: boolean; error: string | null; actualizando: boolean }
 
-export function useResumenServicios(activo: boolean, persona?: string | null): EstadoResumen & { recargar: () => void } {
+/** `adelantado`: lo que /home ya pidió mientras se confirmaba la sesión (lib/home/adelanto.ts); null = no hay, se pide como siempre. */
+export function useResumenServicios(activo: boolean, persona?: string | null, adelantado?: () => Promise<ServicioResumen[] | null>): EstadoResumen & { recargar: () => void } {
   const clave = activo ? claveDeCache(persona, 'admin', 'servicios-resumen') : null
   const [estado, setEstado] = useState<EstadoResumen>(() => {
     const previo = leerCache<ServicioResumen[]>(clave)
     return { servicios: previo, cargando: false, error: null, actualizando: false }
   })
   const [n, setN] = useState(0)
+  const adelantadoRef = useRef(adelantado); adelantadoRef.current = adelantado
   useEffect(() => {
     if (!clave) return
     const soltar = usarInvalidacion(f => { const { data } = supabase.auth.onAuthStateChange((ev, s) => f(ev, s?.user?.id ?? null)); return () => data.subscription.unsubscribe() })
@@ -30,10 +32,12 @@ export function useResumenServicios(activo: boolean, persona?: string | null): E
     const desde = generacionActual()
     // Con algo que mostrar (de la caché o lo que ya estaba en pantalla) se deja a la vista mientras llega lo nuevo.
     setEstado(e => previo ?? e.servicios ? { servicios: previo ?? e.servicios, cargando: false, error: null, actualizando: true } : { ...e, cargando: true, error: null, actualizando: false })
-    fetch('/api/admin/servicios-resumen', { cache: 'no-store' })
+    const pedir = () => fetch('/api/admin/servicios-resumen', { cache: 'no-store' })
       .then(async r => { if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'Tu sesión no tiene permiso para ver esto.' : 'No se pudo leer el resumen.'); return r.json() })
-      .then(d => {
-        const servicios = (d.servicios ?? []) as ServicioResumen[]
+      .then(d => (d.servicios ?? []) as ServicioResumen[])
+    const antes = adelantadoRef.current
+    ;(antes ? antes().then(s => s ?? pedir()) : pedir())
+      .then(servicios => {
         guardarCache(clave, servicios, desde)
         if (!cancelado) setEstado({ servicios, cargando: false, error: null, actualizando: false })
       })

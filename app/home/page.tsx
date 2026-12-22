@@ -47,6 +47,7 @@ import HomeAdminMovil from '@/components/home/HomeAdminMovil'
 import { fechasConBloqueoVisible, quienBloqueo } from '@/lib/home/tira'
 import { puedeAbrirAdministracion } from '@/lib/home/cifrasAdmin'
 import { useResumenServicios } from '@/components/home/useResumenServicios'
+import { adelantarHome, descartarAdelanto, tomarInicio, tomarResumen } from '@/lib/home/adelanto'
 import PantallaDeSalida from '@/components/movil/PantallaDeSalida'
 import { usePrecarga, useSalidaInmediata } from '@/lib/salidaInmediata'
 import { resumenServicios } from '@/lib/admin/resumenServicios'
@@ -127,6 +128,11 @@ function HomePageInner() {
     // abajo (gate.status!=='ready'||!allowed) muestra un estado final de
     // "no tenés acceso" con cerrar sesión, sin redirigir.
   }, [gate.status])
+  // Teléfono: si la sesión aún no está confirmada, los datos se piden ya, en paralelo con ella (lib/home/adelanto.ts). Nada se dibuja hasta que la puerta confirme sesión y rol; sin permiso, se descarta.
+  const usuarioRef = useRef<string | null>(null); usuarioRef.current = gate.status === 'ready' ? gate.userId : null
+  const puerta = useRef(gate.status); puerta.current = gate.status
+  useEffect(() => { if (puerta.current !== 'ready' && puerta.current !== 'denied' && window.matchMedia('(max-width: 768px)').matches) adelantarHome() }, [])
+  useEffect(() => { if (gate.status === 'denied' || (gate.status === 'ready' && !allowed)) descartarAdelanto() }, [gate.status, allowed])
   const { darkMode, themePref, setThemePref } = useDarkMode(memberId, { system: true })
 
   const [members, setMembers] = useState<Member[]>([])
@@ -174,7 +180,7 @@ function HomePageInner() {
     setBaseError(null)
     try {
       // Todo lo de la pantalla llega en UNA llamada al servidor (/api/lider/inicio), con la sesión de la persona: lo mismo que antes pedía el navegador con ~20 consultas. Si falla una lectura esencial, «Reintentar».
-      const d = await pedirInicio()
+      const d = await tomarInicio(usuarioRef.current) ?? await pedirInicio()
       setMembers(d.members as Member[])
       setTeams(d.teams as Team[])
       setTeamPositions(d.teamPositions as TeamPosition[])
@@ -506,7 +512,7 @@ function HomePageInner() {
   const personasPorEquipo = useMemo(() => { const r: Record<string, Set<string>> = {}; for (const tm of teamMembersFlat) (r[tm.team_id] ??= new Set()).add(tm.member_id); return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.size])) }, [teamMembersFlat])
   // «Hoy» en teléfono. ADMINISTRADOR: el resumen del servidor (todos los próximos, por servicio y equipo; la ruta exige administrador). LÍDER: la ruta no es para él, así que se arma con el MISMO cálculo puro
   // (lib/admin/resumenServicios) sobre los datos que este Home ya carga (el próximo servicio y el siguiente).
-  const resumenAdmin = useResumenServicios(viewerIsAdmin && telefono === true, gate.status === 'ready' ? gate.email : null)
+  const resumenAdmin = useResumenServicios(viewerIsAdmin && telefono === true, gate.status === 'ready' ? gate.email : null, () => tomarResumen(usuarioRef.current))
   // Teléfono: con el Home ya cargado se precargan los destinos del menú, y tocar uno muestra al instante su título y su esqueleto (lib/salidaInmediata.ts).
   usePrecarga(telefono === true && allowed && baseLoaded ? (viewerIsAdmin ? ITEMS_MENU.filter(i => i.key !== 'home').map(i => `/admin?tab=${i.key}`) : ITEMS_MENU_LIDER.filter(i => i.key !== 'home').map(i => i.href)) : [])
   const { saliendo, salir, quedarse } = useSalidaInmediata()

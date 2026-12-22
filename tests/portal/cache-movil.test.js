@@ -28,7 +28,7 @@ correr(async () => {
     const c = sinComentarios(leer('lib/cache/datosMovil.ts')), h = sinComentarios(leer('components/home/useResumenServicios.ts'))
     assert.ok(!/localStorage|sessionStorage|indexedDB/.test(c + h)); assert.ok(/if \(!clave\) return/.test(h) && /if \(!activo \|\| persona === null\) return/.test(h))
     assert.ok(/useResumenServicios\(listaMovil, gate\.status === 'ready' \? gate\.email : null\)/.test(leer('app/admin/page.tsx')) && /const listaMovil = tab==='setlist' && telefono===true/.test(leer('app/admin/page.tsx')))
-    assert.ok(/useResumenServicios\(viewerIsAdmin && telefono === true, gate\.status === 'ready' \? gate\.email : null\)/.test(leer('app/home/page.tsx'))) })
+    assert.ok(/useResumenServicios\(viewerIsAdmin && telefono === true, gate\.status === 'ready' \? gate\.email : null, \(\) => tomarResumen\(usuarioRef\.current\)\)/.test(leer('app/home/page.tsx'))) })
   await prueba('el hook: clave con persona y rol «admin»; muestra lo cacheado con `actualizando` y siempre vuelve a pedir; cierre de sesión y cambio de usuario vacían la caché', async () => {
     const h = sinComentarios(leer('components/home/useResumenServicios.ts'))
     assert.ok(/claveDeCache\(persona, 'admin', 'servicios-resumen'\)/.test(h)); assert.ok(/actualizando: true/.test(h)); assert.ok(/fetch\('\/api\/admin\/servicios-resumen', \{ cache: 'no-store' \}\)/.test(h))
