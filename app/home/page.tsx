@@ -38,8 +38,8 @@ import { useAuthGate } from '@/lib/AuthGateContext'
 import { etiquetaDeModo } from '@/lib/modo'
 import MenuAdminMovil from '@/components/admin-movil/MenuAdminMovil'
 import MenuLiderMovil from '@/components/lider-movil/MenuLiderMovil'
-import { destinoDeMenuLider } from '@/lib/lider/menuMovil'
-import { activoDelMenu } from '@/lib/admin/menuMovil'
+import { destinoDeMenuLider, ITEMS_MENU_LIDER } from '@/lib/lider/menuMovil'
+import { activoDelMenu, ITEMS_MENU } from '@/lib/admin/menuMovil'
 import { buildHistoryRaw, servedServiceCount } from '@/lib/personHistory'
 import { relativeSince } from '@/lib/relativeTime'
 import { blocksWindow, dayBlocks, type TeamBlockRow, type Viewer } from '@/lib/teamBlocks'
@@ -47,6 +47,8 @@ import HomeAdminMovil from '@/components/home/HomeAdminMovil'
 import { fechasConBloqueoVisible, quienBloqueo } from '@/lib/home/tira'
 import { puedeAbrirAdministracion } from '@/lib/home/cifrasAdmin'
 import { useResumenServicios } from '@/components/home/useResumenServicios'
+import PantallaDeSalida from '@/components/movil/PantallaDeSalida'
+import { usePrecarga, useSalidaInmediata } from '@/lib/salidaInmediata'
 import { resumenServicios } from '@/lib/admin/resumenServicios'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cargaVisible, personasDeEquipos, personasVisibles, respuestasVisibles } from '@/lib/home/recorteLider'
@@ -505,6 +507,9 @@ function HomePageInner() {
   // «Hoy» en teléfono. ADMINISTRADOR: el resumen del servidor (todos los próximos, por servicio y equipo; la ruta exige administrador). LÍDER: la ruta no es para él, así que se arma con el MISMO cálculo puro
   // (lib/admin/resumenServicios) sobre los datos que este Home ya carga (el próximo servicio y el siguiente).
   const resumenAdmin = useResumenServicios(viewerIsAdmin && telefono === true, gate.status === 'ready' ? gate.email : null)
+  // Teléfono: con el Home ya cargado se precargan los destinos del menú, y tocar uno muestra al instante su título y su esqueleto (lib/salidaInmediata.ts).
+  usePrecarga(telefono === true && allowed && baseLoaded ? (viewerIsAdmin ? ITEMS_MENU.filter(i => i.key !== 'home').map(i => `/admin?tab=${i.key}`) : ITEMS_MENU_LIDER.filter(i => i.key !== 'home').map(i => i.href)) : [])
+  const { saliendo, salir, quedarse } = useSalidaInmediata()
   const resumenLider = useMemo(() => {
     if (viewerIsAdmin) return null
     const svs = [nextService, secondUpcoming?.svc].filter(Boolean) as Service[]
@@ -698,7 +703,7 @@ function HomePageInner() {
   // ── Teléfono: lo que necesita HomeAdminMovil, armado SOLO con lo que ya está calculado arriba (nada nuevo que consultar) ──
   const cumplesMovil = proximosCumpleanos(miembrosVisibles.map(m => ({ id: m.id, nombre: m.nombre, apellido: m.apellido, avatar_url: m.avatar_url, fecha_nacimiento: m.fecha_nacimiento })), hoyEnSantiago(), { limite: 5, ventana: 30 })
   const abrirServicios = (servicioId?: string, teamId?: string) => router.push(urlServicioAdmin(servicioId, teamId))
-  const homeMovil = (
+  const homeMovil = saliendo ? <PantallaDeSalida titulo={saliendo} /> : (
     <HomeAdminMovil
       orgName={NOMBRE_MARCA} avisos={memberId ? <AvisosDelLider memberId={memberId}/> : null} hoy={hoyEnSantiago()} servicios={viewerIsAdmin ? resumenAdmin.servicios : resumenLider} cargando={viewerIsAdmin ? resumenAdmin.cargando : !baseLoaded} actualizando={viewerIsAdmin ? resumenAdmin.actualizando : false} error={viewerIsAdmin ? resumenAdmin.error : (baseError ?? null)}
       onReintentar={viewerIsAdmin ? resumenAdmin.recargar : loadBase} viewer={viewer} equipos={teams.map(t => ({ id: t.id, name: t.name, color: t.color ?? null }))} personasPorEquipo={personasPorEquipo}
@@ -718,7 +723,7 @@ function HomePageInner() {
         <AppShell
           orgName="Iglesia Áncora" userInitials={userInitials} memberItems={memberNavItems} adminItems={adminNavItems}
           canAdmin={viewerIsAdmin} themePref={themePref} onThemePref={setThemePref}
-          menuMovil={viewerIsAdmin ? <MenuAdminMovil activo={activoDelMenu(null, true)} onSelect={k=>{ if(k!=='home') router.push(`/admin?tab=${k}`) }} navegaPorRuta={k=>k!=='home'} /> : telefono === true ? <MenuLiderMovil activo="home" onSelect={k=>{ if(k!=='home') router.push(destinoDeMenuLider(k)) }} /> : undefined}      // el administrador tiene el menú de administración; el líder, el suyo de 4 ítems (Home, Servicios, Personas, Resumen) y solo en teléfono (en escritorio el HTML no cambia)
+          menuMovil={viewerIsAdmin ? <MenuAdminMovil activo={activoDelMenu(null, true)} onSelect={k=>{ if(k==='home') quedarse(); else salir(ITEMS_MENU.find(i=>i.key===k)!.label, `/admin?tab=${k}`) }} navegaPorRuta={k=>k!=='home'} /> : telefono === true ? <MenuLiderMovil activo="home" onSelect={k=>{ if(k==='home') quedarse(); else salir(ITEMS_MENU_LIDER.find(i=>i.key===k)!.label, destinoDeMenuLider(k)) }} /> : undefined}      // el administrador tiene el menú de administración; el líder, el suyo de 4 ítems (Home, Servicios, Personas, Resumen) y solo en teléfono (en escritorio el HTML no cambia)
           etiquetaModo={etiquetaDeModo(viewerIsAdmin)}      // un administrador ve «MODO ADMIN» también aquí; solo un líder que no es administrador ve «MODO LÍDER»
           onSignOut={async()=>{ await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href='/login' }}
           loadPerson={loadPerson} onEditPerson={onEditPerson}
