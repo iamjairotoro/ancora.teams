@@ -88,11 +88,9 @@ t('Enlace de acceso (ficha de persona): en teléfono Generar/Regenerar (primario
   assert.ok(x.includes('className="anc-bt anc-bt--p anc-bt--c" disabled={busy || status.kind === \'loading\'} onClick={generate}>') && x.includes('className="anc-bt anc-bt--s anc-bt--c" disabled={busy} onClick={revoke}>'))
   assert.ok(x.includes('className="anc-bt anc-bt--p anc-bt--c" onClick={copy}>') && x.includes('<X className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">Cerrar</span>'))
   assert.ok(x.includes('className={styles.btn} disabled={busy || status.kind === \'loading\'} onClick={generate}>') && x.includes('className={`${styles.btn} ${styles.btnQuiet}`} disabled={busy} onClick={revoke}>Revocar</button>'), 'escritorio igual') })
-t('Abrir servicio (Home del admin): botón primario centrado sin ícono con el color de acento de siempre; «Responder» del portal sigue con su botón de antes', () => {
+t('la tarjeta del próximo servicio (Inicio) ya no tiene botón «Abrir servicio»; «Responder» del portal sigue con su botón de antes', () => {
   const f = plano(leer('components/servicio-movil/FichaServicio.tsx')), c = plano(leer('components/servicio-movil/ficha.module.css')), h = plano(leer('components/home/HomeAdminMovil.tsx'))
-  assert.ok(f.includes('nuevo ? <button type="button" className={`anc-bt anc-bt--p anc-bt--c ${ui.responderBt}`} onClick={onClick}><span className="anc-bt__txt">{texto}</span></button> : <button type="button" className={ui.responder} onClick={onClick}>{texto}</button>'))
-  assert.ok(c.includes('.responderBt{ --bt-p-bg:var(--anc-accent); --bt-p-fg:var(--anc-on-accent); }') && h.includes('<BotonResponder nuevo texto={T.abrirServicio}'))
-  assert.ok(!/BotonResponder nuevo/.test(plano(leer('app/portal/_components/servicios/FichaPortal.tsx')))) })
+  assert.ok(f.includes('return <button type="button" className={ui.responder} onClick={onClick}>{texto}</button>')); assert.ok(!/responderBt/.test(f + c) && !/BotonResponder|T\.abrirServicio/.test(h)); assert.ok(/<BotonResponder texto=/.test(plano(leer('app/portal/_components/servicios/FichaPortal.tsx')))) })
 t('el centrado sin ícono es una clase aparte (--c): los botones con ícono que ya existían no cambian de alineación', () => {
   const c = plano(leer('app/ancora-boton.css'))
   assert.ok(c.includes('.anc-bt.anc-bt.anc-bt--c { justify-content:center; }') && c.includes('justify-content:flex-start')) })

@@ -14,7 +14,7 @@ correr(async () => {
   await prueba('lo que hacen: onRemind y la acción de «Necesita atención» solo navegan al servicio (router.push), sin llamar a ninguna ruta de envío', async () => {
     const pagina = leer('app/home/page.tsx'); assert.ok(/onRemind: \(\) => router\.push\(urlServicioAdmin\(nextService\.id\)\)/.test(pagina)); assert.ok(/actionLabel: TEXTO_VER, onAction: \(\) => router\.push\(urlServicioAdmin\(nextService\?\.id\)\)/.test(pagina))
     assert.ok(!/api\/(reminder|send-invites|reassignment-notify|nomina-notify)/.test(pagina + leer('components/home/Home.tsx')), 'Home no llama a rutas de envío') })
-  await prueba('Home móvil no tiene ese texto: sus botones son «Abrir servicio» y las filas abren el servicio', async () => {
-    const m = leer('components/home/HomeAdminMovil.tsx') + leer('lib/home/hoy.ts') + leer('lib/home/cifrasAdmin.ts'); assert.ok(!/Recordar|recordar/.test(m)); assert.ok(/T\.abrirServicio/.test(leer('components/home/HomeAdminMovil.tsx'))) })
+  await prueba('Home móvil no tiene ese texto: la tarjeta del próximo servicio y las filas abren el servicio', async () => {
+    const m = leer('components/home/HomeAdminMovil.tsx') + leer('lib/home/hoy.ts') + leer('lib/home/cifrasAdmin.ts'); assert.ok(!/Recordar|recordar/.test(m)); assert.ok(/<FichaServicio grande flecha[\s\S]*?onAbrir=\{p\.onAbrirServicio \? \(\) => p\.onAbrirServicio!\(proximo\.id\)/.test(leer('components/home/HomeAdminMovil.tsx'))) })
   terminar()
 })

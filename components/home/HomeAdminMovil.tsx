@@ -1,6 +1,6 @@
 'use client'
 // El Home del admin (y del líder) en TELÉFONO (mockup Home-Admin-A). De arriba hacia abajo: organización y «Home»; la tira de días (prototipo docs/mockups/index.html) con el servicio de cada día y, en su tarjeta, quién bloqueó esa fecha (el líder, solo su equipo); la ficha grande del próximo servicio con
-// su estado, la cobertura por equipo (2/5, con el número escrito) y «Abrir servicio»; tres cifras (Equipos, Voluntarios citados, Con la app); una tarjeta por equipo; «Después» (los siguientes, como filas de la lista de Servicios) y, si hay
+// su estado, la cobertura por equipo (2/5, con el número escrito) y la «›» de que toda la tarjeta abre el servicio; tres cifras (Equipos, Voluntarios citados, Con la app); una tarjeta por equipo; «Después» (los siguientes, como filas de la lista de Servicios) y, si hay
 // alguno esa semana, una fila discreta de cumpleaños. Un líder ve todo recortado a sus equipos (citados, cobertura, tarjetas, puntos). Solo conteos: ningún porcentaje de una persona. La lógica es lib/home/* (puras, con pruebas).
 import Fundido from '@/components/movil/Fundido'
 import type { ServicioResumen } from '@/lib/admin/resumenServicios'
@@ -20,7 +20,7 @@ import EsqueletoLista from '../servicio-movil/EsqueletoLista'
 import PuntoActualizando from '../servicio-movil/PuntoActualizando'
 import { teamColorProps } from '../TeamColor'
 import { Fila } from '../servicio-movil/ListaServicios'
-import FichaServicio, { BotonResponder, Chips, FilaInformativa } from '../servicio-movil/FichaServicio'
+import FichaServicio, { Chips, FilaInformativa } from '../servicio-movil/FichaServicio'
 import TiraDias from './TiraDias'
 import PanelDia, { type EventoDia } from './PanelDia'
 import ui from './home-admin-movil.module.css'
@@ -90,7 +90,7 @@ export default function HomeAdminMovil(p: HomeAdminMovilProps) {
         <>
           {proximo && fila ? (
             <ul className={ui.lista}>
-              <FichaServicio grande fecha={fila} nombre={fila.nombre} horario={fila.horario} color={fila.equipos[0]?.color ?? null} enDias={enDiasTexto(diasHasta(fila.fecha, p.hoy))}
+              <FichaServicio grande flecha fecha={fila} nombre={fila.nombre} horario={fila.horario} color={fila.equipos[0]?.color ?? null} enDias={enDiasTexto(diasHasta(fila.fecha, p.hoy))}
                 ariaLabel={abrirFila(fila.nombre, fila.cuando)} onAbrir={p.onAbrirServicio ? () => p.onAbrirServicio!(proximo.id) : undefined}
                 chips={<Chips chips={[{ texto: fila.estado }, ...fila.ambar.map(a => ({ texto: a, ambar: true }))]} />}
                 cuadritos={cobertura.length > 0 ? (
@@ -104,8 +104,7 @@ export default function HomeAdminMovil(p: HomeAdminMovilProps) {
                       </li>
                     ) })}
                   </ul>
-                ) : undefined}
-                pie={p.onAbrirServicio ? <BotonResponder nuevo texto={T.abrirServicio} onClick={() => p.onAbrirServicio!(proximo.id)} /> : undefined} />
+                ) : undefined} />
             </ul>
           ) : <p className={ui.vacio}>{T.sinProximoServicio} {T.sinProximoServicioAyuda}</p>}
 

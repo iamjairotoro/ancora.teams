@@ -33,7 +33,6 @@ export const TEXTOS_HOME_NUEVO = {
   conLaApp: 'Con la app',
   verPersonas: 'Ver personas',
   despues: 'Después',
-  abrirServicio: 'Abrir servicio',
   sinProximoServicio: 'Todavía no hay un próximo servicio.',
   sinProximoServicioAyuda: 'Cuando crees un servicio nuevo, va a aparecer aquí.',
 } as const
