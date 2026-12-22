@@ -53,5 +53,10 @@ correr(async () => {
     assert.deepEqual(v[0].personas.map(x => [x.estado, x.estadoTexto]), [['confirmado', 'Confirmado'], ['pendiente', 'Por responder'], ['sin-notificar', 'Sin notificar'], ['rechazo', 'No viene']])
     const aj = D.posicionesVista({ id: 'b', nombre: 'B', color: null, tuEquipo: false, herramientas: [], posiciones: [{ nombre: 'Luces', cupos: 2 }], personas: [{ nombre: 'x', apellido: '', posicion: 'Luces', estado: 'confirmo' }, { nombre: 'y', apellido: '', posicion: 'Luces', estado: 'sin-responder' }] })
     assert.deepEqual(aj[0].personas.map(x => x.estadoTexto), ['Confirmado', 'Por responder']) })
+
+  console.log('16 · «Inicio» en todos los modos')
+  await prueba('la primera pestaña y el título dicen «Inicio» para administrador, líder y usuario; el escritorio conserva su etiqueta', () => {
+    assert.equal(real('lib/admin/menuMovil').ITEMS_MENU[0].label, 'Inicio'); assert.equal(real('lib/lider/menuMovil').ITEMS_MENU_LIDER[0].label, 'Inicio'); const T2 = real('lib/textos/homeNuevo').TEXTOS_HOME_NUEVO; assert.deepEqual([T2.tituloAdmin, T2.tituloUsuario], ['Inicio', 'Inicio'])
+    assert.ok(/\{key:'home',label:'Inicio'/.test(leer('app/portal/_components/PortalApp.tsx'))); assert.ok(/<h1[^>]*>Inicio/.test(dibujar([]))); assert.equal((leer('app/home/page.tsx').match(/label:'Home'/g) || []).length, 2) })
   terminar()
 })

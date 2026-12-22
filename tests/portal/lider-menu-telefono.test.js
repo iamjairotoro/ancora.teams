@@ -11,7 +11,7 @@ const COMPONENTES = ['components/lider-movil/ServiciosLider.tsx', 'components/li
 correr(async () => {
   const { ITEMS_MENU_LIDER, destinoDeMenuLider } = real('lib/lider/menuMovil')
   await prueba('el menú del líder tiene EXACTAMENTE Home, Servicios, Personas y Resumen, en ese orden (sin «Mi espacio»), y cada uno lleva a una ruta que el líder puede abrir', async () => {
-    assert.deepEqual(ITEMS_MENU_LIDER.map(i => [i.key, i.label, i.href]), [['home', 'Home', '/home'], ['servicios', 'Servicios', '/home/servicios'], ['personas', 'Personas', '/home/personas'], ['resumen', 'Resumen', '/home/resumen']])
+    assert.deepEqual(ITEMS_MENU_LIDER.map(i => [i.key, i.label, i.href]), [['home', 'Inicio', '/home'], ['servicios', 'Servicios', '/home/servicios'], ['personas', 'Personas', '/home/personas'], ['resumen', 'Resumen', '/home/resumen']])
     assert.ok(ITEMS_MENU_LIDER.every(i => !i.href.startsWith('/admin')), 'ningún ítem lleva a /admin (bloqueado para el líder)')
     assert.equal(destinoDeMenuLider('resumen'), '/home/resumen'); assert.ok(!ITEMS_MENU_LIDER.some(i => /espacio|portal/i.test(i.key + i.label + i.href)), '«Mi espacio» ya no está en el menú del líder')
   })

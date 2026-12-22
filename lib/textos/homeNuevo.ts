@@ -27,7 +27,7 @@ export const TEXTOS_HOME_NUEVO = {
   cumpleanos: 'Cumpleaños de tus equipos',
   cumpleanosEtiqueta: 'Cumpleaños',
   // admin
-  tituloAdmin: 'Home',
+  tituloAdmin: 'Inicio',
   equipos: 'Equipos',
   voluntariosCitados: 'Voluntarios citados',
   conLaApp: 'Con la app',

@@ -35,9 +35,9 @@ t('Cerrar sesión (líder sin acceso, ×3): botón primario con LogOut en lugar 
   for (const f of ['personas', 'resumen', 'servicios']) {
     const x = plano(leer(`app/home/${f}/page.tsx`)); assert.match(x, /<button type="button" className="anc-bt anc-bt--p" onClick=\{salir\}><LogOut className="anc-bt__ico" aria-hidden="true" \/><span className="anc-bt__txt">Cerrar sesión<\/span><\/button>/)
     assert.ok(/import \{ LogOut \} from 'lucide-react'/.test(x) && !/onClick=\{salir\} style=/.test(x)); assert.ok(/telefono === false\) router\.replace\('\/home'\)/.test(x), 'en escritorio redirige: el cambio no se ve ahí') } })
-t('Agregar canción (Canciones del admin): en teléfono botón primario con Plus; en escritorio, el botón de siempre con su «+» escrito', () => {
-  const x = plano(leer('components/canciones/SongList.tsx'))
-  assert.match(x, /\{telefono \? <button type="button" className="anc-bt anc-bt--p" onClick=\{p\.onAdd\}><Plus className="anc-bt__ico" aria-hidden="true" \/><span className="anc-bt__txt">Agregar canción<\/span><\/button> : <button className="anc-btn anc-btn--accent" onClick=\{p\.onAdd\}>\+ Agregar canción<\/button>\}/) })
+t('Agregar canción (Canciones del admin): en teléfono el mismo «+» redondo de Servicios y Personas, con nombre para el lector de pantalla; en escritorio, el botón de siempre con su «+» escrito', () => {
+  const x = plano(leer('components/canciones/SongList.tsx')); assert.ok(x.includes("import lista from '../servicio-movil/lista.module.css'"))
+  assert.match(x, /\{telefono \? <button type="button" className=\{lista\.mas\} onClick=\{p\.onAdd\} aria-label="Agregar canción"><Plus size=\{22\} aria-hidden="true" \/><\/button> : <button className="anc-btn anc-btn--accent" onClick=\{p\.onAdd\}>\+ Agregar canción<\/button>\}/) })
 t('Agregar persona (líder, dos pantallas): botón primario con Plus (ya lo llevaban en una; la otra no tenía ícono)', () => {
   assert.ok(/<button type="button" className="anc-bt anc-bt--p anc-bt--c" onClick=\{p\.onAgregar\}/.test(plano(leer('components/equipos/DetalleEquipoTelefono.tsx'))), '«Agregar» de Gestionar equipo (también el del líder: GestionarEquipoLider usa esta pantalla)')
   assert.match(plano(leer('components/lider-movil/PersonasEquipoPropio.tsx')), boton('anc-bt anc-bt--p', 'Plus', '\\{TP\\.agregar\\}')) })

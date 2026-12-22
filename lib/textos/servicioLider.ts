@@ -3,7 +3,7 @@ import { contar, plural } from './plural'
 import { TEXTOS_SERVICIO } from './servicio'
 
 export const TEXTOS_LIDER = {
-  menuHome: 'Home',
+  menuHome: 'Inicio',
   menuServicios: 'Servicios',
   menuResumen: 'Resumen',
   menuEtiqueta: 'Líder',
@@ -20,7 +20,7 @@ export const TEXTOS_LIDER = {
   noSePudoCargarCuerpo: 'Revisa tu conexión e inténtalo de nuevo.',
   reintentar: 'Reintentar',
   sinAcceso: 'No tienes acceso a esta pantalla.',
-  volverAlHome: 'Volver al Home',
+  volverAlHome: 'Volver a Inicio',
   verEquipo: 'Ver equipo',
   ocultarEquipo: 'Ocultar equipo',
   // Pantallas compartidas con el administrador (servicio y equipo): lo que cambia para quien solo mira un equipo ajeno.

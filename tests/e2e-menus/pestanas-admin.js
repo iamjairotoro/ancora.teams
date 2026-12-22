@@ -19,19 +19,19 @@ setTimeout(() => salir(2, 'FALLA tiempo agotado'), 75000)
   const h1 = t => `[...document.querySelectorAll('main h1')].some(x=>x.textContent.trim().startsWith(${JSON.stringify(t)}))`
   const nav = t => `[...document.querySelectorAll('nav button')].find(b=>b.getBoundingClientRect().width>0&&b.textContent.trim()===${JSON.stringify(t)})`
   const limpiar = () => ev(`__an.length=0;__op.length=0`), an = () => ev('__an.join()'), reposo = `(()=>{const c=document.querySelector('[data-pestana]'),s=getComputedStyle(c);return s.translate==='none'&&s.opacity==='1'&&s.transform==='none'&&!c.hasAttribute('data-entra')})()`
-  await send('Page.navigate', { url: B + '/home' }); await hasta(tel ? `${nav('Home')}&&!document.querySelector('main [aria-busy="true"]')` : `document.querySelector('main')`); await sleep(1200)
+  await send('Page.navigate', { url: B + '/home' }); await hasta(tel ? `${nav('Inicio')}&&!document.querySelector('main [aria-busy="true"]')` : `document.querySelector('main')`); await sleep(1200)
   if (!tel) { await send('Page.navigate', { url: B + '/admin?tab=setlist' }); await hasta(`document.querySelector('[data-pestana]')`); await sleep(1500)
     ok('escritorio: la envoltura no cuenta para el diseño', await ev(`getComputedStyle(document.querySelector('[data-pestana]')).display`) === 'contents'); ok('escritorio: sin fundido', await an() === '') }
   else {
     const NOMBRE = REDUCIR ? 'anc-pestana-fundido' : 'anc-pestana-entra'
     ok('al abrir la app no hay fundido de pestaña', await an() === '', await an())
-    for (const p of lider ? ['Servicios', 'Personas', 'Resumen', 'Home'] : ['Servicios', 'Personas', 'Canciones', 'Admin', 'Servicios', 'Home']) {
+    for (const p of lider ? ['Servicios', 'Personas', 'Resumen', 'Inicio'] : ['Servicios', 'Personas', 'Canciones', 'Admin', 'Servicios', 'Inicio']) {
       await limpiar(); await ev(`${nav(p)}.click()`); await sleep(900)
       const a = (await an()).split(',').filter(Boolean), op = await ev('__op'), i = op.findIndex(x => x < 1), baja = i < 0 ? 0 : op.slice(i).reduce((m, x, k, l) => k ? Math.max(m, l[k - 1] - x) : 0, 0)
       ok(`«${p}» entra con un solo fundido`, a.filter(x => x === NOMBRE).length === 1 && a.every(x => x.startsWith(NOMBRE)), a.join() || 'ninguno'); ok(`«${p}»: la opacidad no vuelve atrás`, baja < 0.12, baja.toFixed(2)); ok(`«${p}»: en reposo sin translate`, await hasta(reposo, 1500)) }
     await limpiar(); await sleep(1500); ok('quieto: no se repite', await an() === '')
     await limpiar(); await ev(`${nav('Personas')}.click()`); await sleep(50); await ev(`${nav('Servicios')}.click()`); ok('dos toques seguidos: gana el último', await hasta(h1('Servicios'), 4000)); await sleep(700); ok('…y sigue ahí', await ev(h1('Servicios')))
-    await ev(`${nav('Home')}.click()`); await hasta(`location.pathname==='/home'`); await sleep(900); await limpiar(); await ev('history.back()'); await hasta(`location.pathname!=='/home'||location.search.includes('x')`, 4000); await sleep(700); ok('atrás del sistema: sin fundido nuestro', await an() === '', await an())
+    await ev(`${nav('Inicio')}.click()`); await hasta(`location.pathname==='/home'`); await sleep(900); await limpiar(); await ev('history.back()'); await hasta(`location.pathname!=='/home'||location.search.includes('x')`, 4000); await sleep(700); ok('atrás del sistema: sin fundido nuestro', await an() === '', await an())
   }
   const ex = consola.filter(x => x.includes('EXCEPCIÓN')); ok('ningún error de la página', ex.length === 0, ex.join(' ').slice(0, 300)); await c.cerrar(); process.exit(fallas ? 1 : 0)
 })().catch(e => salir(2, 'ERROR ' + e.stack))
