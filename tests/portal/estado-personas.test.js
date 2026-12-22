@@ -14,7 +14,7 @@ const Home = require(path.join(RAIZ, 'components/home/HomeAdminMovil.tsx')).defa
 const CERO = { confirmados: 0, porResponder: 0, sinNotificar: 0, noVienen: 0 }
 const eq = (teamId, nombre, grupos, vacantes) => { const g = { ...CERO, ...grupos }, asignados = Object.values(g).reduce((a, b) => a + b, 0); return { teamId, nombre, color: 'cobalto', asignados, convocados: asignados, confirmados: g.confirmados, rechazos: 0, sinResponder: g.porResponder, vacantes, grupos: g, estado: 'convocado' } }
 const dibujar = (equipos, viewer = { kind: 'admin' }) => renderToStaticMarkup(React.createElement(Home, { orgName: 'Iglesia', hoy: '2026-10-21', servicios: [{ id: 's1', fecha: '2026-10-25', titulo: 'Servicio', horaInicio: '10:00:00', horaFin: '14:00:00', tipo: 'servicio', terminado: false, equipos }], cargando: false, error: null, onReintentar() {}, viewer, equipos: [], personasPorEquipo: {}, personas: [], cumples: [], quienBloqueo: () => [], fechasConBloqueo: new Set() }))
-const texto = h => h.match(/class="cobTexto">([^<]*)</)[1], segs = h => [...h.matchAll(/class="seg (\w+)" style="flex-grow:(\d+)"/g)].map(m => [m[1], +m[2]])
+const texto = h => h.match(/class="cobTexto">(.*?)<\/li>/)[1].replace(/<[^>]+>/g, ''), segs = h => [...h.matchAll(/class="seg (\w+)" style="flex-grow:(\d+)"/g)].map(m => [m[1], +m[2]])
 
 correr(async () => {
   console.log('11 · la barra del equipo')
@@ -35,7 +35,7 @@ correr(async () => {
     assert.equal(texto(dibujar([eq('t1', 'Alabanza', {}, 3)])), '3 sin cubrir'); assert.deepEqual(segmentosDe({ grupos: CERO, vacantes: 0 }), []) })
   await prueba('el verde es SOLO para los confirmados; el cupo vacío va hueco; los segmentos van separados', () => {
     const css = leer('components/home/home-admin-movil.module.css'); assert.equal((css.match(/--anc-ok\b/g) || []).length, 1); assert.ok(regla(css, '.segConfirmados').includes('var(--anc-ok)'))
-    assert.ok(regla(css, '.segVacios').includes('border:1px solid') && !regla(css, '.segVacios').includes('background')); assert.ok(/gap:/.test(regla(css, '.pista'))); assert.ok(!css.includes('.completo')) })
+    assert.ok(regla(css, '.segVacios').includes('border:1px solid') && !regla(css, '.segVacios').includes('background')); assert.ok(/gap:/.test(regla(css, '.pista'))); assert.ok(!css.includes('.completo')); assert.ok(regla(css, '.cobTexto > span').includes('nowrap'), 'la línea se corta entre grupos, no dentro de uno') })
   await prueba('un líder solo ve las cuentas de los equipos que lidera', () => {
     const h = dibujar([eq('t1', 'Alabanza', { confirmados: 1 }, 0), eq('t2', 'Producción', { noVienen: 5 }, 0)], { kind: 'leader', teamIds: new Set(['t1']) }); assert.ok(h.includes('1 confirmado') && !h.includes('no vienen') && !h.includes('Producción')) })
 

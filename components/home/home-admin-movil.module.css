@@ -26,6 +26,7 @@
 .segVacios{ border:1px solid var(--anc-ink-4); }
 .cobN{ flex:none; min-width:calc(30px * var(--esc, 1)); text-align:right; font-size:var(--fs-max-11px-calc-14px-esc); font-variant-numeric:tabular-nums; color:var(--anc-ink-3); }
 .cobTexto{ flex:1 0 100%; box-sizing:border-box; padding-left:calc(36px * var(--esc, 1)); font-size:var(--fs-max-11px-calc-13px-esc); line-height:1.35; color:var(--anc-ink-3); }      /* debajo del nombre: cuadrito de 26 + 10 de separación */
+.cobTexto > span{ white-space:nowrap; }      /* «1 no viene» no se parte: la línea se corta entre grupos */
 /* tres cifras */
 .cifras{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:calc(10px * var(--esc, 1)); margin:0; padding:0; list-style:none; }
 .cifra{ box-sizing:border-box; display:flex; flex-direction:column; gap:calc(4px * var(--esc, 1)); padding:calc(14px * var(--esc, 1)); border-radius:calc(18px * var(--esc, 1)); background:var(--anc-panel); box-shadow:var(--anc-e1); }
