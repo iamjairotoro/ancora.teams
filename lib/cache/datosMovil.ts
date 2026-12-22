@@ -1,5 +1,5 @@
 // Caché de datos EN MEMORIA, solo para teléfono (stale-while-revalidate): al volver a una pantalla se pinta lo último que se vio y se pide lo nuevo por detrás.
-// Reglas: nunca en localStorage ni en disco (se pierde al recargar); la clave incluye a la persona Y su rol (un líder y un admin no comparten nada); se vacía al cerrar sesión o al cambiar de usuario;
+// Reglas: nunca en localStorage ni en disco (se pierde al recargar); la clave incluye a la persona, su organización Y su rol (un líder y un admin no comparten nada); se vacía al cerrar sesión, al cambiar de usuario y si el servidor responde 401 o 403;
 // y se descarta TODO apenas se guarda o se borra algo (una escritura a Supabase o a /api/ con POST, PUT, PATCH o DELETE), para que ninguna pantalla muestre datos viejos tras un cambio.
 // Una respuesta que estaba en vuelo cuando se escribió algo NO se guarda (generación): llegaría con datos anteriores al cambio. Funciones puras salvo `instalarInvalidacion`.
 
@@ -7,9 +7,9 @@ const almacen = new Map<string, unknown>()
 let generacion = 0
 const oyentes = new Set<() => void>()
 
-export function claveDeCache(persona: string | null | undefined, rol: string, recurso: string): string | null {
-  const p = (persona ?? '').trim().toLowerCase()
-  return p ? `${p}|${rol}|${recurso}` : null
+export function claveDeCache(persona: string | null | undefined, organizacion: string | null | undefined, rol: string, recurso: string): string | null {
+  const p = (persona ?? '').trim().toLowerCase(), o = (organizacion ?? '').trim().toLowerCase()
+  return p && o ? `${p}|${o}|${rol}|${recurso}` : null      // sin persona o sin organización no hay clave: no se recuerda nada
 }
 
 export function leerCache<T>(clave: string | null): T | null {
@@ -36,11 +36,16 @@ export function invalidarCache(): void {
 /** Sesión cerrada o persona distinta: vacía todo. */
 export function limpiarCache(): void { invalidarCache() }
 
+/** El servidor respondió 401 o 403: se olvida todo, sin avisar a las pantallas (si volvieran a pedir, recibirían otro 401 y otro aviso, sin fin). Lo que estaba en vuelo tampoco se guarda. */
+export function olvidarTodo(): void { generacion++; almacen.clear() }
+
 export function alCambiarCache(f: () => void): () => void { oyentes.add(f); return () => { oyentes.delete(f) } }
 
 /** Funciones de Postgres que solo consultan (las que el navegador llama hoy). Cualquier otra rpc cuenta como escritura. */
 const RPC_DE_LECTURA = /^(is_|get_|list_|can_|has_|team_blocks_in_range(_v2)?$|blocked_others_summary$)/
 const ESCRIBE = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+/** ¿Es una petición de datos (nuestras rutas o la base)? De ellas se mira si respondieron 401 o 403. */
+export const peticionDeDatos = (url: string): boolean => url.includes('/rest/v1/') || /^(https?:\/\/[^/]+)?\/api\//.test(url)
 /** ¿Esta petición cambia datos? Supabase REST y nuestras rutas /api/ con método de escritura; las rpc de lectura (lista de abajo) no cuentan. */
 export function peticionEscribe(metodo: string | undefined, url: string): boolean {
   if (!ESCRIBE.has((metodo ?? 'GET').toUpperCase())) return false
@@ -71,6 +76,11 @@ function instalar(onAuth?: Auth): () => void {
         invalidarCache()
         const p = original.call(window, entrada, init)
         p.then(invalidarCache, invalidarCache)   // rama aparte: a quien llamó le llega la promesa original, con su valor o su error
+        return p
+      }
+      if (peticionDeDatos(url)) {
+        const p = original.call(window, entrada, init)
+        p.then(r => { if (vivo && (r?.status === 401 || r?.status === 403)) olvidarTodo() }, () => {})
         return p
       }
     }

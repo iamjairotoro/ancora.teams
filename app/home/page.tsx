@@ -35,6 +35,7 @@ import TexBg from '@/components/TexBg'
 import { useDarkMode } from '@/lib/useDarkMode'
 import { DEFAULT_ORGANIZATION_ID, ADMIN_MENU_ITEMS } from '@/lib/constants'
 import { useAuthGate } from '@/lib/AuthGateContext'
+import { useMemoriaMovil } from '@/lib/cache/memoriaMovil'
 import { etiquetaDeModo } from '@/lib/modo'
 import MenuAdminMovil from '@/components/admin-movil/MenuAdminMovil'
 import MenuLiderMovil from '@/components/lider-movil/MenuLiderMovil'
@@ -167,6 +168,7 @@ function HomePageInner() {
   const [teamResponses, setTeamResponses] = useState<TeamResponse[]>([])
   const [volunteerLoad, setVolunteerLoad] = useState<VolunteerLoad[]>([])
   const telefono = useMediaQuery('(max-width: 768px)')
+  useMemoriaMovil(telefono === true && gate.status === 'ready')
 
   // true una vez que loadBase() resolvió (services/members/etc ya están).
   // Antes de eso, Home no sabe si hay próximo servicio, si "nadie más

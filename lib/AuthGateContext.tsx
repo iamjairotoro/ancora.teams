@@ -143,6 +143,12 @@ export function useAuthGate(): AuthGateState {
   return ctx.state
 }
 
+/** Los hechos de la sesión lista, o null (sin sesión lista o fuera del provider). No arranca la revisión de sesión. */
+export function useSesionLista(): Extract<AuthGateState, { status: 'ready' }> | null {
+  const ctx = useContext(AuthGateContext)
+  return ctx && ctx.state.status === 'ready' ? ctx.state : null
+}
+
 /** El id de la persona con sesión lista, o null (sin sesión lista o fuera del provider: p. ej. en las pruebas de pantalla). No arranca la revisión de sesión. */
 export function useUsuarioId(): string | null {
   const ctx = useContext(AuthGateContext)

@@ -4,14 +4,15 @@
 // `actualizando` en true y lo vuelve a pedir por detrás; la caché se descarta sola al guardar o borrar algo y al cerrar sesión. Sin `persona`, el comportamiento de siempre.
 import { useEffect, useRef, useState } from 'react'
 import type { ServicioResumen } from '@/lib/admin/resumenServicios'
-import { alCambiarCache, claveDeCache, generacionActual, guardarCache, leerCache, usarInvalidacion } from '@/lib/cache/datosMovil'
+import { DEFAULT_ORGANIZATION_ID } from '@/lib/constants'
+import { alCambiarCache, claveDeCache, generacionActual, guardarCache, leerCache, olvidarTodo, usarInvalidacion } from '@/lib/cache/datosMovil'
 import { supabase } from '@/lib/supabase'
 
 export type EstadoResumen = { servicios: ServicioResumen[] | null; cargando: boolean; error: string | null; actualizando: boolean }
 
 /** `adelantado`: lo que /home ya pidió mientras se confirmaba la sesión (lib/home/adelanto.ts); null = no hay, se pide como siempre. */
 export function useResumenServicios(activo: boolean, persona?: string | null, adelantado?: () => Promise<ServicioResumen[] | null>): EstadoResumen & { recargar: () => void } {
-  const clave = activo ? claveDeCache(persona, 'admin', 'servicios-resumen') : null
+  const clave = activo ? claveDeCache(persona, DEFAULT_ORGANIZATION_ID, 'admin', 'servicios-resumen') : null
   const [estado, setEstado] = useState<EstadoResumen>(() => {
     const previo = leerCache<ServicioResumen[]>(clave)
     return { servicios: previo, cargando: false, error: null, actualizando: false }
@@ -32,8 +33,9 @@ export function useResumenServicios(activo: boolean, persona?: string | null, ad
     const desde = generacionActual()
     // Con algo que mostrar (de la caché o lo que ya estaba en pantalla) se deja a la vista mientras llega lo nuevo.
     setEstado(e => previo ?? e.servicios ? { servicios: previo ?? e.servicios, cargando: false, error: null, actualizando: true } : { ...e, cargando: true, error: null, actualizando: false })
+    let sinPermiso = false      // 401 o 403: tampoco queda a la vista lo que se recordaba
     const pedir = () => fetch('/api/admin/servicios-resumen', { cache: 'no-store' })
-      .then(async r => { if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'Tu sesión no tiene permiso para ver esto.' : 'No se pudo leer el resumen.'); return r.json() })
+      .then(async r => { if (r.status === 401 || r.status === 403) { olvidarTodo(); sinPermiso = true; throw new Error('Tu sesión no tiene permiso para ver esto.') } if (!r.ok) throw new Error('No se pudo leer el resumen.'); return r.json() })
       .then(d => (d.servicios ?? []) as ServicioResumen[])
     const antes = adelantadoRef.current
     ;(antes ? antes().then(s => s ?? pedir()) : pedir())
@@ -45,7 +47,7 @@ export function useResumenServicios(activo: boolean, persona?: string | null, ad
         if (cancelado) return
         const msg = e instanceof Error ? e.message : 'No se pudo leer el resumen.'
         // Con datos a la vista, una falla de la actualización no los borra: se avisa con el error de siempre solo si no había nada.
-        setEstado(s => s.servicios ? { ...s, actualizando: false } : { servicios: null, cargando: false, error: msg, actualizando: false })
+        setEstado(s => s.servicios && !sinPermiso ? { ...s, actualizando: false } : { servicios: null, cargando: false, error: msg, actualizando: false })
       })
     return () => { cancelado = true }
   }, [activo, clave, persona, n])

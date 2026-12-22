@@ -7,13 +7,13 @@ const sinComentarios = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/
 
 correr(async () => {
   await prueba('la clave lleva persona Y rol (sin distinguir mayúsculas); sin persona no hay clave ni caché', async () => {
-    assert.equal(C.claveDeCache(' Ana@X.cl ', 'admin', 'r'), 'ana@x.cl|admin|r'); assert.notEqual(C.claveDeCache('a@x.cl', 'admin', 'r'), C.claveDeCache('a@x.cl', 'lider', 'r'))
-    assert.equal(C.claveDeCache(null, 'admin', 'r'), null); assert.equal(C.leerCache(null), null); C._reiniciarCache(); assert.equal(C.guardarCache(null, 1, 0), false) })
+    assert.equal(C.claveDeCache(' Ana@X.cl ', 'o1', 'admin', 'r'), 'ana@x.cl|o1|admin|r'); assert.notEqual(C.claveDeCache('a@x.cl', 'o1', 'admin', 'r'), C.claveDeCache('a@x.cl', 'o1', 'lider', 'r'))
+    assert.equal(C.claveDeCache(null, 'o1', 'admin', 'r'), null); for (const o of [null, '', undefined]) assert.equal(C.claveDeCache('a@x.cl', o, 'admin', 'r'), null, 'sin organización'); assert.notEqual(C.claveDeCache('a@x.cl', 'o1', 'admin', 'r'), C.claveDeCache('a@x.cl', 'o2', 'admin', 'r')); assert.equal(C.leerCache(null), null); C._reiniciarCache(); assert.equal(C.guardarCache(null, 1, 0), false) })
   await prueba('guardar y leer; otra persona no ve lo de la primera', async () => {
-    C._reiniciarCache(); const a = C.claveDeCache('a@x.cl', 'admin', 'r'), b = C.claveDeCache('b@x.cl', 'admin', 'r')
+    C._reiniciarCache(); const a = C.claveDeCache('a@x.cl', 'o1', 'admin', 'r'), b = C.claveDeCache('b@x.cl', 'o1', 'admin', 'r')
     assert.ok(C.guardarCache(a, [1], C.generacionActual())); assert.deepEqual(C.leerCache(a), [1]); assert.equal(C.leerCache(b), null) })
   await prueba('invalidar vacía todo, avisa a quien escucha y una respuesta que estaba en vuelo NO se guarda', async () => {
-    C._reiniciarCache(); const k = C.claveDeCache('a@x.cl', 'admin', 'r'); let avisos = 0; const off = C.alCambiarCache(() => avisos++)
+    C._reiniciarCache(); const k = C.claveDeCache('a@x.cl', 'o1', 'admin', 'r'); let avisos = 0; const off = C.alCambiarCache(() => avisos++)
     C.guardarCache(k, [1], C.generacionActual()); const desde = C.generacionActual(); C.invalidarCache()
     assert.equal(C.leerCache(k), null); assert.equal(avisos, 1); assert.equal(C.guardarCache(k, [2], desde), false, 'respuesta anterior a la escritura: descartada'); assert.equal(C.leerCache(k), null)
     off(); C.invalidarCache(); assert.equal(avisos, 1, 'quien se desuscribió no recibe más'); C.limpiarCache(); assert.equal(C.leerCache(k), null) })
@@ -31,7 +31,7 @@ correr(async () => {
     assert.ok(/useResumenServicios\(viewerIsAdmin && telefono === true, gate\.status === 'ready' \? gate\.email : null, \(\) => tomarResumen\(usuarioRef\.current\)\)/.test(leer('app/home/page.tsx'))) })
   await prueba('el hook: clave con persona y rol «admin»; muestra lo cacheado con `actualizando` y siempre vuelve a pedir; cierre de sesión y cambio de usuario vacían la caché', async () => {
     const h = sinComentarios(leer('components/home/useResumenServicios.ts'))
-    assert.ok(/claveDeCache\(persona, 'admin', 'servicios-resumen'\)/.test(h)); assert.ok(/actualizando: true/.test(h)); assert.ok(/fetch\('\/api\/admin\/servicios-resumen', \{ cache: 'no-store' \}\)/.test(h))
+    assert.ok(/claveDeCache\(persona, DEFAULT_ORGANIZATION_ID, 'admin', 'servicios-resumen'\)/.test(h)); assert.ok(/actualizando: true/.test(h)); assert.ok(/fetch\('\/api\/admin\/servicios-resumen', \{ cache: 'no-store' \}\)/.test(h))
     assert.ok(/guardarCache\(clave, servicios, desde\)/.test(h)); assert.ok(/alCambiarCache\(/.test(h)); assert.ok(/onAuthStateChange/.test(h))
     const c = sinComentarios(leer('lib/cache/datosMovil.ts')); assert.ok(/evento === 'SIGNED_OUT' \|\| \(ultimo !== undefined && usuario !== ultimo\)/.test(c)) })
   await prueba('el esqueleto: sin texto visible, «Cargando» oculto + aria-busy, retraso de 150 ms, brillo solo con transform/opacity, quieto con «reducir movimiento», medidas de la ficha real', async () => {
@@ -49,7 +49,7 @@ correr(async () => {
     const original = (u, i) => { llamadas.push([u, i]); return u.includes('falla') ? Promise.reject(rechazo) : Promise.resolve({ ok: true, u }) }
     global.window = { fetch: original }; let bajas = 0, altas = 0
     const baja1 = C.usarInvalidacion(() => { altas++; return () => { bajas++ } }); assert.ok(C.invalidacionInstalada()); assert.notEqual(window.fetch, original, 'instalado')
-    const k = C.claveDeCache('a@x.cl', 'admin', 'r'); C.guardarCache(k, [1], C.generacionActual())
+    const k = C.claveDeCache('a@x.cl', 'o1', 'admin', 'r'); C.guardarCache(k, [1], C.generacionActual())
     const init = { cache: 'no-store' }; const r = await window.fetch('/api/admin/servicios-resumen', init); assert.equal(r.u, '/api/admin/servicios-resumen'); assert.equal(llamadas[0][1], init, 'mismos argumentos')
     assert.deepEqual(C.leerCache(k), [1], 'una lectura GET no toca la caché'); await window.fetch('https://x.supabase.co/rest/v1/services', { method: 'GET' }); assert.deepEqual(C.leerCache(k), [1])
     await window.fetch('https://x.supabase.co/auth/v1/token', { method: 'POST' }); assert.deepEqual(C.leerCache(k), [1], 'login: no cuenta')
@@ -63,7 +63,7 @@ correr(async () => {
   await prueba('si otro envolvió fetch después, al quitarse el nuestro queda inerte y no pisa al otro', async () => {
     C._reiniciarCache(); const original = () => Promise.resolve(1); global.window = { fetch: original }
     const baja = C.usarInvalidacion(); const nuestro = window.fetch; const ajeno = (...a) => nuestro(...a); window.fetch = ajeno; baja(); await new Promise(r => setTimeout(r, C.GRACIA_DESINSTALAR_MS + 200))
-    assert.equal(window.fetch, ajeno, 'no se pisa al otro'); const k = C.claveDeCache('a@x.cl', 'admin', 'r'); C.guardarCache(k, [1], C.generacionActual()); await window.fetch('/api/x', { method: 'POST' }); assert.deepEqual(C.leerCache(k), [1], 'inerte: ya no observa'); delete global.window })
+    assert.equal(window.fetch, ajeno, 'no se pisa al otro'); const k = C.claveDeCache('a@x.cl', 'o1', 'admin', 'r'); C.guardarCache(k, [1], C.generacionActual()); await window.fetch('/api/x', { method: 'POST' }); assert.deepEqual(C.leerCache(k), [1], 'inerte: ya no observa'); delete global.window })
   await prueba('en escritorio y tablet nunca se instala: el hook solo llama si hay clave (activo) y los dos llamadores activan solo con ≤768 px', async () => {
     const h = sinComentarios(leer('components/home/useResumenServicios.ts')); assert.ok(/const clave = activo \? claveDeCache/.test(h) && /if \(!clave\) return/.test(h)); assert.ok(/return \(\) => \{ baja\(\); soltar\(\) \}/.test(h), 'al desactivarse se suelta')
     assert.ok(!/usarInvalidacion|instalarInvalidacion/.test(sinComentarios(leer('app/layout.tsx')) + sinComentarios(leer('lib/AuthGateContext.tsx')) + sinComentarios(leer('lib/supabase.ts')))) })
