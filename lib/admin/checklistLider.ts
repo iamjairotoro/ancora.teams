@@ -216,22 +216,22 @@ interface VistaArmada { generado: string; listaId: string | null; vista: ReturnT
 /** Arma la vista del líder (posiciones, grupos e ítems ya ordenados) SIN nombres de personas. La usan leerVistaLider y las acciones de orden (para saber qué ve exactamente el líder en un bloque). */
 async function armarVista(admin: Admin, servicioId: unknown, herramientaId: unknown, eq: { teamId: string; orgId: string }): Promise<Resultado | VistaArmada> {
   if (!esId(servicioId) || !esId(herramientaId)) return pedidoInvalido
-  const t = await uno(admin, 'team_tools', '*', herramientaId)
+  // Las tres comprobaciones del recurso (la herramienta es de ESTE equipo; el servicio, de su organización) no dependen entre sí y salen juntas, pero ningún dato se lee hasta que las tres pasan.
+  const [t, svc, equipo] = await Promise.all([uno(admin, 'team_tools', '*', herramientaId), uno(admin, 'services', 'id, organization_id', servicioId), uno(admin, 'teams', 'organization_id', eq.teamId)])
   if (!t || estaOculta(t) || t.tool_type !== 'checklist' || t.team_id !== eq.teamId) return noAutorizado
-  const svc = await uno(admin, 'services', 'id, organization_id', servicioId); const equipo = await uno(admin, 'teams', 'organization_id', t.team_id)
   if (!svc || !equipo || svc.organization_id !== equipo.organization_id) return noAutorizado       // el servicio tiene que ser de la organización del equipo
   const generado = new Date().toISOString()
-  const [lista, pos, slots, inv] = await Promise.all([
+  // La nómina del servicio se pide completa y se recorta aquí a las posiciones del equipo: así no espera a saber cuáles son.
+  const [lista, pos, slots, inv, ban] = await Promise.all([
     admin.from('service_checklists').select('id').eq('service_id', servicioId).eq('team_tool_id', herramientaId).maybeSingle(),
     admin.from('team_positions').select('id, name, sort_order, default_slots').eq('team_id', t.team_id).is('archived_at', null),
     admin.from('service_position_slots').select('team_position_id, slots_needed').eq('service_id', servicioId),
     admin.from('invitations').select('member_id, team_id, status, confirmed_position_ids').eq('service_id', servicioId).eq('team_id', t.team_id),
+    admin.from('banda_assignments').select('member_id, team_position_id').eq('service_id', servicioId),
   ])
-  if (lista.error || pos.error || slots.error || inv.error) return fallo
-  const idsPos: string[] = (pos.data || []).map((p: any) => p.id)
-  const ban = idsPos.length ? await admin.from('banda_assignments').select('member_id, team_position_id').eq('service_id', servicioId).in('team_position_id', idsPos) : { data: [], error: null }
-  if (ban.error) return fallo
-  const nomina: FilaNomina[] = (ban.data || []).filter((b: any) => b.team_position_id).map((b: any) => ({ memberId: b.member_id ?? null, positionId: b.team_position_id }))
+  if (lista.error || pos.error || slots.error || inv.error || ban.error) return fallo
+  const idsPos = new Set<string>((pos.data || []).map((p: any) => p.id))
+  const nomina: FilaNomina[] = (ban.data || []).filter((b: any) => idsPos.has(b.team_position_id)).map((b: any) => ({ memberId: b.member_id ?? null, positionId: b.team_position_id }))
   const cupo = new Map<string, number>((slots.data || []).map((s: any) => [s.team_position_id as string, s.slots_needed as number]))
   const posiciones: Posicion[] = (pos.data || [])
     .filter((p: any) => (cupo.get(p.id) ?? p.default_slots ?? 1) > 0 || nomina.some(n => n.positionId === p.id && n.memberId))
