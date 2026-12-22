@@ -1,4 +1,5 @@
 'use client'
+import Fundido from '@/components/movil/Fundido'
 import { elegirOculta, herramientaActiva, soloActivas } from '@/lib/portal/herramientas'
 import { avisar, confirmar } from '@/lib/ventanas/ventanas'
 import { VISTA_VACIA, servicioDeUrl } from '@/lib/admin/urlServicio'
@@ -874,7 +875,7 @@ function AdminPageInner() {
               viewer={VIEWER_ADMIN} onAbrir={servicio=>irServicio({ servicio, equipo: null, herramienta: null })} onNuevo={()=>setNuevoAbierto(true)} />
             <Presente abierta={nuevoAbierto}>{()=><HojaNuevoServicio services={services} crear={createService} onCerrar={()=>setNuevoAbierto(false)} onCreado={id=>irServicio({ servicio: id, equipo: null, herramienta: null })} />}</Presente>
           </>) : telefono===true ? (
-            <ServicioMovil p={servicioProps} viewer={VIEWER_ADMIN} vista={urlSrv} irA={irServicio} volver={volverServicio} onIrAPersonas={()=>router.push('/admin?tab=personas&gestion=equipo')} onEditarPosiciones={teamId=>router.push(`/admin?tab=personas&gestion=equipo&team=${encodeURIComponent(teamId)}`)} />
+            <Fundido><ServicioMovil p={servicioProps} viewer={VIEWER_ADMIN} vista={urlSrv} irA={irServicio} volver={volverServicio} onIrAPersonas={()=>router.push('/admin?tab=personas&gestion=equipo')} onEditarPosiciones={teamId=>router.push(`/admin?tab=personas&gestion=equipo&team=${encodeURIComponent(teamId)}`)} /></Fundido>
           ) : (
             <AdminServiceView {...servicioProps} />
           )}

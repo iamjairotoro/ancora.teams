@@ -3,6 +3,7 @@
 // servicio o fecha bloqueada; al tocar un día aparece su tarjeta con SU servicio y SUS bloqueos; solo SUS convocatorias y ensayos y los días que bloqueó en cualquiera de sus equipos); las fichas de sus equipos (las mismas de «Mis equipos» del Perfil); «Próximos» con la ficha grande
 // del más cercano y filas para los siguientes (FichaPortal, la misma de Servicios); «Favoritos» como fichas que se deslizan (solo con acceso a la biblioteca); y, al final y solo si hay alguno esa semana, una fila discreta de cumpleaños (día y mes, nunca el año).
 // La lógica sale de lib/home/* y lib/portal/* (puras, con pruebas). El escritorio sigue con Inicio.tsx de siempre.
+import Fundido, { useSeFunde } from '@/components/movil/Fundido'
 import { Heart } from 'lucide-react'
 import TiraDias from '@/components/home/TiraDias'
 import { FilaInformativa } from '@/components/servicio-movil/FichaServicio'
@@ -26,6 +27,15 @@ import ui from './inicio-telefono.module.css'
 const NB = '\u00a0'
 
 export interface EquipoDeLaPersona { id: string; name: string; color: string | null }
+
+function EsqueletoFavoritas() {
+  const ref = useSeFunde<HTMLUListElement>()
+  return (
+    <ul ref={ref} className={`${ui.favoritas} ${sk.enFila}`} aria-busy="true" aria-label={T.cargandoFavoritos}>
+      {[0, 1, 2].map(i => <li key={i} aria-hidden="true"><div className={ui.fav}><span className={sk.forma}>{NB}</span><span className={`${sk.forma} ${sk.corta}`}>{NB}</span></div></li>)}
+    </ul>
+  )
+}
 
 export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, favoritas, favoritasCargando = false, bloqueos, token, onFilasBloqueos, onRecargarBloqueos, onAbrirServicio, onIrServicios, onAbrirCancion, onVerFavoritas, avisos }: {
   /** La franja de «Activa los avisos» (o nada): justo debajo de la tira de días; el espaciado lo pone el «gap» de la pantalla, igual que entre las demás tarjetas. */
@@ -84,10 +94,8 @@ export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, 
       {favoritas && (
         <>
           <div className={ui.seccionFila}><h2 className={ui.seccion}>{T.favoritos}</h2><button type="button" className={ui.enlace} onClick={onVerFavoritas}>{T.verTodas}</button></div>
-          {favoritasCargando ? (
-            <ul className={`${ui.favoritas} ${sk.enFila}`} aria-busy="true" aria-label={T.cargandoFavoritos}>
-              {[0, 1, 2].map(i => <li key={i} aria-hidden="true"><div className={ui.fav}><span className={sk.forma}>{NB}</span><span className={`${sk.forma} ${sk.corta}`}>{NB}</span></div></li>)}
-            </ul>
+          <Fundido>{favoritasCargando ? (
+            <EsqueletoFavoritas />
           ) : favoritas.length === 0 ? <p className={ui.vacio}>{T.sinFavoritos}</p> : (
             <ul className={ui.favoritas}>
               {favoritas.map(c => (
@@ -99,7 +107,7 @@ export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, 
                 </li>
               ))}
             </ul>
-          )}
+          )}</Fundido>
         </>
       )}
 

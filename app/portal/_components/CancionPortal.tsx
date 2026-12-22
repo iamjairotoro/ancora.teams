@@ -5,6 +5,7 @@
    - «Aa»: fuente y tamaño, guardados en el perfil (members.chart_prefs) por /api/portal/preferencias; valen para todas las canciones.
    - Al desplazar la letra hacia abajo el menú se esconde (onOcultarMenu); al subir, o al salir, vuelve.
    Los Adjuntos PDF tienen su propia pantalla («Adjuntos – <canción>», PantallaAdjuntos + AdjuntosCancion.tsx → VisorPdf.tsx): se abre con el clip de la lectura con acordes o con «Adjuntos · N» de la pantalla de letra. Debajo de la letra va el Audio (AudioCancion.tsx: el video de YouTube y los archivos propios, que suenan en el reproductor flotante); los demás enlaces se mantienen aquí y se ordenan en el commit 6. */
+import Fundido from '@/components/movil/Fundido'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, Paperclip } from 'lucide-react'
 import { LyricSheet } from '@/components/canciones/LyricSheet'
@@ -116,7 +117,7 @@ export default function CancionPortal({ token, song, onVolver, etiquetaVolver = 
   return (
     <div className="anc" data-sin-toque="">
       <div className={ui.wrap}>
-        {nueva && acordes && hoja ? (
+        <Fundido>{nueva && acordes && hoja ? (
           // Lectura con acordes (C3): barra, cabecera, tira de partes y la hoja de siempre. Cualquier otra canción conserva la pantalla de letra de abajo, sin cambios.
           <LecturaCancion token={token} hoja={hoja} artista={song.artista} bpm={song.bpm} acordes={acordes} actualizando={actualizando} tonoServicio={tonoServicio} tipografia={{ prefs, elegir, errPrefs }}
             etiquetaVolver={etiquetaVolver} onVolver={onVolver} onAdjuntos={() => setAdjAbiertos(true)} />
@@ -168,7 +169,7 @@ export default function CancionPortal({ token, song, onVolver, etiquetaVolver = 
             </div>
           ))}
         </div>
-        </>)}
+        </>)}</Fundido>
 
         {/* Orden de la pantalla: LETRA → AUDIO. Los adjuntos tienen su propia pantalla (abajo). */}
         <Presente abierta={estado === 'listo' && adjAbiertos}>{() => (

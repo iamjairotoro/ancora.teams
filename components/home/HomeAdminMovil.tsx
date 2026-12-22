@@ -2,6 +2,7 @@
 // El Home del admin (y del líder) en TELÉFONO (mockup Home-Admin-A). De arriba hacia abajo: organización y «Home»; la tira de días (prototipo docs/mockups/index.html) con el servicio de cada día y, en su tarjeta, quién bloqueó esa fecha (el líder, solo su equipo); la ficha grande del próximo servicio con
 // su estado, la cobertura por equipo (2/5, con el número escrito) y «Abrir servicio»; tres cifras (Equipos, Voluntarios citados, Con la app); una tarjeta por equipo; «Después» (los siguientes, como filas de la lista de Servicios) y, si hay
 // alguno esa semana, una fila discreta de cumpleaños. Un líder ve todo recortado a sus equipos (citados, cobertura, tarjetas, puntos). Solo conteos: ningún porcentaje de una persona. La lógica es lib/home/* (puras, con pruebas).
+import Fundido from '@/components/movil/Fundido'
 import type { ServicioResumen } from '@/lib/admin/resumenServicios'
 import { cifrasAdmin, coberturaDe, despues, proximoServicio, tarjetasDeEquipo } from '@/lib/home/cifrasAdmin'
 import { semanaDe } from '@/lib/home/calendario'
@@ -83,7 +84,7 @@ export default function HomeAdminMovil(p: HomeAdminMovilProps) {
 
       {p.avisos}
 
-      {carga ?? (
+      <Fundido>{carga ?? (
         <>
           {proximo && fila ? (
             <ul className={ui.lista}>
@@ -149,7 +150,7 @@ export default function HomeAdminMovil(p: HomeAdminMovilProps) {
             </>
           )}
         </>
-      )}
+      )}</Fundido>
     </div>
   )
 }

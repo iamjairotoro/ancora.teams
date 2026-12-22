@@ -96,3 +96,16 @@
 @media (max-width:768px) and (prefers-reduced-motion:reduce) {
   .portal-content-wrap > * { animation:anc-pestana-fundido var(--anc-dur-reduced) linear !important; }
 }
+
+/* ── M8: el esqueleto se funde con el contenido ─────────────────────────────────────────────────────────────────────
+   Solo teléfono (≤ 768 px). components/movil/Fundido.tsx deja una copia quieta del esqueleto encima del contenido recién llegado y aquí se desvanece (--anc-dur-fast, solo opacidad). El contenido no se anima ni se mueve; la copia no recibe
+   toques y se quita al terminar. Empieza en la opacidad que tenía el esqueleto (--desde), por si todavía estaba apareciendo. Con «reducir movimiento»: el mismo fundido en --anc-dur-reduced (con !important: la regla global apaga las animaciones). */
+[data-funde] { display:none; }
+@media (max-width:768px) {
+  [data-funde] { display:block; position:absolute; top:0; left:0; z-index:1; margin:0; pointer-events:none; animation:anc-esqueleto-sale var(--anc-dur-fast) var(--ease-out) forwards; }
+  [data-funde] > * { opacity:1 !important; animation:none !important; }
+}
+@media (max-width:768px) and (prefers-reduced-motion:reduce) {
+  [data-funde] { animation:anc-esqueleto-sale var(--anc-dur-reduced) linear forwards !important; }
+}
+@keyframes anc-esqueleto-sale { from { opacity:var(--desde, 1) } to { opacity:0 } }

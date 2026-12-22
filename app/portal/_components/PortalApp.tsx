@@ -1,4 +1,5 @@
 'use client'
+import Fundido from '@/components/movil/Fundido'
 import PantallaArranque from '@/components/arranque/PantallaArranque'
 import { fichasFavoritas } from '@/lib/home/favoritos'
 import { avisar } from '@/lib/ventanas/ventanas'
@@ -550,8 +551,8 @@ export default function PortalApp({ token }: { token: string | null }) {
       ):errorCarga==='agenda'?bloqueError('No se pudo cargar tu agenda. '+TEXTOS.revisaConexion):(
         <Servicios revisandoBloqueos={bloqueos.estado==='cargando'} entradas={entradasServicios} conv={conv} bloqueados={diasBloqueados} segmento={segServicios} onSegmento={setSegServicios}
           onAbrir={e=>abrirServicio(e.service.id,e.team?.id)} onAbrirFila={(id,equipo)=>abrirServicio(id,equipo)}
-          disponibilidad={<Disponibilidad token={token} servicios={allServices} filas={bloqueos.filas} equipos={bloqueos.equipos} estado={bloqueos.estado}
-            onFilas={f=>setBloqueos(p=>({...p,filas:f(p.filas)}))} onRecargar={cargarBloqueos}/>}/>
+          disponibilidad={<Fundido><Disponibilidad token={token} servicios={allServices} filas={bloqueos.filas} equipos={bloqueos.equipos} estado={bloqueos.estado}
+            onFilas={f=>setBloqueos(p=>({...p,filas:f(p.filas)}))} onRecargar={cargarBloqueos}/></Fundido>}/>
       ))}
 
       {/* ── CHATS ── */}

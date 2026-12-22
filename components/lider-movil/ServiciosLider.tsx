@@ -4,6 +4,7 @@
 // horario ni «⋯»: eso es de quien administra (y el líder no lo tiene hoy).
 // Los datos vienen de /api/lider/servicios y /api/lider/servicio, que recortan en el servidor. Un equipo ajeno se dibuja con EquipoAjeno, que no recibe ni importa nada que escriba; el único bloque que escribe es EquipoPropio,
 // y cada escritura la vuelve a autorizar el servidor.
+import Fundido from '@/components/movil/Fundido'
 import { herramientaActiva } from '@/lib/portal/herramientas'
 import ErrorDeCarga from '../ErrorDeCarga'
 import ChecklistLider from '../servicio-movil/ChecklistLider'
@@ -44,7 +45,7 @@ function ListaServicios({ irA }: { irA: (d: DestinoLider) => void }) {
   return (
     <div className={lista.raiz}>
       <div className={lista.cab}><h1 className={lista.titulo}>{TA.titulo}</h1></div>
-      {c.estado === 'cargando' ? <EsqueletoLista seccion />
+      <Fundido>{c.estado === 'cargando' ? <EsqueletoLista seccion />
         : c.estado !== 'ok' ? <div className={lista.vacio}><Falla c={c} onReintentar={recargar} /></div>
         : c.datos.servicios.length === 0 ? <div className={lista.vacio}><p className={lista.vacioT}>{T.sinServicios}</p></div>
         : (
@@ -57,7 +58,7 @@ function ListaServicios({ irA }: { irA: (d: DestinoLider) => void }) {
               })}
             </ul>
           </>
-        )}
+        )}</Fundido>
     </div>
   )
 }
@@ -86,7 +87,7 @@ function DetalleServicio({ id, equipoId, vista: vistaPedida, refId, irA }: { id:
     return (
       <div className={pantallas.raiz}>
         <BarraSuperior atras={{ texto: dueno?.nombre ?? fechaMedia(servicio.fecha), etiqueta: TA.volverAlServicio, onClick: () => irA({ servicio: id, equipo: dueno?.id ?? null }) }} />
-        {vista === 'checklist' && herramienta?.tipo === 'checklist' ? <ChecklistLider servicioId={id} herramientaId={herramienta.id} nombre={herramienta.nombre} onQuitarHerramienta={quitar} />
+        {vista === 'checklist' && herramienta?.tipo === 'checklist' ? <Fundido><ChecklistLider servicioId={id} herramientaId={herramienta.id} nombre={herramienta.nombre} onQuitarHerramienta={quitar} /></Fundido>
           : vista === 'horario' && herramienta?.tipo === 'schedule' ? <PantallaHorario servicioId={id} herramientaId={herramienta.id} onQuitarHerramienta={quitar} />
           : vista === 'notas' && herramienta?.tipo === 'notes' ? <PantallaNotas servicioId={id} herramientaId={herramienta.id} onQuitarHerramienta={quitar} />
           : vista === 'equipo' && gestionado ? <GestionarEquipoLider equipoId={gestionado.id} nombre={gestionado.nombre} color={gestionado.color ?? null} onCambio={recargar} />
@@ -123,5 +124,5 @@ function DetalleServicio({ id, equipoId, vista: vistaPedida, refId, irA }: { id:
 }
 
 export default function ServiciosLider({ servicioId, equipoId, vista, refId, irA }: { servicioId: string | null; equipoId: string | null; vista: Vista | null; refId: string | null; irA: (d: DestinoLider) => void }) {
-  return servicioId ? <DetalleServicio key={servicioId} id={servicioId} equipoId={equipoId} vista={vista} refId={refId} irA={irA} /> : <ListaServicios irA={irA} />
+  return servicioId ? <Fundido key={servicioId}><DetalleServicio id={servicioId} equipoId={equipoId} vista={vista} refId={refId} irA={irA} /></Fundido> : <ListaServicios irA={irA} />
 }

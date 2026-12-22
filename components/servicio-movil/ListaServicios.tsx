@@ -5,6 +5,7 @@
 // El servicio más cercano es una ficha grande (borde de color de equipo, «en N días»); los demás, filas (FichaServicio, mockup Lista-Admin).
 // Tocar la fila abre el servicio (lib/admin/urlServicio.ts). Los datos salen del resumen por equipo (useResumenServicios → /api/admin/servicios-resumen: solo conteos y estados); las filas se arman en
 // lib/admin/listaServicios.ts (puras, con pruebas). Un líder ve solo su equipo (`viewer`).
+import Fundido from '@/components/movil/Fundido'
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Plus } from 'lucide-react'
@@ -56,7 +57,7 @@ export default function ListaServicios(p: ListaServiciosProps) {
         <button type="button" className={ui.mas} onClick={p.onNuevo} aria-label={T.nuevoServicio}><Plus size={22} aria-hidden="true" /></button>
       </div>
       {p.avisos}
-      {p.error ? (
+      <Fundido>{p.error ? (
         <div className={ui.vacio}><ErrorDeCarga compacto titulo={T.noSePudieronCargar} cuerpo={p.error} onReintentar={p.onReintentar} /></div>
       ) : p.cargando || !p.servicios ? (
         <EsqueletoLista seccion />
@@ -76,7 +77,7 @@ export default function ListaServicios(p: ListaServiciosProps) {
             </>
           )}
         </>
-      )}
+      )}</Fundido>
     </div>
   )
 }
