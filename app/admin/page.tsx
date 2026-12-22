@@ -1,9 +1,10 @@
 'use client'
 import Fundido from '@/components/movil/Fundido'
+import Deslizar from '@/components/movil/Deslizar'
 import EntradaPestana from '@/components/movil/EntradaPestana'
 import { elegirOculta, herramientaActiva, soloActivas } from '@/lib/portal/herramientas'
 import { avisar, confirmar } from '@/lib/ventanas/ventanas'
-import { VISTA_VACIA, servicioDeUrl } from '@/lib/admin/urlServicio'
+import { VISTA_VACIA, servicioDeUrl, claveDeVista, profundidadDe } from '@/lib/admin/urlServicio'
 import { useServicioUrl } from '@/lib/admin/useServicioUrl'
 import { FallaDeCarga, fallaEsencial, textoDeFallaDeCarga } from '@/lib/admin/cargaConError'
 import { pestanaInicial, type Tab } from '@/lib/admin/pestanas'
@@ -122,6 +123,8 @@ function AdminPageInner() {
   const [nuevoAbierto, setNuevoAbierto] = useState(false)
   // `equipos` ya no es una pestaña (vive dentro de Personas, «Gestionar equipos»): el enlace viejo ?tab=equipos abre Personas y, con ella, la pantalla de gestión (lo convierte lib/admin/urlPestana.ts).
   const [tab, setTab]         = useState<Tab>(pestanaInicial(urlTab))
+  const historialAbierto = useRef(false)
+  useEffect(() => { if (tab!=='setlist') historialAbierto.current = false }, [tab])      // al cambiar de pestaña la lista empieza cerrada, como siempre
   const listaMovil = tab==='setlist' && telefono===true && !urlSrv.servicio
   const resumenServicios = useResumenServicios(listaMovil, gate.status === 'ready' ? gate.email : null)
   // La pantalla de gestión con la que se monta Personas: la que pide la URL EN ESE MOMENTO (no la de cuando se montó esta página: una pestaña que se vuelve a abrir no reabre una gestión vieja).
@@ -872,13 +875,13 @@ function AdminPageInner() {
               <button onClick={()=>setCreateServiceMsg('')} style={{background:'none',border:'none',cursor:'pointer',color:'var(--v3-ink-3)'}}>✕</button>
             </div>
           )}
-          {telefono===null ? null : listaMovil ? (<>
+          {telefono===null ? null : telefono===true ? <Deslizar clave={claveDeVista(urlSrv)} nivel={profundidadDe(urlSrv)}>{listaMovil ? (<>
             <ListaServicios avisos={memberId ? <AvisosDelLider memberId={memberId}/> : null} servicios={resumenServicios.servicios} cargando={resumenServicios.cargando} actualizando={resumenServicios.actualizando} error={resumenServicios.error} onReintentar={resumenServicios.recargar}
-              viewer={VIEWER_ADMIN} onAbrir={servicio=>irServicio({ servicio, equipo: null, herramienta: null })} onNuevo={()=>setNuevoAbierto(true)} />
+              viewer={VIEWER_ADMIN} onAbrir={servicio=>irServicio({ servicio, equipo: null, herramienta: null })} onNuevo={()=>setNuevoAbierto(true)} historialAbierto={historialAbierto} />
             <Presente abierta={nuevoAbierto}>{()=><HojaNuevoServicio services={services} crear={createService} onCerrar={()=>setNuevoAbierto(false)} onCreado={id=>irServicio({ servicio: id, equipo: null, herramienta: null })} />}</Presente>
-          </>) : telefono===true ? (
+          </>) : (
             <Fundido><ServicioMovil p={servicioProps} viewer={VIEWER_ADMIN} vista={urlSrv} irA={irServicio} volver={volverServicio} onIrAPersonas={()=>router.push('/admin?tab=personas&gestion=equipo')} onEditarPosiciones={teamId=>router.push(`/admin?tab=personas&gestion=equipo&team=${encodeURIComponent(teamId)}`)} /></Fundido>
-          ) : (
+          )}</Deslizar> : (
             <AdminServiceView {...servicioProps} />
           )}
         </>)}

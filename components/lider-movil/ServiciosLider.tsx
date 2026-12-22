@@ -4,6 +4,7 @@
 // horario ni «⋯»: eso es de quien administra (y el líder no lo tiene hoy).
 // Los datos vienen de /api/lider/servicios y /api/lider/servicio, que recortan en el servidor. Un equipo ajeno se dibuja con EquipoAjeno, que no recibe ni importa nada que escriba; el único bloque que escribe es EquipoPropio,
 // y cada escritura la vuelve a autorizar el servidor.
+import Deslizar from '@/components/movil/Deslizar'
 import Fundido from '@/components/movil/Fundido'
 import { herramientaActiva } from '@/lib/portal/herramientas'
 import ErrorDeCarga from '../ErrorDeCarga'
@@ -124,5 +125,7 @@ function DetalleServicio({ id, equipoId, vista: vistaPedida, refId, irA }: { id:
 }
 
 export default function ServiciosLider({ servicioId, equipoId, vista, refId, irA }: { servicioId: string | null; equipoId: string | null; vista: Vista | null; refId: string | null; irA: (d: DestinoLider) => void }) {
-  return servicioId ? <Fundido key={servicioId}><DetalleServicio id={servicioId} equipoId={equipoId} vista={vista} refId={refId} irA={irA} /></Fundido> : <ListaServicios irA={irA} />
+  // Lista → servicio → equipo → herramienta: entran desde la derecha y «‹» las saca hacia la derecha (Deslizar); el atrás del sistema, sin animación nuestra.
+  const nivel = !servicioId ? 0 : vista ? 3 : equipoId ? 2 : 1
+  return <Deslizar clave={[servicioId, equipoId, vista, refId].map(x => x ?? '').join('/')} nivel={nivel}>{servicioId ? <Fundido key={servicioId}><DetalleServicio id={servicioId} equipoId={equipoId} vista={vista} refId={refId} irA={irA} /></Fundido> : <ListaServicios irA={irA} />}</Deslizar>
 }

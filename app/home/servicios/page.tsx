@@ -1,6 +1,7 @@
 'use client'
 // /home/servicios — «Servicios» del LÍDER en teléfono (etapa 1). Solo teléfono: desde 769 px lleva al Home de siempre (el escritorio no cambia). Acceso: administrador/owner o líder de algún equipo (el mismo control
 // de /home); un administrador va a su pantalla de Servicios en /admin. Todo lo que muestra lo decide el servidor (/api/lider/*): aquí no se lee ninguna tabla.
+import { navegaDesdeBoton } from '@/lib/movil/origenNavegacion'
 import EntradaPestana from '@/components/movil/EntradaPestana'
 import { LogOut } from 'lucide-react'
 import { Suspense, useEffect } from 'react'
@@ -52,7 +53,8 @@ function Inner() {
     if (d.servicio) q.set('servicio', d.servicio)
     if (d.servicio && d.equipo) q.set('equipo', d.equipo)
     if (d.servicio && d.vista) { q.set('vista', d.vista); if (d.ref) q.set('ref', d.ref) }
-    router.push(`/home/servicios${q.size ? `?${q}` : ''}`)
+    navegaDesdeBoton()
+    router.push(`/home/servicios${q.size ? `?${q}` : ''}`, { scroll: false })      // el desplazamiento lo lleva Deslizar: arriba al abrir, donde estaba al volver
   }
   const salir = async () => { await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href = '/login' }
   const verificando = gate.status === 'idle' || gate.status === 'loading'

@@ -31,7 +31,7 @@ correr(async () => {
     assert.ok(/<div style=\{telefonoYa \? undefined : rootStyle\}>/.test(p), 'sin Jakarta en el primer pintado del teléfono'); assert.ok(/\(!telefonoYa \|\| vista === 'equipo'\)/.test(p), '«Gestionar equipos» solo en Equipos en teléfono'); assert.ok(/onVolverAAdmin=\{\(\) => setTab\('admin'\)\}/.test(leer('app/admin/page.tsx')))
     const eq = leer('components/personas/PorEquipo.tsx'); assert.ok(/telefonoYa\s*\? <PersonaCelda [^>]*etiqueta=\{p\.lider \? 'Líder' : null\}/.test(eq), 'en teléfono «Líder» es una etiqueta junto al nombre (PersonaCelda)'); assert.ok(/<span className=\{ui\.lider\}>Líder<\/span>/.test(eq), 'el escritorio la conserva en la línea de abajo') })
   await prueba('«Historial» de la pantalla Admin abre la lista de Servicios con el historial desplegado (?historial=1, leído de useSearchParams) y la URL lo suelta al salir de Servicio', async () => {
-    const l = leer('components/servicio-movil/ListaServicios.tsx'); assert.ok(/const params = useSearchParams\(\)/.test(l) && /useState\(\(\) => params\.get\('historial'\) === '1'\)/.test(l))
+    const l = leer('components/servicio-movil/ListaServicios.tsx'); assert.ok(/const params = useSearchParams\(\)/.test(l) && /useState\(\(\) => params\.get\('historial'\) === '1'/.test(l))
     const { urlConPestana } = require(resolver(path.join(RAIZ, 'lib/admin/urlPestana'))); assert.equal(urlConPestana('http://x.test/admin?tab=setlist&historial=1', 'personas'), '/admin?tab=personas', 'al salir de Servicio se va historial'); assert.equal(urlConPestana('http://x.test/admin?tab=admin', 'setlist'), '/admin?tab=setlist') })
   terminar()
 })

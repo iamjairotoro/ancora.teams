@@ -6,9 +6,11 @@ let fallas = 0; const ok = (m, v, d = '') => { console.log(`${v ? 'OK   ' : 'FAL
 // Cuenta los fundidos de pestaña que empiezan de cero y toma la opacidad de la capa en cada cuadro.
 const ESPIA = `(()=>{window.__an=[];addEventListener('animationstart',e=>{if(/^anc-pestana/.test(e.animationName))__an.push(e.animationName+(e.target.style.getPropertyValue('--anc-avance')?':sigue':''))},true);
 window.__op=[];const m=()=>{const c=document.querySelector('[data-pestana]');if(c)__op.push(+getComputedStyle(c).opacity);requestAnimationFrame(m)};requestAnimationFrame(m)})()`
-setTimeout(() => { console.log('FALLA tiempo agotado'); process.exit(2) }, 75000)
+let cerrar = async () => {}      // pase lo que pase (error o tiempo agotado) se cierra el navegador: uno abierto por corrida termina ahogando el computador
+const salir = async (cod, m) => { if (m) console.log(m); await Promise.race([cerrar(), sleep(3000)]); process.exit(cod) }
+setTimeout(() => salir(2, 'FALLA tiempo agotado'), 75000)
 ;(async () => {
-  const c = await lanzar(9700 + (process.pid % 90)), { send, ev, consola } = c
+  const c = await lanzar(9700 + (process.pid % 90)), { send, ev, consola } = c; cerrar = c.cerrar
   if (lider) await send('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{const u=new URL(location.href);if(!u.searchParams.has('__lider')){u.searchParams.set('__lider','1');history.replaceState(null,'',u)}})()` })
   for (const s of [M.MOCK, ESPIA]) await send('Page.addScriptToEvaluateOnNewDocument', { source: s })
   await send('Network.setCookie', { name: 'sb-placeholder-auth-token', value: M.SESION(), url: B })
@@ -32,4 +34,4 @@ setTimeout(() => { console.log('FALLA tiempo agotado'); process.exit(2) }, 75000
     await ev(`${nav('Home')}.click()`); await hasta(`location.pathname==='/home'`); await sleep(900); await limpiar(); await ev('history.back()'); await hasta(`location.pathname!=='/home'||location.search.includes('x')`, 4000); await sleep(700); ok('atrás del sistema: sin fundido nuestro', await an() === '', await an())
   }
   const ex = consola.filter(x => x.includes('EXCEPCIÓN')); ok('ningún error de la página', ex.length === 0, ex.join(' ').slice(0, 300)); await c.cerrar(); process.exit(fallas ? 1 : 0)
-})().catch(e => { console.log('ERROR', e.stack); process.exit(2) })
+})().catch(e => salir(2, 'ERROR ' + e.stack))

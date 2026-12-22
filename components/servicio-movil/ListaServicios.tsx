@@ -6,7 +6,7 @@
 // Tocar la fila abre el servicio (lib/admin/urlServicio.ts). Los datos salen del resumen por equipo (useResumenServicios → /api/admin/servicios-resumen: solo conteos y estados); las filas se arman en
 // lib/admin/listaServicios.ts (puras, con pruebas). Un líder ve solo su equipo (`viewer`).
 import Fundido from '@/components/movil/Fundido'
-import { useState } from 'react'
+import { useState, type MutableRefObject } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Plus } from 'lucide-react'
 import type { ServicioResumen } from '@/lib/admin/resumenServicios'
@@ -33,6 +33,8 @@ export interface ListaServiciosProps {
   /** Abre ese servicio en la vista de Servicio. */
   onAbrir: (servicioId: string) => void
   onNuevo: () => void
+  /** Recuerda si el historial estaba abierto: al volver de un servicio la lista queda como estaba (y con el mismo alto). */
+  historialAbierto?: MutableRefObject<boolean>
 }
 
 export function Fila({ f, onAbrir, grande = false }: { f: FilaServicio; onAbrir?: ListaServiciosProps['onAbrir']; grande?: boolean }) {
@@ -48,7 +50,8 @@ export function Fila({ f, onAbrir, grande = false }: { f: FilaServicio; onAbrir?
 export default function ListaServicios(p: ListaServiciosProps) {
   // La fila «Historial» de la pantalla Admin llega con ?historial=1: la lista abre con el historial desplegado. Se lee de useSearchParams (no de window.location: con router.push la URL nueva aún no está al montar).
   const params = useSearchParams()
-  const [historial, setHistorial] = useState(() => params.get('historial') === '1')
+  const [historial, setHistorial] = useState(() => params.get('historial') === '1' || !!p.historialAbierto?.current)
+  const alternarHistorial = () => { if (p.historialAbierto) p.historialAbierto.current = !historial; setHistorial(!historial) }
   const proximas = p.servicios ? filasProximas(p.servicios, p.viewer) : [], pasadas = p.servicios ? filasHistorial(p.servicios, p.viewer) : []
   return (
     <div className={ui.raiz}>
@@ -69,7 +72,7 @@ export default function ListaServicios(p: ListaServiciosProps) {
           ) : (
             <ul className={ui.lista}>{proximas.map((f, i) => <Fila key={f.servicioId} f={f} onAbrir={p.onAbrir} grande={i === 0} />)}</ul>
           )}
-          <button type="button" className={ui.historial} aria-expanded={historial} onClick={() => setHistorial(h => !h)}>{historial ? T.ocultarHistorial : T.verHistorial}</button>
+          <button type="button" className={ui.historial} aria-expanded={historial} onClick={alternarHistorial}>{historial ? T.ocultarHistorial : T.verHistorial}</button>
           {historial && (
             <>
               <h2 className={ui.seccion}>{T.historial}</h2>
