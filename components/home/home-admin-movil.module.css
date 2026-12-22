@@ -1,5 +1,5 @@
 /* Home del admin en teléfono (mockup Home-Admin-A). Medidas de diseño en px × --esc (0,85); el texto de 11 no baja de 11 px reales. Título de pantalla 34/700; secciones 13/600 en gris; fichas de lista de radio 18; ficha grande y secciones de radio 22;
-   barras de cobertura (2/5) con el número escrito (el color no es lo único que dice si está completa). Solo tokens --anc-*. */
+   barra de cada equipo en segmentos, con el número (2/5) y el texto de cada grupo debajo (nunca solo el color). Solo tokens --anc-*. */
 .pantalla{ display:flex; flex-direction:column; gap:calc(16px * var(--esc, 1)); }
 .cab{ margin:0 calc(4px * var(--esc, 1)) calc(8px * var(--esc, 1)); }
 .filaTitulo{ display:flex; align-items:center; justify-content:space-between; gap:calc(12px * var(--esc, 1)); }      /* «Home» a la izquierda; mes y «Hoy» a la derecha, a su altura */
@@ -13,13 +13,19 @@
 .lista{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:calc(12px * var(--esc, 1)); }
 /* cobertura por equipo dentro de la ficha grande */
 .cobertura{ list-style:none; margin:calc(4px * var(--esc, 1)) 0 0; padding:0; display:flex; flex-direction:column; gap:calc(12px * var(--esc, 1)); width:100%; }
-.cob{ display:flex; align-items:center; gap:calc(10px * var(--esc, 1)); }
+.cob{ display:flex; flex-wrap:wrap; align-items:center; gap:calc(4px * var(--esc, 1)) calc(10px * var(--esc, 1)); }
 .mono{ flex:none; display:grid; place-items:center; width:calc(26px * var(--esc, 1)); height:calc(26px * var(--esc, 1)); border-radius:calc(8px * var(--esc, 1)); background:var(--anc-team-a); color:var(--anc-team-ink, var(--anc-on-hero)); font-size:var(--fs-max-11px-calc-12px-esc); font-weight:var(--w-negrita); }
 .cobNombre{ flex:none; min-width:calc(88px * var(--esc, 1)); font-size:var(--fs-max-12px-calc-16px-esc--nombre); font-weight:var(--w-nombre); color:var(--anc-ink); }
-.pista{ flex:1; min-width:0; height:calc(8px * var(--esc, 1)); border-radius:999px; background:var(--anc-sunk); overflow:hidden; }
-.relleno{ display:block; height:100%; border-radius:999px; background:var(--anc-pe); }
-.completo .relleno{ background:var(--anc-ok); }
+/* la barra: un segmento por grupo, separados, con ancho según cuántas personas son. El verde es SOLO para quienes confirmaron; un cupo sin nadie va hueco. El color nunca va solo: debajo está el texto. */
+.pista{ flex:1; min-width:0; display:flex; gap:calc(3px * var(--esc, 1)); height:calc(8px * var(--esc, 1)); }
+.seg{ box-sizing:border-box; flex:1 1 0; min-width:calc(6px * var(--esc, 1)); border-radius:999px; }
+.segConfirmados{ background:var(--anc-ok); }
+.segPorResponder{ background:var(--anc-pe); }
+.segSinNotificar{ background:var(--anc-ink-4); }
+.segNoVienen{ background:var(--anc-no); }
+.segVacios{ border:1px solid var(--anc-ink-4); }
 .cobN{ flex:none; min-width:calc(30px * var(--esc, 1)); text-align:right; font-size:var(--fs-max-11px-calc-14px-esc); font-variant-numeric:tabular-nums; color:var(--anc-ink-3); }
+.cobTexto{ flex:1 0 100%; box-sizing:border-box; padding-left:calc(36px * var(--esc, 1)); font-size:var(--fs-max-11px-calc-13px-esc); line-height:1.35; color:var(--anc-ink-3); }      /* debajo del nombre: cuadrito de 26 + 10 de separación */
 /* tres cifras */
 .cifras{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:calc(10px * var(--esc, 1)); margin:0; padding:0; list-style:none; }
 .cifra{ box-sizing:border-box; display:flex; flex-direction:column; gap:calc(4px * var(--esc, 1)); padding:calc(14px * var(--esc, 1)); border-radius:calc(18px * var(--esc, 1)); background:var(--anc-panel); box-shadow:var(--anc-e1); }

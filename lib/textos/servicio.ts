@@ -138,8 +138,8 @@ export const herramientasN = (n: number): string => contar(n, 'herramienta', 'he
 
 /** «Falta 1» / «Faltan 3»: posiciones (cupos) sin persona en el equipo. */
 export const faltan = (n: number): string => `${plural(n, 'Falta', 'Faltan')} ${n}`
-/** «2 sin responder» (convocadas que no respondieron). */
-export const sinResponderN = (n: number): string => `${n} sin responder`
+/** «2 por responder» (asignadas con la convocatoria enviada que todavía no responden). */
+export const porResponderN = (n: number): string => `${n} por responder`
 /** Lo que lee un lector de pantalla en una fila de la lista: «Servicio Ancora, domingo 25 de octubre». */
 /** El aviso azul de la ficha grande: «hoy», «mañana», «en 4 días». null si ya pasó (no se inventa). */
 export const enDiasTexto = (dias: number): string | null => (!Number.isFinite(dias) || dias < 0 ? null : dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`)

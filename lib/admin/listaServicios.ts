@@ -1,5 +1,5 @@
 // La lista de Servicios en teléfono (components/servicio-movil/ListaServicios.tsx, mockup Servicios-B), armada desde el resumen por equipo (lib/admin/resumenServicios.ts). PURAS; solo conteos y estados.
-// UNA FILA POR SERVICIO (no por equipo): el día, el nombre con los cuadritos de los equipos que participan y, debajo, «horario · estado» y lo que falta en ámbar («5 sin cubrir», «2 sin responder»), todo como texto.
+// UNA FILA POR SERVICIO (no por equipo): el día, el nombre con los cuadritos de los equipos que participan y, debajo, «horario · estado» y lo que falta en ámbar («5 sin cubrir», «2 por responder»), todo como texto.
 // Un servicio recién creado (sin asignados, convocados ni cupos) NO tiene equipos «participantes» en el resumen (`equipos: []`, ver resumenServicios): igual tiene su fila, sin cuadritos y «Sin convocar».
 // Quien es líder ve solo SU equipo: sus cuadritos y sus números; un servicio en el que participan otros equipos pero no el suyo no sale (uno sin ningún equipo todavía sí: no revela nada).
 import type { ServicioResumen } from '@/lib/admin/resumenServicios'
@@ -9,7 +9,7 @@ import { horario } from '@/lib/home/hoy'
 import { MESES_CORTOS } from '@/lib/home/formato'
 import type { Viewer } from '@/lib/teamBlocks'
 import { TEXTOS_HOME } from '@/lib/textos/home'
-import { TEXTOS_SERVICIO as T, sinCubrirN, sinResponderN } from '@/lib/textos/servicio'
+import { TEXTOS_SERVICIO as T, porResponderN, sinCubrirN } from '@/lib/textos/servicio'
 
 /** Cuántos servicios ya terminados muestra «Ver historial» (los más recientes). */
 export const HISTORIAL_FILAS = 10
@@ -33,7 +33,7 @@ export interface FilaServicio {
   equipos: CuadritoEquipo[]
   horario: string         // «10:00 – 14:00» (puede ir vacío)
   estado: string          // «Sin convocar» · «Convocado» · «Completo» · «Terminado»
-  /** Lo que falta, en ámbar: «5 sin cubrir», «2 sin responder». Siempre texto (el estado nunca depende solo del color). */
+  /** Lo que falta, en ámbar: «5 sin cubrir», «2 por responder». Siempre texto (el estado nunca depende solo del color). */
   ambar: string[]
   terminado: boolean
 }
@@ -51,9 +51,9 @@ function filaDe(s: ServicioResumen, viewer: Viewer): FilaServicio | null {
   const equipos = equiposVisiblesDelResumen(s.equipos, viewer)
   if (viewer.kind === 'leader' && s.equipos.length > 0 && equipos.length === 0) return null
   const f = fechaDeFicha(s.fecha)
-  const sinCubrir = equipos.reduce((n, e) => n + e.vacantes, 0), sinResponder = equipos.reduce((n, e) => n + e.sinResponder, 0)
+  const sinCubrir = equipos.reduce((n, e) => n + e.vacantes, 0), porResponder = equipos.reduce((n, e) => n + e.grupos.porResponder, 0)      // las mismas personas que la barra de cada equipo en Inicio
   const convocado = equipos.some(e => e.estado === 'convocado')
-  const ambar = s.terminado ? [] : [...(sinCubrir > 0 ? [sinCubrirN(sinCubrir)] : []), ...(sinResponder > 0 ? [sinResponderN(sinResponder)] : [])]
+  const ambar = s.terminado ? [] : [...(sinCubrir > 0 ? [sinCubrirN(sinCubrir)] : []), ...(porResponder > 0 ? [porResponderN(porResponder)] : [])]
   const estado = s.terminado ? T.terminado : !convocado ? TEXTOS_HOME.sinConvocar : ambar.length === 0 ? T.completo : T.convocado
   return {
     servicioId: s.id, fecha: s.fecha, diaSemana: f.diaSemana, dia: f.dia, mes: f.mes, cuando: f.cuando,

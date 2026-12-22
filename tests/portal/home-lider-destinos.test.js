@@ -9,7 +9,7 @@ const React = require(path.join(RAIZ, 'node_modules/react')), { renderToStaticMa
 const Home = require(path.join(RAIZ, 'components/home/HomeAdminMovil.tsx')).default
 const { puedeAbrirAdministracion } = require(resolver(path.join(RAIZ, 'lib/home/cifrasAdmin')))
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1')
-const eq = (teamId, nombre, o = {}) => ({ teamId, nombre, color: 'cobalto', asignados: 2, convocados: 3, confirmados: 1, rechazos: 0, sinResponder: 2, vacantes: 1, estado: 'convocado', ...o })
+const eq = (teamId, nombre, o = {}) => ({ teamId, nombre, color: 'cobalto', asignados: 2, convocados: 3, confirmados: 1, rechazos: 0, sinResponder: 2, vacantes: 1, grupos: { confirmados: 1, porResponder: 0, sinNotificar: 0, noVienen: 1 }, estado: 'convocado', ...o })
 const servicios = [{ id: 's1', fecha: '2026-10-25', titulo: 'Servicio Ancora', horaInicio: '10:00:00', horaFin: '14:00:00', tipo: 'servicio', terminado: false, equipos: [eq('t1', 'Alabanza'), eq('t2', 'Producción')] }, { id: 's2', fecha: '2026-11-01', titulo: 'Servicio Ancora', horaInicio: '10:00:00', horaFin: '14:00:00', tipo: 'servicio', terminado: false, equipos: [eq('t1', 'Alabanza')] }]
 const base = { orgName: 'Iglesia', hoy: '2026-10-21', servicios, cargando: false, error: null, onReintentar() {}, equipos: [{ id: 't1', name: 'Alabanza', color: 'cobalto' }, { id: 't2', name: 'Producción', color: 'cobalto' }], personasPorEquipo: { t1: 5, t2: 3 }, personas: [{ instaladaApp: true }], cumples: [], quienBloqueo: () => [], fechasConBloqueo: new Set() }
 const destinos = { onAbrirServicio() {}, onVerServicios() {}, onVerPersonas() {}, onAbrirEquipo() {} }

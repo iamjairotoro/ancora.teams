@@ -30,7 +30,7 @@ export async function GET() {
     const services = [...(recientes.data ?? []), ...(pasados.data ?? [])] as { id: string }[]
     const ids = services.map(s => s.id), teamIds = (equipos.data ?? []).map(t => t.id as string)
     const [invitations, assignments, slots, positions] = await Promise.all([
-      leerPorLotes(ids, lote => db.from('invitations').select('service_id, member_id, team_id, status, declined_reason, sent_at').in('service_id', lote)),
+      leerPorLotes(ids, lote => db.from('invitations').select('service_id, member_id, team_id, status, declined_reason, sent_at, needs_reassignment_confirm').in('service_id', lote)),
       leerPorLotes(ids, lote => db.from('banda_assignments').select('service_id, team_position_id, member_id, slot_index').in('service_id', lote)),
       leerPorLotes(ids, lote => db.from('service_position_slots').select('service_id, team_position_id, slots_needed').in('service_id', lote)),
       leerPorLotes(teamIds, lote => db.from('team_positions').select('id, team_id').in('team_id', lote).is('archived_at', null)),

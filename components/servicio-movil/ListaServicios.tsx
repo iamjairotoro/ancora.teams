@@ -1,7 +1,7 @@
 'use client'
 // La lista de Servicios en teléfono (≤ 768 px), cuando no hay ?servicio= en la URL (fase 3 · A2, mockup Servicios-B, primera versión: filas altas): UNA FILA POR SERVICIO: a la izquierda el bloque de fecha y, en tres
 // líneas, el nombre, el horario y una fila con los cuadritos de los equipos que participan y, a su lado, las ETIQUETAS de estado (neutra: «Sin convocar», «Convocado», «Completo», «Terminado»; ámbar: «5 sin cubrir»,
-// «2 sin responder»). Sin botón «Convocar» y sin filtros por equipo; quedan «Próximos», «Ver historial» y el «+».
+// «2 por responder»). Sin botón «Convocar» y sin filtros por equipo; quedan «Próximos», «Ver historial» y el «+».
 // El servicio más cercano es una ficha grande (borde de color de equipo, «en N días»); los demás, filas (FichaServicio, mockup Lista-Admin).
 // Tocar la fila abre el servicio (lib/admin/urlServicio.ts). Los datos salen del resumen por equipo (useResumenServicios → /api/admin/servicios-resumen: solo conteos y estados); las filas se arman en
 // lib/admin/listaServicios.ts (puras, con pruebas). Un líder ve solo su equipo (`viewer`).
