@@ -10,6 +10,7 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { MapPin, ChevronLeft, ChevronRight, Plus, Lock } from 'lucide-react'
 import SelectorEquipos from '../selector-equipos/SelectorEquipos'
 import FechaTelefono from './FechaTelefono'
+import EsqueletoServicio from '@/components/servicio-movil/EsqueletoServicio'
 import { estadoDeFecha, textoSirves } from '@/lib/portal/fechaFlujo'
 import { ayudaEquipos, equiposAGuardar, equiposListos } from '@/lib/portal/selectorEquipos'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
@@ -270,6 +271,7 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
   }
 
 
+  if(estado==='cargando') return <EsqueletoServicio/>      // todavía no se sabe qué días están bloqueados: ni calendario ni «no pudimos cargar»
   if(estado!=='ok') return(
     <div className={ui.pantalla}>
       <div role="alert" className={ui.falla}>

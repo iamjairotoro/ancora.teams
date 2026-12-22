@@ -23,6 +23,8 @@ import { Servicios, type EntradaServicioPortal, type SegmentoServicios } from '.
 import { Inicio } from './inicio'
 import { BotonModo } from '@/components/modo'
 import { botonDelPortal } from '@/lib/modo'
+import { cancionesDeLosServicios, dibujarConPrimeraRonda, esTelefonoAhora } from '@/lib/portal/primeraRonda'
+import EsqueletoLista from '@/components/servicio-movil/EsqueletoLista'
 import type { Cumple } from '@/lib/portal/cumpleanos'
 import { diasParaMostrar, estadoTras, type EstadoBloqueos } from '@/lib/portal/bloqueosCarga'
 import type { BandaPortal, Vacante } from '@/lib/portal/equipoServicio'
@@ -76,6 +78,8 @@ export default function PortalApp({ token }: { token: string | null }) {
   const [libraryAccess, setLibraryAccess] = useState(false)
   const [allSongs, setAllSongs] = useState<Song[]>([])
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set())
+  // Teléfono: la pantalla ya se ve y las canciones y favoritas vienen en camino (lib/portal/primeraRonda.ts). Mientras tanto nunca se dice «no hay canciones».
+  const [cancionesCargando, setCancionesCargando] = useState(false)
   // Pestaña Canciones (punto 54, commit 2): el filtro vive aquí para que sobreviva a abrir una canción.
   const [segmentoCanciones, setSegmentoCanciones] = useState<Segmento>('todas')
   const [textoCanciones, setTextoCanciones] = useState('')
@@ -165,6 +169,9 @@ export default function PortalApp({ token }: { token: string | null }) {
     const mia = ++secuencia.current
     const avisar = (v:boolean)=>{ if(mia===secuencia.current) setAvisoRecarga(v) }
     setErrorCarga(null)
+    const telefono = esTelefonoAhora()
+    const adelantar = dibujarConPrimeraRonda({ esRecarga, telefono, cancionEnUrl: new URLSearchParams(window.location.search).has('cancion') })
+    if(telefono&&!esRecarga) setCancionesCargando(true)
     try{
     // Los bloqueos de fecha no dependen de /me ni de las canciones: salen AL MISMO TIEMPO que la agenda (antes esperaban en serie hasta el final, ~un tercio del arranque). Nunca lanza (cargarBloqueos atrapa sus fallos); se espera al final, igual que antes.
     const bloqueosListos = soloAgenda ? null : cargarBloqueos()
@@ -194,8 +201,17 @@ export default function PortalApp({ token }: { token: string | null }) {
     let fallo = false
     const access = data.libraryAccess===true
     setLibraryAccess(access)
+    if(!svcsRes.ok&&parcial) fallo=true
+    if(svcsRes.ok||!parcial){
+    const svcsData=svcsRes.ok?await svcsRes.json():{services:[]}
+    // Hasta el cierre de la convocatoria (fin del día en America/Santiago), con la misma regla que el servidor: no por hora de fin ni por el reloj del aparato.
+    setAllServices((svcsData.services||[]).filter((s:any)=>!convocatoriaCerrada(s.fecha)))
+    }
+    // Primera ronda completa: en teléfono la pantalla ya se puede ver. Desde aquí una falla no la reemplaza: las canciones dicen que no cargaron, y una recarga fallida solo avisa.
+    if(adelantar){ hayDatos.current=true; setLoading(false) }
     if(access){
-      const [songsRes, favRes] = await Promise.all([portalFetch(token,'/api/all-songs'), portalFetch(token,'/api/portal/favoritos')])
+      const pedir = (u:string)=>adelantar?portalFetch(token,u).catch(()=>new Response(null,{status:503})):portalFetch(token,u)      // sin red a mitad de camino: cuenta como «no cargaron las canciones»
+      const [songsRes, favRes] = await Promise.all([pedir('/api/all-songs'), pedir('/api/portal/favoritos')])
       if(!songsRes.ok){ console.error('[portal] no se pudo cargar el catálogo de canciones: respondió',songsRes.status); if(parcial) fallo=true; else setErrorCarga(p=>p??'canciones') }
       if(songsRes.ok||!parcial){ const songsData=songsRes.ok?await songsRes.json():{songs:[]}; setAllSongs(songsData.songs||[]) }
       if(!favRes.ok&&parcial) fallo=true
@@ -204,12 +220,7 @@ export default function PortalApp({ token }: { token: string | null }) {
       setAllSongs([]); setFavoriteIds(new Set<string>())
       setTab(t=>pestanaTrasCarga(t,'sin-biblioteca',esRecarga) as Tab)
     }
-    if(!svcsRes.ok&&parcial) fallo=true
-    if(svcsRes.ok||!parcial){
-    const svcsData=svcsRes.ok?await svcsRes.json():{services:[]}
-    // Hasta el cierre de la convocatoria (fin del día en America/Santiago), con la misma regla que el servidor: no por hora de fin ni por el reloj del aparato.
-    setAllServices((svcsData.services||[]).filter((s:any)=>!convocatoriaCerrada(s.fecha)))
-    }
+    if(!esRecarga) setCancionesCargando(false)
     // last_seen lo escribe el servidor (ya no el navegador con la llave pública).
     portalFetch(token,'/api/portal/visita',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{})
     // Bloqueos de fecha: ya iban en camino desde el principio (arriba)
@@ -217,6 +228,7 @@ export default function PortalApp({ token }: { token: string | null }) {
     hayDatos.current=true; avisar(fallo)      // una recarga completa y buena apaga el aviso
     setLoading(false)
     }catch(e:any){ console.error('[portal] no se pudo cargar:',e?.message||e); if(esRecarga&&hayDatos.current){ avisar(true); return } setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false) }
+    finally{ if(!esRecarga) setCancionesCargando(false) }
   },[token,isMe,cargarBloqueos])
   const loadData = useCallback(()=>cargar(false),[cargar])
   const recargarAlVolver = useCallback(()=>cargar(true),[cargar])
@@ -241,7 +253,7 @@ export default function PortalApp({ token }: { token: string | null }) {
   const entradaServicio = servicioId ? (services.find(x=>x.service.id===servicioId&&equipoId&&x.team?.id===equipoId) ?? services.find(x=>x.service.id===servicioId) ?? entradasServicios.find(x=>x.service.id===servicioId) ?? null) : null
   // El tono de la canción abierta en el SETLIST de este servicio (service_blocks.tono); sin él, la hoja se lee en el tono original.
   const tonoDeLaCancionEnElServicio:string|null = ((entradaServicio as any)?.setlist as any[]|undefined)?.find((b:any)=>b?.tipo==='cancion'&&(b.song_id===cancionId||b.song?.id===cancionId))?.tono ?? null
-  const abribles = useMemo<ReadonlySet<string>>(()=>new Set(allSongs.map(x=>x.id)),[allSongs])
+  const abribles = useMemo<ReadonlySet<string>>(()=>cancionesCargando&&allSongs.length===0?cancionesDeLosServicios(services as any[]):new Set(allSongs.map(x=>x.id)),[allSongs,cancionesCargando,services])
   const tabAnterior = useRef<Tab|null>(null)
   const cancionAnterior = useRef<string|null>(null)
   // (a) Un enlace o una recarga con ?cancion=… (o el botón adelante) llevan a la pestaña Canciones.
@@ -252,7 +264,7 @@ export default function PortalApp({ token }: { token: string | null }) {
   // (a3) Un enlace, una recarga o el botón adelante con ?chat=… llevan a la pestaña Chats.
   useEffect(()=>{ if(chatId&&tabActual.current!=='chats') setTab('chats') },[chatId])
   // (b) Sin acceso a la biblioteca, o una canción que no existe: se quita de la URL sin dejar rastro en el historial.
-  useEffect(()=>{ if(!loading&&cancionId&&(!libraryAccess||!allSongs.some(x=>x.id===cancionId))) limpiarUrl() },[loading,cancionId,libraryAccess,allSongs,limpiarUrl])
+  useEffect(()=>{ if(!loading&&!cancionesCargando&&cancionId&&(!libraryAccess||!allSongs.some(x=>x.id===cancionId))) limpiarUrl() },[loading,cancionesCargando,cancionId,libraryAccess,allSongs,limpiarUrl])
   // (c) La canción es de la pestaña Canciones: al irse a otra pestaña se quita de la URL.
   useEffect(()=>{
     // lo abierto pertenece a su pestaña: la canción a Canciones (o a Servicios si se abrió desde un servicio) y el servicio a Servicios
@@ -470,6 +482,9 @@ export default function PortalApp({ token }: { token: string | null }) {
     {key:'perfil',label:'Perfil',icon:User},
   ]
 
+  // Solo cuenta como espera si todavía no hay nada que mostrar: un «Reintentar» con el catálogo ya en pantalla lo deja a la vista.
+  const esperandoCanciones=cancionesCargando&&allSongs.length===0, esperandoFavoritas=cancionesCargando&&favoriteIds.size===0      // las canciones pueden llegar un instante antes que las favoritas
+
   // El menú se esconde con un chat abierto y al desplazar la letra hacia abajo; el reproductor flotante baja con él.
   const menuOculto=(tab==='chats'&&!!chatOpen)||(!!openSong&&navHideSong)
   // La barra superior (teléfono) se quita con un chat abierto y con la canción abierta: pantallas con su propio encabezado y la tira fija de la letra.
@@ -496,7 +511,7 @@ export default function PortalApp({ token }: { token: string | null }) {
       {tabC==='home'&&(errorCarga==='agenda'?bloqueError('No se pudo cargar tu agenda. '+TEXTOS.revisaConexion):(
         <Inicio avisos={avisos.tipo&&<InvitacionAvisos tipo={avisos.tipo} fase={avisos.fase} onActivar={avisos.activar} onAhoraNo={avisos.ahoraNo} onEntendido={avisos.entendido}/>} nombre={member?.nombre||''} administracion={administracion} entradas={services} conv={conv} cumpleanos={cumpleanos}
           onAbrirServicio={(id,eq)=>abrirServicio(id,eq,'home')} onIrServicios={()=>{setSegServicios('convocatorias');setTab('servicios')}}
-          equipos={equipos} favoritas={libraryAccess?fichasFavoritas(allSongs,favoriteIds):null} bloqueos={bloqueos} token={token} onFilasBloqueos={f=>setBloqueos(p=>({...p,filas:f(p.filas)}))} onRecargarBloqueos={cargarBloqueos}
+          equipos={equipos} favoritas={libraryAccess?fichasFavoritas(allSongs,favoriteIds):null} favoritasCargando={esperandoFavoritas} bloqueos={bloqueos} token={token} onFilasBloqueos={f=>setBloqueos(p=>({...p,filas:f(p.filas)}))} onRecargarBloqueos={cargarBloqueos}
           onAbrirCancion={id=>{const c=allSongs.find(x=>x.id===id); if(c) abrirCancion(c)}} onVerFavoritas={()=>{setSegmentoCanciones('favoritas');setTab('canciones')}}/>
       ))}
 
@@ -504,8 +519,8 @@ export default function PortalApp({ token }: { token: string | null }) {
       {tabC==='canciones'&&libraryAccess&&(openSong?(
         <CancionPortal token={token} song={openSong} onVolver={volverDeCancion} onOcultarMenu={setNavHideSong}
           audioActivo={audioActivo} onReproducirAudio={p=>playerRef.current?.reproducir(p)}/>
-      ):cancionId&&!loading?null:errorCarga?bloqueError(errorCarga==='canciones'?'No se pudieron cargar las canciones. '+TEXTOS.revisaConexion:'No se pudo cargar tu agenda. '+TEXTOS.revisaConexion):(
-        <Canciones catalogo={allSongs} favoritas={favoriteIds} delDomingo={delDomingo} segmento={segmentoCanciones} onSegmento={setSegmentoCanciones}
+      ):cancionId&&esperandoCanciones?<EsqueletoLista seccion/>:cancionId&&!loading?null:errorCarga?bloqueError(errorCarga==='canciones'?'No se pudieron cargar las canciones. '+TEXTOS.revisaConexion:'No se pudo cargar tu agenda. '+TEXTOS.revisaConexion):(
+        <Canciones cargando={esperandoCanciones||(segmentoCanciones==='favoritas'&&esperandoFavoritas)} catalogo={allSongs} favoritas={favoriteIds} delDomingo={delDomingo} segmento={segmentoCanciones} onSegmento={setSegmentoCanciones}
           texto={textoCanciones} onTexto={setTextoCanciones} onAbrir={c=>abrirCancion(c)} onFavorita={toggleFavorite}/>
       ))}
 
@@ -514,7 +529,7 @@ export default function PortalApp({ token }: { token: string | null }) {
         openSong?(
           <CancionPortal token={token} song={openSong} onVolver={volverDeCancion} etiquetaVolver="Volver" onOcultarMenu={setNavHideSong}
             audioActivo={audioActivo} onReproducirAudio={p=>playerRef.current?.reproducir(p)} tonoServicio={tonoDeLaCancionEnElServicio}/>
-        ):cancionId&&!loading?null:entradaServicio?(
+        ):cancionId&&esperandoCanciones?<EsqueletoLista seccion/>:cancionId&&!loading?null:entradaServicio?(
           <Servicio token={token} entrada={entradaServicio} entradas={convocatoriasDelServicio(services as any[], entradaServicio.service.id) as any[]} yoId={member?.id} libraryAccess={libraryAccess} abribles={abribles} conv={conv}
             panel={panelServicio} onPanel={setPanelServicio} onVolver={cerrarServicio} etiquetaVolver={servicioOrigen==='home'?'Inicio':'Servicios'} onAbrirCancion={abrirCancionDeServicio}/>
         ):loading?null:(
@@ -524,7 +539,7 @@ export default function PortalApp({ token }: { token: string | null }) {
           </div>
         )
       ):errorCarga==='agenda'?bloqueError('No se pudo cargar tu agenda. '+TEXTOS.revisaConexion):(
-        <Servicios entradas={entradasServicios} conv={conv} bloqueados={diasBloqueados} segmento={segServicios} onSegmento={setSegServicios}
+        <Servicios revisandoBloqueos={bloqueos.estado==='cargando'} entradas={entradasServicios} conv={conv} bloqueados={diasBloqueados} segmento={segServicios} onSegmento={setSegServicios}
           onAbrir={e=>abrirServicio(e.service.id,e.team?.id)} onAbrirFila={(id,equipo)=>abrirServicio(id,equipo)}
           disponibilidad={<Disponibilidad token={token} servicios={allServices} filas={bloqueos.filas} equipos={bloqueos.equipos} estado={bloqueos.estado}
             onFilas={f=>setBloqueos(p=>({...p,filas:f(p.filas)}))} onRecargar={cargarBloqueos}/>}/>

@@ -3,7 +3,7 @@
 // (set_date_blocks_v2): «Seleccionar equipo» (en qué equipos sirve) o «Bloquear fecha» (con motivo) para UN día; los rangos siguen en Disponibilidad. Las filas viven en PortalApp, así
 // Servicios y Disponibilidad ven lo mismo sin volver a pedirlas. Si los bloqueos no cargaron, no se ofrece bloquear ni quitar (no se sabe si el día está libre) y se dice, con «Reintentar».
 import { useState } from 'react'
-import PanelDia, { AvisoReintentar, type EventoDia } from '@/components/home/PanelDia'
+import PanelDia, { AvisoReintentar, RevisandoBloqueos, type EventoDia } from '@/components/home/PanelDia'
 import HojaFecha, { TarjetaFecha, VentanaMotivo } from '@/components/home/HojaFecha'
 import { estadoDeFecha, type EstadoFecha } from '@/lib/portal/fechaFlujo'
 import { TEXTOS_FECHA as TF } from '@/lib/textos/bloqueoFecha'
@@ -71,6 +71,7 @@ export default function PanelDiaUsuario({ fecha, hoy, entradas, token, bloqueos,
     <>
       <PanelDia fecha={fecha} esHoy={fecha === hoy} pasado={pasado} eventos={eventos} acciones={acciones} ocupado={ocupado} variosEquipos={bloqueos.equipos.length >= 2}
         onAbrir={e => onAbrirServicio(e.servicioId, e.equipoId)} onBloquear={abrirHoja} onQuitar={quitar} />
+      {bloqueos.estado === 'cargando' && <RevisandoBloqueos />}
       <TarjetaFecha estado={estadoF} equipos={bloqueos.equipos} onQuitar={quitar} onCambiar={() => estadoF.tipo === 'bloqueada' ? abrirMotivo(true) : abrirHoja()} />
       {bloqueos.estado === 'error' && <AvisoReintentar reintentando={reintentando} onReintentar={async () => { setReintentando(true); await onRecargar(); setReintentando(false) }} />}
       <HojaFecha abierta={hojaF} fecha={fecha} equipos={bloqueos.equipos} asignados={(filasDeServicios(entradas) as FilaPortal[]).flatMap(f => f.equipos.map(e => e.nombre))}

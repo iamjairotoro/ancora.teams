@@ -92,7 +92,7 @@ function Siguiente({ g, conv, onAbrir, onIrServicios }: { g: GrupoServicio<Entra
   )
 }
 
-export default function Inicio({ nombre, administracion, entradas, conv, cumpleanos, onAbrirServicio, onIrServicios, equipos = [], favoritas = null, bloqueos, token = null, onFilasBloqueos, onRecargarBloqueos, onAbrirCancion, onVerFavoritas, avisos }: {
+export default function Inicio({ nombre, administracion, entradas, conv, cumpleanos, onAbrirServicio, onIrServicios, equipos = [], favoritas = null, favoritasCargando = false, bloqueos, token = null, onFilasBloqueos, onRecargarBloqueos, onAbrirCancion, onVerFavoritas, avisos }: {
   /** La invitación a activar los avisos (franja): va debajo de la tira de días, antes de lo demás. Solo se dibuja en teléfono. */
   avisos?: React.ReactNode
   nombre: string
@@ -108,6 +108,7 @@ export default function Inicio({ nombre, administracion, entradas, conv, cumplea
   /** Solo teléfono (Inicio nuevo): los equipos de la persona, sus favoritas (null = sin biblioteca), sus bloqueos de fecha (las filas de /api/portal/bloqueos, que viven en PortalApp, y cómo guardarlas) y a dónde llevan las favoritas. */
   equipos?: EquipoDeLaPersona[]
   favoritas?: FichaFavorita[] | null
+  favoritasCargando?: boolean
   bloqueos?: BloqueosDelPortal
   token?: string | null
   onFilasBloqueos?: (f: (prev: any[]) => any[]) => void
@@ -120,7 +121,7 @@ export default function Inicio({ nombre, administracion, entradas, conv, cumplea
   const { destacado, siguientes } = proximosServicios(entradas, ahora)
   const sinResponder = porResponder(entradas, ahora)
   const puntos = puntosPorFecha(entradas)
-  if (telefono) return <InicioTelefono nombre={nombre} entradas={entradas} cumpleanos={cumpleanos} equipos={equipos} favoritas={favoritas} bloqueos={bloqueos ?? BLOQUEOS_VACIOS} token={token} onFilasBloqueos={onFilasBloqueos ?? (() => {})} onRecargarBloqueos={onRecargarBloqueos ?? (() => {})} onAbrirServicio={onAbrirServicio} onIrServicios={onIrServicios} onAbrirCancion={onAbrirCancion ?? (() => {})} onVerFavoritas={onVerFavoritas ?? (() => {})} avisos={avisos} />
+  if (telefono) return <InicioTelefono nombre={nombre} entradas={entradas} cumpleanos={cumpleanos} equipos={equipos} favoritas={favoritas} favoritasCargando={favoritasCargando} bloqueos={bloqueos ?? BLOQUEOS_VACIOS} token={token} onFilasBloqueos={onFilasBloqueos ?? (() => {})} onRecargarBloqueos={onRecargarBloqueos ?? (() => {})} onAbrirServicio={onAbrirServicio} onIrServicios={onIrServicios} onAbrirCancion={onAbrirCancion ?? (() => {})} onVerFavoritas={onVerFavoritas ?? (() => {})} avisos={avisos} />
   return (
     <div className={ui.pantalla}>
       <div className={ui.cab}>

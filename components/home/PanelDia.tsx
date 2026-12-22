@@ -107,3 +107,6 @@ export function AvisoReintentar({ reintentando, onReintentar }: { reintentando: 
     </div>
   )
 }
+
+/** Los bloqueos de la persona vienen en camino: se dice, en vez de mostrar el día como libre. */
+export function RevisandoBloqueos() { return <p className={ui.vacio} role="status">{T.revisandoBloqueos}</p> }

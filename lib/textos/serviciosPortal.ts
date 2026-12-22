@@ -3,6 +3,7 @@
 export const TEXTOS_SERVICIOS_PORTAL = {
   titulo: 'Servicios',
   proximos: 'Próximos',
+  revisandoBloqueos: 'revisando tus bloqueos…',
   vacio: 'No hay servicios programados próximamente.',
   porResponder: 'Por responder',
   rolCambio: 'Tu rol cambió',

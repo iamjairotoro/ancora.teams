@@ -9,7 +9,11 @@ import { fechaConDia } from '@/lib/portal/fechas'
 import type { DelDomingo } from '@/lib/portal/cancionesDelServicio'
 import CampoBusqueda from '@/components/campos/CampoBusqueda'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
+import sk from '@/components/servicio-movil/esqueleto.module.css'
 import ui from './canciones.module.css'
+
+const NB = '\u00a0'
+const T = { cargando: 'Cargando canciones…' }
 
 export type Segmento = 'todas' | 'favoritas' | 'domingo'
 export interface CancionLista { id: string; nombre: string; artista?: string | null; tono_original?: string | null; bpm?: number | null }
@@ -49,7 +53,9 @@ function Fila({ c, tono, favorita, telefono, onAbrir, onFavorita }: { c: Cancion
   )
 }
 
-export default function Canciones<C extends CancionLista>({ catalogo, favoritas, delDomingo, segmento, onSegmento, texto, onTexto, onAbrir, onFavorita }: {
+export default function Canciones<C extends CancionLista>({ cargando = false, catalogo, favoritas, delDomingo, segmento, onSegmento, texto, onTexto, onAbrir, onFavorita }: {
+  /** El catálogo y las favoritas vienen en camino (solo teléfono): se muestra su lugar, nunca «no hay canciones». */
+  cargando?: boolean
   catalogo: C[]
   favoritas: Set<string>
   delDomingo: DelDomingo<C> | null
@@ -92,9 +98,13 @@ export default function Canciones<C extends CancionLista>({ catalogo, favoritas,
       {segmento === 'domingo' && delDomingo && (
         <p className={ui.contexto}>{fechaConDia(delDomingo.fecha)}{delDomingo.equipo ? ` · ${delDomingo.equipo}` : ''}</p>
       )}
-      <p className={ui.cuenta} role="status" aria-live="polite">{visibles.length === 1 ? '1 canción' : `${visibles.length} canciones`}</p>
+      {cargando ? <p className={ui.cuenta} role="status">{T.cargando}</p> : <p className={ui.cuenta} role="status" aria-live="polite">{visibles.length === 1 ? '1 canción' : `${visibles.length} canciones`}</p>}
 
-      {vacio ? <p className={ui.vacio}>{vacio}</p> : (
+      {cargando ? (
+        <ul className={`${ui.lista} ${sk.enLista}`} aria-busy="true">
+          {Array.from({ length: 8 }, (_, i) => <li key={i} className={ui.fila} aria-hidden="true"><span className={ui.abrir}><span className={ui.txt}><span className={`${ui.nombre} ${sk.forma}`} style={{ width: i % 2 ? '52%' : '68%' }}>{NB}</span><span className={`${ui.artista} ${sk.forma}`} style={{ width: '40%' }}>{NB}</span></span></span></li>)}
+        </ul>
+      ) : vacio ? <p className={ui.vacio}>{vacio}</p> : (
         <ul className={ui.lista}>
           {visibles.map(f => <Fila key={f.c.id} c={f.c} tono={f.tono} favorita={favoritas.has(f.c.id)} telefono={telefono} onAbrir={() => onAbrir(f.c)} onFavorita={() => onFavorita(f.c.id)} />)}
         </ul>
