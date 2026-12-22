@@ -27,6 +27,8 @@
 @media (max-width:768px){ .chip{ background:none; padding-inline:0; } }
 .chipFalta{ background:var(--anc-pe-bg); color:var(--anc-pe); }
 .chipOk{ background:var(--anc-ok-bg); color:var(--anc-ok); }
+/* las que conservan su fondo en teléfono necesitan su relleno: la regla de arriba lo quita junto con el fondo (18-nov) y sin él el texto toca el borde */
+@media (max-width:768px){ .chip.chipFalta, .chip.chipOk{ padding-inline:10px; } }
 @media (max-width:768px){ .chipEstado{ background:var(--anc-sunk); padding-inline:10px; } }
 .botones{ display:flex; gap:0.625rem; margin-top:1rem; }
 @media (max-width:768px){ .botones{ flex-direction:column; align-items:stretch; gap:var(--anc-btn-sep); } .botones > *{ flex:none; } }
