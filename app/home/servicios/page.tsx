@@ -1,6 +1,7 @@
 'use client'
 // /home/servicios — «Servicios» del LÍDER en teléfono (etapa 1). Solo teléfono: desde 769 px lleva al Home de siempre (el escritorio no cambia). Acceso: administrador/owner o líder de algún equipo (el mismo control
 // de /home); un administrador va a su pantalla de Servicios en /admin. Todo lo que muestra lo decide el servidor (/api/lider/*): aquí no se lee ninguna tabla.
+import EntradaPestana from '@/components/movil/EntradaPestana'
 import { LogOut } from 'lucide-react'
 import { Suspense, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -64,7 +65,7 @@ function Inner() {
           etiquetaModo={listo ? etiquetaDeModo(false) : undefined}
           menuMovil={listo ? <MenuLiderMovil activo="servicios" onSelect={k => { if (k === 'servicios') router.push('/home/servicios'); else router.push(destinoDeMenuLider(k)) }} /> : undefined}
           onSignOut={salir} loadPerson={async () => { throw new Error('No disponible todavía') }} onEditPerson={() => {}}>
-          {listo && <ServiciosLider servicioId={servicioId} equipoId={equipoId} vista={vista} refId={refId} irA={irA} />}
+          {listo && <EntradaPestana clave="servicios"><ServiciosLider servicioId={servicioId} equipoId={equipoId} vista={vista} refId={refId} irA={irA} /></EntradaPestana>}
           {gate.status === 'ready' && !permitido && (
             <div style={{ padding: '40px 20px', textAlign: 'center' }}>
               <p style={{ color: 'var(--anc-ink-2)', fontSize: 14, fontWeight: 700, marginBottom: 20 }}>{T.sinAcceso}</p>

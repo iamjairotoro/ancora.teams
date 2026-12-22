@@ -87,14 +87,17 @@
    Solo teléfono (≤ 768 px). Lo que se monta nuevo dentro del contenido del portal (la pantalla de la pestaña tocada) entra con un fundido corto (--anc-dur-fast, 160 ms) y un desplazamiento de 6 px. NO hay animación de salida de lo anterior:
    se desmonta al instante, así nunca bloquea el toque; y si se tocan dos pestañas rápido, lo que no llegó a verse desaparece y gana la última (no hay nada que esperar). La entrada es una animación (no una transición) que corre al montarse.
    El indicador (la lente del menú inferior) usa los mismos tokens en portal-nav.module.css. En reposo no queda translate (un translate, aunque sea 0, haría de la pantalla el bloque contenedor de sus hojas con position:fixed).
+   Las pestañas de /admin, /home y el líder usan ESTA misma regla (components/movil/EntradaPestana.tsx pone data-entra solo al cambiar de pestaña; --anc-avance negativo sigue un fundido que empezó en la ruta anterior).
    Con «reducir movimiento»: solo un fundido de --anc-dur-reduced. */
+[data-pestana] { display:contents; }      /* en escritorio la envoltura no existe para el diseño */
+@media (max-width:768px) { [data-pestana] { display:block; } }
 @media (max-width:768px) and (prefers-reduced-motion:no-preference) {
-  .portal-content-wrap > * { animation:anc-pestana-entra var(--anc-dur-fast) var(--ease-out); }
+  .portal-content-wrap > *, [data-pestana][data-entra] { animation:anc-pestana-entra var(--anc-dur-fast) var(--ease-out); animation-delay:var(--anc-avance); }
 }
 @keyframes anc-pestana-entra { from { opacity:0; translate:0 6px } to { opacity:1; translate:none } }
 @keyframes anc-pestana-fundido { from { opacity:0 } to { opacity:1 } }
 @media (max-width:768px) and (prefers-reduced-motion:reduce) {
-  .portal-content-wrap > * { animation:anc-pestana-fundido var(--anc-dur-reduced) linear !important; }
+  .portal-content-wrap > *, [data-pestana][data-entra] { animation:anc-pestana-fundido var(--anc-dur-reduced) linear !important; animation-delay:var(--anc-avance) !important; }
 }
 
 /* ── M8: el esqueleto se funde con el contenido ─────────────────────────────────────────────────────────────────────

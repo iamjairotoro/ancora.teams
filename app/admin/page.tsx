@@ -1,5 +1,6 @@
 'use client'
 import Fundido from '@/components/movil/Fundido'
+import EntradaPestana from '@/components/movil/EntradaPestana'
 import { elegirOculta, herramientaActiva, soloActivas } from '@/lib/portal/herramientas'
 import { avisar, confirmar } from '@/lib/ventanas/ventanas'
 import { VISTA_VACIA, servicioDeUrl } from '@/lib/admin/urlServicio'
@@ -863,6 +864,7 @@ function AdminPageInner() {
         loadPerson={loadPerson}
         onEditPerson={onEditPerson}
       >
+        <EntradaPestana clave={tab==='admins' ? 'personas' : tab}>
         {tab==='setlist' && (<>
           {createServiceMsg && telefono===false && (
             <div style={{display:'flex',alignItems:'center',gap:8,padding:'8px 12px',marginBottom:10,background:'var(--sunk)',borderRadius:8,fontSize:12,color:'var(--v3-ink-3)'}}>
@@ -901,6 +903,7 @@ function AdminPageInner() {
         {tab==='chats'            && <ChatModerationPanel darkMode={darkMode} />}
         {tab==='admin'            && <PantallaAdmin nombreOrg="Iglesia Áncora" esOwner={isOrgOwner} themePref={themePref} onThemePref={setThemePref}
           onIr={d=>{ if ('tab' in d) setTab(d.tab); else router.push(d.url) }} onSignOut={async()=>{ await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href='/login' }} />}
+        </EntradaPestana>
       </AppShell>
       {editPersonId && members.find(m=>m.id===editPersonId) && (
         <AddPersonDialog

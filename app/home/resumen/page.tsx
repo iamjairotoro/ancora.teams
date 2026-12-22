@@ -1,6 +1,7 @@
 'use client'
 // /home/resumen — «Resumen» del LÍDER en teléfono (etapa 4). Solo teléfono: desde 769 px lleva al Home de siempre (el escritorio no cambia). Acceso: administrador/owner o líder de algún equipo (el mismo control
 // de /home); un administrador va a /admin (tiene sus propias pantallas). Todo lo que muestra lo decide el servidor (/api/lider/*): aquí no se lee ninguna tabla.
+import EntradaPestana from '@/components/movil/EntradaPestana'
 import { LogOut } from 'lucide-react'
 import { Suspense, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
@@ -48,7 +49,7 @@ function Inner() {
           etiquetaModo={listo ? etiquetaDeModo(false) : undefined}
           menuMovil={listo ? <MenuLiderMovil activo="resumen" onSelect={k => { if (k !== 'resumen') router.push(destinoDeMenuLider(k)) }} /> : undefined}
           onSignOut={salir} loadPerson={async () => { throw new Error('No disponible todavía') }} onEditPerson={() => {}}>
-          {listo && <ResumenLider />}
+          {listo && <EntradaPestana clave="resumen"><ResumenLider /></EntradaPestana>}
           {gate.status === 'ready' && !permitido && (
             <div style={{ padding: '40px 20px', textAlign: 'center' }}>
               <p style={{ color: 'var(--anc-ink-2)', fontSize: 14, fontWeight: 700, marginBottom: 20 }}>{T.sinAcceso}</p>

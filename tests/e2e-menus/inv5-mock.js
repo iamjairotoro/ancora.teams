@@ -87,6 +87,9 @@ const MOCK = `(() => {
   }
   window.fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : (input.url || String(input))
+    // La sesión y el Inicio salen hoy de dos rutas del servidor (antes el navegador preguntaba a la base): misma forma que app/api/sesion y app/api/lider/inicio.
+    if (url.startsWith('/api/sesion')) return j({ email: 'ana@ejemplo.test', userId: 'u1', memberId: 'm1', isOrgAdmin: !__lider, isOrgOwner: !__lider, isAnyTeamLeader: true, incompleto: false })
+    if (url.startsWith('/api/lider/inicio')) { const futuros = services.filter(x => x.fecha >= dia(0)); const r = j({ members, teams, teamPositions: positions, teamMembers: tm, teamMemberPositions: links, services: futuros, bloqueos: [], conAcordes: [], proximo: null, detalle: null, ventana: { banda: [], invitaciones: [] } }); r.headers.set('X-Usuario-Id', 'u1'); return r }
     if (url.startsWith('/api/admin/servicios-resumen')) {      // la lista de Servicios del admin en teléfono (lib/admin/resumenServicios.ts): conteos por equipo, sacados de estos mismos datos (antes no se respondía y la lista salía vacía)
       const hoy = dia(0), cupos = (sid, pid) => (slots.find(c => c.service_id === sid && c.team_position_id === pid) || {}).slots_needed || 1
       const lista = services.map(s => { const fin = s.fecha < hoy

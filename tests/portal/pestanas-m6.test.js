@@ -7,7 +7,7 @@ const mov = sinCom(leer('app/ancora-movimiento.css')), nav = sinCom(leer('app/po
 const bloque = (css, cab) => { const i = css.indexOf(cab); assert.ok(i >= 0, 'falta ' + cab); let d = 0, j = css.indexOf('{', i); const ini = j; for (; j < css.length; j++) { if (css[j] === '{') d++; else if (css[j] === '}' && --d === 0) break } return css.slice(ini + 1, j) }
 
 t('la pantalla nueva entra con un fundido de 160 ms y 6 px (token, --ease-out), solo en teléfono, en reposo sin translate', () => {
-  const tel = bloque(mov, '@media (max-width:768px) and (prefers-reduced-motion:no-preference) {\n  .portal-content-wrap > *'); assert.match(tel, /\.portal-content-wrap > \* \{ animation:anc-pestana-entra var\(--anc-dur-fast\) var\(--ease-out\); \}/)
+  const tel = bloque(mov, '@media (max-width:768px) and (prefers-reduced-motion:no-preference) {\n  .portal-content-wrap > *'); assert.match(tel, /\.portal-content-wrap > \*, \[data-pestana\]\[data-entra\] \{ animation:anc-pestana-entra var\(--anc-dur-fast\) var\(--ease-out\); animation-delay:var\(--anc-avance\); \}/)
   assert.match(mov, /@keyframes anc-pestana-entra \{ from \{ opacity:0; translate:0 6px \} to \{ opacity:1; translate:none \} \}/) })
 t('NO hay animación de salida de la pantalla anterior (ni transición ni data-saliendo para el contenido): se desmonta al instante y no bloquea el toque', () => {
   const m6 = mov.slice(mov.indexOf('M6: cambio de pestaña')); assert.ok(!/transition|data-saliendo/.test(m6.replace(/.*Con «reducir movimiento».*\n/, '')), 'M6 solo usa una animación de entrada'); assert.ok(!/startTransition\([^)]*saliendo/.test(app)) })

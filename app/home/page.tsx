@@ -50,6 +50,7 @@ import { puedeAbrirAdministracion } from '@/lib/home/cifrasAdmin'
 import { useResumenServicios } from '@/components/home/useResumenServicios'
 import { adelantarHome, descartarAdelanto, tomarInicio, tomarResumen } from '@/lib/home/adelanto'
 import PantallaDeSalida from '@/components/movil/PantallaDeSalida'
+import EntradaPestana from '@/components/movil/EntradaPestana'
 import { usePrecarga, useSalidaInmediata } from '@/lib/salidaInmediata'
 import { resumenServicios } from '@/lib/admin/resumenServicios'
 import { useMediaQuery } from '@/lib/useMediaQuery'
@@ -711,7 +712,8 @@ function HomePageInner() {
   // ── Teléfono: lo que necesita HomeAdminMovil, armado SOLO con lo que ya está calculado arriba (nada nuevo que consultar) ──
   const cumplesMovil = proximosCumpleanos(miembrosVisibles.map(m => ({ id: m.id, nombre: m.nombre, apellido: m.apellido, avatar_url: m.avatar_url, fecha_nacimiento: m.fecha_nacimiento })), hoyEnSantiago(), { limite: 5, ventana: 30 })
   const abrirServicios = (servicioId?: string, teamId?: string) => router.push(urlServicioAdmin(servicioId, teamId))
-  const homeMovil = saliendo ? <PantallaDeSalida titulo={saliendo} /> : (
+  const destino = saliendo ? (viewerIsAdmin ? ITEMS_MENU : ITEMS_MENU_LIDER).find(i => i.label === saliendo)?.key ?? 'home' : 'home'      // la misma clave que usa la pantalla que llega: el fundido sigue, no se repite
+  const homeMovil = <EntradaPestana clave={destino}>{saliendo ? <PantallaDeSalida titulo={saliendo} /> : (
     <HomeAdminMovil
       orgName={NOMBRE_MARCA} avisos={memberId ? <AvisosDelLider memberId={memberId}/> : null} hoy={hoyEnSantiago()} servicios={viewerIsAdmin ? resumenAdmin.servicios : resumenLider} cargando={viewerIsAdmin ? resumenAdmin.cargando : !baseLoaded} actualizando={viewerIsAdmin ? resumenAdmin.actualizando : false} error={viewerIsAdmin ? resumenAdmin.error : (baseError ?? null)}
       onReintentar={viewerIsAdmin ? resumenAdmin.recargar : loadBase} viewer={viewer} equipos={teams.map(t => ({ id: t.id, name: t.name, color: t.color ?? null }))} personasPorEquipo={personasPorEquipo}
@@ -722,7 +724,7 @@ function HomePageInner() {
         onAbrirServicio: (id: string, teamId?: string | null) => abrirServicios(id, teamId ?? undefined), onVerServicios: () => abrirServicios(),
         onVerPersonas: () => router.push('/admin?tab=personas&vista=equipos'), onAbrirEquipo: (id: string) => router.push(`/admin?tab=personas&vista=equipos&team=${id}`),
       } : { onAbrirServicio: (id: string) => router.push(`/home/servicios?servicio=${id}`), onVerServicios: () => router.push('/home/servicios'), onVerPersonas: () => router.push('/home/personas'), onAbrirEquipo: () => router.push('/home/personas') })} />
-  )
+  )}</EntradaPestana>
 
   return (
     <>
