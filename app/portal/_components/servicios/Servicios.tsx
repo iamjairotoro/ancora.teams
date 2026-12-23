@@ -71,7 +71,7 @@ function FichaTelefono({ f, grande, onAbrir, onCambiarBloqueo }: { f: FilaPortal
           {f.nota && <div className={ui.listaNota}><Nota nota={f.nota} fecha={f.fecha} /></div>}
           {f.bloqueado && (
             <div className={`${ui.bloqueo} ${ui.listaBloqueo}`}>
-              <span className={ui.bloqueoTxt}><b>{T.diaBloqueado}</b><span>{f.equipos.length ? T.bloqueadoConConvocatorias : T.bloqueadoSinConvocatorias}</span></span>
+              <span className={ui.bloqueoTxt}><b>{T.diaBloqueado}</b><span>{f.convocado ? T.bloqueadoConConvocatorias : T.bloqueadoSinConvocatorias}</span></span>
               <button type="button" className={ui.cambiar} onClick={onCambiarBloqueo}>{T.cambiar}</button>
             </div>
           )}
