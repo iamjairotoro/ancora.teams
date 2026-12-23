@@ -2459,8 +2459,15 @@ En teléfono, de un equipo que no lidera, un líder solo ve «Confirmado» o «S
 
 ## Tanda de seguridad: lo que queda después de los SQL 064 a 068 (anotado 23 dic 2026)
 
-- **«No convocado» en el teléfono para quien SÍ está convocado a un ensayo. HECHO EL DIAGNÓSTICO, sin arreglar (espera OK).** `filasDeServicios` (`lib/portal/listaServicios.ts`) solo cuenta las convocatorias que tienen equipo, y las de ensayo no lo tienen (`team_id` nulo). Le pasa a toda persona convocada a un ensayo, haya respondido o no.
-- **El chat de un servicio cierra unas 3 o 4 horas antes de tiempo.** `isFuture` (`lib/portal/chatScope.ts`) compara la hora de fin con el reloj del servidor (UTC), no con la de Chile. Ya existe `servicioTerminado` (`lib/servicioTerminado.ts`), que sí usa la de Chile.
+- **HECHO (23 dic 2026): «No convocado» en el teléfono para quien sí está convocado a un ensayo.** `filasDeServicios` acepta convocatorias sin equipo solo si es un ensayo.
+- **HECHO (23 dic 2026): el chat cierra a la hora de término en America/Santiago** (`servicioTerminado`). Sin hora de término, 14:00; si el término no es posterior al inicio, al día siguiente.
+- **Otros errores de hora encontrados en la app (23 dic 2026), SIN corregir:**
+  - `app/api/reminder`: el recordatorio de respuesta pendiente compara solo la fecha. El cron corre a las 18:00 UTC (15:00 en verano, 14:00 en invierno), así que el mismo día del servicio le pregunta «¿puedes?» a quien no respondió aunque el servicio ya haya terminado. «Mañana» y «hoy» salen de la fecha UTC: a esa hora coincide con la de Chile, pero fallaría si el cron pasara a correr de noche.
+  - `/home` en escritorio: el calendario marca como «hoy» el día siguiente desde las 21:00 (20:00 en invierno), porque usa `toISOString()`.
+  - `/home`: la ventana de 3 meses (respuestas por equipo y carga de voluntarios; `ventanaRespuestas` y `app/home/page.tsx`) incluye los servicios de mañana desde esa misma hora.
+  - `/home`, `/admin`, `AdminServiceView` y `AvailabilityPanel` calculan el fin con `fecha + hora_fin`: un servicio que cruza la medianoche figura como terminado durante todo su día. Además usan la hora del aparato: bien en Chile, corrido fuera.
+  - El portal: un servicio que cruza la medianoche sale de la agenda a las 00:00 (cierre de la convocatoria), aunque siga en curso; y nunca se detecta como cruce de equipos (`seCruzan` y la función de la base).
+  - `lib/admin/guardarAcordes.ts`: el nombre del respaldo lleva la fecha UTC (de noche, la de mañana). Solo es una etiqueta.
 - **Quitar la compatibilidad con pestañas antiguas** (`MARCA_VERSION`, `v=2`, `lib/portal/versionPortal.ts`): cuando el código lleve unas semanas en main.
 - **Con la 065, un líder todavía puede leer todas las columnas de su propia gente** (dirección, estado civil): la política filtra personas, no columnas.
 - Siguen en pie: topes de fotos, tablas de lectura pública, funciones de rol, listado público de archivos y rutas por organización (entre ellas, el portal lista servicios de otra organización).
