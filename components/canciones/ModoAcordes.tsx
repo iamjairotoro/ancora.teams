@@ -3,7 +3,7 @@
 // Un interludio es una línea de solo acordes que va al final de una sección (se agrega con «+ Línea de acordes»). Todo cambio sale por `onCambio` con un documento nuevo; aquí no se guarda nada. Las reglas (dónde va, a dónde avanza, qué se mueve) están en lib/editorAcordesMovil.ts.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { mostrarAcorde, type Acorde } from '@/lib/acordes'
-import { acordeEn, anchoDeEspacio, conAnchoDeEspacio, ESPACIO_MAXIMO, ESPACIOS_EN_COMPAS, esEspacio, lineasDeCompas, nuevoEspacio, quitarLineaCompas, estructura, finDeSeccion, INSTRUMENTAL, type Documento } from '@/lib/editorAcordes'
+import { acordeEn, anchoDeEspacio, conAnchoDeEspacio, ESPACIO_MAXIMO, ESPACIOS_EN_COMPAS, esEspacio, lineasDeCompas, nuevoEspacio, esNota, quitarLineaCompas, estructura, finDeSeccion, INSTRUMENTAL, type Documento } from '@/lib/editorAcordes'
 import { acordeEnCompas, agregarPieza, cambiarObjetivo, cambiarPieza, dondeEsta, elegirAntes, elegirDespues, letrasDe, limpia, llevarA, llevarAntes, moverObjetivo, moverPiezaObjetivo, nombreHablado, orillas, palabraDe, palabrasDe, piezasDe, ponerYAvanzar, quitarObjetivo, quitarPieza, saltar, selTrasCambio, selValida, tocarPalabra, type Paso, type Rastro, type Sel } from '@/lib/editorAcordesMovil'
 import { confirmarAcorde } from '@/lib/editorLetraMovil'
 import { TEXTOS_EDITOR as T } from '@/lib/textos/editorAcordes'
@@ -12,9 +12,12 @@ import LineaConAcordes from './LineaConAcordes'
 import BarraAcordes from './BarraAcordes'
 import LetrasGrandes from './LetrasGrandes'
 import MenuSeccion from './MenuSeccion'
+import LineaPdf from './importar/LineaPdf'
+import type { Original } from '@/lib/importar/cancionPdf'
+import im from './importar/importar-cancion.module.css'
 import ui from './editor-cancion-movil.module.css'
 
-type Props = { doc: Documento; tono: string; notacion?: 'american' | 'number'; onCambio: (d: Documento, aviso?: string) => void; usos?: number[]; pedido?: { sel: Sel; n: number } | null; onSel?: (s: Sel) => void; rastro?: MutableRefObject<Rastro> }      // `pedido`: el lugar que se pide elegir (al volver del modo Letra o al ir a un acorde por revisar); `onSel` y `rastro` lo recuerdan mientras se está en Letra. `usos`: cuántas veces aparece cada parte en la estructura; con más de una se avisa que su letra se escribe una sola vez
+type Props = { doc: Documento; tono: string; notacion?: 'american' | 'number'; onCambio: (d: Documento, aviso?: string) => void; usos?: number[]; pedido?: { sel: Sel; n: number } | null; onSel?: (s: Sel) => void; rastro?: MutableRefObject<Rastro>; pdf?: { linea: (Original[] | null)[]; aprobadas: boolean[]; onAprobar: (seccion: number) => void } }      // `pedido`: el lugar que se pide elegir (al volver del modo Letra o al ir a un acorde por revisar); `onSel` y `rastro` lo recuerdan mientras se está en Letra. `usos`: cuántas veces aparece cada parte en la estructura; con más de una se avisa que su letra se escribe una sola vez
 
 /** El trozo de palabra que se quiso tocar cuando el dedo cayó entre dos o en el margen: el más cercano, primero por fila. null = a la derecha del final de la línea. */
 function trozoCercano(linea: HTMLElement, x: number, y: number): number | null {
@@ -24,7 +27,8 @@ function trozoCercano(linea: HTMLElement, x: number, y: number): number | null {
   return cajas.reduce((a, b) => (lejos(b.r) < lejos(a.r) ? b : a)).at
 }
 
-export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio, usos, pedido, onSel, rastro: rastroDeFuera }: Props) {
+// `pdf`: solo al revisar una importación. Por cada línea del documento, cómo estaba en el PDF; y por cada parte, si ya se aprobó.
+export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio, usos, pedido, onSel, rastro: rastroDeFuera, pdf }: Props) {
   const [sel, setSel] = useState<Sel>(() => selValida(doc, pedido?.sel ?? null))
   const [letras, setLetras] = useState(false)                    // las letras grandes de la palabra elegida, en el sitio de la barra
   const [menu, setMenu] = useState<number | null>(null)          // la sección cuyo menú (cambiar tipo, renumerar, borrar) está abierto
@@ -116,7 +120,7 @@ export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio
       return (
         <div className={ui.compas} key={`int-${fin}-${n}`}>
           {lista.map((x, i) => (
-            <button key={i} type="button" className={esEspacio(x) ? ui.espacio : undefined} style={esEspacio(x) ? ({ '--n': anchoDeEspacio(x) } as React.CSSProperties) : undefined} data-sel={esta(i) ? '1' : undefined} aria-pressed={esta(i)} aria-label={esEspacio(x) ? T.espacioDeAncho(anchoDeEspacio(x) ?? 0) : undefined} onClick={() => elegir({ tipo: 'compas', fin, linea: n, idx: i, obj: i })}>
+            <button key={i} type="button" className={esEspacio(x) ? ui.espacio : undefined} style={esEspacio(x) ? ({ '--n': anchoDeEspacio(x) } as React.CSSProperties) : undefined} data-sel={esta(i) ? '1' : undefined} aria-pressed={esta(i)} aria-label={esEspacio(x) ? T.espacioDeAncho(anchoDeEspacio(x) ?? 0) : undefined} onClick={() => elegir({ tipo: 'compas', fin, linea: n, idx: esNota(x) ? null : i, obj: i })}>
               {'acorde' in x ? letra(x.acorde) : esEspacio(x) ? '' : x.texto}
             </button>
           ))}
@@ -139,7 +143,7 @@ export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio
               {sec.nombre && (usos?.[k] ?? 0) > 1 && <p className={ui.usos} role="note">{TEXTOS_NUEVA.usosDeLaLetra(usos![k])}</p>}
               {sec.lineas.map(i => {
                 const l = est.lineas[i]
-                if (l.txt.trim() === INSTRUMENTAL) return <div key={i} data-linea={i}><p className={ui.fijo}>{T.letraInstrumental}</p>{fila(l.fin)}</div>
+                if (l.txt.trim() === INSTRUMENTAL) return <div key={i} data-linea={i}>{pdf?.linea[i] && <LineaPdf originales={pdf.linea[i]!} />}<p className={ui.fijo}>{T.letraInstrumental}</p>{fila(l.fin)}</div>
                 const anclas = doc.anclas.filter(a => a.at >= l.ini && a.at <= l.fin), palabras = palabrasDe(l), aqui = sel?.tipo === 'letra' && sel.at >= l.ini && sel.at <= l.fin ? sel : null
                 const lugar = aqui ? aqui.at : null, elegida = aqui && !aqui.antes ? palabras.find(p => p.desde <= aqui.at && aqui.at < p.hasta) ?? null : null
                 const cortes = Array.from(new Set([l.ini, ...anclas.map(a => a.at), ...(lugar !== null ? [lugar] : [])])).sort((a, b) => a - b)
@@ -147,6 +151,7 @@ export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio
                 const trozos = cortes.map((desde, n) => ({ texto: l.txt.slice(desde - l.ini, (n + 1 < cortes.length ? cortes[n + 1] : l.fin) - l.ini), acorde: deAcorde(desde), marca: lugar === desde && !aqui?.antes }))
                 return (
                   <div key={i} data-linea={i}>
+                    {pdf?.linea[i] && <LineaPdf originales={pdf.linea[i]!} />}
                     <LineaConAcordes
                       className={ui.linea} linea={{ 'data-fin': l.fin, role: 'group', onClick: (e: React.MouseEvent) => alTocar(e.currentTarget as HTMLElement, e.target as Element, e.clientX, e.clientY), onKeyDown: (e: React.KeyboardEvent) => { if ((e.key === 'Enter' || e.key === ' ') && (e.target as Element).getAttribute('role') === 'button') { e.preventDefault(); alTocar(e.currentTarget as HTMLElement, e.target as Element, 0, 0) } } }}
                       trozos={aqui?.antes ? [{ texto: '', marca: true }, ...trozos] : trozos}
@@ -164,6 +169,10 @@ export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio
                   </div>
                 )
               })}
+              {pdf && (() => {
+                const ls = sec.lineas.map(i => est.lineas[i]), n = ls.length ? doc.anclas.filter(a => a.rev && a.at >= ls[0].ini && a.at <= ls[ls.length - 1].fin).length : 0
+                return pdf.aprobadas[k] && !n ? <p className={`${im.aprobar} ${im.aprobada}`} role="status">{T.parteAprobada}</p> : <button type="button" className={im.aprobar} data-aprobar="" aria-label={T.aprobarParteNombre(sec.nombre, n)} onClick={() => pdf.onAprobar(k)}>{T.aprobarParte}</button>
+              })()}
               {fin !== null && <button type="button" className={ui.agregar} onClick={() => elegir({ tipo: 'compas', fin, linea: lineas(fin).length, idx: null, obj: null })}>{T.agregarLineaAcordes}</button>}
             </section>
           )

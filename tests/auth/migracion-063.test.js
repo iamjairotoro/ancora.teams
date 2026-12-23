@@ -55,6 +55,7 @@ correr(async () => {
     assert.deepEqual(encontrados.sort(), [
       'components/canciones/CancionesPanel.tsx',            // navegador, sesión de administrador (/admin)
       'components/canciones/NuevaCancionMovil.tsx',         // navegador, sesión de administrador (/admin)
+      'components/canciones/importar/ImportarCancion.tsx', // navegador, sesión de administrador (/admin): el mismo cliente y el mismo botón que NuevaCancionMovil
       'components/canciones/escritorio/EditorCancionEscritorio.tsx', // navegador, sesión de administrador (/admin)
       'lib/admin/datosCancion.ts',                          // servidor, llave de servicio, requireOrgAdmin (autorizarCancion)
       'lib/admin/guardarAcordes.ts',                        // servidor, llave de servicio, requireOrgAdmin

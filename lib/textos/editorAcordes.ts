@@ -3,6 +3,7 @@ export const TEXTOS_EDITOR = {
   faltaTono: 'Para guardar con acordes, elige el tono de la canción',
   arregloAfectado: 'Este guardado afecta al arreglo de la canción. Revisa qué secciones y confirma.',
   sinRespaldo: 'No se pudo guardar el respaldo de la letra y el tono, así que no se cambió nada. Tus cambios siguen en el editor; vuelve a intentarlo y, si sigue igual, avisa a quien administra la app.',
+  yaTieneLetra: 'Esta canción ya tiene letra. Importar desde un PDF es solo para canciones sin letra, así que no se cambió nada.',
   huboCambios: 'Alguien más cambió esta canción. Recarga para ver los cambios.',
   guardadoIncompleto: 'No se pudo terminar de guardar. Tus cambios siguen en el editor; vuelve a intentarlo.',
   errorCarga: 'No se pudo abrir la canción para editar.',
@@ -110,6 +111,13 @@ export const TEXTOS_EDITOR = {
   revisarCuerpo: 'Puedes guardar así: la marca se conserva y la verás al volver a abrir la canción. Quien toca ve los acordes sin la marca.',
   revisarAhora: 'Revisar ahora',
   guardarAsi: 'Guardar así',
+  aprobarParte: '✓ Está bien', aprobarParteNombre: (parte: string, n: number) => `${parte || 'Parte'}: está bien${n ? `, con ${n === 1 ? 'su acorde' : `sus ${n} acordes`} por revisar` : ''}`,
+  parteAprobada: '✓ Revisada',
+  enElPdf: (texto: string) => `En el PDF: ${texto}`,
+  publicarTitulo: '¿Cómo la guardas?',
+  publicarCuerpo: 'Al publicarla, los músicos la ven y se puede usar en los servicios. En borrador solo la ve quien administra.',
+  publicar: 'Publicar',
+  guardarBorrador: 'Guardar borrador',
   tiposSeccion: { verso: 'Verso', precoro: 'Pre coro', coro: 'Coro', puente: 'Puente', interludio: 'Interludio', instrumental: 'Instrumental', tag: 'Tag', final: 'Final' },
   seccionDe: (nombre: string) => `Sección ${nombre}`,
   cambiarTipo: 'Cambiar a',
@@ -149,6 +157,7 @@ const CAMPOS_LEGIBLES: Record<string, string> = { secciones: 'los acordes', letr
 export function mensajeDeGuardado(estado: number, cuerpo: unknown): { texto: string; conflicto: boolean } {
   const c = cuerpo && typeof cuerpo === 'object' ? (cuerpo as Record<string, unknown>) : {}
   if (c.campo === 'respaldo') return { texto: TEXTOS_EDITOR.sinRespaldo, conflicto: false }
+  if (c.campo === 'importar') return { texto: TEXTOS_EDITOR.yaTieneLetra, conflicto: false }
   if (estado === 409) return { texto: TEXTOS_EDITOR.huboCambios, conflicto: true }
   if (estado === 401 || estado === 403) return { texto: TEXTOS_EDITOR.noAutorizado, conflicto: false }
   if (estado === 0) return { texto: TEXTOS_EDITOR.sinConexion, conflicto: false }

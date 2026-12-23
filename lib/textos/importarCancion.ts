@@ -1,0 +1,44 @@
+// Textos de «Canción nueva» y «Agregar letra» desde un PDF (canciones, etapa 7A). Le hablan de tú; cada error dice qué pasó y qué se puede hacer.
+import type { MotivoPdf } from '@/lib/importar/leerPdf'
+import type { CampoPdf } from '@/lib/importar/datosPdf'
+import { contar } from './plural'
+
+export const TEXTOS_IMPORTAR = {
+  tituloNueva: 'Nueva canción', tituloLetra: 'Agregar letra', cerrar: 'Cerrar', volver: 'Volver',
+  pregunta: '¿Cómo quieres empezar?',
+  elegirPdf: 'Elegir PDF', elegirPdfAyuda: 'Leemos la letra y los acordes, y tú los revisas antes de guardar.',
+  escribir: 'Escribir', escribirAyuda: 'Empieza en blanco y escribe parte por parte.',
+  notaPdf: 'El PDF se lee en tu teléfono. No se sube a ningún lado. Hasta 10 MB y 10 páginas.',
+  leyendo: 'Leyendo el PDF…',
+  pendienteTitulo: 'Dejaste una importación sin terminar', pendienteDe: (nombre: string) => (nombre ? `«${nombre}». Sigue donde quedó.` : 'Sigue donde quedó.'), continuar: 'Continuar', descartar: 'Descartar',
+  descartarTitulo: '¿Descartar la importación?', descartarCuerpo: 'Se pierde lo que habías revisado. El PDF no se toca.', cancelar: 'Cancelar',
+  tituloDatos: 'Lo que leímos',
+  resumen: (partes: number, lineas: number, acordes: number, dudosos: number) => `${contar(partes, 'parte', 'partes')} · ${contar(lineas, 'línea de letra', 'líneas de letra')} · ${acordes ? contar(acordes, 'acorde', 'acordes') : 'sin acordes'}${dudosos ? ` · ${dudosos} por revisar` : ''}`,
+  datosNueva: 'Confirma los datos', datosExistente: 'Datos de la canción',
+  completados: 'Estaban vacíos y se completan con el PDF:', nadaNuevo: 'El PDF no trae datos distintos a los que ya tienes.',
+  distintoTitulo: 'El PDF dice otra cosa', distintoAyuda: 'Si no eliges, se queda lo que ya tienes.', dejar: (v: string) => `Dejar ${v}`, usar: (v: string) => `Usar ${v} del PDF`,
+  tonoCambia: 'Los acordes suenan como en el PDF con cualquiera de los dos tonos.',
+  tonoSugerido: (t: string) => `El PDF no dice el tono. Por los acordes parece ${t}: confírmalo.`, tonoFalta: 'El PDF no dice el tono. Elígelo para seguir.',
+  masDatos: 'Título original, autor, traductor, CCLI, copyright',
+  repetirTitulo: 'Partes que solo traen el título', repetirAqui: 'Repetir aquí', noRepetir: 'No incluir',
+  repetirAyuda: (nombre: string, lugar: number) => `${nombre}, lugar ${lugar}: usa la misma letra de la otra ${nombre}.`, sinIgual: (nombre: string) => `${nombre}: no hay otra parte igual, así que queda sin letra. Puedes escribirla después.`,
+  sueltasTitulo: (n: number) => (n === 1 ? '1 línea que no usamos' : `${n} líneas que no usamos`), sueltasAyuda: 'Parecen créditos o el número de página. Si alguna es parte de la letra, agrégala.', agregarLinea: 'Agregar', lineaAgregada: '✓ Agregada',
+  revisar: 'Revisar letra y acordes', revisarLetra: 'Revisar letra', seguirRevisando: 'Seguir revisando',
+  errorCrear: 'No se pudo guardar la canción. Lo que revisaste sigue aquí: vuelve a intentarlo.', errorDatos: 'No se pudieron guardar los datos. Lo que revisaste sigue aquí: vuelve a intentarlo.', datosCambiaron: 'Alguien más cambió los datos de esta canción. Vuelve a la lista, ábrela de nuevo y elige «Continuar».',
+  errorAbrir: 'No se pudo abrir la canción. Revisa tu conexión y vuelve a intentarlo.', reintentar: 'Reintentar',
+  listoTitulo: 'Canción guardada', listoPublicada: 'Los músicos ya la ven.', listoBorrador: 'Quedó como borrador. La publicas desde la canción.',
+  adjuntoPregunta: '¿Guardas también el PDF como adjunto de la canción?', adjuntoSi: 'Guardar el PDF', adjuntoNo: 'No, gracias', adjuntoListo: 'El PDF quedó en los adjuntos.', listo: 'Listo',
+} as const
+
+export const ETIQUETA_CAMPO: Record<CampoPdf, string> = { nombre: 'Título', tono: 'Tono', bpm: 'BPM', compas: 'Compás', artista: 'Artista', original_title: 'Título original', autor: 'Autor (letra y música)', traductor: 'Traductor', ccli: 'CCLI', copyright: 'Copyright' }
+
+export const ERROR_PDF: Record<MotivoPdf | 'sinLetra', { titulo: string; cuerpo: string }> = {
+  noPdf: { titulo: 'Ese archivo no es un PDF', cuerpo: 'Elige un archivo PDF. No se creó nada.' },
+  grande: { titulo: 'El PDF es demasiado grande', cuerpo: 'Puede medir hasta 10 MB. No se creó nada.' },
+  paginas: { titulo: 'El PDF tiene demasiadas páginas', cuerpo: 'Puede tener hasta 10. Si es un cancionero, guarda aparte las páginas de esta canción. No se creó nada.' },
+  clave: { titulo: 'El PDF tiene contraseña', cuerpo: 'Guarda una copia sin contraseña y vuelve a elegirlo. No se creó nada.' },
+  danado: { titulo: 'No se pudo abrir el PDF', cuerpo: 'El archivo está dañado o incompleto. Prueba con otra copia. No se creó nada.' },
+  escaneado: { titulo: 'Este PDF es una imagen', cuerpo: 'Es una foto o un escaneo y no trae texto que se pueda leer. Usa el PDF original o elige «Escribir». No se creó nada.' },
+  sinLetra: { titulo: 'No encontramos letra en este PDF', cuerpo: 'Tiene texto, pero no parece una canción. Prueba con otro o elige «Escribir». No se creó nada.' },
+  lector: { titulo: 'No se pudo cargar el lector', cuerpo: 'Revisa tu conexión y vuelve a elegir el PDF. No se creó nada.' },
+}

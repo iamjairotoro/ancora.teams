@@ -75,7 +75,7 @@ async function intento(ancho, tema) {
     await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`, 'la lista de canciones'); await esperar(`document.fonts.status==='loaded'`, 'fuentes'); await sleep(300)
 
     // ═════ canción nueva: V1, C y V2 ═════
-    await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`); await esperar(V, 'la ventana «Nueva canción»'); await sleep(200)
+    await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`); await require(R + 'inicio-cancion.js').escribir(ev); await esperar(V, 'la ventana «Nueva canción»'); await sleep(200)
     await escribir(campo(V, 'Título'), T1); await elegir(campo(V, 'Tonalidad original', 'select'), 'F')
     await tocar('Crear y escribir la letra', btn(V, 'Crear y escribir')); await esperar(E, 'el editor de la canción nueva'); await esperar(`${E}.innerText.includes('Empieza por una parte')`, 'la tarjeta'); await sleep(300)
     const CAB = `${E}.querySelector('[class*="_estructuraCab__"]')`
@@ -125,21 +125,21 @@ async function intento(ancho, tema) {
     cs = await circulos(E); ok(cs.map(x => x.t).join() === 'V1,C,C,V2', `${et}: de 9 coros, quitando 7 quedan V1, C, C, V2`)
 
     // ═════ Guardar: la estructura viaja como `estructura` ═════
-    await tocar('Guardar', btn(E, 'Guardar')); await esperar(`window.__posts.length>=1`, 'la petición de guardado'); await sleep(300)
+    await tocar('Guardar', btn(E, 'Guardar')); await require(R + 'inicio-cancion.js').publicar(ev); await esperar(`window.__posts.length>=1`, 'la petición de guardado'); await sleep(300)
     let ps = await posts(), b = ps[0]
     ok(ps.length === 1 && Array.isArray(b.estructura) && !('arreglo' in b) && JSON.stringify(b.estructura) === JSON.stringify([{ indice: 0, repeat: 1 }, { indice: 1, repeat: 2 }, { indice: 2, repeat: 1 }]), `${et}: Guardar manda estructura = ${JSON.stringify(b.estructura)}`)
     await esperar(`!${E}`, 'que el editor se cierre')
 
     // ═════ con arreglo propio: la estructura guardada, de solo lectura ═════
     await tocar('canción «ZZ Borrador con arreglo»', `[...document.querySelectorAll('.anc-songRow')].find(r=>r.textContent.includes('ZZ Borrador con arreglo'))`)
-    await tocar('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`); const E3 = ED('ZZ Borrador con arreglo'); await esperar(`${E3}&&${E3}.innerText.includes('Empieza por una parte')`, 'el editor del borrador'); await sleep(300)
+    await tocar('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`); await require(R + 'inicio-cancion.js').escribir(ev); const E3 = ED('ZZ Borrador con arreglo'); await esperar(`${E3}&&${E3}.innerText.includes('Empieza por una parte')`, 'el editor del borrador'); await sleep(300)
     await tocar('Verso 1', tipo(`${E3}.querySelector('section')`, 'Verso 1')); await esperar(`${E3}.querySelector('textarea')`, 'el cuadro 3'); await send('Input.insertText', { text: lineas(3, 'con arreglo') }); await sleep(250)
     const ag3 = async (nombre, texto) => { await tocar('«+» de la tira', MAS(E3)); await esperar(SHEET, 'la hoja'); await tocar(nombre, tipo(`${SHEET}.querySelector('[role=group][aria-label="Parte nueva"]')`, nombre)); await send('Input.insertText', { text: texto }); await sleep(250) }
     await ag3('Coro', lineas(3, 'del coro del borrador'))
     cs = await circulos(E3); ok(cs.map(x => x.t).join() === 'V1,V1,C,V1' && cs.map(x => x.rep ? 'p' : '-').join('') === '-p-p', `${et}: con arreglo propio la tira muestra la estructura GUARDADA (${cs.map(x => x.t + (x.rep ? '*' : '')).join(' ')})`); await foto('estructura-arreglo-propio')
     cs = await circulos(E3); ok(cs[2].activa, `${et}: el círculo del coro recién agregado es el activo`); await tocar('círculo 3 (activa)', circ(E3, 2)); await esperar(MENU, 'el menú del borrador'); m = await menu(); ok(m.aviso.startsWith('Esta canción ya tiene un orden propio') && m.acciones.every(x => x[1]) && m.pos === 'Lugar 3 de 4 · aparece 1 vez', `${et}: con arreglo propio el menú sale todo apagado y con el aviso (${m.pos})`)
     await tocar('Cerrar', `${MENU}.querySelector('button[aria-label="Cerrar"]')`); await sleep(200)
-    await tocar('Guardar', btn(E3, 'Guardar')); await esperar(`window.__posts.length>=2`, 'la segunda petición'); ps = await posts(); ok(ps.length === 2 && !('arreglo' in ps[1]) && !('estructura' in ps[1]), `${et}: con arreglo propio el guardado NO manda estructura`)
+    await tocar('Guardar', btn(E3, 'Guardar')); await require(R + 'inicio-cancion.js').publicar(ev); await esperar(`window.__posts.length>=2`, 'la segunda petición'); ps = await posts(); ok(ps.length === 2 && !('arreglo' in ps[1]) && !('estructura' in ps[1]), `${et}: con arreglo propio el guardado NO manda estructura`)
 
     const e = await ev(`JSON.stringify(window.__escrituras)`).then(JSON.parse); ok(e.filter(x => x.m === 'POST').length === 1 && e.every(x => x.m === 'POST'), `${et}: en toda la prueba un insert de canción y ninguna otra escritura`)
     const errs = c.consola.filter(x => /EXCEPCIÓN|\[error\]/.test(x) && !/Failed to load resource|favicon/.test(x)); ok(errs.length === 0, `${et}: sin errores en la consola${errs.length ? ' — ' + errs[0].slice(0, 120) : ''}`)

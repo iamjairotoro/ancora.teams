@@ -62,14 +62,14 @@ async function intento(ancho, tema) {
 
     // ── un editor de una canción que YA existe: sin tira ──
     await tocar('canción «Cuán grande es Él»', `[...document.querySelectorAll('*')].find(e=>e.childElementCount===0&&e.textContent.trim()==='Cuán grande es Él')`)
-    await tocar('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`); await esperar(ED('Cuán grande es Él'), 'el editor de una canción que ya existe'); await sleep(500)
+    await tocar('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`); await require(R + 'inicio-cancion.js').escribir(ev); await esperar(ED('Cuán grande es Él'), 'el editor de una canción que ya existe'); await sleep(500)
     ok(await ev(`!${ED('Cuán grande es Él')}.querySelector('ul[aria-label="Partes de la canción"]')&&!${ED('Cuán grande es Él')}.querySelector('button[aria-label="Agregar una parte"]')&&${ED('Cuán grande es Él')}.innerText.includes('Cancelar')`), `${et}: el editor de una canción que ya existe NO tiene tira ni «+» (y sigue con «Cancelar»)`)
     await tocar('Cancelar', btn(ED('Cuán grande es Él'), '‹ Cancelar')); await esperar(`!${ED('Cuán grande es Él')}`, 'que se cierre ese editor')
     await tocar('‹ Canciones', `document.querySelector('button[aria-label="Canciones"], .anc-back, [class*="back"]')||[...document.querySelectorAll('button')].find(b=>/Canciones/.test(b.textContent)&&b.textContent.length<20)`).catch(() => {})
     await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`, 'volver a la lista')
 
     // ── crear la canción de prueba ──
-    await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`); await esperar(V, 'la ventana «Nueva canción»'); await sleep(200)
+    await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`); await require(R + 'inicio-cancion.js').escribir(ev); await esperar(V, 'la ventana «Nueva canción»'); await sleep(200)
     await escribir(campo(V, 'Título'), T); await elegir(campo(V, 'Tonalidad original', 'select'), 'F')
     await tocar('Crear y escribir la letra', btn(V, 'Crear y escribir')); await esperar(E, 'el editor de la canción nueva'); await esperar(`${E}.innerText.includes('Empieza por una parte')`, 'la tarjeta'); await sleep(300)
 
@@ -118,7 +118,7 @@ async function intento(ancho, tema) {
     await send('Input.insertText', { text: 'Una línea del segundo coro' }).catch(() => {}); await sleep(200)
 
     // ── Guardar: una petición ──
-    await tocar('Guardar', btn(E, 'Guardar')); await esperar(`window.__posts.length>=1`, 'la petición de guardado'); await sleep(300)
+    await tocar('Guardar', btn(E, 'Guardar')); await require(R + 'inicio-cancion.js').publicar(ev); await esperar(`window.__posts.length>=1`, 'la petición de guardado'); await sleep(300)
     const posts = await ev(`JSON.stringify(window.__posts)`).then(JSON.parse), b = posts[0]
     ok(posts.length === 1 && JSON.stringify(b.secciones.map(s => s.nombre)) === JSON.stringify(['VERSO 1', 'CORO', 'VERSO 2', 'PUENTE', 'INTERLUDIO', 'FINAL', 'CORO 2']), `${et}: Guardar envía UNA petición con las siete partes del texto (${b.secciones.map(s => s.codigo).join(' ')})`)
     const e = await escrituras(); ok(e.filter(x => x.m === 'POST').length === 1 && e.every(x => x.m === 'POST'), `${et}: en toda la prueba un solo insert de canción y ninguna otra escritura`)

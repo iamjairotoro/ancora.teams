@@ -21,6 +21,8 @@ import { useUsuarioId } from '@/lib/AuthGateContext'
 import { almacenLocal, borrarBorrador, decidirBorrador, hayCambios, guardarBorrador, leerBorrador, RETRASO_BORRADOR_MS, type Borrador } from '@/lib/borradorCancion'
 import { useTecladoPantalla } from '../useTecladoHoja'
 import ModoAcordes from './ModoAcordes'
+import { alinearOriginales } from '@/lib/importar/cancionPdf'
+import type { Revision } from '@/lib/importar/borradorImportar'
 import ModoLetra from './ModoLetra'
 import { useEdicionLetra } from './useEdicionLetra'
 import le from './modo-letra.module.css'
@@ -28,11 +30,16 @@ import ui from './editor-cancion-movil.module.css'
 
 type Cargado = { arregloPropio?: boolean; estructuraGuardada?: { indice: number; repeat: number }[] | null; tono: string; letra: string; origen: 'formato2' | 'pendiente' | 'formato1' | 'ninguno'; secciones: any[][] | null; sinConvertir: number; huella: string; guardadas?: { letra: string; secciones: any[][] | null; nSecciones: number; sinConvertir: number } | null; actual?: ActualGuardado }
 // `nueva` (opcional): el editor de una canción NUEVA (paso B de «Nueva canción»): cabecera «‹ Datos» con «Tono · bpm · Editar datos», tarjeta «Empieza por una parte» mientras no hay texto y hoja «Agregar parte». Sin ella, el editor es el de siempre.
-type Props = { songId: string; titulo: string; onCerrar: () => void; onGuardado: () => void; nueva?: { bpm: number | null; tono?: string | null; onDatos: () => void } }
+type Props = { songId: string; titulo: string; onCerrar: () => void; onGuardado: () => void; nueva?: { bpm: number | null; tono?: string | null; onDatos: () => void }
+  /** La canción todavía es un borrador (o aún no existe): al guardar se elige «Publicar» o «Guardar borrador». */
+  borrador?: boolean
+  /** Revisar una importación (PDF): el editor no lee ni escribe en el servidor; recibe lo leído, avisa cada cambio y guarda con `onGuardar` (null = guardada; si no, el mensaje de error). El tono se cambia en «Datos». */
+  importado?: { inicial: Revision; onCambio: (c: Contenido) => void; onGuardar: (c: Contenido, publicar: boolean) => Promise<string | null> } }
+type Contenido = Pick<Revision, 'doc' | 'propia' | 'revisadas'>
 
 const firma = (a: Afectada[]) => a.map(x => `${x.codigo}:${x.motivo}`).join('|')
 
-export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardado, nueva }: Props) {
+export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardado, nueva, borrador = false, importado }: Props) {
   const uid = useRef<string | null>(null)      // el borrador es de ESTA persona (la clave lleva su id): sin sesión lista no hay borrador
   uid.current = useUsuarioId()
   const [estado, setEstado] = useState<'cargando' | 'error' | 'listo'>('cargando')
@@ -46,7 +53,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   const [conflicto, setConflicto] = useState(false)
   const [modo, setModo] = useState<'texto' | 'acordes'>('acordes')            // un solo modo a la vez: Acordes (carril y panel) o Texto (teclado y encabezados)
   const [notacion, setNotacion] = useState<'american' | 'number'>('american')   // solo cómo se ven los acordes (ABC o 123); no se guarda
-  const [dialogo, setDialogo] = useState<null | { tipo: 'salir' } | { tipo: 'eliminar'; k: number; nombre: string; n: number } | { tipo: 'tono'; a: string } | { tipo: 'guardar'; resumen: Resumen } | { tipo: 'revisar'; n: number; conArreglo: boolean }>(null)
+  const [dialogo, setDialogo] = useState<null | { tipo: 'salir' } | { tipo: 'eliminar'; k: number; nombre: string; n: number } | { tipo: 'tono'; a: string } | { tipo: 'guardar'; resumen: Resumen } | { tipo: 'revisar'; n: number; conArreglo: boolean } | { tipo: 'salida'; n: number; conArreglo: boolean }>(null)
   const [arregloOk, setArregloOk] = useState<string | null>(null)          // las secciones del arreglo cuyo cambio ya se confirmó (su firma)
   const [quitados, setQuitados] = useState<string | null>(null)
   const [guardadasCargadas, setGuardadasCargadas] = useState(false)
@@ -111,7 +118,12 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   }, [doc])
   useTecladoPantalla(raizRef)      // con el teclado abierto, la pantalla entera ocupa justo la zona visible (también si Safari desplazó la vista): la fila de encabezados y «Acordes» quedan pegadas sobre el teclado
 
+  // Revisar una importación: lo leído del PDF ya viene hecho, sin pedir nada al servidor.
+  const imp = useRef(importado); imp.current = importado
+  const [revisadas, setRevisadas] = useState<string[]>(importado?.inicial.revisadas ?? [])
   const cargar = useCallback(async () => {
+    const i = imp.current?.inicial
+    if (i) { setCarga({ tono: i.tono, letra: '', origen: 'ninguno', secciones: null, sinConvertir: 0, huella: '' }); setHist(nuevoHistorial(i.doc)); setTono(i.tono); setPropia(i.propia); setInicial({ doc: i.doc, tono: i.tono }); setEstado('listo'); return }
     flushRef.current?.()      // lo escrito hasta ahora queda en el borrador ANTES de releer del servidor (p. ej. «Reintentar» tras un conflicto): si la canción cambió, la persona elige y no pierde nada
     setEstado('cargando'); setError(null); setConflicto(false); setRecuperado(false); setBorradorAjeno(null)
     try {
@@ -134,19 +146,22 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
 
   const sucio = useMemo(() => !!inicial && hayCambios({ ...inicial, propia: null }, { doc, tono, propia: propia as string[] | null }), [inicial, doc, tono, propia])
   // Borrador automático (lib/borradorCancion.ts): con un pequeño retraso al escribir y al ocultarse la página. Nunca toca el servidor.
-  const vivo = useRef({ sucio, doc, tono, propia, huella: carga?.huella ?? null, pausa: !!borradorAjeno })
-  vivo.current = { sucio, doc, tono, propia, huella: carga?.huella ?? null, pausa: !!borradorAjeno }
+  const vivo = useRef({ sucio, doc, tono, propia, revisadas, huella: carga?.huella ?? null, pausa: !!borradorAjeno })
+  vivo.current = { sucio, doc, tono, propia, revisadas, huella: carga?.huella ?? null, pausa: !!borradorAjeno }
   const flush = useCallback(() => {
     const v = vivo.current
-    if (cerrado.current || v.pausa || !v.sucio) return
+    if (cerrado.current) return
+    if (imp.current) { if (v.huella !== null) imp.current.onCambio({ doc: v.doc, propia: v.propia as string[] | null, revisadas: v.revisadas }); return }
+    if (v.pausa || !v.sucio) return
     guardarBorrador(almacenLocal(), uid.current, { v: 1, songId, doc: v.doc, tono: v.tono, propia: v.propia as string[] | null, en: Date.now(), base: v.huella })
   }, [songId])
   flushRef.current = flush
   useEffect(() => {
     if (estado !== 'listo' || borradorAjeno || cerrado.current) return
+    if (imp.current) { const t = setTimeout(flush, RETRASO_BORRADOR_MS); return () => clearTimeout(t) }
     if (!sucio) { borrarBorrador(almacenLocal(), uid.current, songId); return }
     const t = setTimeout(flush, RETRASO_BORRADOR_MS); return () => clearTimeout(t)
-  }, [doc, tono, propia, sucio, estado, borradorAjeno, flush, songId])
+  }, [doc, tono, propia, revisadas, sucio, estado, borradorAjeno, flush, songId])
   useEffect(() => {
     const oculta = () => { if (document.visibilityState === 'hidden') flush() }
     document.addEventListener('visibilitychange', oculta); window.addEventListener('pagehide', flush)
@@ -156,7 +171,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   const usarBorrador = () => { const b = borradorAjeno; if (!b) return; setHist(registrar(nuevoHistorial(inicial?.doc ?? docVacio()), b.doc)); setTono(b.tono); setPropia(b.propia); setBorradorAjeno(null); setRecuperado(true) }
   const usarGuardado = () => { borrarBorrador(almacenLocal(), uid.current, songId); setBorradorAjeno(null) }
   useEffect(() => {
-    if (!sucio) return
+    if (!sucio || imp.current) return      // una importación ya está guardada en el teléfono
     const f = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
     window.addEventListener('beforeunload', f); return () => window.removeEventListener('beforeunload', f)
   }, [sucio])
@@ -184,6 +199,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   useEffect(() => { if (error && error !== T.faltaTono) errorRef.current?.focus() }, [error])
   const salirDe = nueva ? nueva.onDatos : onCerrar       // en una canción nueva, «‹ Datos» vuelve a la ventana de datos
   const salir = () => { cerrado.current = true; borrarBorrador(almacenLocal(), uid.current, songId); salirDe() }      // salir = descartar lo escrito (si había cambios, antes se pidió confirmar): el borrador se va con ello
+  const volverADatos = () => { flush(); cerrado.current = true; salirDe() }      // en una importación no se pierde nada: lo revisado queda en el teléfono
   const cancelar = () => (sucio ? setDialogo({ tipo: 'salir' }) : salir())
   const vacioNueva = !!nueva && !doc.texto.trim()      // canción nueva sin nada escrito: tarjeta «Empieza por una parte»
   // Agrega la parte al final del documento y pasa al texto, con el cursor listo para escribir su letra.
@@ -277,44 +293,64 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
     c.addEventListener('scroll', alDesplazar, { passive: true }); c.addEventListener('focusin', alDesplazar); return () => { c.removeEventListener('scroll', alDesplazar); c.removeEventListener('focusin', alDesplazar); if (raf) cancelAnimationFrame(raf) }
   }, [nueva, estado, modo, vacioNueva])
 
+  // Al revisar una importación: la línea del PDF que va con cada línea, y las partes ya aprobadas («Está bien» quita todas las dudas de la parte en un solo paso; se puede deshacer).
+  const pdf = useMemo(() => {
+    if (!importado) return undefined
+    const e = estructura(doc.texto), indices = e.secciones.reduce<number[]>((a, x) => a.concat(x.lineas), []), o = alinearOriginales(importado.inicial.originales, indices.map(i => e.lineas[i].txt)), linea: (typeof o)[number][] = []
+    indices.forEach((i, n) => { linea[i] = o[n] })
+    const claves = clavesDeLasPartes(e.secciones.map(x => x.nombre))
+    return { linea, aprobadas: claves.map(c => revisadas.indexOf(c) >= 0), onAprobar: (k: number) => {
+      const ls = e.secciones[k].lineas.map(i => e.lineas[i]), dentro = (at: number) => ls.some(l => at >= l.ini && at <= l.fin)
+      if (doc.anclas.some(a => a.rev && dentro(a.at))) setHist(h => registrar(h, { ...doc, anclas: doc.anclas.map(a => (a.rev && dentro(a.at) ? { at: a.at, acorde: a.acorde } : a)) }))
+      setRevisadas(v => (v.indexOf(claves[k]) >= 0 ? v : [...v, claves[k]]))
+    } }
+  }, [importado?.inicial.originales, doc, revisadas])      // eslint-disable-line react-hooks/exhaustive-deps
+
   // Con letra o secciones ya guardadas se muestra, antes de escribir nada, qué va a cambiar; se confirma una vez por apertura del editor.
   const pedirGuardar = () => {
     if (!carga || guardando) return
+    if (importado) { preguntar(false); return }
     if (!sucio && carga.origen !== 'pendiente') { cerrado.current = true; onCerrar(); return }      // nada cambió: se cierra sin enviar nada. Un guardado anterior a medias ('pendiente') sí se envía: es lo que lo termina
     if (!tono) { setError(T.faltaTono); selectRef.current?.focus(); return }
     const r = carga.actual ? resumenDeCambios({ ...carga.actual, letra: carga.letra }, { letra: doc.texto, secciones: aSecciones(doc) }) : null
     const sinConfirmarArreglo = !!r && r.afectadas.length > 0 && firma(r.afectadas) !== arregloOk       // si el cambio afecta al arreglo, se pide aunque ya se haya confirmado otro resumen
     if (r && ((r.hayContenido && !confirmado) || sinConfirmarArreglo)) { setDialogo({ tipo: 'guardar', resumen: r }); return }
-    const n = porRevisar(doc); if (n) { setDialogo({ tipo: 'revisar', n, conArreglo: !!r && r.afectadas.length > 0 }); return }      // se puede guardar así; se avisa cuántos quedan (en el resumen de arriba, si se mostró)
-    void guardar(!!r && r.afectadas.length > 0)
+    preguntar(!!r && r.afectadas.length > 0)
   }
-  const guardar = async (confirmarArreglo = false) => {
-    if (!carga || guardando) return
+  // Lo último antes de guardar: en un borrador, cómo sale (con el aviso de lo que falta revisar); en una publicada, solo ese aviso, si falta algo.
+  const preguntar = (conArreglo: boolean, avisado = false) => {
+    const n = porRevisar(doc)
+    if (borrador) setDialogo({ tipo: 'salida', n, conArreglo }); else if (n && !avisado) setDialogo({ tipo: 'revisar', n, conArreglo }); else void guardar(conArreglo)
+  }
+  const enCurso = useRef(false)      // dos toques en el mismo instante: `guardando` todavía no cambió; esto sí
+  const guardar = async (confirmarArreglo = false, publicar = true) => {
+    if (!carga || guardando || enCurso.current) return
     if (!tono) { setError(T.faltaTono); selectRef.current?.focus(); return }
-    setGuardando(true); setError(null); setConflicto(false)
+    enCurso.current = true; setGuardando(true); setError(null); setConflicto(false)
+    if (importado) { const e = await importado.onGuardar({ doc, propia: propia as string[] | null, revisadas }, publicar); if (e) { setError(e); setGuardando(false); enCurso.current = false } else cerrado.current = true; return }
     const entradas = nueva && !carga.arregloPropio ? estructuraParaGuardar(pasos, nombresPartes) : undefined      // la estructura solo viaja en el editor de una canción nueva y sin arreglo propio (y solo si no es la de por defecto); el servidor decide si la escribe
     try {
-      const r = await fetch('/api/admin/canciones/acordes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ songId, tono, letra: doc.texto, secciones: aSecciones(doc), base: carga.huella, ...(confirmarArreglo ? { confirmarArreglo: true } : {}), ...(entradas ? { estructura: entradas } : {}) }) })
+      const r = await fetch('/api/admin/canciones/acordes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ songId, tono, letra: doc.texto, secciones: aSecciones(doc), base: carga.huella, ...(confirmarArreglo ? { confirmarArreglo: true } : {}), ...(borrador && !publicar ? { conservarBorrador: true } : {}), ...(entradas ? { estructura: entradas } : {}) }) })
       const j = await r.json().catch(() => null)
       if (r.ok) { cerrado.current = true; borrarBorrador(almacenLocal(), uid.current, songId); onGuardado(); return }
       if (r.status === 409 && j?.campo === 'arreglo' && Array.isArray(j.afectadas)) {          // el servidor se adelantó a la pantalla: el mismo resumen, con lo que él encontró
         const afectadas = (j.afectadas as Afectada[]).filter(x => x && typeof x.codigo === 'string' && typeof x.nombre === 'string' && Number.isFinite(x.entradas) && (x.motivo === 'baja' || x.motivo === 'cambia'))
         const base = carga.actual ? resumenDeCambios({ ...carga.actual, letra: carga.letra }, { letra: doc.texto, secciones: aSecciones(doc) }) : null
-        if (base && afectadas.length) { setDialogo({ tipo: 'guardar', resumen: { ...base, afectadas } }); setGuardando(false); return }
+        if (base && afectadas.length) { setDialogo({ tipo: 'guardar', resumen: { ...base, afectadas } }); setGuardando(false); enCurso.current = false; return }
       }
       const m = mensajeDeGuardado(r.status, j)
       if (m.conflicto) setConflicto(true)
       setError(m.texto)
     } catch { setError(mensajeDeGuardado(0, null).texto) }
-    setGuardando(false)
+    setGuardando(false); enCurso.current = false
   }
 
   return (
     <div ref={raizRef} className={ui.raiz} data-sin-toque="" role="dialog" aria-modal="true" aria-label={titulo}>
       <div className={ui.cab}>
-        <button type="button" className={ui.texto} onClick={cancelar}>‹ {nueva ? TEXTOS_NUEVA.datos : T.cancelar}</button>
+        <button type="button" className={ui.texto} onClick={importado ? volverADatos : cancelar}>‹ {nueva ? TEXTOS_NUEVA.datos : T.cancelar}</button>
         {nueva ? (
-          <div className={ui.titulos}><h2>{titulo}</h2><button type="button" className={ui.subtitulo} onClick={cancelar}>{subtituloEditor(estado === 'listo' ? tono : (nueva.tono ?? ''), nueva.bpm)}</button></div>
+          <div className={ui.titulos}><h2>{titulo}</h2><button type="button" className={ui.subtitulo} onClick={importado ? volverADatos : cancelar}>{subtituloEditor(estado === 'listo' ? tono : (nueva.tono ?? ''), nueva.bpm)}</button></div>
         ) : <h2>{titulo}</h2>}
         <button type="button" className={`${ui.texto} ${ui.guardar}`} onClick={pedirGuardar} disabled={estado !== 'listo' || guardando || vacioNueva}>{guardando ? T.guardando : T.guardar}</button>
       </div>
@@ -346,12 +382,12 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
           <span className={le.sitio} role="status">{nRevisar > 0 && tono && <button type="button" className={le.pildora} aria-label={T.porRevisarNombre(nRevisar)} onClick={irADudoso}>{T.porRevisarCorto(nRevisar)}</button>}</span>
           <button type="button" className={ui.modoTexto} aria-pressed={modo === 'texto'} onClick={() => cambiarModo(modo === 'texto' ? 'acordes' : 'texto')}>{modo === 'texto' ? T.volverAcordes : T.modoTexto}</button>
           <span className={ui.salto} aria-hidden="true" />
-          <label className={`${ui.tono} ${!tono ? ui.sinTono : ''}`}>{T.tono}
+          {!importado && <label className={`${ui.tono} ${!tono ? ui.sinTono : ''}`}>{T.tono}
             <select ref={selectRef} value={tono} onChange={e => pedirTono(e.target.value)} aria-label={T.tono}>
               <option value="">{T.sinTono}</option>
               {TONOS.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
-          </label>
+          </label>}
           <div className={ui.notacion} role="group" aria-label={T.notacion}>
             <button type="button" aria-pressed={notacion === 'american'} onClick={() => setNotacion('american')}>{T.notacionLetras}</button>
             <button type="button" aria-pressed={notacion === 'number'} onClick={() => setNotacion('number')}>{T.notacionGrados}</button>
@@ -370,7 +406,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
               <ModoLetra doc={doc} letra={letra} tono={tono} notacion={notacion} usos={nueva ? usosPorParte : usosGuardados} resaltada={resaltada} onCambio={(d, x) => { setHist(h => registrar(h, d)); setQuitados(x ?? null); setError(null) }} onDeshacer={alDeshacer} onRehacer={alRehacer} />
             )}
             {modo === 'acordes' && (tono
-              ? <ModoAcordes doc={doc} tono={tono} notacion={notacion} usos={nueva ? usosPorParte : usosGuardados} pedido={pedido} onSel={alElegir} rastro={rastro} onCambio={(d, aviso) => { setHist(h => registrar(h, d)); setQuitados(aviso ?? null); setError(null) }} />
+              ? <ModoAcordes doc={doc} tono={tono} notacion={notacion} usos={nueva ? usosPorParte : usosGuardados} pedido={pedido} onSel={alElegir} rastro={rastro} pdf={pdf} onCambio={(d, aviso) => { setHist(h => registrar(h, d)); setQuitados(aviso ?? null); setError(null) }} />
               : <p className={ui.error} role="status">{T.faltaTono}</p>)}
             </>}
           </>
@@ -414,7 +450,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
                 <p>{T.resumenRespaldo}</p>
                 <div className={ui.botones}>
                   <button type="button" onClick={() => setDialogo(null)}>{T.seguirEditando}</button>
-                  <button type="button" className={ui.principal} onClick={() => { const r = dialogo.resumen, conArreglo = r.afectadas.length > 0; setDialogo(null); setConfirmado(true); if (conArreglo) setArregloOk(firma(r.afectadas)); void guardar(conArreglo) }}>{dialogo.resumen.afectadas.length ? T.arregloConfirmar : T.resumenGuardar}</button>
+                  <button type="button" className={ui.principal} onClick={() => { const r = dialogo.resumen, conArreglo = r.afectadas.length > 0; setDialogo(null); setConfirmado(true); if (conArreglo) setArregloOk(firma(r.afectadas)); preguntar(conArreglo, true) }}>{dialogo.resumen.afectadas.length ? T.arregloConfirmar : T.resumenGuardar}</button>
                 </div>
               </>
             ) : dialogo.tipo === 'revisar' ? (
@@ -424,6 +460,18 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
                 <div className={ui.botones}>
                   <button type="button" onClick={() => { setDialogo(null); irADudoso() }}>{T.revisarAhora}</button>
                   <button type="button" className={ui.principal} onClick={() => { const { conArreglo } = dialogo; setDialogo(null); void guardar(conArreglo) }}>{T.guardarAsi}</button>
+                </div>
+              </>
+            ) : dialogo.tipo === 'salida' ? (
+              <>
+                <h3 id="ed-dlg-t">{T.publicarTitulo}</h3>
+                <p>{T.publicarCuerpo}</p>
+                {dialogo.n > 0 && <p><b>{T.revisarTitulo(dialogo.n)}.</b> {T.revisarCuerpo}</p>}
+                <div className={ui.botones}>
+                  <button type="button" onClick={() => setDialogo(null)}>{T.seguirEditando}</button>
+                  {dialogo.n > 0 && <button type="button" onClick={() => { setDialogo(null); irADudoso() }}>{T.revisarAhora}</button>}
+                  <button type="button" onClick={() => { const { conArreglo } = dialogo; setDialogo(null); void guardar(conArreglo, false) }}>{T.guardarBorrador}</button>
+                  <button type="button" className={ui.principal} onClick={() => { const { conArreglo } = dialogo; setDialogo(null); void guardar(conArreglo, true) }}>{T.publicar}</button>
                 </div>
               </>
             ) : dialogo.tipo === 'eliminar' ? (

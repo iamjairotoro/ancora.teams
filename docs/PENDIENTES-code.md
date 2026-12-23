@@ -2509,4 +2509,14 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 - **Escritorio:** abre y guarda conservando la marca, pero no la muestra ni permite confirmarla.
 - **Espacios que sostienen un acorde antes de la línea:** no se muestran en Letra ni se borran al corregir.
 - **Pendiente de probar en un iPhone real:** autocorrección, dictado, teclado y VoiceOver (aquí se simularon en Chrome).
-- **Propuesta sin construir — A♯ / B♭:** ver la respuesta de la etapa 4; la regla vive en `lib/acordes.ts` (`usaBemoles`, `nota`) y `lib/chords.ts`.
+- **Escritura A♯ / B♭: tabla hecha (`docs/escritura-acordes.html`), sin aplicar.** La revisa una persona de Alabanza; la regla no se toca hasta que Claudia confirme. Quedan cuatro preguntas abiertas en la tabla (sobre todo el segundo grado bajado mayor).
+
+## Canciones en el teléfono — etapa 7A «Importar un PDF» (rama `canciones-movil`, diciembre 2026)
+- «+ Agregar canción» y «Agregar letra» (solo teléfono) abren un inicio con «Elegir PDF» y «Escribir». «Pegar» es la 7B y no se muestra.
+- El PDF se lee en el teléfono (`lib/importar/`, pdf.js se descarga solo al elegir un archivo). Solo canciones nuevas o sin letra: el servidor responde 409 (`campo: 'importar'`) si ya tiene letra o partes.
+- Las indicaciones viajan como `{ texto, nota: true }` dentro de una línea de compases. Se ven donde se ven los acordes. **El código anterior muestra la nota, pero su servidor no deja guardar esa canción:** hasta que esto esté en main, una canción importada con nota desde la rama no se puede volver a guardar desde producción.
+- El portal en escritorio muestra solo la letra, igual que antes: ahí no hay acordes ni notas.
+- La pregunta «Publicar» / «Guardar borrador» sale para toda canción en borrador del editor del teléfono, también la escrita a mano.
+- Si se cierra a mitad y se recupera, el archivo ya no está en memoria y al final no se ofrece guardarlo como adjunto (se puede subir desde «Adjuntos»).
+- El guardado sigue siendo en varios pasos: si se corta, se reintenta y termina igual (probado cortando en cada escritura). «Todo o nada» llega con la etapa 5.
+- Pruebas: `tests/portal/importar-cancion.test.js`, `tests/e2e-menus/importar-cancion.js`, mutaciones `canciones-movil-e7a.json`. Los PDF reales solo con `scripts/canciones/contar-pdf.js <carpeta>` (imprime conteos, nunca letra).

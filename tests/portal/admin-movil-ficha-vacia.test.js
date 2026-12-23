@@ -44,7 +44,7 @@ correr(async () => {
 
   await prueba('ficha: el estado vacío del teléfono sale cuando no hay hoja con acordes ni letra y la ruta ya respondió; «Agregar letra» = la acción de siempre (abrir la edición) y «Subir archivos» = la pantalla de Adjuntos (la misma del botón «Adjuntos»)', () => {
     const p = leer('components/canciones/CancionesPanel.tsx')
-    assert.match(p, /telefono && !\(selectedSong\.letra\|\|''\)\.trim\(\) \? \(\s*<FichaVacia puedeEditar=\{!!isAdmin\} onAgregarLetra=\{\(\)=>editar\(selectedSong\)\} onSubirArchivos=\{\(\)=>setAttachmentsFor\(selectedSong\)\} \/>/)
+    assert.match(p, /telefono && !\(selectedSong\.letra\|\|''\)\.trim\(\) \? \(\s*<FichaVacia puedeEditar=\{!!isAdmin\} onAgregarLetra=\{\(\)=>setEmpezar\(\{ cancion: selectedSong \}\)\} onSubirArchivos=\{\(\)=>setAttachmentsFor\(selectedSong\)\} \/>/)
     assert.ok(p.includes('isAdmin={isAdmin} onAddLyrics={()=>editar(selectedSong)}'), 'LyricSheet: «Agregar letra» abre la edición (en escritorio con administración, el editor nuevo; si no, la de siempre)'); assert.ok(p.includes('onClick={()=>setAttachmentsFor(selectedSong)}'), 'el botón «Adjuntos» sigue abriendo la misma pantalla')
     assert.ok(p.includes("import FichaVacia from './FichaVacia'") && p.includes("import FichaBorrador from './FichaBorrador'")) })
 

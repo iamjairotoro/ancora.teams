@@ -53,7 +53,7 @@ async function intento(ancho, tema) {
     paso = 'abrir /portal/t65'; await send('Page.navigate', { url: B + '/portal/t65' }); await sleep(600)
     paso = 'abrir /admin?tab=canciones'; await ev(`localStorage.clear();sessionStorage.clear();localStorage.setItem('__rol','admin')`); await send('Page.navigate', { url: B + '/admin?tab=canciones' })
     await clic('canción «Cuán grande es Él»', `[...document.querySelectorAll('*')].find(e=>e.childElementCount===0&&e.textContent.trim()==='Cuán grande es Él')`)
-    await clic('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`)
+    await clic('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`); await require(R + 'inicio-cancion.js').escribir(ev);
     await esperar(`document.querySelectorAll('[role=dialog] [data-fin]').length>=2`, 'las líneas del modo Acordes'); await esperar(`document.fonts.status==='loaded'`, 'fuentes cargadas'); await sleep(300)
     ok((await ev(`[...document.querySelectorAll('[role=dialog] button')].filter(b=>b.textContent.trim()==='+ Línea de acordes').length`)) === 2, `${et}: cada sección ofrece «+ Línea de acordes»`)
 

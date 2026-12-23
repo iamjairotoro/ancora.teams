@@ -1,0 +1,45 @@
+/* Importar una canción desde un PDF (teléfono, etapa 7A). La hoja, los campos y los botones son los de «Nueva canción» (nueva-cancion-movil.module.css); aquí, solo lo que falta. Solo tokens --anc-*; todo lo que se toca mide 44 px o más. */
+.pregunta{ margin:6px 0 14px; color:var(--anc-ink-2); font-size:var(--fs-1rem); font-weight:var(--w-fuerte); }
+.opcion{ display:flex; align-items:center; gap:14px; box-sizing:border-box; width:100%; min-height:76px; margin:0 0 12px; padding:14px 16px; border:0; border-radius:18px; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; text-align:left; cursor:pointer; }
+.opcion > svg{ flex:none; color:var(--anc-modo-ink); }
+.opcion span{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+.opcion b{ font-size:var(--fs-1rem); font-weight:var(--w-negrita); }
+.opcion small{ color:var(--anc-ink-2); font-size:var(--fs-p875rem); line-height:1.35; }
+.opcion:disabled{ opacity:.55; cursor:default; }
+.opcion:focus-visible, .elige label:focus-within, .boton:focus-visible{ outline:2px solid var(--anc-modo-ink); outline-offset:2px; }
+.oculto{ position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.nota{ margin:2px 2px 14px; color:var(--anc-ink-3); font-size:var(--fs-p8125rem); line-height:1.45; }
+.caja{ margin:0 0 14px; padding:14px; border-radius:16px; box-shadow:inset 0 0 0 1px var(--anc-line); }
+.caja h3{ margin:0 0 4px; font-size:var(--fs-p9375rem); font-weight:var(--w-negrita); }
+.caja p{ margin:0 0 10px; color:var(--anc-ink-2); font-size:var(--fs-p875rem); line-height:1.45; }
+.caja p:last-child{ margin-bottom:0; }
+.mal{ background:var(--anc-sunk); box-shadow:inset 0 0 0 1px var(--anc-modo-ink); }
+.mal:focus-visible{ outline:2px solid var(--anc-modo-ink); outline-offset:2px; }
+.acciones{ display:flex; flex-wrap:wrap; gap:8px; }
+.boton{ min-height:44px; padding:0 16px; border:0; border-radius:999px; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-size:var(--fs-p9375rem); font-weight:var(--w-negrita); cursor:pointer; }
+.boton[aria-pressed="true"], .fuerte{ background:var(--anc-ink); color:var(--anc-bg); }
+.resumen{ margin:0 0 16px; color:var(--anc-ink); font-size:var(--fs-1rem); font-weight:var(--w-negrita); line-height:1.4; }
+.titulo{ margin:4px 0 8px; font-size:var(--fs-p9375rem); font-weight:var(--w-negrita); }
+.lista{ margin:0; padding:0; list-style:none; }
+.lista li{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; padding:6px 0; border-top:1px solid var(--anc-line); color:var(--anc-ink-2); font-size:var(--fs-p875rem); line-height:1.4; }
+.lista li > span{ min-width:0; overflow-wrap:anywhere; }
+.lista li > .boton{ flex:none; }
+.elige{ margin:0 0 12px; padding:0; border:0; min-width:0; }
+.elige legend{ padding:0 0 6px; color:var(--anc-ink-2); font-size:var(--fs-p875rem); font-weight:var(--w-fuerte); }
+.elige label{ display:flex; align-items:center; gap:10px; min-height:44px; margin:0 0 6px; padding:6px 12px; border-radius:12px; background:var(--anc-sunk); color:var(--anc-ink); font-size:var(--fs-p9375rem); cursor:pointer; }
+.elige label > span{ min-width:0; overflow-wrap:anywhere; }
+.elige input{ flex:none; width:20px; height:20px; margin:0; accent-color:var(--anc-modo-ink); }
+.centro{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; min-height:220px; color:var(--anc-ink-2); font-size:var(--fs-1rem); font-weight:var(--w-fuerte); text-align:center; }
+.centro h3{ margin:0; color:var(--anc-ink); font-size:var(--fs-1p0625rem); }
+.centro p{ margin:0; font-size:var(--fs-p9375rem); line-height:1.45; }
+.punto{ width:12px; height:12px; border-radius:50%; background:var(--anc-modo-ink); animation:late 1.2s ease-in-out infinite; }
+@keyframes late{ 50%{ opacity:.25; } }
+
+/* ── dentro del editor: la línea del PDF sobre el resultado y la aprobación de la parte ── */
+.pdf{ margin:10px 0 2px; padding:4px 8px; overflow-x:auto; border-radius:8px; background:var(--anc-sunk); -webkit-overflow-scrolling:touch; }
+.pdf svg{ display:block; fill:var(--anc-ink-2); font-family:Arial, Helvetica, sans-serif; }
+.pdf svg + svg{ margin-top:4px; }
+.aprobar{ display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:100%; min-height:48px; margin:6px 0 8px; border:0; border-radius:14px; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-size:var(--fs-p9375rem); font-weight:var(--w-negrita); cursor:pointer; }
+button.aprobar:focus-visible{ outline:2px solid var(--anc-modo-ink); outline-offset:2px; }
+.aprobada{ background:none; color:var(--anc-ink-3); cursor:default; }
+@media (prefers-reduced-motion: reduce){ .punto{ animation:none; } }

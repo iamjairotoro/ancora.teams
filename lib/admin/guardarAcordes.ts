@@ -10,7 +10,7 @@ import { afectadasEnArreglo, idsDelArreglo, type Afectada, type ActualGuardado }
 import { CALIDAD_VALIDA, convertirVariante, normalizarTono, type Acorde, type LineaF2, type SegmentoGrados } from '@/lib/acordes'
 import { esTonoValido } from '@/lib/tonos'
 import { REPETICION_MAX, REPETICION_MIN, repeticionEntre, tieneArregloPropio, type EntradaArreglo } from '@/lib/arregloCancion'
-import { desdeSecciones, estructura, INSTRUMENTAL, type SeccionChart } from '@/lib/editorAcordes'
+import { desdeSecciones, estructura, INSTRUMENTAL, MAX_NOTA, type SeccionChart } from '@/lib/editorAcordes'
 import { compactar, entradasPorDefecto, MAX_PASOS } from '@/lib/estructuraCancion'
 import { elegirVariante, esPendiente, ETIQUETA_VIVA, PREFIJO_INACTIVA, PREFIJO_PENDIENTE, PREFIJO_RESPALDO, seccionActiva } from '@/lib/variantesAcordes'
 
@@ -41,12 +41,12 @@ export function lineaValida(l: unknown): l is LineaF2 {
   }
   if (x.kind === 'bars') {
     if (!soloLlaves(x, ['kind', 'items']) || !Array.isArray(x.items) || x.items.length < 1 || x.items.length > LIMITES.items) return false
-    return x.items.every((i: unknown) => (soloLlaves(i, ['acorde']) && acordeValido(i.acorde)) || (soloLlaves(i, ['texto']) && typeof i.texto === 'string' && (/^[^\s\u0000-\u001F]{1,8}$/.test(i.texto) || /^ {1,8}$/.test(i.texto))))      // una pieza de texto: 1–8 caracteres sin espacio (como siempre) o 1–8 espacios SIMPLES (el ancho de un hueco en una línea de acordes)
+    return x.items.every((i: unknown) => (soloLlaves(i, ['acorde']) && acordeValido(i.acorde)) || (soloLlaves(i, ['texto', 'nota']) && i.nota === true && textoCorto(i.texto, MAX_NOTA) && !/\n/.test(i.texto) && !!i.texto.trim()) || (soloLlaves(i, ['texto']) && typeof i.texto === 'string' && (/^[^\s\u0000-\u001F]{1,8}$/.test(i.texto) || /^ {1,8}$/.test(i.texto))))      // una indicación (`nota`): texto corto en una sola línea · una pieza de texto: 1–8 caracteres sin espacio (como siempre) o 1–8 espacios SIMPLES (el ancho de un hueco en una línea de acordes)
   }
   return false
 }
 
-export type DatosGuardado = { songId: string; tono: string; letra: string; secciones: SeccionChart[]; base: string; confirmarArreglo?: boolean; conservarBorrador?: boolean; arreglo?: EntradaArreglo[]; estructura?: EntradaArreglo[] }
+export type DatosGuardado = { songId: string; tono: string; letra: string; secciones: SeccionChart[]; base: string; confirmarArreglo?: boolean; conservarBorrador?: boolean; importar?: boolean; arreglo?: EntradaArreglo[]; estructura?: EntradaArreglo[] }
 // `arreglo` (opcional, paso D): las repeticiones de cada sección ({ indice en `secciones`, repeat 1–9 }, un índice por sección). Solo se escribe si la canción NO tiene un arreglo propio (ver `armarArreglo`).
 // `estructura` (opcional, estructura S2): la estructura de la canción, en orden: entradas { indice en `secciones`, repeat 1–9 } donde el MISMO índice puede aparecer varias veces (también no seguidas). Toda sección aparece al menos una vez; a lo sumo MAX_PASOS pasos
 // (la suma de los `repeat`). Si llegan las dos, MANDA `estructura` (`arreglo` queda para clientes viejos). Igual que `arreglo`, solo se escribe si la canción NO tiene un arreglo propio.
@@ -54,9 +54,10 @@ export type Validado = { ok: true; datos: DatosGuardado } | { ok: false; campo: 
 
 /** Valida el cuerpo del POST. Llaves de más, tipos o valores raros → { ok:false, campo } (solo el campo, nunca el detalle). Aquí `tono` puede venir vacío: la ruta lo exige aparte para dar su mensaje. */
 export function validarCuerpo(body: unknown): Validado {
-  if (!soloLlaves(body, ['songId', 'tono', 'letra', 'secciones', 'base', 'confirmarArreglo', 'conservarBorrador', 'arreglo', 'estructura'])) return { ok: false, campo: 'cuerpo' }
+  if (!soloLlaves(body, ['songId', 'tono', 'letra', 'secciones', 'base', 'confirmarArreglo', 'conservarBorrador', 'importar', 'arreglo', 'estructura'])) return { ok: false, campo: 'cuerpo' }
   if (body.confirmarArreglo !== undefined && typeof body.confirmarArreglo !== 'boolean') return { ok: false, campo: 'cuerpo' }
   if (body.conservarBorrador !== undefined && typeof body.conservarBorrador !== 'boolean') return { ok: false, campo: 'cuerpo' }
+  if (body.importar !== undefined && typeof body.importar !== 'boolean') return { ok: false, campo: 'cuerpo' }
   let tam = 0; try { tam = JSON.stringify(body).length } catch { return { ok: false, campo: 'cuerpo' } }
   if (tam > LIMITES.cuerpo) return { ok: false, campo: 'cuerpo' }
   if (typeof body.songId !== 'string' || !UUID.test(body.songId)) return { ok: false, campo: 'songId' }
@@ -218,6 +219,13 @@ export function seccionesDelArregloAfectadas(e: Estado, d: { secciones: { codigo
   const secciones = activas(e).map(x => ({ id: x.id, codigo: x.code, nombre: x.name }))
   const codigos = conservarCodigos(secciones, d.secciones.map(x => ({ codigo: x.codigo, nombre: x.nombre ?? '' })))      // el código que la sección tendrá de verdad (una sección ya guardada conserva el suyo)
   return afectadasEnArreglo({ secciones, arreglo: idsDelArreglo(e.song.default_arrangement) }, d.secciones.map((x, i) => ({ codigo: codigos[i] })))
+}
+
+/** ¿Se puede IMPORTAR esta letra aquí? Solo sobre una canción sin letra ni partes. Excepción: lo que ya hay es de este mismo guardado, que quedó a medias o cuya respuesta se perdió (misma letra y mismas líneas): reintentarlo no pisa nada. */
+export function sePuedeImportar(e: Estado, d: { letra: string; secciones: { lineas: LineaF2[] }[] }): boolean {
+  const letra = (e.song.letra ?? '').replace(/\r/g, '')
+  if (letra.trim() && letra !== d.letra) return false
+  return activas(e).every((s, i) => { const v = elegirVariante(s.variantes); return !v ? s.variantes.every(x => esPendiente(x.label)) : i < d.secciones.length && mismasLineas(v.lines, d.secciones[i].lineas) })
 }
 
 /* ───────── plan y ejecución ───────── */

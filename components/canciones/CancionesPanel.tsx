@@ -34,6 +34,7 @@ import EditorCancionEscritorio from './escritorio/EditorCancionEscritorio'      
 import { datosVacios, payloadNueva } from '@/lib/nuevaCancion'
 import { TEXTOS_EDITOR_ESCRITORIO as TEE } from '@/lib/textos/editorEscritorio'
 import NuevaCancionMovil from './NuevaCancionMovil'
+import ImportarCancion from './importar/ImportarCancion'
 import { TEXTOS_NUEVA } from '@/lib/nuevaCancion'
 import { esBorrador } from '@/lib/publicada'
 import AvisoArregloAcordes from './AvisoArregloAcordes'
@@ -133,6 +134,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
 
   const [editing, setEditing] = useState<Draft|null>(null)
   const [nuevaAbierta, setNuevaAbierta] = useState(false)             // «Nueva canción» en teléfono (paso A): ventana Datos / Más datos
+  const [empezar, setEmpezar] = useState<{ cancion: Song|null }|null>(null)   // teléfono: «Elegir PDF» o «Escribir», para una canción nueva (null) o una sin letra
   const [publicando, setPublicando] = useState(false), [errPublicar, setErrPublicar] = useState<string|null>(null)
   const [editorAcordes, setEditorAcordes] = useState<Song|null>(null)   // editor de acordes (solo teléfono, etapa C2)
   const [editorEsc, setEditorEsc] = useState<{ id: string; recienCreada: boolean }|null>(null)   // editor de escritorio abierto (solo administración); `recienCreada`: el borrador se creó en esta sesión
@@ -424,7 +426,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
             onOpen={id => { setSelectedId(id); setView('chart') }}
             onToggleFavorite={onToggleFavorite}
             onMenu={id => setMenuForId(cur => cur===id ? null : id)}
-            onAdd={() => { if (telefono) setNuevaAbierta(true); else if (isAdmin) void crearBorradorEscritorio(); else setEditing(newEmpty()) }}
+            onAdd={() => { if (telefono) setEmpezar({ cancion: null }); else if (isAdmin) void crearBorradorEscritorio(); else setEditing(newEmpty()) }}
             cargando={cargando}
           />
           {menuForId && (() => {
@@ -490,7 +492,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
             ) : telefono && !ficha.listo ? (
               <FichaEsqueleto />      // en teléfono, la hoja no se pinta hasta saber si trae acordes: así la hoja de letra no aparece un momento y se cambia
             ) : telefono && !(selectedSong.letra||'').trim() ? (
-              <FichaVacia puedeEditar={!!isAdmin} onAgregarLetra={()=>editar(selectedSong)} onSubirArchivos={()=>setAttachmentsFor(selectedSong)} />
+              <FichaVacia puedeEditar={!!isAdmin} onAgregarLetra={()=>setEmpezar({ cancion: selectedSong })} onSubirArchivos={()=>setAttachmentsFor(selectedSong)} />
             ) : (
             <LyricSheet
               title={selectedSong.nombre} originalTitle={selectedSong.original_title}
@@ -548,8 +550,10 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
           canción"/"Editar" abren esto directo; la letra se escribe acá
           mismo, en el textarea de más abajo, con vista previa en vivo
           (punto 3). */}
+      {empezar && <ImportarCancion cancion={empezar.cancion} borrador={!empezar.cancion || esBorrador(empezar.cancion)} memberId={memberId} onCerrar={()=>{ setEmpezar(null); onRefreshSongs() }} onGuardada={()=>{ onRefreshSongs(); setFichaVersion(v=>v+1) }}
+        onEscribir={()=>{ const c = empezar.cancion; setEmpezar(null); if (c) editar(c); else setNuevaAbierta(true) }} />}
       {nuevaAbierta && <NuevaCancionMovil onCerrar={()=>setNuevaAbierta(false)} onCreada={(c, accion)=>{ setNuevaAbierta(false); onRefreshSongs(); if (accion === 'escribir') { setEditorAcordes(c); setEditorNueva(true) } }} />}
-      {editorAcordes && <EditorCancionMovil songId={editorAcordes.id} titulo={editorAcordes.nombre} onCerrar={cerrarEditorAcordes} onGuardado={()=>{cerrarEditorAcordes();onRefreshSongs();setFichaVersion(v=>v+1)}}
+      {editorAcordes && <EditorCancionMovil songId={editorAcordes.id} titulo={editorAcordes.nombre} borrador={esBorrador(editorAcordes)} onCerrar={cerrarEditorAcordes} onGuardado={()=>{cerrarEditorAcordes();onRefreshSongs();setFichaVersion(v=>v+1)}}
         nueva={editorNueva ? { bpm: editorAcordes.bpm ?? null, tono: editorAcordes.tono_original ?? null, onDatos: () => { setDatosDe(editorAcordes); cerrarEditorAcordes() } } : undefined} />}
       {datosDe && <NuevaCancionMovil cancion={datosDe} onCerrar={()=>setDatosDe(null)} onCreada={(c, accion)=>{ setDatosDe(null); onRefreshSongs(); if (accion === 'escribir') { setEditorAcordes(c); setEditorNueva(true) } }} />}
       {editing && !telefono && (

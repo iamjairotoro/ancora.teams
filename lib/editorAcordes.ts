@@ -344,6 +344,10 @@ export const ESPACIOS_EN_COMPAS = true
 export const anchoDeEspacio = (x: ItemCompas | undefined): number | null => (x && 'texto' in x && /^ +$/.test(x.texto) ? x.texto.length : null)
 export const esEspacio = (x: ItemCompas | undefined): boolean => anchoDeEspacio(x) !== null
 export const nuevoEspacio = (ancho = 2): ItemCompas => ({ texto: ' '.repeat(Math.max(1, Math.min(ESPACIO_MAXIMO, Math.trunc(ancho) || 1))) })
+/** Una indicación («(Mantener hasta el coro)») dentro de una línea de acordes. Viaja como una pieza de texto con la marca `nota`, así todas las pantallas que ya dibujan esas piezas la muestran. */
+export const MAX_NOTA = 200
+export const notaDeCompas = (texto: string): ItemCompas => ({ texto: texto.replace(/\s+/g, ' ').trim().slice(0, MAX_NOTA), nota: true }) as ItemCompas
+export const esNota = (x: ItemCompas | undefined): boolean => !!x && 'texto' in x && (x as { nota?: unknown }).nota === true
 /** Cambia el ancho del espacio `i` en `delta` (±1). null si no es un espacio o se saldría de 1…ESPACIO_MAXIMO. */
 export function conAnchoDeEspacio(items: ItemCompas[], i: number, delta: number): ItemCompas[] | null {
   const actual = anchoDeEspacio(items[i])

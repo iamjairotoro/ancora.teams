@@ -44,7 +44,7 @@ async function intento(ancho, tema) {
   const escribir = async (sel, texto) => { await ev(`(${sel}).focus()`); await send('Input.insertText', { text: texto }); await sleep(120) }
   const elegir = async (sel, valor) => { await ev(`(()=>{const s=${sel};const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set;set.call(s,${JSON.stringify(valor)});s.dispatchEvent(new Event('change',{bubbles:true}))})()`); await sleep(120) }
   const escrituras = () => ev(`JSON.stringify(window.__escrituras)`).then(JSON.parse)
-  const abrirNueva = async () => { await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`); await esperar(V, 'la ventana «Nueva canción»'); await sleep(200) }
+  const abrirNueva = async () => { await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`); await require(R + 'inicio-cancion.js').escribir(ev); await esperar(V, 'la ventana «Nueva canción»'); await sleep(200) }
   try {
     paso = 'preparar el navegador'
     await send('Page.addScriptToEvaluateOnNewDocument', { source: M.MOCK }); await send('Page.addScriptToEvaluateOnNewDocument', { source: PARCHE }); await send('Network.enable'); await send('Network.setCookie', { name: 'sb-placeholder-auth-token', value: M.SESION(), url: B })
@@ -59,7 +59,7 @@ async function intento(ancho, tema) {
     await foto('lista-borrador')
 
     if (ancho === 1280) {
-      await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`); await sleep(400)
+      await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`); await require(R + 'inicio-cancion.js').escribir(ev); await sleep(400)
       ok(await ev(`!${V} && document.body.innerText.includes('Nueva canción') && !!document.querySelector('input.anc-input')`), `${et}: en escritorio «+ Agregar canción» abre el formulario de siempre, no la ventana nueva`)
       await foto('escritorio-formulario-viejo'); ok((await escrituras()).length === 0, `${et}: cero escrituras`); return
     }

@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { createAdminSupabase } from '@/lib/supabase/admin'
 import { autorizarCancion as autorizar } from '@/lib/admin/autorizarCancion'
-import { construirCarga, ejecutar, leerEstado, planificar, seccionesDelArregloAfectadas, textosCoinciden, validarCuerpo } from '@/lib/admin/guardarAcordes'
+import { construirCarga, ejecutar, leerEstado, planificar, seccionesDelArregloAfectadas, sePuedeImportar, textosCoinciden, validarCuerpo } from '@/lib/admin/guardarAcordes'
 import { armarHojaFicha } from '@/lib/admin/hojaFicha'
 import { esTonoValido } from '@/lib/tonos'
 import { TEXTOS_EDITOR } from '@/lib/textos/editorAcordes'
@@ -38,6 +38,7 @@ export async function POST(req: NextRequest) {
   if (!a.ok) return a.response
   if (!d.tono || !esTonoValido(d.tono)) return respuesta({ error: TEXTOS_EDITOR.faltaTono, campo: 'tono' }, 400)
   if (!textosCoinciden(d.letra, d.secciones)) return respuesta({ error: `${MSG.valorNoValido} en secciones` }, 400)
+  if (d.importar && !sePuedeImportar(a.estado, d)) return respuesta({ error: TEXTOS_EDITOR.yaTieneLetra, campo: 'importar' }, 409)      // importar nunca pisa una canción que ya tiene letra o partes
   if (construirCarga(a.estado).huella !== d.base) return respuesta({ error: TEXTOS_EDITOR.huboCambios, campo: 'base' }, 409)
   // Un guardado que desactiva (o cambia de tipo) una sección que el arreglo usa solo sigue con confirmación explícita; sin ella, 409 con el detalle y NADA escrito.
   const afectadas = seccionesDelArregloAfectadas(a.estado, d)

@@ -65,7 +65,7 @@ async function intento(ancho, tema) {
       await foto('ficha-vacia')
       await tocar(boton('Subir archivos'), '«Subir archivos»'); await esperar(`document.querySelector('[role=dialog][aria-label="Adjuntos – Santo"]')`, 'la pantalla de Adjuntos')
       ok(true, `${et}: «Subir archivos» abre la pantalla «Adjuntos – Santo»`); await tocar(`document.querySelector('[role=dialog][aria-label="Adjuntos – Santo"] button[aria-label="Volver"]')`, 'volver de Adjuntos'); await sleep(300)
-      await tocar(boton('Agregar letra'), '«Agregar letra»'); await esperar(`document.querySelector('[role=dialog][aria-modal=true]')`, 'el editor')
+      await tocar(boton('Agregar letra'), '«Agregar letra»'); await require(R + 'inicio-cancion.js').escribir(ev); await esperar(`document.querySelector('[role=dialog][aria-modal=true]')`, 'el editor')
       ok(await ev(`!document.querySelector('.anc-edicion')&&document.querySelector('[role=dialog][aria-modal=true]').innerText.includes('Santo')`), `${et}: «Agregar letra» abre el editor de letra y acordes de ESTA canción`); await sleep(400)
       await tocar(`[...document.querySelectorAll('[role=dialog] button')].find(b=>/Cancelar/.test(b.textContent))`, 'Cancelar'); await sleep(300)
       ok((await ev(`JSON.stringify([window.__escrituras,window.__otras])`)) === '[[],[]]', `${et}: nada se escribió al abrir Adjuntos ni la edición`)

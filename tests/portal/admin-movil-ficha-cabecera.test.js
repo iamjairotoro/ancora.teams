@@ -39,7 +39,7 @@ correr(async () => {
     assert.equal((p.match(/const menuDetalle = /g) || []).length, 1); assert.ok(p.includes("<div className={`anc-panel${telefono ? ' anc-fichaHoja' : ''}`} style={{marginBottom:16}}>")) })
   await prueba('el formulario viejo no se abre en el teléfono: ni desde «Editar», ni la lista, ni «Agregar letra», ni «Nueva canción»; y aunque quede abierto al girar, no se dibuja', () => {
     const p = leer('components/canciones/CancionesPanel.tsx')
-    assert.ok(p.includes("else if (telefono) { if (isAdmin) abrirEditorAcordes(c) } else setEditing({ ...c }) }")); assert.ok(p.includes('{editing && !telefono && (')); assert.ok(p.includes('if (telefono) setNuevaAbierta(true)'))
+    assert.ok(p.includes("else if (telefono) { if (isAdmin) abrirEditorAcordes(c) } else setEditing({ ...c }) }")); assert.ok(p.includes('{editing && !telefono && (')); assert.ok(p.includes('if (telefono) setEmpezar({ cancion: null })') && p.includes('if (c) editar(c); else setNuevaAbierta(true)'))
     assert.equal((p.match(/setEditing\(\{ ?\.\.\.(selectedSong|song|s|c) ?\}\)/g) || []).length, 1, 'el único camino al formulario pasa por `editar`') })
   await prueba('estilos: todo dentro de la consulta de teléfono, zona táctil de 44, solo tokens, y «Editar» sobre la barra de abajo sin tapar la última línea; el CSS general no los conoce', () => {
     const m = leer('app/songs-movil.css'), fin = m.lastIndexOf('}'), ini = m.indexOf('@media (max-width:768px){')
