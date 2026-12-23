@@ -27,7 +27,7 @@ export function recortarInicio(d: DatosInicio, memberId: string | null, ahora: s
     }
     for (const b of banda) { const t = equipoDe.get(b.team_position_id); if (b.member_id && t && !mios.has(t)) poner(b.member_id, t) }
     for (const i of invs) if (!propia(i) && apuntadas.has(i.id)) poner(i.member_id, i.team_id)
-    return [...propias.map(({ needs_reassignment_confirm: _, ...i }) => i), ...out]
+    return [...propias, ...out]
   }
   const personas = (servicioId: string, invs: Fila[]) => {
     const r = resumenPorPersona(invs as any[]), s = d.services.find(x => x.id === servicioId)

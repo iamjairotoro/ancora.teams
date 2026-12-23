@@ -1,5 +1,6 @@
 // Qué ve cada quien del estado de las personas, con LOS MISMOS datos y un caso de cada estado en cada equipo: confirmó, pendiente, declinó con motivo, sin convocatoria, convocatoria sin enviar, confirmó y cambió de posición, y aceptó en otro equipo.
 //  · el administrador: el grupo exacto de cada persona; el líder en un equipo que NO lidera: solo «confirmó» o «sin confirmar».
+//  · el líder en SU equipo: los mismos grupos y las mismas palabras que el administrador; quien confirmó y cambió de posición vuelve a «Por responder».
 //  · se revisa la RESPUESTA del servidor (/api/lider/servicio y /api/lider/inicio), no solo la pantalla: cambiar la causa de quien no confirmó no puede cambiar ni un byte de sus filas, y el motivo no sale en ninguna parte.
 //  · el escritorio del líder cuenta igual que antes: los totales y la carga que manda el servidor son los que salían de las filas completas. Correr: `npm run test:auth`.
 const { assert, db, estado, prueba, terminar, correr, stubs, resolver, RAIZ, fijarReloj, soltarReloj } = require('../portal/_banco')
@@ -15,7 +16,7 @@ stubs['@/lib/supabase-server'] = { createServerSupabase: () => ({ auth: { getUse
 const real = n => require(resolver(path.join(RAIZ, n)))
 const detalle = real('app/api/lider/servicio/route'), inicio = real('app/api/lider/inicio/route')
 const { resumenServicios } = real('lib/admin/resumenServicios'), { resumenPorPersona } = real('lib/resumenConvocatorias'), D = real('components/lider-movil/datosVista')
-const { segmentosDe } = real('lib/home/cifrasAdmin'), { TEXTO_SEGMENTO } = real('lib/textos/homeNuevo')
+const { grupoDePersona } = real('lib/admin/estadoEquipoServicio'), { segmentosDe } = real('lib/home/cifrasAdmin'), { TEXTO_SEGMENTO } = real('lib/textos/homeNuevo')
 
 const U = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, S1 = U(1), S2 = U(2), SP = U(3), MOTIVO = 'CANARIO-MOTIVO', ENVIO = '2031-07-07T07:07:07'
 // Un caso de cada estado; null = no hay convocatoria.
@@ -32,8 +33,8 @@ const mundo = () => {
   db.teams = [{ id: 'a', name: 'Alabanza', color: 'cobalto', sort_order: 1, organization_id: ORG, archived_at: null }, { id: 'b', name: 'Producción', color: 'rosa', sort_order: 2, organization_id: ORG, archived_at: null }]
   db.team_positions = [{ id: 'pa', name: 'Voz', team_id: 'a', sort_order: 1, organization_id: ORG, archived_at: null }, { id: 'pb', name: 'Luces', team_id: 'b', sort_order: 1, organization_id: ORG, archived_at: null }]
   const tm = (member_id, team_id, is_leader = false) => ({ id: `tm-${member_id}-${team_id}`, member_id, team_id, organization_id: ORG, is_leader })
-  // «a-Confirma» también sirve en Producción (para la carga del escritorio)
-  db.team_members = [tm('ana', 'a', true), tm('beto', 'b', true), ...['a', 'b'].flatMap(e => NOMBRES.map(n => tm(id(e, n), e)))]
+  // Ana lidera Alabanza y es integrante (sin liderar) de Producción: Producción sigue siendo un equipo que no lidera.
+  db.team_members = [tm('ana', 'a', true), tm('ana', 'b'), tm('beto', 'b', true), ...['a', 'b'].flatMap(e => NOMBRES.map(n => tm(id(e, n), e)))]
   db.team_member_positions = []; db.team_tools = []; db.date_blocks = []; db.service_blocks = []; db.song_sections = []
   db.services = [[SP, '2026-10-25'], [S1, '2026-11-01'], [S2, '2026-11-08']].map(([i, fecha]) => ({ id: i, fecha, titulo: 'Servicio', kind: 'service', tipo: 'servicio', hora_inicio: '10:00:00', hora_fin: '14:00:00', organization_id: ORG }))
   db.service_position_slots = [S1, S2, SP].flatMap(s => ['pa', 'pb'].map(p => ({ id: s + p, service_id: s, team_position_id: p, slots_needed: 8 })))
@@ -41,6 +42,7 @@ const mundo = () => {
   db.invitations = [S1, S2, SP].flatMap(s => ['a', 'b'].flatMap(e => NOMBRES.filter(n => CASOS[n]).map(n => ({ id: `inv-${s}-${e}-${n}`, service_id: s, member_id: id(e, n), team_id: e, declined_reason: null, superseded_by: null, needs_reassignment_confirm: false, token: 'CANARIO-TOKEN', ...CASOS[n] }))))
   // «a-OtroEquipo» aceptó en Producción (su convocatoria propia apunta a la otra) y «a-Pendiente» fue convocado y confirmó en Producción en el servicio pasado
   for (const s of [S1, SP]) { db.invitations.push({ id: `inv-${s}-b-extra`, service_id: s, member_id: 'a-OtroEquipo', team_id: 'b', status: 'confirmado', sent_at: ENVIO, declined_reason: null, superseded_by: null }); db.invitations.find(i => i.id === `inv-${s}-a-OtroEquipo`).superseded_by = `inv-${s}-b-extra` }
+  db.invitations.push({ id: 'inv-pasado-b-declina', service_id: SP, member_id: 'a-Declina', team_id: 'b', status: 'declinado', sent_at: ENVIO, declined_reason: MOTIVO, superseded_by: null })
   db.invitations.push({ id: 'inv-pasado-b-pend', service_id: SP, member_id: 'a-Pendiente', team_id: 'b', status: 'confirmado', sent_at: ENVIO, declined_reason: null, superseded_by: null })
 }
 const verServicio = async c => { correo = c; const u = new URL(`http://x/?id=${S1}`); const r = await detalle.GET({ nextUrl: u, url: String(u) }); assert.equal(r.status, 200); return r.body }
@@ -60,6 +62,18 @@ correr(async () => {
     await prueba('cada caso cae en su grupo, en los dos equipos, y el texto lo dice', async () => { mundo()
       const b = await verInicio('dani@e.test'); for (const t of ['a', 'b']) { const e = grupos(b, t); assert.deepEqual(e.grupos, { confirmados: 1, porResponder: 2, sinNotificar: 2, noVienen: 2 }, t); assert.equal(texto(e), '1 confirmado · 2 por responder · 2 sin notificar · 2 no vienen · 1 sin cubrir') }
       assert.ok(!('personas' in b.proximo) && !('convocados' in b.ventana) && b.proximo.invitaciones.every(i => !('resultado' in i)), 'al administrador no se le recorta nada') })
+
+    console.log('líder, SU equipo')
+    await prueba('Inicio: los mismos grupos y el mismo texto que ve el administrador, en el próximo servicio y en el siguiente', async () => { mundo()
+      const l = await verInicio('ana@e.test'), a = await verInicio('dani@e.test'); for (const sv of ['proximo', 'segundo']) { assert.deepEqual(grupos(l, 'a', sv), grupos(a, 'a', sv)); assert.equal(texto(grupos(l, 'a', sv)), '1 confirmado · 2 por responder · 2 sin notificar · 2 no vienen · 1 sin cubrir') } })
+    await prueba('la lista del equipo: quien cambió de posición dice «Por responder» y no cuenta como confirmado; cada palabra es la del administrador, y la cuenta de la lista es la de la barra', async () => { mundo()
+      const b = await verServicio('ana@e.test'), v = vista(b, 'Alabanza'), P = { confirmados: 'Confirmado', porResponder: 'Por responder', sinNotificar: 'Sin notificar', noVienen: 'No viene' }
+      assert.deepEqual(v, { Confirma: 'Confirmado', Pendiente: 'Por responder', Declina: 'No viene', SinFila: 'Sin notificar', SinEnviar: 'Sin notificar', Cambio: 'Por responder', OtroEquipo: 'No viene' })
+      for (const n of NOMBRES) assert.equal(v[n], P[grupoDePersona(CASOS[n] ?? undefined)], n); assert.equal(D.cuentasDe(b.equipos.find(e => e.tuEquipo)).confirmados, 1)
+      const hoja = b.equipos.find(e => e.tuEquipo).posiciones.flatMap(p => p.slots).find(s => s.persona?.nombre === 'Cambio').persona; assert.deepEqual(hoja, { id: 'a-Cambio', nombre: 'Cambio', apellido: '', estado: 'sin-responder', notificada: true }, 'la hoja de la posición lee el mismo estado; el dato crudo no viaja') })
+    await prueba('cuando esa persona vuelve a confirmar, pasa a «Confirmado» en los dos lugares', async () => { mundo()
+      for (const i of db.invitations) if (i.member_id === 'a-Cambio') i.needs_reassignment_confirm = false
+      assert.equal(vista(await verServicio('ana@e.test'), 'Alabanza').Cambio, 'Confirmado'); assert.equal(grupos(await verInicio('ana@e.test'), 'a').grupos.confirmados, 2) })
 
     console.log('líder, equipo que NO lidera')
     await prueba('la pantalla: solo «Confirmado» o «Sin confirmar», con punto gris; en los dos sentidos', async () => { mundo()

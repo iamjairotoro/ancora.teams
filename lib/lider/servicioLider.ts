@@ -60,7 +60,8 @@ export function armarEquipos(f: FilasServicio, lideradosIds: ReadonlySet<string>
   const posicion = new Map(f.positions.map(p => [p.id, p] as const))
   const inv = (memberId: string, teamId: string) => f.invitaciones.find(i => i.member_id === memberId && i.team_id === teamId)
   const equipos = f.teams.slice().sort((a, b) => porOrden({ sort_order: a.sort_order, name: a.name }, { sort_order: b.sort_order, name: b.name }))
-  const estadoPropio = (memberId: string, teamId: string): EstadoPropio => { const st = inv(memberId, teamId)?.status; return st === 'confirmado' ? 'confirmo' : st === 'declinado' ? 'declino' : 'sin-responder' }
+  // Quien confirmó y luego cambió de posición tiene que volver a responder: «Por responder», igual que para el administrador (grupoDePersona).
+  const estadoPropio = (memberId: string, teamId: string): EstadoPropio => { const i = inv(memberId, teamId), st = i?.status; return st === 'confirmado' ? (i!.needs_reassignment_confirm ? 'sin-responder' : 'confirmo') : st === 'declinado' ? 'declino' : 'sin-responder' }
   const equipoDe = new Map(f.teams.map(t => [t.id, t.name] as const))
   const asignadaEn = (memberId: string, t: FilasServicio['teams'][number]): AsignacionDeIntegrante[] => {
     const out: AsignacionDeIntegrante[] = []
