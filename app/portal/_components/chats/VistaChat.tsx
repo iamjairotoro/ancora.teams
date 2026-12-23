@@ -5,13 +5,15 @@ import { useEffect, useRef } from 'react'
 import { ArrowUp, ChevronLeft } from 'lucide-react'
 import { diaDeChat, horaChat, separadorDiaChat } from '@/lib/portal/chatTiempo'
 import { iniciales } from './ListaChats'
-import type { MensajeChat } from './tipos'
+import type { AvisoChat, MensajeChat } from './tipos'
 import ui from './chats.module.css'
 
-export default function VistaChat({ avatar, titulo, subtitulo, mensajes, yoId, texto, onTexto, onEnviar, enviando, onVolver, finRef }: {
+export default function VistaChat({ avatar, titulo, subtitulo, sinAcceso, mensajes, yoId, texto, onTexto, onEnviar, enviando, onVolver, finRef }: {
   avatar: React.ReactNode
   titulo: string
   subtitulo: string
+  /** Si viene, se muestra en lugar de los mensajes y del campo de envío. */
+  sinAcceso: AvisoChat | null
   mensajes: MensajeChat[]
   yoId: string
   texto: string
@@ -42,8 +44,9 @@ export default function VistaChat({ avatar, titulo, subtitulo, mensajes, yoId, t
         <span className={ui.quien}><b>{titulo}</b><span>{subtitulo}</span></span>
       </div>
       <div className={ui.mensajes} role="log" aria-live="polite" aria-label={`Mensajes de ${titulo}`}>
-        {mensajes.length === 0 && <p className={ui.sinMensajes}>Aún no hay mensajes.<br />¡Sé el primero en escribir!</p>}
-        {mensajes.map((m, i) => {
+        {sinAcceso && <p className={ui.sinMensajes}><span><b>{sinAcceso.titulo}</b><br />{sinAcceso.cuerpo}</span></p>}
+        {!sinAcceso && mensajes.length === 0 && <p className={ui.sinMensajes}>Aún no hay mensajes.<br />¡Sé el primero en escribir!</p>}
+        {!sinAcceso && mensajes.map((m, i) => {
           const yo = m.member_id === yoId, dia = diaDeChat(m.created_at)
           const sep = dia && dia !== diaAnterior ? separadorDiaChat(m.created_at) : null
           diaAnterior = dia || diaAnterior
@@ -63,10 +66,10 @@ export default function VistaChat({ avatar, titulo, subtitulo, mensajes, yoId, t
         })}
         <div ref={finRef} />
       </div>
-      <div className={ui.compositor}>
+      {!sinAcceso && <div className={ui.compositor}>
         <input className={ui.campo} value={texto} maxLength={2000} onChange={e => onTexto(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) onEnviar() }} placeholder="Escribe un mensaje..." aria-label="Escribe un mensaje" enterKeyHint="send" />
         <button type="button" className={ui.enviar} onClick={onEnviar} disabled={!texto.trim() || enviando} aria-label="Enviar mensaje"><ArrowUp size={20} aria-hidden="true" /></button>
-      </div>
+      </div>}
     </div>
   )
 }
