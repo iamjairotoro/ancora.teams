@@ -5,7 +5,7 @@ import { indexOf, parseChord } from '@/lib/chords'
 import { claveDeParte } from '@/lib/arregloCancion'
 import { INSTRUMENTAL, notaDeCompas, type Documento } from '@/lib/editorAcordes'
 import { looksLikeHeader } from '@/lib/parseLyrics'
-import { esTonoValido } from '@/lib/tonos'
+import { esTonoValido, tonoVisto } from '@/lib/tonos'
 import type { Pagina, Renglon, Trozo } from './leerPdf'
 
 /** La línea tal como está en el PDF (acordes arriba, letra debajo), con el lugar de cada trozo. */
@@ -100,7 +100,7 @@ const LATINAS: Record<string, string> = { do: 'C', re: 'D', mi: 'E', fa: 'F', so
 export function leerTono(t: string): string | null {
   const m = /^\s*(do|re|mi|fa|sol|la|si|[a-g])\s*(#|♯|sostenido|b\b|♭|bemol)?\s*(m\b|min\b|menor\b|-)?/i.exec(t); if (!m) return null
   const x = (LATINAS[m[1].toLowerCase()] ?? m[1].toUpperCase()) + (!m[2] ? '' : /^(#|♯|s)/i.test(m[2]) ? '#' : 'b') + (m[3] ? 'm' : '')
-  return esTonoValido(x) ? x : null
+  return esTonoValido(x) ? tonoVisto(x) : null
 }
 /** Lee los datos rotulados de un renglón de la cabecera («Tono: E | BPM: 74 | Compás: 4/4»). true si todo lo que encontró quedó guardado (un segundo «Traducción: …» distinto no pisa al primero: el renglón se muestra aparte). */
 function leerRotulos(t: string, d: CancionLeida['datos']): boolean {
@@ -120,7 +120,7 @@ const DIATONICOS = [[0, ''], [2, 'm'], [4, 'm'], [5, ''], [7, ''], [9, 'm']] as 
 export function sugerirTono(acordes: string[]): string | null {
   const cs = acordes.map(a => parseChord(a)).filter((c): c is NonNullable<typeof c> => !!c && indexOf(c.root) >= 0); if (cs.length < 3) return null
   let mejor: string | null = null, max = -1
-  for (const t of ['C', 'G', 'D', 'A', 'E', 'F', 'Bb', 'Eb', 'B', 'Ab', 'F#', 'Db']) {
+  for (const t of ['C', 'G', 'D', 'A', 'E', 'F', 'Bb', 'Eb', 'B', 'Ab', 'Gb', 'Db']) {
     const i = indexOf(t), cabe = (c: (typeof cs)[number]) => DIATONICOS.some(([s, m]) => (i + s) % 12 === indexOf(c.root) && (/^m(?!aj)/.test(c.quality) ? 'm' : '') === m)
     const n = cs.filter(cabe).length + (indexOf(cs[0].root) === i ? 1.5 : 0) + (indexOf(cs[cs.length - 1].root) === i ? 1.5 : 0)
     if (n > max) { max = n; mejor = t }

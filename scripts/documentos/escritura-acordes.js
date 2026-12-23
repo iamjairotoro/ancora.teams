@@ -5,7 +5,7 @@ require.extensions['.ts'] = (m, f) => m._compile(ts.transpileModule(fs.readFileS
 const A = require(RAIZ + '/lib/acordes.ts'), T = require(RAIZ + '/lib/tonos.ts'), C = require(RAIZ + '/lib/chords.ts')
 
 const LETRAS = 'CDEFGAB', BASE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, MAYOR = [0, 2, 4, 5, 7, 9, 11]
-const VALIDAS = new Set(T.TONOS_MAYORES)                                                 // los nombres que la app sabe leer: no hay E♯, B♯, C♭ ni F♭
+const VALIDAS = new Set(T.TONOS_MENORES.map(t => t.slice(0, -1)))                                                 // los nombres que la app sabe leer: no hay E♯, B♯, C♭ ni F♭
 // paso (0–11 desde la tónica mayor) → [grado guardado, alteración guardada] y el grado del que TOMA LA LETRA al escribirse
 const PASOS = [[1], [2, 'b'], [2], [3, 'b'], [3], [4], [5, 'b'], [5], [6, 'b'], [6], [7, 'b'], [7]]
 const BEMOL = [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7], SOSTENIDO = [1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6, 7]
@@ -37,9 +37,9 @@ const celdas = tono => PASOS.map((_, p) => COLS.map(([, cal, bajos]) => [undefin
 module.exports = { propuesta, hoy, celdas, PASOS, COLS }
 if (require.main !== module) return
 
-// Los tonos que se escriben EXACTAMENTE igual comparten tabla (C y Am): se comprueba, no se supone.
-const USUALES = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb'], grupos = new Map()
-for (const t of [...USUALES, ...T.TONOS]) { const k = JSON.stringify(celdas(t)), g = grupos.get(k); if (!g) grupos.set(k, [t]); else if (!g.includes(t)) g.push(t) }
+// Una tabla por cada uno de los doce tonos de la app, en su orden (si dos se escribieran EXACTAMENTE igual compartirían tabla: se comprueba, no se supone).
+const grupos = new Map()
+for (const t of T.TONOS) { const k = JSON.stringify(celdas(t)), g = grupos.get(k); if (!g) grupos.set(k, [t]); else if (!g.includes(t)) g.push(t) }
 const lista = [...grupos.values()]
 const cambiosDe = t => { const v = []; for (const f of celdas(t)) for (const c of f) for (const x of c) if (x.antes !== x.nuevo) v.push(x); return v }
 const fam = t => { const v = []; celdas(t).forEach((f, p) => f.forEach((c, k) => { if (c[0].antes !== c[0].nuevo) v.push([p, k, c[0]]) })); return v }
@@ -56,6 +56,7 @@ h1{font-size:30px;line-height:1.15;margin:0 0 6px}h2{font-size:20px;margin:26px 
 </style></head><body>
 <h1>¿Sostenido o bemol?</h1>
 <p>Una propuesta para que la app de Áncora escriba los acordes como los escribe un músico. <b>Todavía no se aplica nada:</b> primero la revisa alguien de Alabanza.</p>
+<p>La app usa doce tonos, con un solo nombre por nota: ${T.TONOS.map(bonito).join(', ')}.</p>
 <h2>Qué pasa hoy</h2>
 <p>La app elige sostenidos o bemoles solo por el tono. En G todo sale con sostenido, así que donde el PDF dice B♭ la app escribe ${ejH(G, 3, '')}. En F todo sale con bemol: A/C♯ se lee ${ejH('F', 4, '', [4, 3])}. Suena igual, pero se lee raro.</p>
 <h2>La regla propuesta</h2>
@@ -67,21 +68,22 @@ h1{font-size:30px;line-height:1.15;margin:0 0 6px}h2{font-size:20px;margin:26px 
 <li><b>El bajo sigue a su acorde</b>, no al tono: ${ej(G, 9, '', [4, 3])}, ${ej('C', 0, '', [10, 7])}, ${ej('F', 4, '', [4, 3])}, ${ej('Bb', 4, '', [4, 3])}.</li>
 </ol>
 <h2>Canciones en tono menor</h2>
-<p>Usan la misma tabla de su relativo mayor: Em se escribe como G, y Dm como F. Es como la app las guarda hoy. Lo que se espera en menor sale bien: en Dm, ${ej('Dm', 4, '', [4, 3])} y ${ej('Dm', 8, 'dim')}; en Am, ${ej('Am', 10, '')} y ${ej('Am', 8, 'dim')}; en Em, ${ej('Em', 4, '', [4, 3])} y ${ej('Em', 8, 'dim')}.</p>
+<p>Los selectores ya no ofrecen tonos menores, salvo que la canción ya esté en uno. Esas canciones usan la tabla de su relativo mayor: Em se escribe como G, y Dm como F. Lo que se espera en menor sale bien: en Dm, ${ej('Dm', 4, '', [4, 3])} y ${ej('Dm', 8, 'dim')}; en Am, ${ej('Am', 10, '')} y ${ej('Am', 8, 'dim')}; en Em, ${ej('Em', 4, '', [4, 3])} y ${ej('Em', 8, 'dim')}.</p>
 <h2>Lo que necesitamos que decidas</h2>
 <ol>
 <li><b>El segundo grado bajado mayor.</b> En G, ¿${bonito(hoy(G, 1, ''))} o A♭? Hoy depende del tono: en G sale con sostenido y en F con bemol (${bonito(hoy('F', 1, ''))}). Muchos lo escriben siempre con bemol. En las tablas está como hoy, en rojo y con «?». <span class="resp"><span class="casilla"></span>Con bemol <span class="casilla"></span>Con sostenido</span></li>
 <li><b>El menor sobre la tercera o la sexta bajada.</b> En G, la regla da ${bonito(propuesta(G, 3, 'm'))} y ${bonito(propuesta(G, 8, 'm'))}. ¿Está bien, o los prefieres con sostenido? <span class="resp"><span class="casilla"></span>Con bemol <span class="casilla"></span>Con sostenido</span></li>
 <li><b>El disminuido sobre la séptima bajada.</b> En C, la regla da ${bonito(propuesta('C', 10, 'dim'))}. <span class="resp"><span class="casilla"></span>Con sostenido <span class="casilla"></span>Con bemol (B♭°)</span></li>
+<li><b>El cuarto grado de G♭.</b> En teoría es C♭. Hoy la app escribe ${bonito(hoy('Gb', 5, ''))}, que suena igual y es más fácil de leer. En la tabla está como hoy. <span class="resp"><span class="casilla"></span>B <span class="casilla"></span>C♭</span></li>
 <li><b>¿Ves algo más en las tablas que no escribirías así?</b> Anótalo con su tono.</li>
 </ol>
 <h2 class="pag">Resumen: qué acordes cambian en cada tono</h2>
 <p>Sin contar los bajos, que están en las tablas. «Hoy → propuesta».</p>
 <div class="ancho"><table class="res"><thead><tr><th>Tono</th><th>Mayores</th><th>Menores</th><th>Disminuidos</th></tr></thead><tbody>${lista.map(g => { const f = fam(g[0]); return `<tr><th>${nombreGrupo(g)}</th>${[0, 1, 2].map(k => `<td>${f.filter(x => x[1] === k).map(x => `${bonito(x[2].antes)} → <b>${bonito(x[2].nuevo)}</b>`).join(', ') || '—'}</td>`).join('')}</tr>` }).join('')}</tbody></table></div>
 <h2>Límites</h2>
-<ul><li>La app no usa E♯, B♯, C♭ ni F♭: escribe F, C, B y E. Por eso en F♯ el séptimo grado se lee ${bonito(hoy('F#', 11, 'dim'))}, y en E♭ el sexto bajado se lee ${bonito(propuesta('Eb', 8, ''))}. Eso queda como hoy.</li><li>La app no guarda cómo estaba escrito en el PDF: siempre aplica la regla.</li><li>Lo que suena no cambia, ni tampoco los números (1, ♭7, 6m).</li></ul>
+<ul><li>La app no usa E♯, B♯, C♭ ni F♭: escribe F, C, B y E. Por eso en G♭ el cuarto grado se lee ${bonito(hoy('Gb', 5, ''))}, y en E♭ el sexto bajado se lee ${bonito(propuesta('Eb', 8, ''))}. Eso queda como hoy.</li><li>La app no guarda cómo estaba escrito en el PDF: siempre aplica la regla.</li><li>Lo que suena no cambia, ni tampoco los números (1, ♭7, 6m).</li></ul>
 <h2 class="pag">Las tablas completas</h2>
-<p><span class="clave cambia">Naranja: cambia respecto de hoy</span> <span class="clave duda">Rojo con «?»: por decidir</span> &nbsp;Los tonos que se escriben igual comparten tabla. ° es disminuido.</p>
+<p><span class="clave cambia">Naranja: cambia respecto de hoy</span> <span class="clave duda">Rojo con «?»: por decidir</span> &nbsp;° es disminuido.</p>
 ${lista.map(g => `<div class="ancho">${tabla(g)}</div>`).join('\n')}
 </body></html>
 `

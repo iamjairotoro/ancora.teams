@@ -18,11 +18,10 @@ import { useTelefonoYa } from '@/lib/useTelefonoYa'
 import HojaBloqueOrden from './orden/HojaBloqueOrden'
 import OrdenTelefono from './orden/OrdenTelefono'
 import { HojaAnadirOrden, HojaMenuOrden } from './orden/HojasOrden'
-import { TONOS } from '@/lib/tonos'
+import { opcionesDeTono, tonoVisto } from '@/lib/tonos'
 import { TEXTOS_ORDEN_HERRAMIENTA as TOH, confirmarActualizarPlantilla } from '@/lib/textos/ordenHerramienta'
 import Presente from '@/components/Presente'
 
-const NOTAS = TONOS
 const BLOQUES_PRESET = [
   {titulo:'Preroll',duracion_min:180},
   {titulo:'MC / Bienvenida',duracion_min:300},
@@ -57,7 +56,7 @@ interface EditPanelProps {
 function EditPanel({ block, songs, members, vozMemberIds, songCounter, onClose, onUpdate, onDelete }: EditPanelProps) {
   const isSong = block.tipo === 'cancion'
   const song = block.song as any
-  const [tono, setTono] = useState(block.tono || '')
+  const [tono, setTono] = useState(tonoVisto(block.tono))
   const [leadId, setLeadId] = useState(block.lead_id || '')
   const [songId, setSongId] = useState(block.song_id || '')
   const [titulo, setTitulo] = useState(block.titulo || '')
@@ -152,7 +151,7 @@ function EditPanel({ block, songs, members, vozMemberIds, songCounter, onClose, 
                   <select value={tono} onChange={e=>setTono(e.target.value)}
                     style={{width:'100%',background:'var(--crema)',border:'0.5px solid var(--card-border)',borderRadius:8,padding:'10px 12px',fontSize:13,fontWeight:500,color:C.txt,fontFamily:'inherit',outline:'none',appearance:'none',WebkitAppearance:'none' as any}}>
                     <option value="">—</option>
-                    {NOTAS.map(n=><option key={n}>{n}</option>)}
+                    {opcionesDeTono(tono,block.tono,selectedSong?.tono_original).map(n=><option key={n}>{n}</option>)}
                   </select>
                 </div>
                 <div style={{flex:1}}>
@@ -692,9 +691,9 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
                     <span className={`${styles.colKey} ${styles.key}`}>
                       {isSong && (
                         <select style={{background:'transparent',border:'none',outline:'none',font:'inherit',color:'inherit',textAlign:'center',width:'100%',appearance:'none',WebkitAppearance:'none',MozAppearance:'none'}}
-                          value={block.tono||''} onChange={e=>updateBlock(block.id,{tono:e.target.value||undefined})}>
+                          value={tonoVisto(block.tono)} onChange={e=>updateBlock(block.id,{tono:e.target.value||undefined})}>
                           <option value="">—</option>
-                          {NOTAS.map(n=><option key={n}>{n}</option>)}
+                          {opcionesDeTono(block.tono,(block.song as any)?.tono_original).map(n=><option key={n}>{n}</option>)}
                         </select>
                       )}
                     </span>
@@ -786,7 +785,7 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
                     <div style={{display:'flex',alignItems:'center',gap:8,flexShrink:0}}>
                       {isSong && block.tono && (
                         <span style={{fontSize:11,fontWeight:600,background:'rgba(0,0,0,0.06)',color:C.txt,padding:'2px 7px',borderRadius:4}}>
-                          {block.tono}
+                          {tonoVisto(block.tono)}
                         </span>
                       )}
                       <span style={{fontSize:16,color:'#CCC',lineHeight:1}}>›</span>
@@ -831,7 +830,6 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
           block={bloque!}
           songs={songs}
           vocalistas={members.filter(m => vozMemberIds.has(m.id)).map(m => ({ id: m.id, nombre: m.nombre }))}
-          tonos={NOTAS}
           onCerrar={()=>setEditingBlock(null)}
           onGuardar={async updates=>{ await updateBlock(bloque!.id, updates) }}
           onQuitar={async ()=>{ await deleteBlock(bloque!.id) }}

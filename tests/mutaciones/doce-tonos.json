@@ -1,0 +1,101 @@
+[
+ {
+  "archivo": "lib/tonos.ts",
+  "buscar": "'F#': 'Gb'",
+  "reemplazar": "'F#': 'G'",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "F# se ve como otra nota"
+ },
+ {
+  "archivo": "lib/tonos.ts",
+  "buscar": "EQUIVALENTE[t] ?? t : ''",
+  "reemplazar": "t : ''",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "los nombres de antes no se traducen"
+ },
+ {
+  "archivo": "lib/tonos.ts",
+  "buscar": "vistos.some(esTonoMenor) ? TONOS.concat(TONOS_MENORES) : TONOS",
+  "reemplazar": "TONOS",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "una canción en menor pierde sus tonos"
+ },
+ {
+  "archivo": "lib/tonos.ts",
+  "buscar": "return raros.length ? raros.concat(lista) : lista",
+  "reemplazar": "return lista",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "el selector queda vacío con un tono fuera de la lista"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "const tono = normalizarTono(e.song.tono_original) ?? ''\n  const act",
+  "reemplazar": "const tono = tonoVisto(normalizarTono(e.song.tono_original))\n  const act",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "la huella cambia: abrir cuenta como cambio"
+ },
+ {
+  "archivo": "lib/lecturaAcordes.ts",
+  "buscar": "servicio !== original) return",
+  "reemplazar": "servicio !== o.original) return",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "F# y Gb parecen tonos distintos"
+ },
+ {
+  "archivo": "lib/importar/cancionPdf.ts",
+  "buscar": "return esTonoValido(x) ? tonoVisto(x) : null",
+  "reemplazar": "return esTonoValido(x) ? x : null",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "importar deja el nombre de antes"
+ },
+ {
+  "archivo": "lib/nuevaCancion.ts",
+  "buscar": "tono: tonoVisto(c.tono_original)",
+  "reemplazar": "tono: c.tono_original ?? ''",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "la hoja Datos abre con el nombre de antes"
+ },
+ {
+  "archivo": "lib/borradorCancion.ts",
+  "buscar": "tonoVisto(b.tono) === tonoVisto(s.tono)",
+  "reemplazar": "b.tono === s.tono",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "un borrador de antes parece distinto"
+ },
+ {
+  "archivo": "components/OrdenDelServicio.tsx",
+  "buscar": "value={tonoVisto(block.tono)} onChange",
+  "reemplazar": "value={block.tono||''} onChange",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "el selector del setlist queda vacío"
+ },
+ {
+  "archivo": "app/portal/_components/lectura/HojaTonalidad.tsx",
+  "buscar": "{!menor && <div",
+  "reemplazar": "{<div",
+  "pruebas": [
+   "tests/portal/lectura-c3d.test.js"
+  ],
+  "nota": "los doce mayores salen en una canción menor"
+ }
+]

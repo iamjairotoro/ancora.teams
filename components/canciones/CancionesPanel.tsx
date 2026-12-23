@@ -53,7 +53,7 @@ import { DEFAULT_LYRIC_FONT, FONT_OPTIONS, SIZE_STEPS } from '@/lib/lyricPrefs'
 import { avisoDelEnlaceYoutube } from '@/lib/avisoYoutube'
 import { DEFAULT_ORGANIZATION_ID } from '@/lib/constants'
 import { ACCEPT_SUBIDA } from '@/lib/subidaArchivos'
-import { TONOS, esTonoValido } from '@/lib/tonos'
+import { esTonoValido, opcionesDeTono, tonoVisto } from '@/lib/tonos'
 import { TEXTOS_CANCIONES_ADMIN } from '@/lib/textos/cancionesAdmin'
 import { PanelSubida, useSubidaAdjuntos } from './SubidaAdjuntos'
 import PantallaAdjuntos, { AdjuntosVacio } from '../adjuntos/PantallaAdjuntos'
@@ -64,7 +64,6 @@ import Presente from '@/components/Presente'
 // intactos y SIN USAR (fase 20 — se abandonó el editor de acordes). Si se
 // retoma el modo acordes, no hay que reconstruirlos.
 
-const NOTAS    = TONOS
 const COMPASES = ['4/4','3/4','6/8','12/8','2/4','5/4','7/8']
 const MESES    = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']
 
@@ -216,7 +215,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
   const rows: SongRow[] = useMemo(() => songs
     .filter(s => !s.archived_at)
     .map(s => ({
-      id: s.id, title: s.nombre, artist: s.artista||'', key: s.tono_original||'', bpm: s.bpm||0,
+      id: s.id, title: s.nombre, artist: s.artista||'', key: tonoVisto(s.tono_original), bpm: s.bpm||0,
       lastPlayedLabel: lastPlayed[s.id] ? lastPlayedLabel(lastPlayed[s.id]) : null,
       isFavorite: favoriteIds.has(s.id),
       draft: esBorrador(s),
@@ -332,7 +331,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
     // `link_spotify` es el enlace de YOUTUBE (nombre heredado): esa columna sigue siendo la que se guarda.
     const payload = {
       nombre: editing.nombre, artista: editing.artista||'', autor: editing.autor||null, traductor: editing.traductor||null,
-      tono_original: editing.tono_original||null,
+      tono_original: tonoVisto(editing.tono_original)||null,
       bpm: editing.bpm||null, compas: editing.compas||null, caratula_url: editing.caratula_url||null,
       link_spotify: editing.link_spotify||null, link_letras: editing.link_letras||null, link_recursos: editing.link_recursos||null,
       notas: editing.notas||null, duracion_min: editing.duracion_min||null,
@@ -586,8 +585,8 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
               <Field label="Autor (letra y música)"><input className="anc-input" value={editing.autor||''} onChange={e=>setEditing({...editing,autor:e.target.value})}/></Field>
               <Field label="Traductor"><input className="anc-input" value={editing.traductor||''} onChange={e=>setEditing({...editing,traductor:e.target.value})}/></Field>
               <Field label="Tonalidad">
-                <select className="anc-input" value={editing.tono_original||''} onChange={e=>{setEditing({...editing,tono_original:e.target.value});setErrorGuardar(null)}}>
-                  <option value="">—</option>{NOTAS.map(n=><option key={n}>{n}</option>)}
+                <select className="anc-input" value={tonoVisto(editing.tono_original)} onChange={e=>{setEditing({...editing,tono_original:e.target.value});setErrorGuardar(null)}}>
+                  <option value="">—</option>{opcionesDeTono(editing.tono_original,songs.find(s=>s.id===editing.id)?.tono_original).map(n=><option key={n}>{n}</option>)}
                 </select>
               </Field>
               <Field label="BPM"><input className="anc-input" type="number" step="0.1" min="0" value={editing.bpm||''} onChange={e=>setEditing({...editing,bpm:parseFloat(e.target.value)||undefined})}/></Field>

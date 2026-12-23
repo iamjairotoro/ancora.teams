@@ -35,7 +35,7 @@ correr(async () => {
     for (const clase of ['\\.texto', '\\.notacion button', '\\.modoTexto', '\\.encabezados button', '\\.volver', '\\.botones button', '\\.tono select']) assert.ok(new RegExp(`${clase}\\{[^}]*min-height:44px`).test(css), clase)
     assert.ok(!/maximum-scale|user-scalable/i.test(fuente + css + leer('lib/textos/editorAcordes.ts'))); assert.ok(!/en vivo|al instante/i.test(fuente + leer('lib/textos/editorAcordes.ts'))) })
   await prueba('el selector de tono ofrece «Sin tono» y los tonos de lib/tonos.ts (mayores y menores); los encabezados se insertan en la línea del cursor sin tocar los acordes de antes (la regla de posición de siempre)', () => {
-    assert.ok(fuente.includes("import { TONOS } from '@/lib/tonos'") && fuente.includes('{TONOS.map(t => <option key={t} value={t}>{t}</option>)}') && fuente.includes('{T.sinTono}'))
+    assert.ok(fuente.includes("import { opcionesDeTono } from '@/lib/tonos'") && fuente.includes('{opcionesDeTono(tono, inicial?.tono).map(t => <option key={t} value={t}>{t}</option>)}') && fuente.includes('{T.sinTono}'))
     assert.ok(/insertarEncabezado\(d, l \? l\.ini : d\.texto\.length, tipo\)/.test(leer('components/canciones/useEdicionLetra.ts')) && /letra\.parte\(tipo\)/.test(fuente) && !/agregarSeccionInstrumental|aplicarEdicion/.test(fuente)) })
   await prueba('la entrada del editor («Editar») solo aparece en teléfono y para administración; el escritorio y la tableta quedan como estaban', () => {
     const p = leer('components/canciones/CancionesPanel.tsx')

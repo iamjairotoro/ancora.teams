@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ClipboardPaste, FileText, Pencil, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import type { Song } from '@/lib/types'
-import { TONOS } from '@/lib/tonos'
+import { opcionesDeTono, tonoVisto } from '@/lib/tonos'
 import { regrado } from '@/lib/regrado'
 import { useUsuarioId } from '@/lib/AuthGateContext'
 import { almacenLocal } from '@/lib/borradorCancion'
@@ -163,7 +163,7 @@ export default function ImportarCancion({ cancion, reemplazar = false, borrador,
   )
   const selTono = (
     <label className={nc.campo}>{ETIQUETA_CAMPO.tono}
-      <select ref={tonoRef} className={nc.input} value={d.tono} onChange={e => set('tono')(e.target.value)} aria-invalid={!!errores.tono}><option value="">Elegir</option>{TONOS.map(t => <option key={t} value={t}>{t}</option>)}</select>
+      <select ref={tonoRef} className={nc.input} value={tonoVisto(d.tono)} onChange={e => set('tono')(e.target.value)} aria-invalid={!!errores.tono}><option value="">Elegir</option>{opcionesDeTono(d.tono, x?.leida.datos.tono, cancion?.tono_original).map(t => <option key={t} value={t}>{t}</option>)}</select>
     </label>
   )
   const avisoTono = x && !x.leida.datos.tono && <p className={ui.nota}>{x.leida.tonoSugerido ? P.tonoSugerido(x.leida.tonoSugerido) : P.tonoFalta}</p>

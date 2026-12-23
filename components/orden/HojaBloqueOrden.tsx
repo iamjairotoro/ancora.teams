@@ -12,15 +12,15 @@ import { TEXTOS_ORDEN_ADMIN as T } from '@/lib/textos/ordenAdmin'
 import { filtrarCanciones } from '@/lib/orden/elegirCancion'
 import { fromMMSS, toMMSS } from '@/lib/orden/duracion'
 import type { ServiceBlock, Song } from '@/lib/types'
+import { opcionesDeTono, tonoVisto } from '@/lib/tonos'
 import CampoBusqueda from '../campos/CampoBusqueda'
 import ui from './hoja-bloque-orden.module.css'
 
-export default function HojaBloqueOrden({ block, songs, vocalistas, tonos, onGuardar, onQuitar, onCerrar }: {
+export default function HojaBloqueOrden({ block, songs, vocalistas, onGuardar, onQuitar, onCerrar }: {
   block: ServiceBlock
   songs: Song[]
   /** Quienes pueden liderar: las personas asignadas a este servicio en Voces. */
   vocalistas: { id: string; nombre: string }[]
-  tonos: readonly string[]
   onGuardar: (cambios: Partial<ServiceBlock>) => Promise<void>
   onQuitar: () => Promise<void>
   onCerrar: () => void
@@ -29,7 +29,7 @@ export default function HojaBloqueOrden({ block, songs, vocalistas, tonos, onGua
   const esCancion = block.tipo === 'cancion'
   const [vista, setVista] = useState<'form' | 'elegir'>('form')
   const [songId, setSongId] = useState(block.song_id || '')
-  const [tono, setTono] = useState(block.tono || '')
+  const [tono, setTono] = useState(tonoVisto(block.tono))
   const [leadId, setLeadId] = useState(block.lead_id || '')
   const [titulo, setTitulo] = useState(block.titulo || '')
   const [obs, setObs] = useState((block as ServiceBlock & { notas?: string | null }).notas || '')
@@ -86,7 +86,7 @@ export default function HojaBloqueOrden({ block, songs, vocalistas, tonos, onGua
               </div>
               <div className={ui.par}>
                 <label className={ui.campo}><span className={ui.etiqueta}>{T.tono}</span>
-                  <span className={ui.selectCaja}><select className={ui.entrada} value={tono} onChange={e => setTono(e.target.value)}><option value="">{T.sinTono}</option>{tonos.map(n => <option key={n} value={n}>{n}</option>)}</select><ChevronDown size={16} aria-hidden="true" /></span></label>
+                  <span className={ui.selectCaja}><select className={ui.entrada} value={tono} onChange={e => setTono(e.target.value)}><option value="">{T.sinTono}</option>{opcionesDeTono(tono, block.tono, elegida?.tono_original).map(n => <option key={n} value={n}>{n}</option>)}</select><ChevronDown size={16} aria-hidden="true" /></span></label>
                 <label className={ui.campo}><span className={ui.etiqueta}>{T.lidera}</span>
                   <span className={ui.selectCaja}><select className={ui.entrada} value={leadId} onChange={e => setLeadId(e.target.value)}><option value="">{T.sinLider}</option>{vocalistas.map(m => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select><ChevronDown size={16} aria-hidden="true" /></span></label>
               </div>

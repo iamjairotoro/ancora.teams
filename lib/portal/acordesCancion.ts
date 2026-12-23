@@ -3,6 +3,7 @@
 // o aunque sea una sola variante sigue en formato 1, o una sección con variantes no tiene ninguna viva (el editor guardó a medias), devuelve null y la canción se ve solo con letra, como hasta hoy (la conversión de formato 1 a 2 la aprueba la administración, no esta lectura).
 import { normalizarTono, type LineaF2 } from '@/lib/acordes'
 import type { HojaAcordesDatos, SeccionLectura } from '@/lib/lecturaAcordes'
+import { tonoVisto } from '@/lib/tonos'
 import { elegirVariante, esViva, seccionActiva } from '@/lib/variantesAcordes'
 
 export interface FilaSeccion { id: string; code: string; name: string; sort_order?: number | null }
@@ -34,5 +35,5 @@ export function armarHojaAcordes(o: { tono: unknown; arreglo: unknown; secciones
     if (v.formato !== 2 || !Array.isArray(v.lines) || !v.lines.every(lineaValida)) return null
     secciones.push({ code: p.sec.code, name: p.sec.name, repeat: p.repeat, lineas: v.lines as LineaF2[] })
   }
-  return secciones.length ? { tono, secciones } : null
+  return secciones.length ? { tono: tonoVisto(tono), secciones } : null
 }

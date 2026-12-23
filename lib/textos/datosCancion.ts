@@ -1,4 +1,5 @@
 // Textos de la ficha de la canción en teléfono: la línea de datos, la hoja «Datos» y la hoja «Lectura».
+import { tonoVisto } from '@/lib/tonos'
 import type { Song } from '@/lib/types'
 
 export const TEXTOS_DATOS = {
@@ -24,4 +25,4 @@ export const TEXTOS_DATOS = {
 
 /** «Grupo, tono F, 74 bpm, 4/4»: solo lo que la canción tiene. '' si no tiene nada. */
 export const lineaDeDatos = (c: Pick<Song, 'artista' | 'tono_original' | 'bpm' | 'compas'>): string =>
-  [c.artista?.trim(), c.tono_original ? `tono ${c.tono_original}` : '', c.bpm ? `${c.bpm} bpm` : '', c.compas].filter(Boolean).join(', ')
+  [c.artista?.trim(), c.tono_original ? `tono ${tonoVisto(c.tono_original)}` : '', c.bpm ? `${c.bpm} bpm` : '', c.compas].filter(Boolean).join(', ')

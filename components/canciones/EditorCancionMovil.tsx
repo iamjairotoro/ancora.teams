@@ -6,7 +6,7 @@ import { Redo2, Undo2 } from 'lucide-react'
 import { aSecciones, conPartes, deshacer, desdeSecciones, docVacio, nuevoHistorial, puedeDeshacer, puedeRehacer, registrar, rehacer, renumerarVersos, tipoDeNombre, TIPOS_MOVIL, type Documento, type Historial, type TipoSeccion } from '@/lib/editorAcordes'
 import { elegirLugar, type Rastro, type Sel } from '@/lib/editorAcordesMovil'
 import { encabezadoSolo, porRevisar, registrarLinea, siguientePorRevisar } from '@/lib/editorLetraMovil'
-import { TONOS } from '@/lib/tonos'
+import { opcionesDeTono } from '@/lib/tonos'
 import { conIdentidad } from '@/lib/identidadPartes'
 import { resumenDeCambios, type ActualGuardado, type Resumen } from '@/lib/resumenGuardado'
 import { TEXTOS_EDITOR as T, mensajeDeGuardado } from '@/lib/textos/editorAcordes'
@@ -356,7 +356,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
           {!importado && <label className={`${ui.tono} ${!tono ? ui.sinTono : ''}`}>{T.tono}
             <select ref={selectRef} value={tono} onChange={e => pedirTono(e.target.value)} aria-label={T.tono}>
               <option value="">{T.sinTono}</option>
-              {TONOS.map(t => <option key={t} value={t}>{t}</option>)}
+              {opcionesDeTono(tono, inicial?.tono).map(t => <option key={t} value={t}>{t}</option>)}
             </select>
           </label>}
           <div className={ui.notacion} role="group" aria-label={T.notacion}>

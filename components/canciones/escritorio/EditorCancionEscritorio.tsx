@@ -14,7 +14,7 @@ import { cambiarTexto, conPartes, deshacer, desdeSecciones, docVacio, nuevoHisto
 import { contarDocumento, cuerpoDeGuardado, documentoDeCarga, filasDeSecciones, hayErrorDeCodigos, limpiarCodigo, podarCodigos, renombrarSeccionTexto, conCodigoAlRenombrar, seccionesParaGuardar, textoParaCopiar, type CodigosPropios } from '@/lib/editorEscritorio'
 import { conIdentidad } from '@/lib/identidadPartes'
 import { resumenDeCambios, type Afectada, type Resumen } from '@/lib/resumenGuardado'
-import { TONOS } from '@/lib/tonos'
+import { opcionesDeTono, tonoVisto } from '@/lib/tonos'
 import { datosDesdeCancion, payloadDatos, validarNueva, type DatosNueva, type ErroresNueva } from '@/lib/nuevaCancion'
 import { esBorrador } from '@/lib/publicada'
 import { TEXTOS_EDITOR as TE, mensajeDeGuardado } from '@/lib/textos/editorAcordes'
@@ -87,7 +87,7 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
     const c = await leer()
     if (!c) { setEstado('error'); return }
     const { doc: doc0, encaja } = documentoDeCarga({ letra: c.letra, secciones: c.secciones as never, actual: c.actual })
-    setCarga(c); setHist(nuevoHistorial(doc0)); setTono(c.tono || cancion.tono_original || ''); setInicial({ doc: doc0, tono: c.tono || cancion.tono_original || '' }); setQuitados(null); setGuardadasCargadas(false); setConfirmado(false); setArregloOk(null); setPropios({}); setPropiosIni({}); setConflicto(null)
+    setCarga(c); setHist(nuevoHistorial(doc0)); setTono(c.tono || tonoVisto(cancion.tono_original)); setInicial({ doc: doc0, tono: c.tono || tonoVisto(cancion.tono_original) }); setQuitados(null); setGuardadasCargadas(false); setConfirmado(false); setArregloOk(null); setPropios({}); setPropiosIni({}); setConflicto(null)
     setAviso(c.sinConvertir > 0 ? TE.avisoSinConvertir : c.secciones && !encaja ? TE.avisoAcordesAntiguos : c.origen === 'pendiente' && encaja ? TE.avisoPendiente : null)
     setEstado('listo')
   }, [leer, cancion.tono_original])
@@ -343,7 +343,7 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
               <label className={`${ui.campo}`}><span>{T.campoTono}</span>
                 <select ref={tonoRef} className={`anc-input ${ui.input}`} value={tono} onChange={e => { pedirTono(e.target.value); setErrores(x => ({ ...x, tono: undefined })) }} aria-invalid={!!errores.tono}>
                   <option value="">{T.sinTono}</option>
-                  {TONOS.map(n => <option key={n} value={n}>{n}</option>)}
+                  {opcionesDeTono(tono, inicial?.tono).map(n => <option key={n} value={n}>{n}</option>)}
                 </select>
               </label>
               <label className={`${ui.campo}`}><span>{T.campoBpm}</span>

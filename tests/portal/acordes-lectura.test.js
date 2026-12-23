@@ -7,7 +7,7 @@ const previo = Module._resolveFilename
 Module._resolveFilename = function (req, ...r) { if (req.startsWith('@/')) { const b = path.join(RAIZ, req.slice(2)); for (const c of [b + '.tsx', b + '.ts', path.join(b, 'index.tsx')]) if (fs.existsSync(c)) return c } return previo.call(this, req, ...r) }
 const React = require(path.join(RAIZ, 'node_modules/react')), { renderToStaticMarkup } = require(path.join(RAIZ, 'node_modules/react-dom/server'))
 const real = n => require(path.join(RAIZ, n))
-const { tonosDelMismoModo, mismoModo, esTonoMenor, TONOS_MAYORES, TONOS_MENORES } = real('lib/tonos.ts')
+const { tonosDelMismoModo, mismoModo, esTonoMenor, TONOS: TONOS_MAYORES, TONOS_MENORES } = real('lib/tonos.ts')
 const { tonoDeLectura, seccionesParaMostrar, notacionDe } = real('lib/lecturaAcordes.ts')
 const { armarHojaAcordes } = real('lib/portal/acordesCancion.ts')
 const HojaAcordes = real('components/canciones/HojaAcordes.tsx').default

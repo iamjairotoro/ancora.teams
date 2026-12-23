@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import type { Song } from '@/lib/types'
-import { TONOS } from '@/lib/tonos'
+import { opcionesDeTono } from '@/lib/tonos'
 import { datosDesdeCancion, datosVacios, payloadDatos, payloadNueva, validarNueva, TEXTOS_NUEVA as T, type AccionCrear, type DatosNueva, type ErroresNueva } from '@/lib/nuevaCancion'
 import ui from './nueva-cancion-movil.module.css'
 
@@ -76,7 +76,7 @@ export default function NuevaCancionMovil({ onCerrar, onCreada, cancion }: { onC
                 <label className={ui.campo}>{T.campoTono}
                   <select ref={tonoRef} className={ui.input} value={d.tono} onChange={e => set('tono')(e.target.value)} aria-invalid={!!errores.tono}>
                     <option value="">{T.sinElegir}</option>
-                    {TONOS.map(n => <option key={n} value={n}>{n}</option>)}
+                    {opcionesDeTono(d.tono, cancion?.tono_original).map(n => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </label>
                 {campo('bpm', T.campoBpm, { tipo: 'text', modo: 'decimal', ref: bpmRef })}

@@ -55,13 +55,12 @@ async function intento(ancho, tema) {
   const HOJA = `document.querySelector('[role=dialog][aria-labelledby="tono-titulo"]')`
   const PILDORA = `document.querySelector('button[aria-label^="Tono "]')`
   const radio = n => `[...${HOJA}.querySelectorAll('[role=radio]')].find(b=>b.textContent.trim()==='${n}')`
-  const alt = n => `${HOJA}.querySelector('button[aria-label="${n}"]')`
   const enlace = t => `[...${HOJA}.querySelectorAll('button')].find(b=>b.textContent.trim()==='${t}')`
   const abrir = async () => { await tocar('píldora del tono', PILDORA); await esperar(HOJA, 'la hoja de tonalidad'); await sleep(300) }
   const cerrarX = async () => { await tocar('Cerrar', `${HOJA}.querySelector('button[aria-label="Cerrar"]')`); await esperar(`!${HOJA}`, 'la hoja cerrada'); await sleep(250) }
   const pildora = () => ev(`${PILDORA}.getAttribute('aria-label')`)
   const acordes = () => ev(`JSON.stringify([...document.querySelectorAll('section[id^="parte-"] [data-a]')].map(e=>e.textContent.trim()).filter(Boolean).slice(0,4))`).then(JSON.parse)
-  const estado = () => ev(`JSON.stringify({m:[...${HOJA}.querySelectorAll('[role=radio][aria-checked=true]')].map(b=>b.textContent.trim()),b:${alt('Bemol')}.getAttribute('aria-pressed'),bd:${alt('Bemol')}.disabled,s:${alt('Sostenido')}.getAttribute('aria-pressed'),sd:${alt('Sostenido')}.disabled})`).then(JSON.parse)
+  const marcado = () => ev(`[...${HOJA}.querySelectorAll('[role=radio][aria-checked=true]')].map(b=>b.textContent.trim()).join()`)
   const irAInicio = async () => {      // al recargar, el portal vuelve a donde estaba (la lista de Canciones, un servicio…): se parte siempre de Inicio
     await send('Page.navigate', { url: B + '/portal/t65' }); await sleep(600)
     const NAV = `[...document.querySelectorAll('nav button, button')].find(b=>b.textContent.trim()==='Inicio'&&b.getBoundingClientRect().top>innerHeight*0.6)`
@@ -93,22 +92,18 @@ async function intento(ancho, tema) {
       radios:[...h.querySelectorAll('[role=radio]')].map(b=>[b.textContent.trim(),Math.round(b.getBoundingClientRect().height)]),
       botones:[...h.querySelectorAll('button')].filter(b=>b.getAttribute('role')!=='radio').map(b=>[b.textContent.trim()||b.getAttribute('aria-label'),Math.round(b.getBoundingClientRect().height)])})})()`))
     ok(h.tit === 'Previsualizar tonalidad' && h.l >= 0 && h.r <= h.W && h.b <= h.H + 1, `${et}: la hoja «${h.tit}» cabe en la pantalla`)
-    ok(h.radios.map(x => x[0]).join('') === 'CDEFGAB' && (await estado()).m.join() === 'G', `${et}: siete letras C a B, con la G marcada`)
+    ok(h.radios.map(x => x[0]).join(' ') === 'A Bb B C Db D Eb E F Gb G Ab' && (await marcado()) === 'G', `${et}: los doce tonos en su orden, con G marcado (${h.radios.map(x => x[0]).join(' ')})`)
     ok(/Original G/.test(h.txt) && !/Tono del servicio/.test(h.txt) && /Si cambias aquí, solo cambia lo que ves tú\./.test(h.txt), `${et}: «Original G», sin «Tono del servicio» y con el aviso`)
     ok(!/Cejilla|capo/i.test(h.txt), `${et}: no hay control de Cejilla`)
-    ok(h.radios.every(x => x[1] >= 44) && h.botones.every(x => x[1] >= 44), `${et}: letras, ♭, ♯, «Original» y «Guardar» miden ≥ 44 px (${[...h.radios, ...h.botones].map(x => x[1]).join(' ')})`)
+    ok(h.radios.every(x => x[1] >= 44) && h.botones.every(x => x[1] >= 44), `${et}: los tonos, «Original» y «Guardar» miden ≥ 44 px (${[...h.radios, ...h.botones].map(x => x[1]).join(' ')})`)
     await foto('tonalidad')
 
     // ── la pantalla de atrás cambia al instante ──
     await tocar('letra A', radio('A')); const a1 = await acordes()
     ok((await pildora()) === 'Tono A' && JSON.stringify(a1) === JSON.stringify(['A', 'E', 'D', 'E']), `${et}: tocar «A» cambia la píldora y los acordes al instante (${a1.join(' ')})`)
     await foto('tonalidad-a')
-    await tocar('♭', alt('Bemol')); ok((await pildora()) === 'Tono Ab' && (await estado()).b === 'true', `${et}: «♭» da Ab (${await pildora()})`)
-    await tocar('♭ otra vez', alt('Bemol')); ok((await pildora()) === 'Tono A' && (await estado()).b === 'false', `${et}: tocar «♭» otra vez la quita`)
-    await tocar('letra C', radio('C')); const c = await estado(); ok(c.bd === true && c.sd === false, `${et}: en «C» el bemol se apaga (no existe Cb) y el sostenido sigue (${JSON.stringify(c)})`)
-    await tocar('letra E', radio('E')); const e = await estado(); ok(e.sd === true && e.bd === false, `${et}: en «E» el sostenido se apaga (no existe E♯)`)
-    await tocar('♯ en F', radio('F')); await tocar('♯', alt('Sostenido')); ok((await pildora()) === 'Tono F#', `${et}: «F» + «♯» da F# (${await pildora()})`)
-    await tocar('letra B con ♯ puesto', radio('B')); ok((await pildora()) === 'Tono B', `${et}: de F# a «B» (B♯ no existe) queda B`)
+    await tocar('Ab', radio('Ab')); ok((await pildora()) === 'Tono Ab' && (await marcado()) === 'Ab', `${et}: «Ab» se elige de un toque (${await pildora()})`)
+    await tocar('Gb', radio('Gb')); ok((await pildora()) === 'Tono Gb' && JSON.stringify(await acordes()) === JSON.stringify(['G♭', 'D♭', 'B', 'D♭']), `${et}: «Gb» se lee con bemoles (${(await acordes()).join(' ')})`)
     await tocar('Original G', enlace('Original G')); ok((await pildora()) === 'Tono G' && JSON.stringify(await acordes()) === JSON.stringify(['G', 'D', 'C', 'D']), `${et}: «Original G» vuelve al original`)
 
     // ── Guardar y cerrar de otra forma ──
@@ -128,7 +123,7 @@ async function intento(ancho, tema) {
     await abrir()
     const sv = await ev(`${HOJA}.textContent.replace(/\\s+/g,' ')`)
     ok(/Original G/.test(sv) && /Tono del servicio C/.test(sv) && /El servicio usa C\. Si cambias aquí, solo cambia lo que ves tú\./.test(sv), `${et}: muestra «Original G», «Tono del servicio C» y el aviso del servicio`)
-    ok((await estado()).m.join() === 'C', `${et}: la C está marcada`); await foto('tonalidad-servicio')
+    ok((await marcado()) === 'C', `${et}: el C está marcado`); await foto('tonalidad-servicio')
     await tocar('Original G', enlace('Original G')); ok((await pildora()) === 'Tono G', `${et}: «Original G» cambia a G`)
     await tocar('Tono del servicio C', enlace('Tono del servicio C')); ok((await pildora()) === 'Tono C', `${et}: «Tono del servicio C» vuelve al del servicio`)
     await tocar('letra E', radio('E')); await tocar('Guardar', enlace('Guardar')); await esperar(`!${HOJA}`, 'cerrada'); await sleep(250)

@@ -13,15 +13,15 @@ const dibujar = (o = {}) => R(h(Hoja, { original: 'G', servicio: null, actual: '
 
 correr(async () => {
   await prueba('tonoDe: letra + alteración → el tono (con «m» si la canción es menor); las combinaciones que no existen (Cb, Fb, B#, E#) dan null', () => {
-    const t = [['G', 'C', '', 'C'], ['G', 'B', 'b', 'Bb'], ['G', 'C', '#', 'C#'], ['G', 'A', 'b', 'Ab'], ['G', 'D', '#', 'D#'], ['G', 'E', '#', null], ['G', 'B', '#', null], ['G', 'C', 'b', null], ['G', 'F', 'b', null], ['Em', 'A', '', 'Am'], ['Em', 'F', '#', 'F#m'], ['Em', 'B', 'b', 'Bbm'], ['Em', 'E', '#', null]]
+    const t = [['G', 'C', '', 'C'], ['G', 'B', 'b', 'Bb'], ['G', 'C', '#', null], ['G', 'A', 'b', 'Ab'], ['G', 'D', 'b', 'Db'], ['Em', 'C', '#', 'C#m'], ['G', 'E', '#', null], ['G', 'B', '#', null], ['G', 'C', 'b', null], ['G', 'F', 'b', null], ['Em', 'A', '', 'Am'], ['Em', 'F', '#', 'F#m'], ['Em', 'B', 'b', 'Bbm'], ['Em', 'E', '#', null]]
     for (const [o, l, a, e] of t) assert.equal(Z.tonoDe(o, l, a), e, `${o} ${l}${a}`)
     assert.deepEqual([...Z.LETRAS_TONO], ['C', 'D', 'E', 'F', 'G', 'A', 'B'])
   })
   await prueba('partesDeTono, alElegirLetra y alElegirAlteracion: la letra conserva la alteración si existe; ♭ y ♯ se alternan y se apagan donde no existe el tono', () => {
     assert.deepEqual(Z.partesDeTono('F#m'), { letra: 'F', alt: '#' }); assert.deepEqual(Z.partesDeTono('Bb'), { letra: 'B', alt: 'b' }); assert.deepEqual(Z.partesDeTono('G'), { letra: 'G', alt: '' }); for (const x of ['', 'H', 'Gm7', 'g']) assert.equal(Z.partesDeTono(x), null, x)
-    assert.equal(Z.alElegirLetra('G', 'Bb', 'D'), 'Db'); assert.equal(Z.alElegirLetra('G', 'Bb', 'C'), 'C', 'Cb no existe: la letra sola'); assert.equal(Z.alElegirLetra('G', 'F#', 'G'), 'G#'); assert.equal(Z.alElegirLetra('Em', 'F#m', 'A'), 'A#m')
+    assert.equal(Z.alElegirLetra('G', 'Bb', 'D'), 'Db'); assert.equal(Z.alElegirLetra('G', 'Bb', 'C'), 'C', 'Cb no existe: la letra sola'); assert.equal(Z.alElegirLetra('G', 'Gb', 'A'), 'Ab'); assert.equal(Z.alElegirLetra('Em', 'F#m', 'A'), 'A#m')
     assert.equal(Z.alElegirAlteracion('G', 'B', 'b'), 'Bb'); assert.equal(Z.alElegirAlteracion('G', 'Bb', 'b'), 'B', 'tocar ♭ otra vez la quita'); assert.equal(Z.alElegirAlteracion('G', 'C', 'b'), null); assert.equal(Z.alElegirAlteracion('G', 'Bb', '#'), null, 'B♯ no existe')
-    assert.equal(Z.alElegirAlteracion('G', 'F#', '#'), 'F', 'tocar ♯ sobre F♯ la quita'); assert.equal(Z.alElegirAlteracion('G', 'raro', 'b'), null)
+    assert.equal(Z.alElegirAlteracion('Em', 'F#m', '#'), 'Fm', 'tocar ♯ sobre F♯ la quita'); assert.equal(Z.alElegirAlteracion('G', 'raro', 'b'), null)
   })
   await prueba('SOLO el mismo modo: ninguna combinación de letras y alteraciones produce un tono del otro modo (mayor y menor)', () => {
     for (const original of ['G', 'Bb', 'Em', 'F#m']) {
@@ -30,18 +30,19 @@ correr(async () => {
       for (const actual of ok) for (const l of Z.LETRAS_TONO) { const t = Z.alElegirLetra(original, actual, l); assert.ok(t && ok.includes(t), `${original} ${actual} ${l}`) ; for (const a of ['b', '#']) { const u = Z.alElegirAlteracion(original, actual, a); assert.ok(u === null || ok.includes(u)) } }
     }
   })
-  await prueba('la hoja: título, «Original G», «Tono del servicio A» solo si hay servicio, siete letras (con «m» en un tono menor), ♭ y ♯, aviso y «Guardar»; sin Cejilla', () => {
+  await prueba('la hoja: título, «Original G», «Tono del servicio A» solo si hay servicio, los doce tonos en su orden (en menor: siete letras con «m», ♭ y ♯), aviso y «Guardar»; sin Cejilla', () => {
     const sin = dibujar(), con = dibujar({ servicio: 'A', actual: 'A' })
     assert.ok(sin.includes('Previsualizar tonalidad') && sin.includes('>Original G<') && !sin.includes('Tono del servicio') && sin.includes('Si cambias aquí, solo cambia lo que ves tú.') && sin.includes('>Guardar<'))
     assert.ok(con.includes('>Tono del servicio A<') && con.includes('El servicio usa A. Si cambias aquí, solo cambia lo que ves tú.'))
-    assert.deepEqual([...sin.matchAll(/role="radio" aria-checked="(\w+)"[^>]*>([^<]+)</g)].map(m => m[2]), ['C', 'D', 'E', 'F', 'G', 'A', 'B']); assert.deepEqual([...dibujar({ original: 'Em', actual: 'Em' }).matchAll(/role="radio"[^>]*>([^<]+)</g)].map(m => m[1]), ['Cm', 'Dm', 'Em', 'Fm', 'Gm', 'Am', 'Bm'])
-    assert.ok(!/Cejilla|capo/i.test(con), 'la cejilla se deja para después'); assert.ok(sin.includes('aria-label="Bemol"') && sin.includes('aria-label="Sostenido"') && sin.includes('♭') && sin.includes('♯'))
+    assert.deepEqual([...sin.matchAll(/role="radio" aria-checked="(\w+)"[^>]*>([^<]+)</g)].map(m => m[2]), ['A', 'Bb', 'B', 'C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab']); assert.deepEqual([...dibujar({ original: 'Em', actual: 'Em' }).matchAll(/role="radio"[^>]*>([^<]+)</g)].map(m => m[1]), ['Cm', 'Dm', 'Em', 'Fm', 'Gm', 'Am', 'Bm'])
+    assert.ok(!/Cejilla|capo/i.test(con), 'la cejilla se deja para después'); assert.ok(!sin.includes('Bemol') && !sin.includes('Sostenido'), 'en mayor no hay botones de alteración'); const em = dibujar({ original: 'Em', actual: 'Em' }); assert.ok(em.includes('aria-label="Bemol"') && em.includes('aria-label="Sostenido"') && em.includes('♭') && em.includes('♯'))
   })
   await prueba('estado de la hoja: la letra actual y la alteración quedan marcadas; ♭ y ♯ se apagan donde el tono no existe; «Original»/«Servicio» marcan el que se lee', () => {
     const marcadas = html => [...html.matchAll(/role="radio" aria-checked="true"[^>]*>([^<]+)</g)].map(m => m[1])
-    assert.deepEqual(marcadas(dibujar({ actual: 'Bb' })), ['B']); assert.ok(/aria-pressed="true"[^>]*aria-label="Bemol"|aria-label="Bemol"[^>]*aria-pressed="true"/.test(dibujar({ actual: 'Bb' })) || dibujar({ actual: 'Bb' }).includes('aria-pressed="true" aria-label="Bemol"'))
-    const e = dibujar({ actual: 'E' }); assert.ok(/aria-label="Sostenido" disabled/.test(e), 'E♯ no existe'); assert.ok(!/aria-label="Bemol" disabled/.test(e), 'E♭ sí')
-    const c = dibujar({ actual: 'C' }); assert.ok(/aria-label="Bemol" disabled/.test(c) && !/aria-label="Sostenido" disabled/.test(c), 'C♭ no existe, C♯ sí')
+    for (const t of Tn.TONOS) assert.deepEqual(marcadas(dibujar({ actual: t })), [t], 'exactamente uno marcado')
+    const m = o => dibujar({ original: 'Em', ...o }); assert.deepEqual(marcadas(m({ actual: 'Bbm' })), ['Bm']); assert.ok(m({ actual: 'Bbm' }).includes('aria-pressed="true" aria-label="Bemol"'))
+    const e = m({ actual: 'Em' }); assert.ok(/aria-label="Sostenido" disabled/.test(e), 'E♯ no existe'); assert.ok(!/aria-label="Bemol" disabled/.test(e), 'E♭ sí')
+    const c = m({ actual: 'Cm' }); assert.ok(/aria-label="Bemol" disabled/.test(c) && !/aria-label="Sostenido" disabled/.test(c), 'C♭ no existe, C♯ sí')
     const s = dibujar({ servicio: 'A', actual: 'A' }); assert.ok(/aria-pressed="true"[^>]*>Tono del servicio A</.test(s) && /aria-pressed="false"[^>]*>Original G</.test(s))
     assert.ok(/aria-pressed="true"[^>]*>Original G</.test(dibujar({ servicio: 'A', actual: 'G' })))
   })

@@ -1,6 +1,7 @@
 // Borrador automático del editor de letra en teléfono. iOS puede matar la página en segundo plano y todo lo escrito vive en memoria hasta pulsar Guardar: mientras se edita, se guarda un borrador
 // POR CANCIÓN en localStorage (contenido editado, hora y la «huella» del servidor sobre la que se editó). Todo con try/catch: sin localStorage (modo privado, cuota llena) el editor funciona igual.
 // Regla de oro: un borrador NUNCA se escribe en el servidor por sí solo; solo se ofrece, y la persona decide. Lógica pura aquí; la pantalla (components/canciones/EditorCancionMovil.tsx) solo la usa.
+import { tonoVisto } from './tonos'
 import { mismoContenido, type Documento } from './editorAcordes'
 
 export type Borrador = { v: 1; songId: string; doc: Documento; tono: string; propia: string[] | null; en: number; base: string | null; o?: 1 }
@@ -30,7 +31,7 @@ export function leerBorrador(almacen: Almacen | null, usuario: string | null, so
     const crudo = almacen.getItem(claveBorrador(usuario, songId)); if (!crudo) return null
     const b = JSON.parse(crudo)
     if (!b || b.v !== 1 || b.songId !== songId || !esDoc(b.doc) || typeof b.tono !== 'string' || !Number.isFinite(b.en) || !(b.base === null || typeof b.base === 'string')) return null      // lo que no tiene la forma esperada se ignora, nunca se aplica
-    return { v: 1, songId, doc: b.doc, tono: b.tono, propia: Array.isArray(b.propia) ? b.propia : null, en: b.en, base: b.base, ...(b.o === 1 ? { o: 1 as const } : {}) }
+    return { v: 1, songId, doc: b.doc, tono: tonoVisto(b.tono), propia: Array.isArray(b.propia) ? b.propia : null, en: b.en, base: b.base, ...(b.o === 1 ? { o: 1 as const } : {}) }
   } catch { return null }
 }
 
@@ -60,6 +61,6 @@ export type Servidor = { doc: Documento; tono: string; huella: string | null }
  */
 export function decidirBorrador(b: Borrador | null, s: Servidor): 'ninguno' | 'restaurar' | 'conflicto' {
   if (!b) return 'ninguno'
-  if (b.tono === s.tono && mismoContenido(b.doc, s.doc)) return 'ninguno'
+  if (tonoVisto(b.tono) === tonoVisto(s.tono) && mismoContenido(b.doc, s.doc)) return 'ninguno'
   return b.base === s.huella ? 'restaurar' : 'conflicto'
 }

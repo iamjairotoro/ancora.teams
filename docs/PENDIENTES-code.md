@@ -2563,3 +2563,12 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 - Se guarda contra lo que la persona vio al empezar: si alguien cambió la canción, avisa y no escribe; confirmar otra vez la reemplaza.
 - Si se deja el tono de la canción y el archivo está en otro, los acordes suenan como en el archivo (misma regla de la etapa 7A).
 - Pruebas: `tests/auth/reemplazar-letra.test.js`, mutaciones `reemplazar-letra.json`.
+
+## Canciones — doce tonos con un solo nombre (rama `canciones-movil`, diciembre 2026)
+- **Lista única** (`TONOS`, `lib/tonos.ts`), en este orden: A, Bb, B, C, Db, D, Eb, E, F, Gb, G, Ab. La usan todos los selectores, en teléfono y en **escritorio** (excepción aprobada): ficha y datos, canción nueva, importar, editor, Orden del servicio y portal.
+- Un tono guardado como A#, C#, D#, F# o G# se muestra con su equivalente (`tonoVisto`) en pantallas y correos. **La base no se cambia:** el nombre nuevo se escribe solo si la persona guarda la letra, los acordes, el bloque o el formulario. Guardar otro dato desde la hoja «Datos» no toca el tono. La huella no cambia: abrir no es editar.
+- **Menores:** antes los selectores ofrecían 17. Ahora solo aparecen si la canción ya está en un tono menor; ahí todo sigue como estaba.
+- En la hoja «Previsualizar tonalidad» del músico, los doce van en una cuadrícula. En una canción menor siguen las letras con ♭ y ♯.
+- El cuarto grado de Gb se escribe B, como hoy (en teoría, C♭). Está en la tabla `docs/escritura-acordes.html` para que lo decida el músico. La regla de los acordes de fuera del tono sigue sin aplicarse.
+- Respaldo del 23-dic-2026: 0 de 22 canciones cambian de nombre de tono y ninguna está en menor.
+- Pruebas: `tests/portal/tonos.test.js`, `tests/portal/lectura-c3d.test.js`, mutaciones `doce-tonos.json`.

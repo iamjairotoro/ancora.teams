@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto'
 import { conservarCodigos } from '@/lib/codigosSeccion'
 import { afectadasEnArreglo, idsDelArreglo, type Afectada, type ActualGuardado } from '@/lib/resumenGuardado'
 import { CALIDAD_VALIDA, convertirVariante, normalizarTono, type Acorde, type LineaF2, type SegmentoGrados } from '@/lib/acordes'
-import { esTonoValido } from '@/lib/tonos'
+import { esTonoValido, tonoVisto } from '@/lib/tonos'
 import { REPETICION_MAX, REPETICION_MIN, repeticionEntre, tieneArregloPropio, type EntradaArreglo } from '@/lib/arregloCancion'
 import { desdeSecciones, estructura, INSTRUMENTAL, MAX_NOTA, type SeccionChart } from '@/lib/editorAcordes'
 import { compactar, entradasPorDefecto, MAX_PASOS } from '@/lib/estructuraCancion'
@@ -226,7 +226,7 @@ export function construirCarga(e: Estado): Cargado {
     }
   }
   const resumen = JSON.stringify([e.song.letra ?? '', tono, act.map((s, i) => [s.code, s.name, elegidas[i] ? [elegidas[i]!.v.id, elegidas[i]!.v.lines] : null])])
-  return { tono, letra: (e.song.letra ?? '').replace(/\r/g, ''), origen, secciones, sinConvertir, huella: createHash('sha256').update(resumen).digest('hex').slice(0, 32), guardadas, formatoAntiguo: elegidas.some(x => !!x && x.v.formato === 1), arregloPropio: tieneArregloPropio(e.song.default_arrangement), estructuraGuardada: estructuraGuardada(e), ordenHuella: huellaDelOrden(e), actual: { secciones: act.map(x => ({ id: x.id, codigo: x.code, nombre: x.name })), arreglo: idsDelArreglo(e.song.default_arrangement) } }
+  return { tono: tonoVisto(tono), letra: (e.song.letra ?? '').replace(/\r/g, ''), origen, secciones, sinConvertir, huella: createHash('sha256').update(resumen).digest('hex').slice(0, 32), guardadas, formatoAntiguo: elegidas.some(x => !!x && x.v.formato === 1), arregloPropio: tieneArregloPropio(e.song.default_arrangement), estructuraGuardada: estructuraGuardada(e), ordenHuella: huellaDelOrden(e), actual: { secciones: act.map(x => ({ id: x.id, codigo: x.code, nombre: x.name })), arreglo: idsDelArreglo(e.song.default_arrangement) } }
 }
 
 /** Las secciones que el arreglo de la canción usa y este guardado desactivaría o cambiaría de tipo (vacío = se puede guardar sin pedir nada). Mira solo las secciones ACTIVAS y el arreglo guardado. */

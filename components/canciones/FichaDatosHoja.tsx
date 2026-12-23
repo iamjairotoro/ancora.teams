@@ -6,7 +6,7 @@ import HojaBase from '@/components/admin-movil/HojaBase'
 import hoja from '@/app/portal/_components/disponibilidad/hoja.module.css'
 import { supabase } from '@/lib/supabase'
 import type { Song } from '@/lib/types'
-import { TONOS } from '@/lib/tonos'
+import { opcionesDeTono } from '@/lib/tonos'
 import { normalizarTono } from '@/lib/acordes'
 import { mismaTonica } from '@/lib/regrado'
 import { avisoDelEnlaceYoutube } from '@/lib/avisoYoutube'
@@ -77,7 +77,7 @@ export default function FichaDatosHoja({ cancion, cargada, onCerrar, onGuardado 
       {cerrar => (
         <>
           <div className={ui.cuerpo} data-ficha="datos">
-            <div className={ui.trio}>{lista('tono', T.tono, TONOS)}{campo('bpm', T.bpm, { modo: 'decimal' })}{lista('compas', T.compas, COMPASES)}</div>
+            <div className={ui.trio}>{lista('tono', T.tono, opcionesDeTono(d.tono, inicial.tono))}{campo('bpm', T.bpm, { modo: 'decimal' })}{lista('compas', T.compas, COMPASES)}</div>
             {err(errores.tono)}{err(errores.bpm)}
             {pregunta && (
               <fieldset className={ui.pregunta}>

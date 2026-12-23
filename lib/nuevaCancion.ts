@@ -1,6 +1,6 @@
 // «Nueva canción» en teléfono (paso A): la lógica pura de la ventana «Datos» y «Más datos». Sin pantalla ni red: valida, convierte la duración y arma lo que se inserta en `songs`.
 // La canción nace como BORRADOR (publicada = false, migración 056): no la ven los músicos ni se ofrece en los setlists hasta el primer guardado con letra.
-import { esTonoValido } from '@/lib/tonos'
+import { esTonoValido, tonoVisto } from '@/lib/tonos'
 import { contar } from '@/lib/textos/plural'
 import type { Song } from '@/lib/types'
 
@@ -70,7 +70,7 @@ export function validarNueva(d: DatosNueva, accion: AccionCrear): ErroresNueva {
 const o = (t: string): string | null => (t.trim() ? t.trim() : null)
 /** Los datos que la ventana muestra de una canción que ya existe. */
 export const datosDesdeCancion = (c: Song): DatosNueva => ({
-  nombre: c.nombre ?? '', artista: c.artista ?? '', tono: c.tono_original ?? '', bpm: c.bpm ? String(c.bpm) : '', compas: c.compas ?? '', duracion: segundosADuracion(c.duracion_min),
+  nombre: c.nombre ?? '', artista: c.artista ?? '', tono: tonoVisto(c.tono_original), bpm: c.bpm ? String(c.bpm) : '', compas: c.compas ?? '', duracion: segundosADuracion(c.duracion_min),
   autor: c.autor ?? '', traductor: c.traductor ?? '', original_title: c.original_title ?? '', ccli: c.ccli ?? '', copyright: c.copyright ?? '',
   link_spotify: c.link_spotify ?? '', link_letras: c.link_letras ?? '', link_recursos: c.link_recursos ?? '', notas: c.notas ?? '', caratula_url: c.caratula_url ?? '',
 })

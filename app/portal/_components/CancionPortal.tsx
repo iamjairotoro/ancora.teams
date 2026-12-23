@@ -27,6 +27,7 @@ import AdjuntosCancion from './AdjuntosCancion'
 import PantallaAdjuntos from '@/components/adjuntos/PantallaAdjuntos'
 import { TEXTOS_ADJUNTOS } from '@/lib/textos/pantallaAdjuntos'
 import type { AdjuntoPublico } from '@/lib/portal/adjuntos'
+import { tonoVisto } from '@/lib/tonos'
 import ui from './cancion-portal.module.css'
 import Presente from '@/components/Presente'
 
@@ -184,7 +185,7 @@ export default function CancionPortal({ token, song, onVolver, etiquetaVolver = 
         {(song.tono_original || song.bpm || song.compas || song.duracion_min || song.notas || enlaces.length > 0) && (
           <div className={ui.info}>
             <div className={ui.chips}>
-              {song.tono_original && <span className={ui.chip}>Tono {song.tono_original}</span>}
+              {song.tono_original && <span className={ui.chip}>Tono {tonoVisto(song.tono_original)}</span>}
               {song.bpm && <span className={ui.chip}>♩ {song.bpm} BPM</span>}
               {song.compas && <span className={ui.chip}>{song.compas}</span>}
               {song.duracion_min && <span className={ui.chip}>{toMMSS(song.duracion_min)}</span>}
