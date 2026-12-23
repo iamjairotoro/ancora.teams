@@ -45,6 +45,11 @@ export function borrarBorradores(almacen: Almacen | null, conservarDe: string | 
   } catch { /* sin almacén: nada que borrar */ }
 }
 
+export type Contenido = { doc: Documento; tono: string; propia: string[] | null }
+/** ¿Lo que hay en el editor es distinto de lo que se abrió? Compara el CONTENIDO (letra, acordes, compases, tono y estructura): escribir algo y dejarlo como estaba no es un cambio, y sin cambios Guardar no envía nada. */
+export const hayCambios = (antes: Contenido, ahora: Contenido): boolean =>
+  antes.tono !== ahora.tono || JSON.stringify(antes.propia) !== JSON.stringify(ahora.propia) || (antes.doc !== ahora.doc && JSON.stringify(antes.doc) !== JSON.stringify(ahora.doc))
+
 export type Servidor = { doc: Documento; tono: string; huella: string | null }
 /**
  * Qué hacer con el borrador al abrir la canción:

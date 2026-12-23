@@ -17,7 +17,7 @@ import { desplazamientoHasta } from './nueva/posicionTexto'
 import TiraPartes, { type ParteTira } from './lectura/TiraPartes'
 import coloresUi from './lectura/partes.module.css'
 import { useUsuarioId } from '@/lib/AuthGateContext'
-import { almacenLocal, borrarBorrador, decidirBorrador, guardarBorrador, leerBorrador, RETRASO_BORRADOR_MS, type Borrador } from '@/lib/borradorCancion'
+import { almacenLocal, borrarBorrador, decidirBorrador, hayCambios, guardarBorrador, leerBorrador, RETRASO_BORRADOR_MS, type Borrador } from '@/lib/borradorCancion'
 import { useTecladoPantalla } from '../useTecladoHoja'
 import ModoAcordes from './ModoAcordes'
 import ui from './editor-cancion-movil.module.css'
@@ -92,7 +92,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   }, [songId])
   useEffect(() => { void cargar() }, [cargar])
 
-  const sucio = !!inicial && (doc !== inicial.doc || tono !== inicial.tono)
+  const sucio = useMemo(() => !!inicial && hayCambios({ ...inicial, propia: null }, { doc, tono, propia: propia as string[] | null }), [inicial, doc, tono, propia])
   // Borrador automático (lib/borradorCancion.ts): con un pequeño retraso al escribir y al ocultarse la página. Nunca toca el servidor.
   const vivo = useRef({ sucio, doc, tono, propia, huella: carga?.huella ?? null, pausa: !!borradorAjeno })
   vivo.current = { sucio, doc, tono, propia, huella: carga?.huella ?? null, pausa: !!borradorAjeno }
@@ -247,6 +247,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   // Con letra o secciones ya guardadas se muestra, antes de escribir nada, qué va a cambiar; se confirma una vez por apertura del editor.
   const pedirGuardar = () => {
     if (!carga || guardando) return
+    if (!sucio && carga.origen !== 'pendiente') { cerrado.current = true; onCerrar(); return }      // nada cambió: se cierra sin enviar nada. Un guardado anterior a medias ('pendiente') sí se envía: es lo que lo termina
     if (!tono) { setError(T.faltaTono); selectRef.current?.focus(); return }
     const r = carga.actual ? resumenDeCambios({ ...carga.actual, letra: carga.letra }, { letra: doc.texto, secciones: aSecciones(doc) }) : null
     const sinConfirmarArreglo = !!r && r.afectadas.length > 0 && firma(r.afectadas) !== arregloOk       // si el cambio afecta al arreglo, se pide aunque ya se haya confirmado otro resumen

@@ -391,7 +391,8 @@ export function aSecciones(doc: Documento): SeccionChart[] {
     const lineas: LineaF2[] = []
     for (const idx of sec.lineas) {
       const l = est.lineas[idx]
-      if (!esMarcador(l)) {
+      // «(instrumental)» SOLO en su sección no lleva línea (el chart trae solo compases); junto a otras líneas se guarda como una línea más: así la sección vuelve igual y sus compases conservan su lugar
+      if (!esMarcador(l) || sec.lineas.length > 1) {
         const ac = doc.anclas.filter(a => a.at >= l.ini && a.at <= l.fin).sort((a, b) => a.at - b.at)
         const segs: SegmentoGrados[] = []
         if (!ac.length) segs.push({ text: l.txt })
@@ -422,7 +423,7 @@ export function desdeSecciones(letra: string, charts: LineaF2[][]): Documento | 
     for (const c of charts[k]) {
       if (c.kind === 'bars') { if (!ultimo) return null; interludios.push({ at: ultimo.fin, items: c.items }); continue }
       const l = lineas[pos]
-      if (!l || esMarcador(l) || textoDe(c) !== l.txt) return null
+      if (!l || textoDe(c) !== l.txt) return null
       let off = 0
       for (const sg of c.segments) { if ('literal' in sg && sg.literal) return null; if (sg.acorde) anclas.push({ at: l.ini + off, acorde: sg.acorde }); off += sg.text.length }
       ultimo = l; pos++
