@@ -2456,3 +2456,11 @@ En teléfono, de un equipo que no lidera, un líder solo ve «Confirmado» o «S
 ## Tanda de seguridad: cómo hacer y leer un respaldo (22 dic 2026)
 
 `node scripts/backup.js`, en la carpeta del proyecto. Solo lee la base. Sin llave de servicio se detiene sin crear nada. La carpeta nace como `backup/<fecha>-INCOMPLETO/` y pierde esa marca únicamente si todo salió bien: **completo = la última línea dice «✓ RESPALDO COMPLETO» y la carpeta no termina en `-INCOMPLETO`**. Compara su lista con las tablas reales (antes faltaban `service_checklist_groups` y `song_text_backups`). Contiene datos personales: no se comparte ni se sube. No incluye los archivos de Storage, las cuentas de Google ni las políticas de la base. Pruebas: `tests/auth/respaldo.test.js`, contra un servidor de mentira; no se ha corrido contra la base real.
+
+## Tanda de seguridad: lo que queda después de los SQL 064 a 068 (anotado 23 dic 2026)
+
+- **«No convocado» en el teléfono para quien SÍ está convocado a un ensayo. HECHO EL DIAGNÓSTICO, sin arreglar (espera OK).** `filasDeServicios` (`lib/portal/listaServicios.ts`) solo cuenta las convocatorias que tienen equipo, y las de ensayo no lo tienen (`team_id` nulo). Le pasa a toda persona convocada a un ensayo, haya respondido o no.
+- **El chat de un servicio cierra unas 3 o 4 horas antes de tiempo.** `isFuture` (`lib/portal/chatScope.ts`) compara la hora de fin con el reloj del servidor (UTC), no con la de Chile. Ya existe `servicioTerminado` (`lib/servicioTerminado.ts`), que sí usa la de Chile.
+- **Quitar la compatibilidad con pestañas antiguas** (`MARCA_VERSION`, `v=2`, `lib/portal/versionPortal.ts`): cuando el código lleve unas semanas en main.
+- **Con la 065, un líder todavía puede leer todas las columnas de su propia gente** (dirección, estado civil): la política filtra personas, no columnas.
+- Siguen en pie: topes de fotos, tablas de lectura pública, funciones de rol, listado público de archivos y rutas por organización (entre ellas, el portal lista servicios de otra organización).
