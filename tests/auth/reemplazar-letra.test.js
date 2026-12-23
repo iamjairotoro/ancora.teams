@@ -54,7 +54,7 @@ correr(async () => {
   await prueba('la versión anterior queda entera en respaldo: letra, tono, cada parte con sus acordes, y con qué orden estaba', async () => {
     const id = preparar(), lineas = clon(db.song_section_variants.map(v => v.lines)); await guardar(importar(id, [], R.vistoDe(await cargar(id))))
     assert.equal(db.song_text_backups.length, 1); const b = db.song_text_backups[0]; assert.equal(b.letra, LETRA_VIEJA); assert.equal(b.tono_original, 'G')
-    const m = JSON.parse(b.motivo.replace('reemplazar-letra ', '')); assert.deepEqual(m.partes, [1, 2, 3, 4].map(U)); assert.deepEqual(m.orden, ORDEN)
+    const m = JSON.parse(b.motivo.replace('reemplazar-letra ', '')); assert.deepEqual(m.partes, VIEJAS.map(([c, nm], i) => ({ s: U(i + 1), v: U(i + 11), c, n: nm }))); assert.deepEqual(m.orden, ORDEN)
     VIEJAS.forEach((v, i) => { const s = db.song_sections.find(y => y.id === U(i + 1)), w = db.song_section_variants.find(y => y.id === U(i + 11)); assert.equal(s.code, '__' + v[0]); assert.equal(s.name, v[1]); assert.deepEqual(w.lines, lineas[i]); assert.equal(w.is_default, false); assert.ok(w.label.startsWith('Respaldo') && w.label.endsWith(m.intento), w.label) })
   })
   await prueba('con la misma letra y otros acordes también hay respaldo', async () => {

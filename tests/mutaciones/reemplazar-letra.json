@@ -10,8 +10,8 @@
  },
  {
   "archivo": "lib/admin/guardarAcordes.ts",
-  "buscar": "if (d.reemplazar ? !!(letraAntes.trim() || act.length) : ",
-  "reemplazar": "if (",
+  "buscar": "if ((letraAntes.trim() || act.length || tonoAntes) && cambia)",
+  "reemplazar": "if (letraAntes !== (d.letra || ''))",
   "pruebas": [
    "tests/auth/reemplazar-letra.test.js"
   ],
@@ -19,8 +19,8 @@
  },
  {
   "archivo": "lib/admin/guardarAcordes.ts",
-  "buscar": "motivo: d.reemplazar ? motivoDeReemplazo(e, intento) : 'editor-acordes'",
-  "reemplazar": "motivo: 'editor-acordes'",
+  "buscar": "motivo: `${motivo} ${JSON.stringify(fotoDe(e, intento, por))}`",
+  "reemplazar": "motivo",
   "pruebas": [
    "tests/auth/reemplazar-letra.test.js"
   ],
@@ -28,8 +28,8 @@
  },
  {
   "archivo": "lib/admin/guardarAcordes.ts",
-  "buscar": "orden: e.song.default_arrangement ?? null })",
-  "reemplazar": "orden: null })",
+  "buscar": "orden: e.song.default_arrangement ?? null, ...(por",
+  "reemplazar": "orden: null, ...(por",
   "pruebas": [
    "tests/auth/reemplazar-letra.test.js"
   ],

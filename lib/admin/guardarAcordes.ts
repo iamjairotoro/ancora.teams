@@ -260,9 +260,14 @@ export function yaReemplazada(e: Estado, d: DatosGuardado): boolean {
     && act.every((s, i) => { const v = elegirVariante(s.variantes), x = d.secciones[i]; return s.name === x.nombre && !!v && !esPendiente(v.label) && v.formato === 2 && mismasLineas(v.lines, x.lineas) })
     && ordenNuevo(e, d, ids, act.map(s => s.code)) === undefined
 }
-/** Con qué volver a la versión que «Reemplazar letra» deja en respaldo: qué partes estaban activas, en qué orden, el orden propio de la canción y la marca que llevan sus respaldos. Viaja en `song_text_backups.motivo` (texto libre): sin migración. */
-export const MOTIVO_REEMPLAZO = 'reemplazar-letra '
-const motivoDeReemplazo = (e: Estado, intento: string): string => MOTIVO_REEMPLAZO + JSON.stringify({ intento, partes: activas(e).map(s => s.id), orden: e.song.default_arrangement ?? null })
+/** La FOTO de una versión: con qué volver a ella. Qué partes estaban activas, en su orden, con su código, su nombre y la variante que se leía (el contenido de una variante nunca cambia: solo su etiqueta), el orden propio de la canción y quién hizo el
+ *  cambio que la dejó atrás. Viaja en `song_text_backups.motivo` (texto libre) detrás del nombre del guardado: sin migración. La lee lib/admin/versiones.ts. */
+export type Motivo = 'editor-acordes' | 'reemplazar-letra' | 'datos-cancion' | 'volver-version'
+export type ParteFoto = { s: string; v: string | null; c: string; n: string; e?: string }
+export type Foto = { intento: string; partes: ParteFoto[]; orden: unknown; por?: string }
+export const fotoDe = (e: Estado, intento: string, por?: string | null): Foto => ({ intento, partes: activas(e).map(s => { const v = elegirVariante(s.variantes); return { s: s.id, v: v?.id ?? null, c: s.code, n: s.name, ...(v?.label && v.label !== ETIQUETA_VIVA ? { e: v.label } : {}) } }), orden: e.song.default_arrangement ?? null, ...(por ? { por } : {}) })
+export const respaldoDe = (e: Estado, motivo: Motivo, intento: string, nuevoId: () => string, por?: string | null): Operacion =>
+  ({ paso: 0, tipo: 'insert', tabla: 'song_text_backups', valores: { id: nuevoId(), song_id: e.song.id, organization_id: e.song.organization_id, letra: e.song.letra, tono_original: e.song.tono_original, motivo: `${motivo} ${JSON.stringify(fotoDe(e, intento, por))}` } })
 
 export type Pareja = { ok: true; ids: (string | null)[] } | { ok: false; motivo: 'desconocida' | 'falta' | 'desfasada' }
 /**
@@ -342,14 +347,9 @@ export function armarArreglo(e: Estado, d: DatosGuardado, secIds: string[], codi
 }
 
 /** El plan de escrituras, en orden y sin tocar nada. `nuevoId` y `ahora` se inyectan para poder probarlo; los ids de lo nuevo se fijan aquí (no los inventa la base) para poder publicarlos al final. */
-export function planificar(e: Estado, d: DatosGuardado, ahora: Date, nuevoId: () => string): Operacion[] {
+export function planificar(e: Estado, d: DatosGuardado, ahora: Date, nuevoId: () => string, por?: string | null): Operacion[] {
   const act = activas(e), fecha = ahora.toISOString().slice(0, 10), intento = nuevoId().slice(0, 8)
   const ops: Operacion[] = []
-  // 0 — respaldo de la letra y el tono que este guardado va a pisar. VA PRIMERO: si no se puede escribir (por ejemplo, la tabla aún no existe), el guardado se detiene aquí y no se toca nada más. Solo si hay algo que perder y algo que cambia.
-  const letraAntes = e.song.letra ?? '', tonoAntes = e.song.tono_original ?? ''
-  if (d.reemplazar ? !!(letraAntes.trim() || act.length) : (letraAntes.trim() || tonoAntes) && (letraAntes !== (d.letra || '') || tonoAntes !== (d.tono || ''))) {
-    ops.push({ paso: 0, tipo: 'insert', tabla: 'song_text_backups', valores: { id: nuevoId(), song_id: e.song.id, organization_id: e.song.organization_id, letra: e.song.letra, tono_original: e.song.tono_original, motivo: d.reemplazar ? motivoDeReemplazo(e, intento) : 'editor-acordes' } })
-  }
   const secIds: string[] = []
   const { filas, codigos } = filasDe(e, d, idsDe(e, d))      // cada sección con SU fila
   d.secciones.forEach((sec, i) => {
@@ -381,6 +381,11 @@ export function planificar(e: Estado, d: DatosGuardado, ahora: Date, nuevoId: ()
   // 6 — el arreglo, al final y solo si sigue vacío (ver `ejecutar`): con las secciones ya guardadas, sus ids son los definitivos.
   const arreglo = armarArreglo(e, d, secIds, codigos, filas.map(f => !f))
   if (arreglo) ops.push({ paso: 6, tipo: 'arreglo', tabla: 'songs', id: e.song.id, previo: arreglo.previo, ...(d.baseOrden ? { exige: true as const } : {}), valores: { default_arrangement: arreglo.nuevo } })
+  // 0 — respaldo de la versión que este guardado deja atrás: letra, tono y la foto de sus partes y su orden. VA PRIMERO: si no se puede escribir (por ejemplo, la tabla aún no existe), el guardado se detiene aquí y no se toca nada más.
+  // Solo si hay algo que perder y algo cambia: la letra, el tono, los acordes, las partes o SOLO el orden.
+  const letraAntes = e.song.letra ?? '', tonoAntes = e.song.tono_original ?? ''
+  const cambia = !!d.reemplazar || letraAntes !== (d.letra || '') || tonoAntes !== (d.tono || '') || ops.some(o => o.paso !== 4)
+  if ((letraAntes.trim() || act.length || tonoAntes) && cambia) ops.unshift(respaldoDe(e, d.reemplazar ? 'reemplazar-letra' : 'editor-acordes', intento, nuevoId, por))
   return ops
 }
 

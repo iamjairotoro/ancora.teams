@@ -10,11 +10,11 @@ import type { HojaFicha } from '@/lib/admin/hojaFicha'
 
 // `listo`: ya hay respuesta (con hoja, sin hoja o fallida) o la lectura no está activa. Mientras es false, la ficha del teléfono dibuja un esqueleto en lugar de la hoja de letra (que enseguida se cambiaría por la de acordes).
 // Teléfono: las canciones ya abiertas en esta sesión se recuerdan en memoria (lib/cache/cancionMovil.ts): se ven al instante y se actualizan por detrás (`actualizando`). El escritorio pide siempre, como antes.
-export interface DatosFicha { cancion: unknown | null; hojaFicha: HojaFicha | null; listo: boolean; actualizando?: boolean }
+export interface DatosFicha { cancion: unknown | null; hojaFicha: HojaFicha | null; listo: boolean; actualizando?: boolean; /** Hay una versión anterior a la que volver. */ hayVersiones?: boolean }
 const VACIO: DatosFicha = { cancion: null, hojaFicha: null, listo: true }
 const ESPERANDO: DatosFicha = { cancion: null, hojaFicha: null, listo: false }
-type Respuesta = { cancion?: unknown; hojaFicha?: HojaFicha | null }
-const deRespuesta = (j: Respuesta, actualizando = false): DatosFicha => ({ cancion: j.cancion ?? null, hojaFicha: j.hojaFicha ?? null, listo: true, actualizando })
+type Respuesta = { cancion?: unknown; hojaFicha?: HojaFicha | null; hayVersiones?: boolean }
+const deRespuesta = (j: Respuesta, actualizando = false): DatosFicha => ({ cancion: j.cancion ?? null, hojaFicha: j.hojaFicha ?? null, listo: true, actualizando, hayVersiones: j.hayVersiones === true })
 
 export function useFichaAcordes(songId: string | null, activa: boolean, version = 0): DatosFicha {
   const [datos, setDatos] = useState<{ id: string; d: DatosFicha } | null>(null)

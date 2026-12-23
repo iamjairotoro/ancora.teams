@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { MSG } from '@/lib/textos/mensajes'
 import type { createAdminSupabase } from '@/lib/supabase/admin'
 import { requireOrgAdmin, requireOrgAdminDeLaSesion } from '@/lib/auth/authorize'
+import { findMemberByEmail } from '@/lib/findMemberByEmail'
 import { leerEstado } from './guardarAcordes'
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
@@ -18,5 +19,10 @@ export async function autorizarCancion(admin: ReturnType<typeof createAdminSupab
     return { ok: false as const, response: s.ok ? prohibido() : s.response }
   }
   const a = await requireOrgAdmin(estado.song.organization_id)
-  return a.ok ? { ok: true as const, estado } : { ok: false as const, response: a.response }
+  return a.ok ? { ok: true as const, estado, email: a.email } : { ok: false as const, response: a.response }
+}
+
+/** Quién guarda (su id de persona), para anotarlo en el respaldo. null si no se sabe: nunca impide guardar. */
+export async function quienGuarda(admin: ReturnType<typeof createAdminSupabase>, email: string): Promise<string | null> {
+  try { const m = await findMemberByEmail(email, admin); return m.status === 'found' ? m.id : null } catch { return null }
 }

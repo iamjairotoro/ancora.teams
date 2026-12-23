@@ -2572,3 +2572,13 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 - El cuarto grado de Gb se escribe B, como hoy (en teoría, C♭). Está en la tabla `docs/escritura-acordes.html` para que lo decida el músico. La regla de los acordes de fuera del tono sigue sin aplicarse.
 - Respaldo del 23-dic-2026: 0 de 22 canciones cambian de nombre de tono y ninguna está en menor.
 - Pruebas: `tests/portal/tonos.test.js`, `tests/portal/lectura-c3d.test.js`, mutaciones `doce-tonos.json`.
+
+## Canciones en el teléfono — «Volver a la versión anterior» (rama `canciones-movil`, diciembre 2026)
+- **Dónde:** menú ⋯ de la ficha en teléfono, solo si hay una versión completa guardada. Muestra cuándo se cambió, quién la cambió (o «No sabemos quién la cambió»), qué tiene de distinto y la letra tal como estaba. «Ver otra versión» da la lista.
+- **Qué vuelve:** letra, tono, acordes, partes y orden, juntos. Lo que hay en ese momento queda como otra versión: volver también se puede deshacer. No toca título, tempo, adjuntos ni setlists.
+- **Cómo se guarda, sin migración:** cada guardado que cambia algo (letra, acordes, partes, tono, **o solo el orden**) deja una fila en `song_text_backups`; en `motivo` (texto libre) va la foto: partes, variante de cada una, orden e id de quien guardó (`fotoDe`, lib/admin/guardarAcordes.ts). Vale para el teléfono y para el escritorio, que comparten la ruta.
+- **Cuántas se conservan:** todas, no se borra ninguna. La pantalla muestra las 20 más nuevas (`VERSIONES_VISIBLES`).
+- **Límite:** los respaldos de antes de este cambio solo tienen letra y tono; siguen en la base, pero no se ofrecen porque no se podrían devolver completos. La excepción son los de «Reemplazar letra», que sí traían partes y orden (sin quién).
+- **Si otra persona guardó después** de abrir la hoja: 409, no se escribe nada y se ofrece ver las versiones de ahora.
+- **Con o sin SQL 069** funciona igual para la persona. Sin él, un corte a mitad se deshace desde el servidor (`deshacer`); con él, nunca queda a medias. No necesita cambios en el 069.
+- Ruta: `/api/admin/canciones/versiones` (GET y POST, `autorizarCancion`). Pruebas: `tests/auth/versiones-cancion.test.js`, mutaciones `version-anterior.json`.

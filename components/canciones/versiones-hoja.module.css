@@ -1,0 +1,15 @@
+/* Hoja «Volver a la versión anterior» de la ficha en teléfono. Solo tokens --anc-*; todo lo que se toca mide 44 px o más. */
+.explica{ margin:0 0 4px; color:var(--anc-ink-2); font-size:var(--fs-p875rem); line-height:1.4; }
+.lista{ display:flex; flex-direction:column; gap:8px; margin:10px 0 calc(var(--safe-bottom, 0px) + 12px); padding:0; list-style:none; }
+.fila{ display:flex; flex-direction:column; gap:3px; width:100%; min-height:44px; padding:12px 14px; border:0; border-radius:14px; background:var(--anc-sunk); color:var(--anc-ink-2); font:inherit; font-size:var(--fs-p8125rem); line-height:1.35; text-align:left; cursor:pointer; }
+.fila b, .dato b{ color:var(--anc-ink); font-size:var(--fs-p9375rem); font-weight:var(--w-negrita); }
+.fila[aria-current]{ box-shadow:inset 0 0 0 2px var(--anc-ink); }
+.fila:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
+.dato{ display:flex; flex-direction:column; gap:3px; margin:0 0 12px; color:var(--anc-ink-2); font-size:var(--fs-p875rem); }
+.letra{ padding:14px; border-radius:14px; background:var(--anc-sunk); color:var(--anc-ink); font-size:var(--fs-p9375rem); line-height:1.5; overflow-wrap:anywhere; }
+.letra p, .letra h3{ margin:0; }
+.letra .resumen{ margin-bottom:12px; color:var(--anc-ink-2); font-size:var(--fs-p8125rem); }
+.parte + .parte{ margin-top:14px; }
+.parte h3{ color:var(--anc-ink-2); font-size:var(--fs-p8125rem); font-weight:var(--w-negrita); }
+.letra .tenue{ color:var(--anc-ink-2); }
+.letra .suelta{ white-space:pre-wrap; }

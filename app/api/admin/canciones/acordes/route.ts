@@ -5,9 +5,10 @@ import { MSG } from '@/lib/textos/mensajes'
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { createAdminSupabase } from '@/lib/supabase/admin'
-import { autorizarCancion as autorizar } from '@/lib/admin/autorizarCancion'
+import { autorizarCancion as autorizar, quienGuarda } from '@/lib/admin/autorizarCancion'
 import { construirCarga, emparejar, escribir, huellaDelOrden, leerEstado, planificar, seccionesDelArregloAfectadas, sePuedeImportar, textosCoinciden, validarCuerpo, yaReemplazada } from '@/lib/admin/guardarAcordes'
 import { armarHojaFicha } from '@/lib/admin/hojaFicha'
+import { leerRespaldos, versionesDe } from '@/lib/admin/versiones'
 import { esTonoValido } from '@/lib/tonos'
 import { TEXTOS_EDITOR } from '@/lib/textos/editorAcordes'
 
@@ -20,12 +21,16 @@ export async function GET(req: NextRequest) {
   const id = new URL(req.url).searchParams.get('id') || ''
   if (!UUID.test(id)) return respuesta({ error: `${MSG.valorNoValido} en id` }, 400)
   let admin; try { admin = createAdminSupabase() } catch { return respuesta({ error: MSG.servicioNoDisponible }, 503) }
+  const respaldos = leerRespaldos(admin, id).catch(() => null)
   const a = await autorizar(admin, id)
   if (!a.ok) return a.response
   // Para la ficha de administradora: la hoja con acordes que ve el músico. Si calcularla falla, el editor no se entera (sigue recibiendo `cancion`) y la ficha muestra la letra de siempre.
   let hojaFicha = null
   try { hojaFicha = armarHojaFicha(a.estado) } catch { hojaFicha = null }
-  return respuesta({ cancion: construirCarga(a.estado), hojaFicha }, 200)
+  // ¿Hay una versión anterior a la que volver? Solo eso: la lista la da /versiones. Si no se pudo saber, no se ofrece.
+  let hayVersiones = false
+  try { const f = await respaldos; hayVersiones = !!f && versionesDe(a.estado, f, new Map()).length > 0 } catch { hayVersiones = false }
+  return respuesta({ cancion: construirCarga(a.estado), hojaFicha, hayVersiones }, 200)
 }
 
 export async function POST(req: NextRequest) {
@@ -47,7 +52,7 @@ export async function POST(req: NextRequest) {
   // Quien manda `baseOrden` ya vio el orden entero y lo que quitó: no hay nada escondido que confirmar.
   const afectadas = d.baseOrden ? [] : seccionesDelArregloAfectadas(a.estado, d)
   if (afectadas.length && d.confirmarArreglo !== true) return respuesta({ error: TEXTOS_EDITOR.arregloAfectado, campo: 'arreglo', afectadas }, 409)
-  const r = await escribir(admin, a.estado, planificar(a.estado, d, new Date(), randomUUID))
+  const r = await escribir(admin, a.estado, planificar(a.estado, d, new Date(), randomUUID, await quienGuarda(admin, a.email)))
   if (!r.ok && r.motivo === 'cambio') return respuesta({ error: TEXTOS_EDITOR.huboCambios, campo: 'base' }, 409)      // alguien guardó entre la lectura y este momento
   if (!r.ok && r.motivo === 'nada') return respuesta({ error: TEXTOS_EDITOR.sinRespaldo, campo: 'respaldo', parcial: false }, 500)          // no se escribió nada (el respaldo falló, o la función de la base deshizo todo)
   if (!r.ok) return respuesta({ error: TEXTOS_EDITOR.guardadoIncompleto, parcial: r.motivo === 'aMedias' && r.hechas > 0 }, 500)

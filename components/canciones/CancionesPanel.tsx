@@ -44,6 +44,7 @@ import FichaCabeceraMovil from './FichaCabeceraMovil'
 import FichaBorrador from './FichaBorrador'
 import FichaVacia from './FichaVacia'
 import FichaMenuHoja from './FichaMenuHoja'
+import VersionesHoja from './VersionesHoja'
 import FichaDatosHoja from './FichaDatosHoja'
 import FichaLecturaHoja from './FichaLecturaHoja'
 import { useFichaAcordes } from './useFichaAcordes'
@@ -155,6 +156,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
   const [showPrefs, setShowPrefs] = useState(false)
   const [showDetailMenu, setShowDetailMenu] = useState(false)
   const [datosHoja, setDatosHoja] = useState(false)                     // hoja «Datos» de la ficha (solo teléfono): los campos de la canción sin la letra
+  const [versionesHoja, setVersionesHoja] = useState(false)
   const [fichaVersion, setFichaVersion] = useState(0)                   // sube tras guardar datos o acordes: la ficha abierta vuelve a leer su hoja
 
   // Fase 20: no hay más wizard de creación (pegar→interpretar→corregir
@@ -513,6 +515,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
       <Presente abierta={!!(telefono && view==='chart' && selectedSong && showDetailMenu)} valor={selectedSong}>{song => song && (
         <FichaMenuHoja nombre={song.nombre} onCerrar={()=>setShowDetailMenu(false)}
           onReemplazar={isAdmin && ficha.listo && (!!ficha.hojaFicha?.hoja || !!(song.letra||'').trim()) ? ()=>{setShowDetailMenu(false);setEmpezar({cancion:song,reemplazar:true})} : undefined}
+          onVersiones={isAdmin && ficha.listo && ficha.hayVersiones ? ()=>{setShowDetailMenu(false);setVersionesHoja(true)} : undefined}
           onArchivar={async()=>{setShowDetailMenu(false);if(await archiveSong(song.id))setView('list')}}
           onEliminar={async()=>{setShowDetailMenu(false);if(await deleteSong(song.id))setView('list')}} />
       )}</Presente>
@@ -524,6 +527,9 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
       <Presente abierta={telefono && showPrefs}>{() => <FichaLecturaHoja onCerrar={()=>setShowPrefs(false)}>{cuerpoPrefs}</FichaLecturaHoja>}</Presente>
       <Presente abierta={!!(telefono && datosHoja && selectedSong)} valor={selectedSong}>{c => c && (
         <FichaDatosHoja key={c.id} cancion={c} cargada={ficha.cancion} onCerrar={()=>setDatosHoja(false)} onGuardado={()=>{onRefreshSongs();setFichaVersion(v=>v+1)}} />
+      )}</Presente>
+      <Presente abierta={!!(telefono && versionesHoja && selectedSong)} valor={selectedSong}>{c => c && (
+        <VersionesHoja key={c.id} songId={c.id} onCerrar={()=>setVersionesHoja(false)} onVuelta={()=>{onRefreshSongs();setFichaVersion(v=>v+1)}} />
       )}</Presente>
       {showPrefs && !telefono && (
         <div style={{position:'fixed',inset:0,zIndex:50,display:'grid',placeItems:'center',background:'rgba(0,0,0,.3)'}} onClick={()=>setShowPrefs(false)}>

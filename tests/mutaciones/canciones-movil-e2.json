@@ -1,8 +1,8 @@
 [
  {
   "archivo": "lib/admin/autorizarCancion.ts",
-  "buscar": "return a.ok ? { ok: true as const, estado }",
-  "reemplazar": "return true ? { ok: true as const, estado }",
+  "buscar": "return a.ok ? { ok: true as const, estado, email: a.email }",
+  "reemplazar": "return true ? { ok: true as const, estado, email: '' }",
   "pruebas": [
    "tests/auth/datos-cancion-ruta.test.js"
   ],

@@ -46,6 +46,22 @@ export const TEXTOS_REEMPLAZAR = {
   listo: 'La letra quedó reemplazada', listoRespaldo: 'La versión anterior quedó en respaldo.',
 } as const
 
+/** «Volver a la versión anterior» (menú ⋯ de la ficha en teléfono). */
+export const TEXTOS_VERSION = {
+  menu: 'Volver a la versión anterior', titulo: 'Versiones anteriores', cargando: 'Buscando las versiones…', ninguna: 'Esta canción todavía no tiene una versión anterior.',
+  explica: 'Cada vez que alguien guarda un cambio, lo que había queda aquí. Toca una para verla.',
+  cambiada: (fecha: string) => `Se cambió el ${fecha}`, por: (nombre: string) => `La cambió ${nombre}`, sinPor: 'No sabemos quién la cambió',
+  resumen: (tono: string, partes: number) => [tono ? `Tono ${tono}` : 'Sin tono', partes ? contar(partes, 'parte', 'partes') : 'Solo letra'].join(' · '),
+  distinto: (que: string[]) => `Distinto de lo de ahora: ${que.map(k => ({ letra: 'la letra', acordes: 'los acordes', tono: 'el tono', partes: 'las partes', orden: 'el orden' } as Record<string, string>)[k] ?? k).join(', ')}.`,
+  ver: 'Así estaba', instrumental: 'Instrumental', sinLetra: 'Esta versión no tiene letra.',
+  vuelven: 'Vuelven juntos la letra, el tono, los acordes, las partes y su orden. Lo que hay ahora queda guardado como otra versión, así que también puedes deshacerlo.',
+  confirmar: 'Volver a esta versión', volviendo: 'Volviendo…', otra: 'Ver otra versión',
+  huboCambios: 'Alguien guardó un cambio en esta canción mientras mirabas, y no cambiamos nada. Revisa las versiones otra vez.', recargar: 'Ver las versiones de ahora',
+  noCompleta: 'Esa versión ya no está completa y no se puede volver a ella. No cambiamos nada.',
+  errorLeer: 'No se pudieron cargar las versiones. Revisa tu conexión.', errorNadaCambio: 'No se pudo volver a esa versión. La canción sigue como estaba. Inténtalo otra vez.',
+  errorAMedias: 'Se cortó a la mitad y la canción puede haber quedado incompleta. Tócalo otra vez para terminar.', reintentar: 'Reintentar',
+} as const
+
 /** Lo mismo, cuando la canción viene de un texto pegado (etapa 7B). */
 export const TEXTOS_PEGAR = {
   titulo: 'Pegar', campo: 'La canción', campoAyuda: 'Mantén presionado el recuadro y toca «Pegar». Sirve con acordes encima, con Do, Re, Mi o solo la letra.', leer: 'Leer lo que pegué',

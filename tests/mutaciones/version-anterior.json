@@ -1,0 +1,137 @@
+[
+ {
+  "archivo": "lib/admin/versiones.ts",
+  "buscar": "ops.push({ paso: 6, tipo: 'arreglo'",
+  "reemplazar": "(() => {})(); if (0) ops.push({ paso: 6, tipo: 'arreglo'",
+  "pruebas": [
+   "tests/auth/versiones-cancion.test.js"
+  ],
+  "nota": "no vuelve el orden"
+ },
+ {
+  "archivo": "lib/admin/versiones.ts",
+  "buscar": "tono_original: fila.tono_original } }, ...publicar)",
+  "reemplazar": "tono_original: e.song.tono_original } }, ...publicar)",
+  "pruebas": [
+   "tests/auth/versiones-cancion.test.js"
+  ],
+  "nota": "no vuelve el tono"
+ },
+ {
+  "archivo": "lib/admin/versiones.ts",
+  "buscar": "if (p.v && viva?.id !== p.v) publicar.push",
+  "reemplazar": "if (0) publicar.push",
+  "pruebas": [
+   "tests/auth/versiones-cancion.test.js"
+  ],
+  "nota": "no vuelven los acordes"
+ },
+ {
+  "archivo": "lib/admin/versiones.ts",
+  "buscar": "if (c === previa) continue",
+  "reemplazar": "if (0) continue",
+  "pruebas": [
+   "tests/auth/versiones-cancion.test.js"
+  ],
+  "nota": "la que es igual a la de ahora se ofrece"
+ },
+ {
+  "archivo": "lib/admin/versiones.ts",
+  "buscar": "ops: Operacion[] = [respaldoDe(e, 'volver-version', intento, nuevoId, por)]",
+  "reemplazar": "ops: Operacion[] = []",
+  "pruebas": [
+   "tests/auth/versiones-cancion.test.js"
+  ],
+  "nota": "lo de ahora no queda en respaldo"
+ },
+ {
+  "archivo": "lib/admin/versiones.ts",
+  "buscar": "sec.variantes.some(v => v.id === p.v)",
+  "reemplazar": "true",
+  "pruebas": [
+   "tests/auth/versiones-cancion.test.js"
+  ],
+  "nota": "acepta una variante que no existe"
+ },
+ {
+  "archivo": "lib/admin/versiones.ts",
+  "buscar": "new Set(partes.map(p => p.s)).size === partes.length ?",
+  "reemplazar": "true ?",
+  "pruebas": [
+   "tests/auth/versiones-cancion.test.js"
+  ],
+  "nota": "acepta una parte repetida"
+ },
+ {
+  "archivo": "lib/admin/versiones.ts",
+  "buscar": "if (op.tipo === 'insert') continue\n    const antes",
+  "reemplazar": "if (1) continue\n    const antes",
+  "pruebas": [
+   "tests/auth/versiones-cancion.test.js"
+  ],
+  "nota": "un corte no se deshace"
+ },
+ {
+  "archivo": "app/api/admin/canciones/versiones/route.ts",
+  "buscar": "huellaDelOrden(a.estado) !== b!.baseOrden",
+  "reemplazar": "false",
+  "pruebas": [
+   "tests/auth/versiones-cancion.test.js"
+  ],
+  "nota": "pisa un orden que otra persona cambió"
+ },
+ {
+  "archivo": "app/api/admin/canciones/versiones/route.ts",
+  "buscar": "construirCarga(a.estado).huella !== b!.base ||",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/versiones-cancion.test.js"
+  ],
+  "nota": "pisa lo que otra persona guardó"
+ },
+ {
+  "archivo": "app/api/admin/canciones/versiones/route.ts",
+  "buscar": ".eq('organization_id', a.estado.song.organization_id)",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/versiones-cancion.test.js"
+  ],
+  "nota": "sale el nombre de alguien de otra organización"
+ },
+ {
+  "archivo": "app/api/admin/canciones/versiones/route.ts",
+  "buscar": "if (!ops.length) return listo(a.estado)",
+  "reemplazar": "if (0) return listo(a.estado)",
+  "pruebas": [
+   "tests/auth/versiones-cancion.test.js"
+  ],
+  "nota": "repetir un «volver» no se reconoce"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "|| ops.some(o => o.paso !== 4)",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/versiones-cancion.test.js"
+  ],
+  "nota": "solo acordes u orden: sin versión"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "...(por ? { por } : {}) })",
+  "reemplazar": "})",
+  "pruebas": [
+   "tests/auth/versiones-cancion.test.js"
+  ],
+  "nota": "no se anota quién"
+ },
+ {
+  "archivo": "components/canciones/CancionesPanel.tsx",
+  "buscar": "ficha.listo && ficha.hayVersiones ?",
+  "reemplazar": "ficha.listo ?",
+  "pruebas": [
+   "tests/auth/versiones-cancion.test.js"
+  ],
+  "nota": "la fila sale sin versiones"
+ }
+]

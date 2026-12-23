@@ -1,17 +1,17 @@
 'use client'
-// El menú «⋯» de la ficha del administrador en teléfono, como hoja desde abajo (tablero «Ficha admin · Menú ⋯ como hoja»): la ✕ a la izquierda, el nombre de la canción al centro y sus filas: «Reemplazar letra» (solo si la canción ya tiene letra), «Archivar» y «Eliminar canción» (en rojo).
+// El menú «⋯» de la ficha del administrador en teléfono, como hoja desde abajo (tablero «Ficha admin · Menú ⋯ como hoja»): la ✕ a la izquierda, el nombre de la canción al centro y sus filas: «Reemplazar letra» (solo si la canción ya tiene letra), «Volver a la versión anterior» (solo si hay una guardada), «Archivar» y «Eliminar canción» (en rojo).
 // Solo dibuja y reenvía: cada fila llama a lo que recibe (la pantalla hace lo de siempre: archivar, eliminar —que pregunta antes—). Escape, tocar el fondo y la ✕ la cierran; el foco entra en la ✕, Tab no sale de la hoja y al cerrar el foco vuelve al botón «⋯».
 // El escritorio no la usa: conserva el menú flotante de siempre.
 import { useEffect, useRef } from 'react'
-import { Archive, FileText, Trash2, X } from 'lucide-react'
+import { Archive, FileText, History, Trash2, X } from 'lucide-react'
 import { TEXTOS_CANCIONES_ADMIN as T } from '@/lib/textos/cancionesAdmin'
-import { TEXTOS_REEMPLAZAR } from '@/lib/textos/importarCancion'
+import { TEXTOS_REEMPLAZAR, TEXTOS_VERSION } from '@/lib/textos/importarCancion'
 import { atributosHoja } from '@/lib/usePresencia'
 import { usePresenciaActual } from '../Presente'
 import ui from './ficha-menu-hoja.module.css'
 import Presente from '@/components/Presente'
 
-export default function FichaMenuHoja({ nombre, onCerrar, onReemplazar, onArchivar, onEliminar }: { nombre: string; onCerrar: () => void; onReemplazar?: () => void; onArchivar: () => void; onEliminar: () => void }) {
+export default function FichaMenuHoja({ nombre, onCerrar, onReemplazar, onVersiones, onArchivar, onEliminar }: { nombre: string; onCerrar: () => void; onReemplazar?: () => void; onVersiones?: () => void; onArchivar: () => void; onEliminar: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const p = usePresenciaActual(), abierta = p ? !p.saliendo : true      // dentro de <Presente>: sube y baja animada en teléfono (M3)
   useEffect(() => {
@@ -37,6 +37,7 @@ export default function FichaMenuHoja({ nombre, onCerrar, onReemplazar, onArchiv
           <h2 className={ui.titulo}>{nombre}</h2>
         </div>
         {onReemplazar && <button type="button" className={ui.fila} onClick={onReemplazar}><span className={ui.icono} aria-hidden="true"><FileText size={20} /></span>{TEXTOS_REEMPLAZAR.menu}</button>}
+        {onVersiones && <button type="button" className={ui.fila} onClick={onVersiones}><span className={ui.icono} aria-hidden="true"><History size={20} /></span>{TEXTOS_VERSION.menu}</button>}
         <button type="button" className={ui.fila} onClick={onArchivar}><span className={ui.icono} aria-hidden="true"><Archive size={20} /></span>{T.fichaMenuArchivar}</button>
         <button type="button" className={`${ui.fila} ${ui.peligro}`} onClick={onEliminar}><span className={ui.icono} aria-hidden="true"><Trash2 size={20} /></span>{T.fichaMenuEliminar}</button>
       </div>

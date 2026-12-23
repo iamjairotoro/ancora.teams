@@ -55,8 +55,8 @@
  },
  {
   "archivo": "app/api/admin/canciones/acordes/route.ts",
-  "buscar": "return respuesta({ cancion: construirCarga(a.estado), hojaFicha }, 200)",
-  "reemplazar": "return respuesta({ cancion: construirCarga(a.estado) }, 200)",
+  "buscar": "return respuesta({ cancion: construirCarga(a.estado), hojaFicha, hayVersiones }, 200)",
+  "reemplazar": "return respuesta({ cancion: construirCarga(a.estado), hayVersiones }, 200)",
   "pruebas": [
    "tests/auth/acordes-ruta.test.js"
   ],
@@ -64,8 +64,8 @@
  },
  {
   "archivo": "app/api/admin/canciones/acordes/route.ts",
-  "buscar": "return respuesta({ cancion: construirCarga(a.estado), hojaFicha }, 200)",
-  "reemplazar": "return respuesta({ ...construirCarga(a.estado), hojaFicha }, 200)",
+  "buscar": "return respuesta({ cancion: construirCarga(a.estado), hojaFicha, hayVersiones }, 200)",
+  "reemplazar": "return respuesta({ ...construirCarga(a.estado), hojaFicha, hayVersiones }, 200)",
   "pruebas": [
    "tests/auth/acordes-ruta.test.js"
   ],

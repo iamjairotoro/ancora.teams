@@ -77,7 +77,7 @@ correr(async () => {
           return dar({ data: uno ? rows[0] ?? null : rows.map(r => ({ ...r })), error: null }) } }
       return api }
     return { admin: { from }, db, est } }
-  let m = null; stubs['@/lib/supabase/admin'] = { createAdminSupabase: () => m.admin }; stubs['@/lib/admin/autorizarCancion'] = { autorizarCancion: async (a, id) => { const e = await G.leerEstado(a, id); return e ? { ok: true, estado: e } : { ok: false, response: { status: 403, body: { error: 'no' } } } } }
+  let m = null; stubs['@/lib/supabase/admin'] = { createAdminSupabase: () => m.admin }; stubs['@/lib/admin/autorizarCancion'] = { autorizarCancion: async (a, id) => { const e = await G.leerEstado(a, id); return e ? { ok: true, estado: e, email: 'a@b.test' } : { ok: false, response: { status: 403, body: { error: 'no' } } } }, quienGuarda: async () => null }
   const ruta = req('app/api/admin/canciones/acordes/route.ts')
   const puertas = i => ({ anotar: c => Object.assign(i, c), pedir: async (r, cuerpo) => { const x = cuerpo ? await ruta.POST({ json: async () => cuerpo }) : await ruta.GET({ url: 'http://x' + r }); return { status: x.status, cuerpo: x.body } },
     insertar: async fila => { if (m.db.songs.some(s => s.id === fila.id)) return 'existe'; m.est.inserts++; m.db.songs.push({ organization_id: 'ORG', default_arrangement: null, ...fila }); return 'ok' }, actualizar: async (id, f) => { const s = m.db.songs.find(y => y.id === id); if (!s) return false; Object.assign(s, f); return true } })

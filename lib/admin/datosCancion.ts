@@ -6,7 +6,7 @@ import { normalizarTono, type LineaF2 } from '@/lib/acordes'
 import { mismaTonica, regradarLinea } from '@/lib/regrado'
 import { esTonoValido } from '@/lib/tonos'
 import { elegirVariante, esViva } from '@/lib/variantesAcordes'
-import { activas, planificar, type Estado, type Operacion } from './guardarAcordes'
+import { activas, planificar, respaldoDe, type Estado, type Operacion } from './guardarAcordes'
 
 export const CAMPOS_DATOS = ['nombre', 'artista', 'autor', 'traductor', 'tono_original', 'bpm', 'compas', 'caratula_url', 'link_spotify', 'link_letras', 'link_recursos', 'notas', 'duracion_min', 'original_title', 'ccli', 'copyright'] as const
 export type CampoDato = (typeof CAMPOS_DATOS)[number]
@@ -47,14 +47,14 @@ export const tieneAcordes = (e: Estado): boolean => activas(e).some(s => s.varia
 
 export type PlanDatos = { ok: true; ops: Operacion[] } | { ok: false; motivo: 'faltaTono' | 'elegir' | 'noLegibles' }
 /** El plan de escrituras. `elegir` = hay que preguntar qué hacer con los acordes; `noLegibles` = hay acordes que no se pueden traducir con seguridad (formato antiguo, varias versiones o un guardado a medias). */
-export function planificarDatos(e: Estado, d: CuerpoDatos, ahora: Date, nuevoId: () => string): PlanDatos {
+export function planificarDatos(e: Estado, d: CuerpoDatos, ahora: Date, nuevoId: () => string, por?: string | null): PlanDatos {
   const cambios: FilaDatos = { ...d.cambios }
   if (!Object.keys(cambios).length) return { ok: true, ops: [] }
   const guardar: Operacion = { paso: 4, tipo: 'update', tabla: 'songs', id: e.song.id, valores: cambios }
   if (!('tono_original' in cambios)) return { ok: true, ops: [guardar] }
   const nuevo = normalizarTono(cambios.tono_original), antes = normalizarTono(e.song.tono_original), acordes = tieneAcordes(e)
   if (acordes && !nuevo) return { ok: false, motivo: 'faltaTono' }
-  const respaldo: Operacion[] = e.song.tono_original ? [{ paso: 0, tipo: 'insert', tabla: 'song_text_backups', valores: { id: nuevoId(), song_id: e.song.id, organization_id: e.song.organization_id, letra: e.song.letra, tono_original: e.song.tono_original, motivo: 'datos-cancion' } }] : []
+  const respaldo: Operacion[] = e.song.tono_original ? [respaldoDe(e, 'datos-cancion', nuevoId().slice(0, 8), nuevoId, por)] : []
   if (!acordes || !nuevo || !antes || mismaTonica(antes, nuevo)) return { ok: true, ops: [...respaldo, guardar] }
   if (!d.acordes) return { ok: false, motivo: 'elegir' }
   const act = activas(e), vivas = act.map(s => elegirVariante(s.variantes))
@@ -62,7 +62,7 @@ export function planificarDatos(e: Estado, d: CuerpoDatos, ahora: Date, nuevoId:
   if (d.acordes === 'transportar') return { ok: true, ops: [...respaldo, guardar] }
   const lineas = vivas.map(v => (v!.lines as LineaF2[]).map(l => regradarLinea(l, antes, nuevo)))
   if (lineas.some(ls => ls.some(l => !l))) return { ok: false, motivo: 'noLegibles' }
-  const ops = planificar(e, { songId: e.song.id, tono: nuevo, letra: e.song.letra ?? '', base: '', conservarBorrador: true, quitadas: [], secciones: act.map((s, i) => ({ id: s.id, nombre: s.name, codigo: s.code, lineas: lineas[i] as LineaF2[] })) }, ahora, nuevoId)
+  const ops = planificar(e, { songId: e.song.id, tono: nuevo, letra: e.song.letra ?? '', base: '', conservarBorrador: true, quitadas: [], secciones: act.map((s, i) => ({ id: s.id, nombre: s.name, codigo: s.code, lineas: lineas[i] as LineaF2[] })) }, ahora, nuevoId, por)
   return { ok: true, ops: ops.filter(o => o.tabla !== 'song_sections').map(o => (o.paso === 4 ? guardar : o)) }
 }
 
