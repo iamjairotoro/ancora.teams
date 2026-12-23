@@ -3,7 +3,7 @@ import { MSG } from '@/lib/textos/mensajes'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabase } from '@/lib/supabase/admin'
 import { ES_UUID } from '@/lib/auth/pertenencia'
-import { esConvocableAEnsayo } from '@/lib/equipos'
+import { TEXTOS_ENSAYO } from '@/lib/textos/ensayo'
 import { sendPushToMember, isVapidReady } from '@/lib/push'
 import { requireOrgAdmin } from '@/lib/auth/authorize'
 import { enviarCorreo, limpiarMotivo } from '@/lib/email'
@@ -31,31 +31,42 @@ async function convocarEnsayo(req: NextRequest) {
   const supabase = createAdminSupabase()
   let body: any
   try { body = await req.json() } catch { return NextResponse.json({ error: MSG.peticionInvalida }, { status: 400 }) }
+  // memberIds: a quién convocar (cualquier persona de la organización). A quien ya está convocado NO se le envía nada, salvo que venga en reenviarA: la acción explícita de volver a enviar.
   // reintentarCorreoDe: id de UNA persona; reintenta solo su correo (no toca sent_at ni manda push).
-  const { serviceId, memberIds, reintentarCorreoDe } = body
+  const { serviceId, memberIds, reenviarA, reintentarCorreoDe } = body || {}
   const reintento: string | null = typeof reintentarCorreoDe === 'string' && reintentarCorreoDe ? reintentarCorreoDe : null
   if (typeof serviceId !== 'string' || !ES_UUID.test(serviceId)) return NextResponse.json({ error: 'Ensayo no válido' }, { status: 400 })
 
   const { data: ensayo } = await supabase
     .from('services').select('*').eq('id', serviceId).single()
-  if (!ensayo) return NextResponse.json({ error: 'Ensayo no encontrado' }, { status: 404 })
+  if (!ensayo || ensayo.tipo !== 'ensayo') return NextResponse.json({ error: 'Ensayo no encontrado' }, { status: 404 })
 
   const auth = await requireOrgAdmin(ensayo.organization_id)
   if (!auth.ok) return auth.response
 
-  const { data: allMembers } = await supabase.from('members').select('*').eq('organization_id', ensayo.organization_id)
-  let members = (allMembers||[]).filter(m=>esConvocableAEnsayo(m.instrumentos))
+  const lista = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+  const deNuevo = new Set(lista(reenviarA)), pedidos = reintento ? [reintento] : Array.from(new Set([...lista(memberIds), ...Array.from(deNuevo)]))
+  if (!pedidos.length) return NextResponse.json({ error: TEXTOS_ENSAYO.eligeAQuien }, { status: 400 })
+  if (!pedidos.every(id => ES_UUID.test(id))) return NextResponse.json({ error: MSG.personaNoValida }, { status: 400 })
+
+  const { data: encontrados, error: errPersonas } = await supabase.from('members').select('id, nombre, email').in('id', pedidos).eq('organization_id', ensayo.organization_id)
+  if (errPersonas) return NextResponse.json({ error: TEXTOS_ENSAYO.noSePudoComprobar }, { status: 503 })
+  let members = encontrados || []
+  // Un solo id ajeno (o inexistente) rechaza toda la petición, antes de escribir o enviar nada.
+  if (members.length !== pedidos.length) return NextResponse.json({ error: reintento ? 'Esa persona no se puede convocar a este ensayo' : TEXTOS_ENSAYO.personaDeOtraOrganizacion }, { status: reintento ? 404 : 403 })
+  const enviadaAntes = new Map<string, string>()      // persona → sent_at de su convocatoria a este ensayo
   if (reintento) {
-    members = members.filter(m=>m.id === reintento)
-    if (!members.length) return NextResponse.json({ error: 'Esa persona no es convocable a este ensayo' }, { status: 404 })
     const { data: inv } = await supabase.from('invitations').select('token, sent_at')
       .eq('service_id', serviceId).eq('member_id', reintento).is('team_id', null).maybeSingle()
     if (!inv?.sent_at || !inv.token)
       return NextResponse.json({ error: 'Esa persona todavía no tiene la convocatoria publicada: usa «Enviar».' }, { status: 409 })
-  } else if (Array.isArray(memberIds) && memberIds.length) {
-    members = members.filter(m=>memberIds.includes(m.id))
+  } else {
+    const { data: previas, error: errPrevias } = await supabase.from('invitations').select('member_id, sent_at').eq('service_id', serviceId).in('member_id', pedidos).is('team_id', null)
+    if (errPrevias) return NextResponse.json({ error: TEXTOS_ENSAYO.noSePudoComprobar }, { status: 503 })
+    for (const i of previas || []) if (i.sent_at) enviadaAntes.set(i.member_id, i.sent_at)
+    members = members.filter(m => !enviadaAntes.has(m.id) || deNuevo.has(m.id))
+    if (!members.length) return NextResponse.json({ message: TEXTOS_ENSAYO.yaEstabanConvocadas, resumen: resumir([]), results: [] } satisfies RespuestaConvocatoria)
   }
-  if (!members?.length) return NextResponse.json({ error: 'No hay músicos de Banda/Voces seleccionados' }, { status: 400 })
 
   // Punto 59: este correo solo lleva nombre y artista de las canciones (nunca el tono del bloque): nada que omitir por destinatario.
   const { data: canciones } = await supabase
@@ -74,14 +85,22 @@ async function convocarEnsayo(req: NextRequest) {
   const validarCorreo = crearValidadorCorreo()
   const guardarEstado = crearGuardadorEstado(supabase, serviceId, 'send-ensayo-invites')
 
-  // Publica la convocatoria de UNA persona (sent_at; NO depende de que el correo salga bien) y arma su correo.
+  // Quien otra petición simultánea (un doble toque, dos administradores) tomó primero: esta no le envía nada ni lo muestra como un problema.
+  const tomadas = new Set<string>()
+
+  // Publica la convocatoria de UNA persona (sent_at; NO depende de que el correo salga bien) y arma su correo. Escribe sent_at SOLO si sigue como se leyó: de dos peticiones a la vez, una sola envía.
   async function preparar(member: any) {
     // En un reintento la convocatoria ya está publicada: no se vuelve a escribir (sent_at no se toca).
     if (!reintento) {
-      const { error: upErr } = await supabase
+      const antes = enviadaAntes.get(member.id)
+      const { error: crearErr } = antes ? { error: null } : await supabase
         .from('invitations')
-        .upsert({ service_id: serviceId, member_id: member.id, team_id: null, sent_at: new Date().toISOString() },
-                 { onConflict: 'service_id,member_id,team_id' })      // los ensayos no llevan equipo (team_id NULL); NULLS NOT DISTINCT los mantiene únicos
+        .upsert({ service_id: serviceId, member_id: member.id, team_id: null },
+                 { onConflict: 'service_id,member_id,team_id', ignoreDuplicates: true })      // los ensayos no llevan equipo (team_id NULL); NULLS NOT DISTINCT los mantiene únicos
+      const publicar = supabase.from('invitations').update({ sent_at: new Date().toISOString() }).eq('service_id', serviceId).eq('member_id', member.id).is('team_id', null)
+      const { data: publicada, error: publicarErr } = crearErr ? { data: null, error: crearErr } : await (antes ? publicar.eq('sent_at', antes) : publicar.is('sent_at', null)).select('id')
+      const upErr = crearErr || publicarErr
+      if (!upErr && !publicada?.length) { tomadas.add(member.id); return { omitido: TEXTOS_ENSAYO.yaEstabanConvocadas } }
       if (upErr) { console.error('[send-ensayo-invites] no se pudo crear la convocatoria:', limpiarMotivo(upErr.message)); return { omitido: CORREO.noSePudoCrearLaConvocatoria } }
     }
 
@@ -163,7 +182,7 @@ async function convocarEnsayo(req: NextRequest) {
     }
   }
 
-  const results = await enviarEnLote(members, CONCURRENCIA_ENVIO, async member => {
+  const todos = await enviarEnLote(members, CONCURRENCIA_ENVIO, async member => {
     const r = await procesarDestinatario({ memberId: member.id, nombre: member.nombre, email: member.email }, {
       preparar: () => preparar(member),
       validar: validarCorreo,
@@ -174,7 +193,8 @@ async function convocarEnsayo(req: NextRequest) {
     return r
   })
 
+  const results = todos.filter(r => !tomadas.has(r.memberId))
   const resumen = resumir(results)
-  const respuesta: RespuestaConvocatoria = { message: textoResumen(resumen), resumen, results }
+  const respuesta: RespuestaConvocatoria = { message: results.length ? textoResumen(resumen) : TEXTOS_ENSAYO.yaEstabanConvocadas, resumen, results }
   return NextResponse.json(respuesta)
 }

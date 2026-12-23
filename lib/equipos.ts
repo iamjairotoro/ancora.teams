@@ -9,8 +9,7 @@
 // Para agregar un equipo nuevo a futuro (ej. "Streaming", "Producción"):
 // 1. Agrega los valores de Instrument correspondientes (ver lib/types.ts) a un nuevo array
 // 2. Agrégalo al objeto EQUIPOS
-// 3. Si ese equipo debe ser convocado a Ensayo, agrégalo a EQUIPOS_ENSAYO
-// El resto del código (filtros, convocatorias) se actualiza solo.
+// El resto del código se actualiza solo. (La convocatoria a un ensayo ya no depende de esto: lib/admin/convocarEnsayo.ts.)
 
 import type { Instrument } from './types'
 
@@ -29,21 +28,11 @@ export const EQUIPOS = {
 
 export type EquipoKey = keyof typeof EQUIPOS
 
-// Qué equipos se convocan automáticamente a Ensayo. Técnica queda afuera a propósito.
-export const EQUIPOS_ENSAYO: EquipoKey[] = ['banda', 'voces']
-
 // Devuelve en qué equipos está un miembro, según sus instrumentos.
 export function equiposDeMiembro(instrumentos: string[] = []): EquipoKey[] {
   return (Object.keys(EQUIPOS) as EquipoKey[]).filter(key =>
     EQUIPOS[key].instrumentos.some(i => instrumentos.includes(i))
   )
-}
-
-// ¿Este miembro debería ser convocado a un Ensayo? (está en Banda o Voces,
-// sin importar si también está en Técnica u otro equipo)
-export function esConvocableAEnsayo(instrumentos: string[] = []): boolean {
-  const instrumentosConvocables = EQUIPOS_ENSAYO.flatMap(key => EQUIPOS[key].instrumentos)
-  return instrumentos.some(i => instrumentosConvocables.includes(i))
 }
 
 // ── Códigos de posición para nominación por servicio (banda_assignments / service_blocks) ──
