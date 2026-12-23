@@ -10,8 +10,8 @@
  },
  {
   "archivo": "lib/editorAcordes.ts",
-  "buscar": "interludios: nuevos.sort((a, b) => a.at - b.at) }",
-  "reemplazar": "interludios: nuevos.sort((a, b) => a.at - b.at || b.items.length - a.items.length) }",
+  "buscar": "interludios: nuevos.sort((a, b) => a.at - b.at), ...(partes",
+  "reemplazar": "interludios: nuevos.sort((a, b) => a.at - b.at || b.items.length - a.items.length), ...(partes",
   "pruebas": [
    "tests/portal/editor-v2-interludio.test.js"
   ],

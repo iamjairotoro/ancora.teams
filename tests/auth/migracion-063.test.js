@@ -71,7 +71,7 @@ correr(async () => {
     assert.deepEqual(importadores('NuevaCancionMovil'), []); assert.deepEqual(importadores('EditorCancionEscritorio'), [])
     assert.deepEqual(importadores('guardarAcordes').filter(f => f.startsWith('app/')), ['app/api/admin/canciones/acordes/route.ts', 'app/api/admin/canciones/datos/route.ts'])
     assert.ok(/await requireOrgAdmin\(estado\.song\.organization_id\)/.test(leer('lib/admin/autorizarCancion.ts')))
-    for (const r of ['acordes', 'datos']) { const t = leer(`app/api/admin/canciones/${r}/route.ts`), i = t.indexOf('await autorizar', t.indexOf('export async function POST')); assert.ok(i > 0 && i < t.indexOf('await ejecutar('), r + ': autoriza antes de escribir') }
+    for (const r of ['acordes', 'datos']) { const t = leer(`app/api/admin/canciones/${r}/route.ts`), i = t.indexOf('await autorizar', t.indexOf('export async function POST')); assert.ok(i > 0 && i < t.indexOf('await escribir('), r + ': autoriza antes de escribir') }
     assert.ok(/is_org_admin|isOrgAdmin/.test(leer('app/admin/page.tsx')))
     assert.ok(!archivos('app/api').some(f => /\/api\/(portal|lider|all-songs|reminder)/.test('/' + f) && new RegExp(`from\\(['"](${TABLAS.join('|')})['"]\\)[\\s\\S]{0,220}?\\.(insert|update|upsert|delete)\\(`).test(leer(f))), 'ni el portal, ni /api/lider, ni all-songs, ni el cron escriben aquí')
   })

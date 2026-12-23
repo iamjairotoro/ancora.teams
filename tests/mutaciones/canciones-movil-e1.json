@@ -37,8 +37,8 @@
  },
  {
   "archivo": "lib/borradorCancion.ts",
-  "buscar": "(antes.doc !== ahora.doc && JSON",
-  "reemplazar": "(antes.doc !== ahora.doc || JSON",
+  "buscar": "!mismoContenido(antes.doc, ahora.doc)",
+  "reemplazar": "antes.doc !== ahora.doc",
   "pruebas": [
    "tests/portal/canciones-red-seguridad.test.js"
   ],

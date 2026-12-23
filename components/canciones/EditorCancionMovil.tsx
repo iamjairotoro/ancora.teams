@@ -3,10 +3,11 @@
 // El documento, su historial (Deshacer/Rehacer) y la regla de posición de los acordes están en lib/editorAcordes.ts; aquí solo la pantalla.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Redo2, Undo2 } from 'lucide-react'
-import { agregarParte, aSecciones, nombreDeTipo, deshacer, desdeSecciones, docVacio, nuevoHistorial, puedeDeshacer, puedeRehacer, registrar, rehacer, TIPOS_SECCION, type Documento, type Historial, type TipoSeccion } from '@/lib/editorAcordes'
+import { agregarParte, aSecciones, conPartes, nombreDeTipo, deshacer, desdeSecciones, docVacio, nuevoHistorial, puedeDeshacer, puedeRehacer, registrar, rehacer, TIPOS_SECCION, type Documento, type Historial, type TipoSeccion } from '@/lib/editorAcordes'
 import { elegirLugar, type Rastro, type Sel } from '@/lib/editorAcordesMovil'
 import { porRevisar, registrarLinea, siguientePorRevisar } from '@/lib/editorLetraMovil'
 import { TONOS } from '@/lib/tonos'
+import { conIdentidad } from '@/lib/identidadPartes'
 import { resumenDeCambios, type ActualGuardado, type Afectada, type Resumen } from '@/lib/resumenGuardado'
 import { TEXTOS_EDITOR as T, mensajeDeGuardado } from '@/lib/textos/editorAcordes'
 import { TEXTOS_NUEVA, subtituloEditor } from '@/lib/nuevaCancion'
@@ -28,7 +29,7 @@ import { useEdicionLetra } from './useEdicionLetra'
 import le from './modo-letra.module.css'
 import ui from './editor-cancion-movil.module.css'
 
-type Cargado = { arregloPropio?: boolean; estructuraGuardada?: { indice: number; repeat: number }[] | null; tono: string; letra: string; origen: 'formato2' | 'pendiente' | 'formato1' | 'ninguno'; secciones: any[][] | null; sinConvertir: number; huella: string; guardadas?: { letra: string; secciones: any[][] | null; nSecciones: number; sinConvertir: number } | null; actual?: ActualGuardado }
+type Cargado = { arregloPropio?: boolean; estructuraGuardada?: { indice: number; repeat: number }[] | null; tono: string; letra: string; origen: 'formato2' | 'pendiente' | 'formato1' | 'ninguno'; secciones: any[][] | null; sinConvertir: number; huella: string; guardadas?: { ids?: string[]; letra: string; secciones: any[][] | null; nSecciones: number; sinConvertir: number } | null; actual?: ActualGuardado }
 // `nueva` (opcional): el editor de una canción NUEVA (paso B de «Nueva canción»): cabecera «‹ Datos» con «Tono · bpm · Editar datos», tarjeta «Empieza por una parte» mientras no hay texto y hoja «Agregar parte». Sin ella, el editor es el de siempre.
 type Props = { songId: string; titulo: string; onCerrar: () => void; onGuardado: () => void; nueva?: { bpm: number | null; tono?: string | null; onDatos: () => void }
   /** La canción todavía es un borrador (o aún no existe): al guardar se elige «Publicar» o «Guardar borrador». */
@@ -132,7 +133,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
       if (!j?.cancion) { setEstado('error'); return }
       const c = j.cancion as Cargado
       const d = c.secciones ? desdeSecciones(c.letra, c.secciones) : null
-      const doc0 = d ?? docVacio(c.letra)
+      const doc0 = d ? conPartes(d, (c.actual?.secciones ?? []).map(s => s.id)) : { ...docVacio(c.letra), partes: [] }      // cada parte con la identidad de su fila; si la letra no corresponde a lo guardado, ninguna
       setCarga(c); setHist(nuevoHistorial(doc0)); setTono(c.tono); setInicial({ doc: doc0, tono: c.tono }); setModo(c.letra.trim() ? 'acordes' : 'texto'); setQuitados(null); setGuardadasCargadas(false); setConfirmado(false); setArregloOk(null); setPropia(null); setPasoSel(0); cambiosEst.current = []; setRenombrando(null)
       const b = leerBorrador(almacenLocal(), uid.current, songId), dec = decidirBorrador(b, { doc: doc0, tono: c.tono, huella: c.huella ?? null })
       if (dec === 'ninguno') borrarBorrador(almacenLocal(), uid.current, songId)
@@ -181,7 +182,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
     const g = carga?.guardadas
     if (!g) return
     const d = g.secciones ? desdeSecciones(g.letra, g.secciones) : null
-    setHist(h => registrar(h, d ?? docVacio(g.letra))); setGuardadasCargadas(true); setQuitados(null); setError(null); setModo('acordes')
+    setHist(h => registrar(h, conPartes(d ?? docVacio(g.letra), g.ids ?? []))); setGuardadasCargadas(true); setQuitados(null); setError(null); setModo('acordes')
   }
   const avisarQuitados = (q: { acordes: number; interludios: number }) =>
     setQuitados([q.acordes ? T.quitados(q.acordes) : '', q.interludios ? T.quitadosInterludios(q.interludios) : ''].filter(Boolean).join(' · ') || null)
@@ -306,13 +307,15 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
     } }
   }, [importado?.inicial.originales, doc, revisadas])      // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Las secciones con su identidad y las que la persona quitó: es lo que viaja y lo que cuenta el resumen.
+  const partes = () => (carga?.actual ? conIdentidad(doc, aSecciones(doc), carga.actual.secciones, carga.secciones) : { secciones: aSecciones(doc) })
   // Con letra o secciones ya guardadas se muestra, antes de escribir nada, qué va a cambiar; se confirma una vez por apertura del editor.
   const pedirGuardar = () => {
     if (!carga || guardando) return
     if (importado) { preguntar(false); return }
     if (!sucio && carga.origen !== 'pendiente') { cerrado.current = true; onCerrar(); return }      // nada cambió: se cierra sin enviar nada. Un guardado anterior a medias ('pendiente') sí se envía: es lo que lo termina
     if (!tono) { setError(T.faltaTono); selectRef.current?.focus(); return }
-    const r = carga.actual ? resumenDeCambios({ ...carga.actual, letra: carga.letra }, { letra: doc.texto, secciones: aSecciones(doc) }) : null
+    const r = carga.actual ? resumenDeCambios({ ...carga.actual, letra: carga.letra }, { letra: doc.texto, secciones: partes().secciones }) : null
     const sinConfirmarArreglo = !!r && r.afectadas.length > 0 && firma(r.afectadas) !== arregloOk       // si el cambio afecta al arreglo, se pide aunque ya se haya confirmado otro resumen
     if (r && ((r.hayContenido && !confirmado) || sinConfirmarArreglo)) { setDialogo({ tipo: 'guardar', resumen: r }); return }
     preguntar(!!r && r.afectadas.length > 0)
@@ -330,12 +333,12 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
     if (importado) { const e = await importado.onGuardar({ doc, propia: propia as string[] | null, revisadas }, publicar); if (e) { setError(e); setGuardando(false); enCurso.current = false } else cerrado.current = true; return }
     const entradas = nueva && !carga.arregloPropio ? estructuraParaGuardar(pasos, nombresPartes) : undefined      // la estructura solo viaja en el editor de una canción nueva y sin arreglo propio (y solo si no es la de por defecto); el servidor decide si la escribe
     try {
-      const r = await fetch('/api/admin/canciones/acordes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ songId, tono, letra: doc.texto, secciones: aSecciones(doc), base: carga.huella, ...(confirmarArreglo ? { confirmarArreglo: true } : {}), ...(borrador && !publicar ? { conservarBorrador: true } : {}), ...(entradas ? { estructura: entradas } : {}) }) })
+      const r = await fetch('/api/admin/canciones/acordes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ songId, tono, letra: doc.texto, ...partes(), base: carga.huella, ...(confirmarArreglo ? { confirmarArreglo: true } : {}), ...(borrador && !publicar ? { conservarBorrador: true } : {}), ...(entradas ? { estructura: entradas } : {}) }) })
       const j = await r.json().catch(() => null)
       if (r.ok) { cerrado.current = true; borrarBorrador(almacenLocal(), uid.current, songId); onGuardado(); return }
       if (r.status === 409 && j?.campo === 'arreglo' && Array.isArray(j.afectadas)) {          // el servidor se adelantó a la pantalla: el mismo resumen, con lo que él encontró
         const afectadas = (j.afectadas as Afectada[]).filter(x => x && typeof x.codigo === 'string' && typeof x.nombre === 'string' && Number.isFinite(x.entradas) && (x.motivo === 'baja' || x.motivo === 'cambia'))
-        const base = carga.actual ? resumenDeCambios({ ...carga.actual, letra: carga.letra }, { letra: doc.texto, secciones: aSecciones(doc) }) : null
+        const base = carga.actual ? resumenDeCambios({ ...carga.actual, letra: carga.letra }, { letra: doc.texto, secciones: partes().secciones }) : null
         if (base && afectadas.length) { setDialogo({ tipo: 'guardar', resumen: { ...base, afectadas } }); setGuardando(false); enCurso.current = false; return }
       }
       const m = mensajeDeGuardado(r.status, j)

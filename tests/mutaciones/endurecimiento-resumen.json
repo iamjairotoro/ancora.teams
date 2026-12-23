@@ -10,8 +10,8 @@
  },
  {
   "archivo": "lib/resumenGuardado.ts",
-  "buscar": "slice(nuevo.secciones.length).map",
-  "reemplazar": "slice(nuevo.secciones.length + 1).map",
+  "buscar": "filter(s => !nuevo.secciones.some(x => x.id === s.id)).map",
+  "reemplazar": "filter(s => !nuevo.secciones.some(x => x.id === s.id)).slice(1).map",
   "pruebas": [
    "tests/portal/endurecimiento-resumen.test.js"
   ],

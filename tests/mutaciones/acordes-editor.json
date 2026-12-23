@@ -942,7 +942,7 @@
  },
  {
   "archivo": "app/api/admin/canciones/acordes/route.ts",
-  "buscar": "if (!r.ok) return respuesta({ error: TEXTOS_EDITOR.guardadoIncompleto, parcial: r.hechas > 0 }, 500)",
+  "buscar": "  if (!r.ok) return respuesta({ error: TEXTOS_EDITOR.guardadoIncompleto, parcial: r.motivo === 'aMedias' && r.hechas > 0 }, 500)",
   "reemplazar": "",
   "pruebas": [
    "tests/auth/acordes-ruta.test.js"

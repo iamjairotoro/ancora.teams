@@ -28,7 +28,7 @@
  },
  {
   "archivo": "lib/admin/guardarAcordes.ts",
-  "buscar": "if (viva && !(i < d.secciones.length && sinCambio[i])) ops.push",
+  "buscar": "if (viva && !(i >= 0 && sinCambio[i])) ops.push",
   "reemplazar": "if (viva) ops.push",
   "pruebas": [
    "tests/portal/endurecimiento-solo-cambiadas.test.js"
@@ -54,7 +54,7 @@
   "nota": "6: publica al revés"
  },
  {
-  "archivo": "lib/admin/guardarAcordes.ts",
+  "archivo": "lib/identidadPartes.ts",
   "buscar": "const canonico = (x: unknown): string => JSON.stringify(x, (_k, v)",
   "reemplazar": "const canonico = (x: unknown): string => JSON.stringify(x, (_k, v) => v), (_k2, v)",
   "pruebas": [
@@ -73,8 +73,8 @@
  },
  {
   "archivo": "lib/admin/guardarAcordes.ts",
-  "buscar": "i < act.length && SOLO_LO_QUE_CAMBIO ?",
-  "reemplazar": "i < act.length && !SOLO_LO_QUE_CAMBIO ?",
+  "buscar": "fila && SOLO_LO_QUE_CAMBIO ?",
+  "reemplazar": "fila && !SOLO_LO_QUE_CAMBIO ?",
   "pruebas": [
    "tests/portal/endurecimiento-solo-cambiadas.test.js"
   ],

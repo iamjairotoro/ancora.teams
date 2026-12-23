@@ -1,7 +1,7 @@
 // Borrador automático del editor de letra en teléfono. iOS puede matar la página en segundo plano y todo lo escrito vive en memoria hasta pulsar Guardar: mientras se edita, se guarda un borrador
 // POR CANCIÓN en localStorage (contenido editado, hora y la «huella» del servidor sobre la que se editó). Todo con try/catch: sin localStorage (modo privado, cuota llena) el editor funciona igual.
 // Regla de oro: un borrador NUNCA se escribe en el servidor por sí solo; solo se ofrece, y la persona decide. Lógica pura aquí; la pantalla (components/canciones/EditorCancionMovil.tsx) solo la usa.
-import type { Documento } from './editorAcordes'
+import { mismoContenido, type Documento } from './editorAcordes'
 
 export type Borrador = { v: 1; songId: string; doc: Documento; tono: string; propia: string[] | null; en: number; base: string | null }
 export type Almacen = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> & Partial<Pick<Storage, 'key' | 'length'>>
@@ -48,7 +48,7 @@ export function borrarBorradores(almacen: Almacen | null, conservarDe: string | 
 export type Contenido = { doc: Documento; tono: string; propia: string[] | null }
 /** ¿Lo que hay en el editor es distinto de lo que se abrió? Compara el CONTENIDO (letra, acordes, compases, tono y estructura): escribir algo y dejarlo como estaba no es un cambio, y sin cambios Guardar no envía nada. */
 export const hayCambios = (antes: Contenido, ahora: Contenido): boolean =>
-  antes.tono !== ahora.tono || JSON.stringify(antes.propia) !== JSON.stringify(ahora.propia) || (antes.doc !== ahora.doc && JSON.stringify(antes.doc) !== JSON.stringify(ahora.doc))
+  antes.tono !== ahora.tono || JSON.stringify(antes.propia) !== JSON.stringify(ahora.propia) || !mismoContenido(antes.doc, ahora.doc)
 
 export type Servidor = { doc: Documento; tono: string; huella: string | null }
 /**
@@ -59,6 +59,6 @@ export type Servidor = { doc: Documento; tono: string; huella: string | null }
  */
 export function decidirBorrador(b: Borrador | null, s: Servidor): 'ninguno' | 'restaurar' | 'conflicto' {
   if (!b) return 'ninguno'
-  if (b.tono === s.tono && JSON.stringify(b.doc) === JSON.stringify(s.doc)) return 'ninguno'
+  if (b.tono === s.tono && mismoContenido(b.doc, s.doc)) return 'ninguno'
   return b.base === s.huella ? 'restaurar' : 'conflicto'
 }

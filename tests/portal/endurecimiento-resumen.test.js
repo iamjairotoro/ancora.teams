@@ -8,13 +8,14 @@ const sec = (i, code, name) => ({ id: 's' + i, code, name, sort_order: i, varian
 const ACTUAL = { letra: 'VERSO 1:\nuna de prueba\notra de prueba\n\nCORO:\ncoro de prueba\n\nPUENTE:\npuente de prueba', secciones: [{ id: 's0', codigo: 'V1', nombre: 'Verso 1' }, { id: 's1', codigo: 'C', nombre: 'Coro' }, { id: 's2', codigo: 'P', nombre: 'Puente' }], arreglo: ['s0', 's1', 's2', 's1', 's1', 's0', 's2', 's1'] }
 
 correr(async () => {
-  await prueba('resumenDeCambios: líneas de letra antes → después (sin encabezados ni líneas vacías), secciones antes → después, qué se desactiva (las de más al final), entradas del arreglo', () => {
-    const r = Rz.resumenDeCambios(ACTUAL, { letra: 'RELLENO:\nde prueba', secciones: [{ nombre: 'RELLENO' }] })
+  await prueba('resumenDeCambios: líneas de letra antes → después (sin encabezados ni líneas vacías), secciones antes → después, qué se desactiva (las que ninguna parte reclama, estén donde estén), entradas del arreglo', () => {
+    const r = Rz.resumenDeCambios(ACTUAL, { letra: 'RELLENO:\nde prueba', secciones: [{ nombre: 'RELLENO', id: 's0' }] })
     const { afectadas, ...sinAfectadas } = r; assert.ok(Array.isArray(afectadas), 'trae las afectadas del arreglo (se prueban en endurecimiento-arreglo.test.js)')
     assert.deepEqual(sinAfectadas, { hayContenido: true, letraCambia: true, lineas: [4, 1], secciones: [3, 1], seDesactivan: ['Coro', 'Puente'], entradasArreglo: 8 })
-    const igual = Rz.resumenDeCambios(ACTUAL, { letra: ACTUAL.letra + '\n', secciones: [{ nombre: 'a' }, { nombre: 'b' }, { nombre: 'c' }] })
+    const igual = Rz.resumenDeCambios(ACTUAL, { letra: ACTUAL.letra + '\n', secciones: [{ nombre: 'a', id: 's0' }, { nombre: 'b', id: 's1' }, { nombre: 'c', id: 's2' }] })
     assert.equal(igual.letraCambia, false, 'solo un salto de línea al final: la letra no cambia'); assert.deepEqual(igual.seDesactivan, []); assert.deepEqual(igual.secciones, [3, 3])
-    const mas = Rz.resumenDeCambios(ACTUAL, { letra: ACTUAL.letra + '\n\nFINAL:\nfinal de prueba', secciones: [1, 2, 3, 4].map(() => ({ nombre: 'x' })) })
+    assert.deepEqual(Rz.resumenDeCambios(ACTUAL, { letra: 'x', secciones: [{ nombre: 'Verso 1', id: 's0' }, { nombre: 'Puente', id: 's2' }] }).seDesactivan, ['Coro'], 'quitar la de en medio nombra a la de en medio')
+    const mas = Rz.resumenDeCambios(ACTUAL, { letra: ACTUAL.letra + '\n\nFINAL:\nfinal de prueba', secciones: ['s0', 's1', 's2', null].map(id => ({ nombre: 'x', id })) })
     assert.deepEqual(mas.secciones, [3, 4]); assert.deepEqual(mas.seDesactivan, [], 'agregar secciones no desactiva ninguna')
     assert.equal(Rz.resumenDeCambios({ letra: ACTUAL.letra.replace('\n', '\r\n'), secciones: ACTUAL.secciones, arreglo: [] }, { letra: ACTUAL.letra, secciones: [{}, {}, {}] }).letraCambia, false, 'los \\r no cuentan')
   })

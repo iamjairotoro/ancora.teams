@@ -64,7 +64,7 @@
  },
  {
   "archivo": "app/api/admin/canciones/acordes/route.ts",
-  "buscar": "if (!r.ok && r.paso === 0) return",
+  "buscar": "if (!r.ok && r.motivo === 'nada') return",
   "reemplazar": "if (false) return",
   "pruebas": [
    "tests/portal/endurecimiento-respaldo.test.js"

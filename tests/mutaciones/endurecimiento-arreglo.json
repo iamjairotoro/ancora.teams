@@ -1,8 +1,8 @@
 [
  {
   "archivo": "lib/resumenGuardado.ts",
-  "buscar": "if (i >= nuevas.length) out.push",
-  "reemplazar": "if (i > nuevas.length) out.push",
+  "buscar": "if (!nueva) out.push",
+  "reemplazar": "if (false) out.push",
   "pruebas": [
    "tests/portal/endurecimiento-arreglo.test.js"
   ],
@@ -10,7 +10,7 @@
  },
  {
   "archivo": "lib/resumenGuardado.ts",
-  "buscar": "else if (nuevas[i].codigo !== s.codigo)",
+  "buscar": "else if (nueva.codigo !== s.codigo)",
   "reemplazar": "else if (false)",
   "pruebas": [
    "tests/portal/endurecimiento-arreglo.test.js"

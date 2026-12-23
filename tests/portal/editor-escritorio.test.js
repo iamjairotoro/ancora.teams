@@ -44,8 +44,8 @@ correr(async () => {
     assert.equal(X.renombrarSeccionTexto(d, 0, 'VERSO 1').doc.texto, d.texto, 'el mismo nombre no cambia nada')
     const sin = E.docVacio('hola mundo\notra línea'), n = X.renombrarSeccionTexto(sin, 0, 'Verso 1'); assert.ok(n.doc.texto.startsWith('Verso 1:\nhola mundo')) })
   await prueba('el cuerpo del guardado lleva tono, letra exacta, secciones con sus códigos y la huella; «confirmarArreglo» solo si se pidió', () => {
-    const d = conAcordes(), c = X.cuerpoDeGuardado({ songId: 's1', tono: 'G', doc: d, propios: { 'VERSO 1': 'EST' }, base: 'h'.repeat(32) })
-    assert.deepEqual(Object.keys(c).sort(), ['base', 'conservarBorrador', 'letra', 'secciones', 'songId', 'tono']); assert.equal(c.conservarBorrador, true, 'guardar desde el editor de escritorio nunca publica'); assert.equal(c.letra, d.texto); assert.equal(c.secciones[0].codigo, 'EST'); assert.ok(X.cuerpoDeGuardado({ songId: 's1', tono: 'G', doc: d, base: 'h', confirmarArreglo: true }).confirmarArreglo)
+    const d = conAcordes(), c = X.cuerpoDeGuardado({ songId: 's1', tono: 'G', doc: d, propios: { 'VERSO 1': 'EST' }, base: 'h'.repeat(32), guardadas: { secciones: [], lineas: null } })
+    assert.deepEqual(Object.keys(c).sort(), ['base', 'conservarBorrador', 'letra', 'quitadas', 'secciones', 'songId', 'tono']); assert.equal(c.conservarBorrador, true, 'guardar desde el editor de escritorio nunca publica'); assert.equal(c.letra, d.texto); assert.equal(c.secciones[0].codigo, 'EST'); assert.ok(X.cuerpoDeGuardado({ songId: 's1', tono: 'G', doc: d, base: 'h', guardadas: { secciones: [], lineas: null }, confirmarArreglo: true }).confirmarArreglo)
     assert.equal(X.textoParaCopiar(d), d.texto, 'lo que se copia es la letra sin tocar') })
   await prueba('transponer no cambia lo que se guarda: los acordes se guardan en grados, así que cambiar el tono de la vista no altera las secciones', () => {
     const d = conAcordes(), antes = JSON.stringify(X.seccionesParaGuardar(d, {})); assert.equal(JSON.stringify(X.seccionesParaGuardar(d, {})), antes); assert.ok(d.anclas.every(a => typeof a.acorde.g === 'number'), 'grados, no nombres') })

@@ -62,7 +62,7 @@ export function planificarDatos(e: Estado, d: CuerpoDatos, ahora: Date, nuevoId:
   if (d.acordes === 'transportar') return { ok: true, ops: [...respaldo, guardar] }
   const lineas = vivas.map(v => (v!.lines as LineaF2[]).map(l => regradarLinea(l, antes, nuevo)))
   if (lineas.some(ls => ls.some(l => !l))) return { ok: false, motivo: 'noLegibles' }
-  const ops = planificar(e, { songId: e.song.id, tono: nuevo, letra: e.song.letra ?? '', base: '', conservarBorrador: true, secciones: act.map((s, i) => ({ nombre: s.name, codigo: s.code, lineas: lineas[i] as LineaF2[] })) }, ahora, nuevoId)
+  const ops = planificar(e, { songId: e.song.id, tono: nuevo, letra: e.song.letra ?? '', base: '', conservarBorrador: true, quitadas: [], secciones: act.map((s, i) => ({ id: s.id, nombre: s.name, codigo: s.code, lineas: lineas[i] as LineaF2[] })) }, ahora, nuevoId)
   return { ok: true, ops: ops.filter(o => o.tabla !== 'song_sections').map(o => (o.paso === 4 ? guardar : o)) }
 }
 

@@ -3,6 +3,7 @@
 //
 // NADA SE BORRA. Para cada sección: la variante viva se renombra «Respaldo · fecha · id» (y deja de ser la predeterminada), la nueva entra como «Nuevo · …» en formato 2 y, al final, se publica como «Principal».
 // Orden de escrituras (0 es el respaldo de letra y tono, antes de todo: si falla, no se escribe nada; cualquier fallo en medio deja la canción SOLO con letra, consistente, y nada destruido; el lector de C1 ignora «Respaldo ·» y «Nuevo ·» y devuelve null si una sección se queda sin variante viva):
+// DE QUIÉN ES CADA PARTE (etapa 5): `emparejar` decide qué fila es cada sección del cuerpo, por su identidad y nunca por su lugar; si algo no cuadra, se rechaza todo sin escribir nada.
 //   1 secciones nuevas  2 variantes nuevas pendientes  3 respaldar las vivas y actualizar/dar de baja secciones  4 songs (letra y tono)  5 publicar las nuevas
 import { createHash } from 'node:crypto'
 import { conservarCodigos } from '@/lib/codigosSeccion'
@@ -12,7 +13,8 @@ import { esTonoValido } from '@/lib/tonos'
 import { REPETICION_MAX, REPETICION_MIN, repeticionEntre, tieneArregloPropio, type EntradaArreglo } from '@/lib/arregloCancion'
 import { desdeSecciones, estructura, INSTRUMENTAL, MAX_NOTA, type SeccionChart } from '@/lib/editorAcordes'
 import { compactar, entradasPorDefecto, MAX_PASOS } from '@/lib/estructuraCancion'
-import { elegirVariante, esPendiente, ETIQUETA_VIVA, PREFIJO_INACTIVA, PREFIJO_PENDIENTE, PREFIJO_RESPALDO, seccionActiva } from '@/lib/variantesAcordes'
+import { emparejarPorContenido, mismasLineas } from '@/lib/identidadPartes'
+import { elegirVariante, esPendiente, esRespaldo, ETIQUETA_VIVA, PREFIJO_INACTIVA, PREFIJO_PENDIENTE, PREFIJO_RESPALDO, seccionActiva } from '@/lib/variantesAcordes'
 
 export const LIMITES = { secciones: 40, lineas: 200, segmentos: 80, items: 64, texto: 400, letra: 20000, cuerpo: 400_000 } as const
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -46,7 +48,7 @@ export function lineaValida(l: unknown): l is LineaF2 {
   return false
 }
 
-export type DatosGuardado = { songId: string; tono: string; letra: string; secciones: SeccionChart[]; base: string; confirmarArreglo?: boolean; conservarBorrador?: boolean; importar?: boolean; arreglo?: EntradaArreglo[]; estructura?: EntradaArreglo[] }
+export type DatosGuardado = { songId: string; tono: string; letra: string; secciones: (SeccionChart & { id?: string })[]; quitadas?: string[]; base: string; confirmarArreglo?: boolean; conservarBorrador?: boolean; importar?: boolean; arreglo?: EntradaArreglo[]; estructura?: EntradaArreglo[] }
 // `arreglo` (opcional, paso D): las repeticiones de cada sección ({ indice en `secciones`, repeat 1–9 }, un índice por sección). Solo se escribe si la canción NO tiene un arreglo propio (ver `armarArreglo`).
 // `estructura` (opcional, estructura S2): la estructura de la canción, en orden: entradas { indice en `secciones`, repeat 1–9 } donde el MISMO índice puede aparecer varias veces (también no seguidas). Toda sección aparece al menos una vez; a lo sumo MAX_PASOS pasos
 // (la suma de los `repeat`). Si llegan las dos, MANDA `estructura` (`arreglo` queda para clientes viejos). Igual que `arreglo`, solo se escribe si la canción NO tiene un arreglo propio.
@@ -54,7 +56,7 @@ export type Validado = { ok: true; datos: DatosGuardado } | { ok: false; campo: 
 
 /** Valida el cuerpo del POST. Llaves de más, tipos o valores raros → { ok:false, campo } (solo el campo, nunca el detalle). Aquí `tono` puede venir vacío: la ruta lo exige aparte para dar su mensaje. */
 export function validarCuerpo(body: unknown): Validado {
-  if (!soloLlaves(body, ['songId', 'tono', 'letra', 'secciones', 'base', 'confirmarArreglo', 'conservarBorrador', 'importar', 'arreglo', 'estructura'])) return { ok: false, campo: 'cuerpo' }
+  if (!soloLlaves(body, ['songId', 'tono', 'letra', 'secciones', 'base', 'confirmarArreglo', 'conservarBorrador', 'importar', 'arreglo', 'estructura', 'quitadas'])) return { ok: false, campo: 'cuerpo' }
   if (body.confirmarArreglo !== undefined && typeof body.confirmarArreglo !== 'boolean') return { ok: false, campo: 'cuerpo' }
   if (body.conservarBorrador !== undefined && typeof body.conservarBorrador !== 'boolean') return { ok: false, campo: 'cuerpo' }
   if (body.importar !== undefined && typeof body.importar !== 'boolean') return { ok: false, campo: 'cuerpo' }
@@ -68,10 +70,15 @@ export function validarCuerpo(body: unknown): Validado {
   const codigos = new Set<string>()
   for (const s of body.secciones as unknown[]) {
     // el código solo admite letras, números y «-»: nunca puede empezar con «__» (la marca de sección dada de baja), así que el cliente no puede darlas de baja ni activarlas
-    if (!soloLlaves(s, ['nombre', 'codigo', 'lineas']) || !textoCorto(s.nombre, 80) || typeof s.codigo !== 'string' || !/^[A-Za-z0-9-]{1,6}$/.test(s.codigo) || codigos.has(s.codigo)) return { ok: false, campo: 'secciones' }
+    if (!soloLlaves(s, ['nombre', 'codigo', 'lineas', 'id']) || !textoCorto(s.nombre, 80) || typeof s.codigo !== 'string' || !/^[A-Za-z0-9-]{1,6}$/.test(s.codigo) || codigos.has(s.codigo)) return { ok: false, campo: 'secciones' }
     codigos.add(s.codigo)
     if (!Array.isArray(s.lineas) || s.lineas.length > LIMITES.lineas || !s.lineas.every(lineaValida)) return { ok: false, campo: 'secciones' }
   }
+  // la identidad: `quitadas` dice que este editor sabe de quién es cada parte; un `id` sin `quitadas`, repetido o en los dos lados no tiene sentido
+  const idsPartes = (body.secciones as { id?: unknown }[]).map(s => s.id).filter(x => x !== undefined), quitadas = body.quitadas
+  if (quitadas !== undefined && !Array.isArray(quitadas)) return { ok: false, campo: 'secciones' }
+  const todas = idsPartes.concat((quitadas as unknown[] | undefined) ?? [])
+  if ((idsPartes.length && quitadas === undefined) || !todas.every(x => typeof x === 'string' && UUID.test(x)) || new Set(todas).size !== todas.length) return { ok: false, campo: 'secciones' }
   if (body.arreglo !== undefined) {
     const a = body.arreglo, n = (body.secciones as unknown[]).length, vistos = new Set<number>()
     if (!Array.isArray(a) || a.length > LIMITES.secciones) return { ok: false, campo: 'arreglo' }
@@ -141,7 +148,7 @@ export const activas = (e: Estado) => e.secciones.filter(s => seccionActiva(s.co
 /** Lo que el editor carga de una canción: la letra, el tono y, si todo encaja, las líneas guardadas por sección. */
 export type Origen = 'formato2' | 'pendiente' | 'formato1' | 'ninguno'
 /** Lo que hay guardado en las secciones cuando el editor NO puede arrancar de ellas (la letra no coincide o los acordes no se pueden leer): el texto armado con las líneas de letra de cada sección y, solo si todo se puede leer, sus acordes. El editor lo ofrece; nunca lo carga solo. */
-export interface Guardadas { letra: string; secciones: LineaF2[][] | null; nSecciones: number; sinConvertir: number }
+export interface Guardadas { ids: string[]; letra: string; secciones: LineaF2[][] | null; nSecciones: number; sinConvertir: number }
 // `arregloPropio`: la canción ya tiene un arreglo guardado (songs.default_arrangement distinto de null); con él «Repetir» queda apagado en el editor de una canción nueva.
 // `estructuraGuardada` (estructura S2): ese arreglo propio como entradas { indice de la sección ACTIVA, repeat }, en su orden (null si no hay arreglo o no apunta a ninguna sección); es lo que la pantalla de la estructura muestra, solo para leer, en una canción con arreglo propio.
 export interface Cargado { tono: string; letra: string; origen: Origen; secciones: LineaF2[][] | null; sinConvertir: number; huella: string; guardadas: Guardadas | null; actual: ActualGuardado; formatoAntiguo: boolean; arregloPropio: boolean; estructuraGuardada: EntradaArreglo[] | null }
@@ -152,8 +159,8 @@ const encabezadoDe = (s: FilaSec): string => {
   return /^[A-ZÁÉÍÓÚÑ]/.test(t) ? t : 'SECCIÓN'
 }
 /** El texto de las secciones guardadas: «ENCABEZADO:» y sus líneas de letra (las líneas de solo compases no cuentan; una sección sin letra lleva «(instrumental)»). Las secciones sin líneas legibles se saltan. */
-function letraDeSecciones(act: (FilaSec & { variantes: FilaVar[] })[], elegidas: ({ v: FilaVar } | null)[]): { letra: string; emitidas: number } {
-  const bloques: string[] = []
+function letraDeSecciones(act: (FilaSec & { variantes: FilaVar[] })[], elegidas: ({ v: FilaVar } | null)[]): { letra: string; emitidas: number; ids: string[] } {
+  const bloques: string[] = [], ids: string[] = []
   act.forEach((s, i) => {
     const v = elegidas[i]?.v
     if (!v || !Array.isArray(v.lines)) return
@@ -161,9 +168,9 @@ function letraDeSecciones(act: (FilaSec & { variantes: FilaVar[] })[], elegidas:
       .filter(l => l && l.kind === 'lyric' && Array.isArray(l.segments))
       .map(l => (l.segments as { text?: unknown }[]).map(x => (typeof x.text === 'string' ? x.text : '')).join('').replace(/\s+$/, ''))
       .filter(t => t.trim())
-    bloques.push(`${encabezadoDe(s)}:\n${lineas.length ? lineas.join('\n') : INSTRUMENTAL}`)
+    ids.push(s.id); bloques.push(`${encabezadoDe(s)}:\n${lineas.length ? lineas.join('\n') : INSTRUMENTAL}`)
   })
-  return { letra: bloques.join('\n\n'), emitidas: bloques.length }
+  return { letra: bloques.join('\n\n'), emitidas: bloques.length, ids }
 }
 
 
@@ -207,7 +214,7 @@ export function construirCarga(e: Estado): Cargado {
     const g = letraDeSecciones(act, elegidas), igual = (a: string) => a.toLowerCase().replace(/\s+/g, ' ').trim()
     if (g.letra && igual(g.letra) !== igual(letraTexto)) {
       const coincide = secciones && g.emitidas === act.length && estructura(g.letra).secciones.length === act.length && desdeSecciones(g.letra, secciones)
-      guardadas = { letra: g.letra, secciones: coincide ? secciones : null, nSecciones: g.emitidas, sinConvertir }
+      guardadas = { ids: g.ids, letra: g.letra, secciones: coincide ? secciones : null, nSecciones: g.emitidas, sinConvertir }
     }
   }
   const resumen = JSON.stringify([e.song.letra ?? '', tono, act.map((s, i) => [s.code, s.name, elegidas[i] ? [elegidas[i]!.v.id, elegidas[i]!.v.lines] : null])])
@@ -215,10 +222,9 @@ export function construirCarga(e: Estado): Cargado {
 }
 
 /** Las secciones que el arreglo de la canción usa y este guardado desactivaría o cambiaría de tipo (vacío = se puede guardar sin pedir nada). Mira solo las secciones ACTIVAS y el arreglo guardado. */
-export function seccionesDelArregloAfectadas(e: Estado, d: { secciones: { codigo: string; nombre?: string }[] }): Afectada[] {
-  const secciones = activas(e).map(x => ({ id: x.id, codigo: x.code, nombre: x.name }))
-  const codigos = conservarCodigos(secciones, d.secciones.map(x => ({ codigo: x.codigo, nombre: x.nombre ?? '' })))      // el código que la sección tendrá de verdad (una sección ya guardada conserva el suyo)
-  return afectadasEnArreglo({ secciones, arreglo: idsDelArreglo(e.song.default_arrangement) }, d.secciones.map((x, i) => ({ codigo: codigos[i] })))
+export function seccionesDelArregloAfectadas(e: Estado, d: Pick<DatosGuardado, 'secciones' | 'quitadas' | 'importar'>): Afectada[] {
+  const secciones = activas(e).map(x => ({ id: x.id, codigo: x.code, nombre: x.name })), ids = idsDe(e, d), { codigos } = filasDe(e, d, ids)      // el código que la sección tendrá de verdad (una sección ya guardada conserva el suyo)
+  return afectadasEnArreglo({ secciones, arreglo: idsDelArreglo(e.song.default_arrangement) }, codigos.map((codigo, i) => ({ codigo, id: ids[i] })))
 }
 
 /** ¿Se puede IMPORTAR esta letra aquí? Solo sobre una canción sin letra ni partes. Excepción: lo que ya hay es de este mismo guardado, que quedó a medias o cuya respuesta se perdió (misma letra y mismas líneas): reintentarlo no pisa nada. */
@@ -237,11 +243,34 @@ export type Operacion =
 /** Interruptor del punto 6 (commit aparte, fácil de descartar): con `false` el guardado vuelve a reemplazar y respaldar TODAS las secciones, como antes. */
 export const SOLO_LO_QUE_CAMBIO = true
 
-const canonico = (x: unknown): string => JSON.stringify(x, (_k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : v))
-/** ¿Dos listas de líneas son el MISMO contenido? Compara con las llaves ordenadas (la base guarda el jsonb con otro orden de llaves que el que manda el editor). */
-export function mismasLineas(a: unknown, b: unknown): boolean {
-  if (!Array.isArray(a) || !Array.isArray(b)) return false
-  try { return canonico(JSON.parse(JSON.stringify(a))) === canonico(JSON.parse(JSON.stringify(b))) } catch { return false }
+export { mismasLineas }
+
+export type Pareja = { ok: true; ids: (string | null)[] } | { ok: false; motivo: 'desconocida' | 'falta' | 'desfasada' }
+/**
+ * Qué fila guardada es cada sección del cuerpo (null = parte nueva). Las filas activas que nadie reclama se dan de baja (con respaldo). Solo lectura.
+ *  · CON identidad (`quitadas` presente): se cree lo que dice el editor, después de comprobarlo. Un id que no es de una sección ACTIVA de ESTA canción → 'desconocida'. Una sección activa que el cuerpo ni trae ni dice que la persona quitó → 'falta'.
+ *  · SIN identidad (una pestaña con el código anterior a la etapa 5): se busca por contenido y nombre. Si la letra guardada no corresponde a las secciones guardadas, esa pantalla nunca mostró lo que hay en ellas y adivinar es lo que dañó una canción en
+ *    noviembre de 2026 → 'desfasada': se rechaza y, al recargar, el editor nuevo ya manda la identidad.
+ *  · Importar: solo llega sobre una canción sin partes, o para terminar este mismo guardado a medias (`sePuedeImportar`), con las filas en el mismo orden en que él mismo las creó.
+ */
+export function emparejar(e: Estado, d: Pick<DatosGuardado, 'secciones' | 'quitadas' | 'importar'>): Pareja {
+  const act = activas(e)
+  if (d.quitadas) {
+    const quedan = new Set(act.map(s => s.id))
+    for (const id of d.secciones.map(s => s.id).concat(d.quitadas)) if (id !== undefined && !quedan.delete(id)) return { ok: false, motivo: 'desconocida' }
+    return quedan.size ? { ok: false, motivo: 'falta' } : { ok: true, ids: d.secciones.map(s => s.id ?? null) }
+  }
+  if (d.importar) return { ok: true, ids: d.secciones.map((_, i) => act[i]?.id ?? null) }
+  if (!act.length) return { ok: true, ids: d.secciones.map(() => null) }
+  const c = construirCarga(e), hayContenido = act.some(s => s.variantes.some(v => !esRespaldo(v.label)))      // unas secciones vacías no esconden nada
+  if (hayContenido && !(c.secciones && desdeSecciones(c.letra, c.secciones))) return { ok: false, motivo: 'desfasada' }
+  return { ok: true, ids: emparejarPorContenido(act.map((s, i) => ({ id: s.id, nombre: s.name, lineas: c.secciones ? c.secciones[i] : null })), d.secciones) }
+}
+const idsDe = (e: Estado, d: Pick<DatosGuardado, 'secciones' | 'quitadas' | 'importar'>): (string | null)[] => { const p = emparejar(e, d); if (!p.ok) throw new Error(`partes: ${p.motivo}`); return p.ids }
+/** La fila de cada sección del cuerpo, y el código que llevará de verdad. */
+const filasDe = (e: Estado, d: { secciones: { codigo: string; nombre?: string }[] }, ids: (string | null)[]) => {
+  const act = activas(e), filas = ids.map(id => act.find(s => s.id === id) ?? null)
+  return { filas, codigos: conservarCodigos(filas.map(f => f && { codigo: f.code, nombre: f.name }), d.secciones.map(x => ({ codigo: x.codigo, nombre: x.nombre ?? '' }))) }
 }
 
 export type EntradaGuardada = { sectionId: string; label: string; repeat: number }
@@ -252,7 +281,7 @@ export type EntradaGuardada = { sectionId: string; label: string; repeat: number
  *  · CON arreglo propio (paso D2): NUNCA se tocan ni se reordenan sus entradas ni se mira `d.arreglo` (las repeticiones del cuerpo se ignoran). Solo se AGREGAN AL FINAL, con repeat 1, las secciones CREADAS en este mismo guardado (filas nuevas):
  *    una sección que ya existía y no estaba en el arreglo se omitió a propósito y NO se agrega. Se necesita un arreglo con entradas que apunten a secciones de la canción (una lista vacía o rara, o que no apunte a ninguna, no se toca: la lectura usaría
  *    todas las secciones y agregar cambiaría lo que se ve). El `label` es el código de la sección, como los arreglos de siempre. */
-export function armarArreglo(e: Estado, d: DatosGuardado, secIds: string[], codigos: string[]): { previo: unknown; nuevo: EntradaGuardada[] } | null {
+export function armarArreglo(e: Estado, d: DatosGuardado, secIds: string[], codigos: string[], esNueva: boolean[]): { previo: unknown; nuevo: EntradaGuardada[] } | null {
   const previo = e.song.default_arrangement
   if (!tieneArregloPropio(previo)) {
     if (d.estructura) {
@@ -266,7 +295,7 @@ export function armarArreglo(e: Estado, d: DatosGuardado, secIds: string[], codi
     return { previo: null, nuevo: d.secciones.map((_, i) => ({ sectionId: secIds[i], label: codigos[i], repeat: repeticion.get(i) ?? 1 })) }
   }
   if (!Array.isArray(previo) || !previo.length) return null
-  const creadas = d.secciones.map((_, i) => i).filter(i => i >= activas(e).length)      // las filas nuevas de este guardado (las demás reutilizan una sección que ya existía)
+  const creadas = d.secciones.map((_, i) => i).filter(i => esNueva[i])      // las filas nuevas de este guardado (las demás ya existían)
   const enArreglo = new Set(idsDelArreglo(previo))
   if (!creadas.length || !secIds.some(id => enArreglo.has(id))) return null
   return { previo, nuevo: [...(previo as EntradaGuardada[]), ...creadas.map(i => ({ sectionId: secIds[i], label: codigos[i], repeat: 1 }))] }
@@ -282,20 +311,21 @@ export function planificar(e: Estado, d: DatosGuardado, ahora: Date, nuevoId: ()
     ops.push({ paso: 0, tipo: 'insert', tabla: 'song_text_backups', valores: { id: nuevoId(), song_id: e.song.id, organization_id: e.song.organization_id, letra: e.song.letra, tono_original: e.song.tono_original, motivo: 'editor-acordes' } })
   }
   const secIds: string[] = []
-  const codigos = conservarCodigos(act.map(s => ({ codigo: s.code, nombre: s.name })), d.secciones.map(x => ({ codigo: x.codigo, nombre: x.nombre })))
+  const { filas, codigos } = filasDe(e, d, idsDe(e, d))      // cada sección con SU fila
   d.secciones.forEach((sec, i) => {
-    if (i < act.length) secIds.push(act[i].id)
+    const fila = filas[i]
+    if (fila) secIds.push(fila.id)
     else { const id = nuevoId(); secIds.push(id); ops.push({ paso: 1, tipo: 'insert', tabla: 'song_sections', valores: { id, song_id: e.song.id, code: sec.codigo, name: sec.nombre, sort_order: i } }) }
   })
   // Una sección cuya variante viva YA está en formato 2 y trae exactamente las mismas líneas no se toca: ni variante nueva, ni respaldo, ni publicación (solo, si hace falta, su código, nombre y orden). Cualquier duda (formato 1, otro orden de llaves que no
   // cambie el contenido cuenta como igual; cualquier diferencia real, no) se resuelve reemplazando, como antes.
-  const sinCambio = d.secciones.map((sec, i) => { const viva = i < act.length && SOLO_LO_QUE_CAMBIO ? elegirVariante(act[i].variantes) : null; return !!viva && viva.formato === 2 && mismasLineas(viva.lines, sec.lineas) })
+  const sinCambio = d.secciones.map((sec, i) => { const fila = filas[i], viva = fila && SOLO_LO_QUE_CAMBIO ? elegirVariante(fila.variantes) : null; return !!viva && viva.formato === 2 && mismasLineas(viva.lines, sec.lineas) })
   const nuevas = d.secciones.map((sec, i) => (sinCambio[i] ? null : { id: nuevoId(), sec }))
   nuevas.forEach((n, i) => { if (n) ops.push({ paso: 2, tipo: 'insert', tabla: 'song_section_variants', valores: { id: n.id, section_id: secIds[i], label: `${PREFIJO_PENDIENTE}${intento}`, lines: n.sec.lineas, is_default: false, formato: 2 } }) })
-  act.forEach((s, i) => {
-    const viva = elegirVariante(s.variantes)
-    if (viva && !(i < d.secciones.length && sinCambio[i])) ops.push({ paso: 3, tipo: 'update', tabla: 'song_section_variants', id: viva.id, valores: { label: `${PREFIJO_RESPALDO}${fecha} · ${intento}`, is_default: false } })
-    if (i < d.secciones.length) {
+  act.forEach(s => {
+    const viva = elegirVariante(s.variantes), i = filas.indexOf(s)
+    if (viva && !(i >= 0 && sinCambio[i])) ops.push({ paso: 3, tipo: 'update', tabla: 'song_section_variants', id: viva.id, valores: { label: `${PREFIJO_RESPALDO}${fecha} · ${intento}`, is_default: false } })
+    if (i >= 0) {
       const sec = d.secciones[i], cambios: Record<string, unknown> = {}
       if (s.code !== codigos[i]) cambios.code = codigos[i]
       if (s.name !== sec.nombre) cambios.name = sec.nombre
@@ -309,12 +339,40 @@ export function planificar(e: Estado, d: DatosGuardado, ahora: Date, nuevoId: ()
   ops.push({ paso: 4, tipo: 'update', tabla: 'songs', id: e.song.id, valores: { letra: d.letra || null, tono_original: d.tono || null, ...(publicar ? { publicada: true } : {}) } })
   nuevas.forEach(n => { if (n) ops.push({ paso: 5, tipo: 'update', tabla: 'song_section_variants', id: n.id, valores: { label: ETIQUETA_VIVA, is_default: true } }) })
   // 6 — el arreglo, al final y solo si sigue vacío (ver `ejecutar`): con las secciones ya guardadas, sus ids son los definitivos.
-  const arreglo = armarArreglo(e, d, secIds, codigos)
+  const arreglo = armarArreglo(e, d, secIds, codigos, filas.map(f => !f))
   if (arreglo) ops.push({ paso: 6, tipo: 'arreglo', tabla: 'songs', id: e.song.id, previo: arreglo.previo, valores: { default_arrangement: arreglo.nuevo } })
   return ops
 }
 
 export type Ejecucion = { ok: true; hechas: number } | { ok: false; hechas: number; fallo: number; paso: number }      // paso 0 = el respaldo: si falla, no se escribió NADA
+
+/** Lo que se leyó, tal como lo compara la función de la base (migración 069): si algo de esto ya no es igual, otra persona guardó antes. `fila` = otras columnas de la canción que también se leyeron. */
+export const previoDe = (e: Estado, fila: Record<string, unknown> = {}) => {
+  const porId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  return { song: { ...fila, ...e.song }, secciones: e.secciones.map(({ id, code, name, sort_order }) => ({ id, code, name, sort_order })).sort(porId), variantes: e.secciones.reduce<FilaVar[]>((a, s) => a.concat(s.variantes), []).map(({ id, section_id, label, lines, is_default, formato }) => ({ id, section_id, label, lines, is_default, formato })).sort(porId) }
+}
+export type Escritura = { ok: true } | { ok: false; motivo: 'cambio' | 'nada' } | { ok: false; motivo: 'aMedias'; fallo: number; paso: number; hechas: number }
+/**
+ * Escribe el plan. Con la función `guardar_cancion` (migración 069) es TODO O NADA: una sola transacción que bloquea la canción, comprueba que nadie la cambió desde la lectura y escribe, o no escribe nada.
+ * Mientras la función no exista en la base, se escribe paso a paso como siempre (`ejecutar`), después de volver a leer: si otra persona guardó mientras tanto, 'cambio'. Ahí queda un margen de una fracción de segundo que solo cierra la función.
+ */
+export async function escribir(admin: any, e: Estado, ops: Operacion[], fila?: Record<string, unknown>): Promise<Escritura> {
+  if (!ops.length) return { ok: true }
+  if (typeof admin.rpc === 'function') {
+    let r: { data?: { ok?: unknown; motivo?: unknown } | null; error?: { code?: string } | null }
+    try { r = await admin.rpc('guardar_cancion', { p_song: e.song.id, p_previo: previoDe(e, fila), p_ops: ops }) } catch { r = { error: { code: '' } } }
+    if (!r.error) return r.data?.ok === true ? { ok: true } : { ok: false, motivo: r.data?.motivo === 'cambio' ? 'cambio' : 'nada' }
+    if (!r.error.code) {      // se cortó la conexión: no se sabe si alcanzó a guardar. Se mira: o está todo lo nuevo, o no está nada
+      const a = await leerEstado(admin, e.song.id).catch(() => null), hay = new Set(a ? a.secciones.reduce<string[]>((x, s) => x.concat(s.id, s.variantes.map(v => v.id)), []) : []), nuevas = ops.filter(o => o.tipo === 'insert' && o.tabla !== 'song_text_backups').map(o => String((o.valores as { id: unknown }).id))
+      return nuevas.length && nuevas.every(id => hay.has(id)) ? { ok: true } : { ok: false, motivo: a && !mismasLineas([previoDe(e)], [previoDe(a)]) ? 'cambio' : 'nada' }
+    }
+    if (r.error.code !== 'PGRST202' && r.error.code !== '42883') return { ok: false, motivo: 'nada' }      // solo «no existe la función» sigue por el camino de siempre
+  }
+  let ahora: Estado | null; try { ahora = await leerEstado(admin, e.song.id) } catch { return { ok: false, motivo: 'nada' } }
+  if (!ahora || !mismasLineas([previoDe(e)], [previoDe(ahora)])) return { ok: false, motivo: 'cambio' }
+  const x = await ejecutar(admin, ops)
+  return x.ok ? { ok: true } : x.hechas === 0 && x.paso === 0 ? { ok: false, motivo: 'nada' } : { ok: false, motivo: 'aMedias', fallo: x.fallo, paso: x.paso, hechas: x.hechas }
+}
 
 /** Ejecuta el plan UNA operación por vez y se detiene en la primera que falle (o que no toque exactamente una fila). */
 export async function ejecutar(admin: any, ops: Operacion[]): Promise<Ejecucion> {

@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { createAdminSupabase } from '@/lib/supabase/admin'
 import { autorizarCancion as autorizar } from '@/lib/admin/autorizarCancion'
-import { construirCarga, ejecutar, leerEstado, planificar, seccionesDelArregloAfectadas, sePuedeImportar, textosCoinciden, validarCuerpo } from '@/lib/admin/guardarAcordes'
+import { construirCarga, emparejar, escribir, leerEstado, planificar, seccionesDelArregloAfectadas, sePuedeImportar, textosCoinciden, validarCuerpo } from '@/lib/admin/guardarAcordes'
 import { armarHojaFicha } from '@/lib/admin/hojaFicha'
 import { esTonoValido } from '@/lib/tonos'
 import { TEXTOS_EDITOR } from '@/lib/textos/editorAcordes'
@@ -40,12 +40,15 @@ export async function POST(req: NextRequest) {
   if (!textosCoinciden(d.letra, d.secciones)) return respuesta({ error: `${MSG.valorNoValido} en secciones` }, 400)
   if (d.importar && !sePuedeImportar(a.estado, d)) return respuesta({ error: TEXTOS_EDITOR.yaTieneLetra, campo: 'importar' }, 409)      // importar nunca pisa una canción que ya tiene letra o partes
   if (construirCarga(a.estado).huella !== d.base) return respuesta({ error: TEXTOS_EDITOR.huboCambios, campo: 'base' }, 409)
+  // De quién es cada parte: si el cuerpo trae una identidad que no existe o es de otra canción, o si no se puede saber sin adivinar, se rechaza TODO y no se escribe nada. Recargar lo arregla (el editor vuelve a cargar cada parte con su identidad).
+  if (!emparejar(a.estado, d).ok) return respuesta({ error: TEXTOS_EDITOR.huboCambios, campo: 'partes' }, 409)
   // Un guardado que desactiva (o cambia de tipo) una sección que el arreglo usa solo sigue con confirmación explícita; sin ella, 409 con el detalle y NADA escrito.
   const afectadas = seccionesDelArregloAfectadas(a.estado, d)
   if (afectadas.length && d.confirmarArreglo !== true) return respuesta({ error: TEXTOS_EDITOR.arregloAfectado, campo: 'arreglo', afectadas }, 409)
-  const r = await ejecutar(admin, planificar(a.estado, d, new Date(), randomUUID))
-  if (!r.ok && r.paso === 0) return respuesta({ error: TEXTOS_EDITOR.sinRespaldo, campo: 'respaldo', parcial: false }, 500)          // el respaldo de la letra y el tono no se pudo escribir: se detuvo antes de tocar nada
-  if (!r.ok) return respuesta({ error: TEXTOS_EDITOR.guardadoIncompleto, parcial: r.hechas > 0 }, 500)
+  const r = await escribir(admin, a.estado, planificar(a.estado, d, new Date(), randomUUID))
+  if (!r.ok && r.motivo === 'cambio') return respuesta({ error: TEXTOS_EDITOR.huboCambios, campo: 'base' }, 409)      // alguien guardó entre la lectura y este momento
+  if (!r.ok && r.motivo === 'nada') return respuesta({ error: TEXTOS_EDITOR.sinRespaldo, campo: 'respaldo', parcial: false }, 500)          // no se escribió nada (el respaldo falló, o la función de la base deshizo todo)
+  if (!r.ok) return respuesta({ error: TEXTOS_EDITOR.guardadoIncompleto, parcial: r.motivo === 'aMedias' && r.hechas > 0 }, 500)
   const despues = await leerEstado(admin, d.songId).catch(() => null)
   return respuesta({ ok: true, huella: despues ? construirCarga(despues).huella : null }, 200)
 }

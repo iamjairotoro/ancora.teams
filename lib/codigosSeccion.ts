@@ -9,8 +9,8 @@ const LEGADOS: { nombre: RegExp; viejo: RegExp; nuevo: RegExp }[] = [
   { nombre: /^\s*tag\b/i, viejo: /^T(?:\d+|-\d+)?$/, nuevo: /^Tg/ },
 ]
 
-/** El código que cada sección nueva (en el orden del texto) lleva realmente. `actuales` son las secciones activas guardadas, en orden: la fila `i` se reutiliza para la sección `i` (como hace el guardado). */
-export function conservarCodigos(actuales: CodigoNombre[], nuevas: CodigoNombre[]): string[] {
+/** El código que cada sección nueva (en el orden del texto) lleva realmente. `filas[i]` es la fila guardada que ES la sección `i` (por su identidad, no por su lugar); sin fila = sección nueva. */
+export function conservarCodigos(actuales: (CodigoNombre | null | undefined)[], nuevas: CodigoNombre[]): string[] {
   const salida = nuevas.map(n => n.codigo)
   nuevas.forEach((n, i) => {
     const a = actuales[i]

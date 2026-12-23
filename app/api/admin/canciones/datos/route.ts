@@ -7,7 +7,7 @@ import { TEXTOS_DATOS as T } from '@/lib/textos/datosCancion'
 import { createAdminSupabase } from '@/lib/supabase/admin'
 import { autorizarCancion } from '@/lib/admin/autorizarCancion'
 import { elegirVariante } from '@/lib/variantesAcordes'
-import { activas, ejecutar } from '@/lib/admin/guardarAcordes'
+import { activas, escribir } from '@/lib/admin/guardarAcordes'
 import { CAMPOS_DATOS, planificarDatos, revertir, siguenIguales, validarDatos, yaGuardado, type FilaDatos } from '@/lib/admin/datosCancion'
 
 export const dynamic = 'force-dynamic'
@@ -27,8 +27,12 @@ export async function POST(req: NextRequest) {
   if (!siguenIguales(fila, d.antes)) return respuesta({ error: T.conflicto, campo: 'datos', actual: fila }, 409)
   const plan = planificarDatos(a.estado, d, new Date(), randomUUID)
   if (!plan.ok) return plan.motivo === 'elegir' ? respuesta({ error: T.elegirAcordes, campo: 'acordes' }, 409) : respuesta({ error: plan.motivo === 'faltaTono' ? T.faltaTono : T.noLegibles, campo: 'tono_original' }, 400)
-  const r = await ejecutar(admin, plan.ops)
+  const r = await escribir(admin, a.estado, plan.ops, fila)
   if (r.ok) return respuesta({ ok: true }, 200)
-  const limpio = r.paso === 0 || await revertir(admin, a.estado, fila, plan.ops, r.fallo)
+  if (r.motivo === 'cambio') {      // alguien guardó entre la lectura y este momento: se muestra lo que hay AHORA
+    const hoy = await admin.from('songs').select(CAMPOS_DATOS.join(',')).eq('id', d.songId).maybeSingle()
+    return respuesta({ error: T.conflicto, campo: 'datos', actual: hoy.data ?? fila }, 409)
+  }
+  const limpio = r.motivo !== 'aMedias' || r.paso === 0 || await revertir(admin, a.estado, fila, plan.ops, r.fallo)
   return respuesta({ error: limpio ? T.errorNadaCambio : T.errorAMedias, parcial: !limpio }, 500)
 }

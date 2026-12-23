@@ -1,7 +1,7 @@
 [
   {
     "archivo": "lib/admin/guardarAcordes.ts",
-    "buscar": ".filter(i => i >= activas(e).length)",
+    "buscar": ".filter(i => esNueva[i])",
     "reemplazar": ".filter(i => i >= 0)",
     "pruebas": [
       "tests/portal/nueva-cancion-paso-d2.test.js"
@@ -10,8 +10,8 @@
   },
   {
     "archivo": "lib/admin/guardarAcordes.ts",
-    "buscar": ".filter(i => i >= activas(e).length)",
-    "reemplazar": ".filter(i => i > activas(e).length)",
+    "buscar": ".filter(i => esNueva[i])",
+    "reemplazar": ".filter(i => esNueva[i]).slice(1)",
     "pruebas": [
       "tests/portal/nueva-cancion-paso-d2.test.js"
     ],

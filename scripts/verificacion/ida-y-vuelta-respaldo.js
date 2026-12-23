@@ -7,12 +7,12 @@ const RAIZ = path.resolve(__dirname, '../..'), ts = require(path.join(RAIZ, 'nod
 for (const ext of ['.ts', '.tsx']) Module._extensions[ext] = (mod, file) => mod._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: 'commonjs', target: 'es2022', esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX } }).outputText, file)
 const previo = Module._resolveFilename
 Module._resolveFilename = function (req, ...r) { if (req.startsWith('@/')) { const b = path.join(RAIZ, req.slice(2)); for (const c of [b + '.ts', b + '.tsx', path.join(b, 'index.ts')]) if (fs.existsSync(c)) return c } return previo.call(this, req, ...r) }
-const G = require(path.join(RAIZ, 'lib/admin/guardarAcordes.ts')), E = require(path.join(RAIZ, 'lib/editorAcordes.ts')), X = require(path.join(RAIZ, 'lib/editorEscritorio.ts')), V = require(path.join(RAIZ, 'lib/variantesAcordes.ts'))
+const G = require(path.join(RAIZ, 'lib/admin/guardarAcordes.ts')), E = require(path.join(RAIZ, 'lib/editorAcordes.ts')), X = require(path.join(RAIZ, 'lib/editorEscritorio.ts')), V = require(path.join(RAIZ, 'lib/variantesAcordes.ts')), I = require(path.join(RAIZ, 'lib/identidadPartes.ts'))
 
 /** Los problemas de UNA canción al abrirla y volver a armarla sin editar (lista vacía = vuelve igual). `estado` es el de leerEstado. */
 function revisar(estado) {
   const problemas = [], carga = G.construirCarga(estado), act = G.activas(estado), tel = carga.secciones ? E.desdeSecciones(carga.letra, carga.secciones) : null
-  const doc = tel ?? E.docVacio(carga.letra), caminos = { 'teléfono': E.aSecciones(doc), escritorio: X.seccionesParaGuardar(X.documentoDeCarga({ letra: carga.letra, secciones: carga.secciones }).doc) }
+  const doc = tel ?? E.docVacio(carga.letra), caminos = { 'teléfono': E.aSecciones(doc), escritorio: X.seccionesParaGuardar(X.documentoDeCarga({ letra: carga.letra, secciones: carga.secciones }).doc) }, guardadas = act.map(s => ({ id: s.id, nombre: s.name }))
   const vacia = !carga.letra.trim() && !act.length
   if (doc.texto !== (estado.song.letra ?? '')) problemas.push('la letra cambia')
   if ((carga.tono || null) !== (estado.song.tono_original || null)) problemas.push('el tono cambia')
@@ -24,8 +24,12 @@ function revisar(estado) {
     if (!G.textosCoinciden(doc.texto, secs)) problemas.push(`${nombre}: la letra y las secciones no coinciden`)
     if (secs.length !== act.length) problemas.push(`${nombre}: ${secs.length} secciones al volver, ${act.length} guardadas`)
     secs.forEach((s, i) => { const viva = act[i] ? V.elegirVariante(act[i].variantes) : null; if (viva && !G.mismasLineas(viva.lines, s.lineas)) problemas.push(`${nombre}: la sección ${i + 1} cambia`) })
+    // de quién es cada parte: lo que manda el editor nuevo, y lo que deduce el servidor si el cuerpo no trae identidad (una pestaña de antes)
+    const marcado = tel ? E.conPartes(tel, act.map(s => s.id)) : doc, con = I.conIdentidad(marcado, secs, guardadas, carga.secciones), sin = G.emparejar(estado, { secciones: secs })
+    if (con.quitadas.length || con.secciones.some((s, i) => s.id !== act[i]?.id)) problemas.push(`${nombre}: una parte pierde su identidad`)
+    if (!sin.ok || sin.ids.some((id, i) => id !== act[i]?.id)) problemas.push(`${nombre}: sin identidad, el servidor no reconoce todas las partes`)
     let n = 0
-    const ops = G.planificar(estado, { songId: estado.song.id, tono: carga.tono, letra: doc.texto, secciones: secs, base: carga.huella, conservarBorrador: true }, new Date('2026-12-23T12:00:00Z'), () => 'id' + String(++n).padStart(8, '0'))
+    const ops = G.planificar(estado, { songId: estado.song.id, tono: carga.tono, letra: doc.texto, ...con, base: carga.huella, conservarBorrador: true }, new Date('2026-12-23T12:00:00Z'), () => 'id' + String(++n).padStart(8, '0'))
     const otras = ops.filter(o => o.paso !== 4)
     if (otras.length) problemas.push(`${nombre}: el guardado escribiría ${otras.length} filas además de la canción`)
   }
