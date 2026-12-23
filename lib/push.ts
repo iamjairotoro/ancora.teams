@@ -1,10 +1,8 @@
 import webpush from 'web-push'
-import { createClient } from '@supabase/supabase-js'
+import { createAdminSupabase } from '@/lib/supabase/admin'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
+// push_subscriptions se lee y se limpia SOLO con la llave de servicio: guarda las credenciales de los dispositivos y la migración 067 la cierra para todo lo demás.
+// Un error de la base se registra (nunca el endpoint ni las claves del dispositivo) y no corta a quien llama: el correo, la convocatoria y los demás destinatarios siguen.
 
 let configured = false
 let vapidReady = false
@@ -44,11 +42,14 @@ export function getVapidError() {
 
 // Manda una notificación push a un miembro (a todos sus dispositivos suscritos).
 // Si no tiene ninguna suscripción activa, simplemente no hace nada (no falla).
-// Devuelve cuántas suscripciones había y a cuántas se les entregó realmente.
-export async function sendPushToMember(memberId: string, payload: { title: string; body: string; url?: string; tag?: string }) {
+// Devuelve cuántas suscripciones había y a cuántas se les entregó realmente; `error` = no se pudieron leer (no es lo mismo que «sin dispositivo»).
+export async function sendPushToMember(memberId: string, payload: { title: string; body: string; url?: string; tag?: string }): Promise<{ subs: number; delivered: number; error?: true }> {
   ensureConfigured()
   if (!vapidReady) return { subs: 0, delivered: 0 }
-  const { data: subs } = await supabase.from('push_subscriptions').select('*').eq('member_id', memberId)
+  let db: ReturnType<typeof createAdminSupabase>
+  try { db = createAdminSupabase() } catch (e: any) { console.error('[push] sin llave de servicio, no se envían avisos:', e?.message || e); return { subs: 0, delivered: 0, error: true } }
+  const { data: subs, error } = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('member_id', memberId)
+  if (error) { console.error(`[push] no se pudieron leer los dispositivos de ${memberId}:`, error.message); return { subs: 0, delivered: 0, error: true } }
   if (!subs?.length) return { subs: 0, delivered: 0 }
 
   let delivered = 0
@@ -63,7 +64,8 @@ export async function sendPushToMember(memberId: string, payload: { title: strin
       console.error(`Push failed for member ${memberId} sub ${sub.id}: statusCode=${err.statusCode} ${err.body || err.message || err}`)
       // Suscripción vencida o inválida (410/404) — la limpiamos para no seguir intentando
       if (err.statusCode === 410 || err.statusCode === 404) {
-        await supabase.from('push_subscriptions').delete().eq('id', sub.id)
+        const { error: errorLimpieza } = await db.from('push_subscriptions').delete().eq('id', sub.id)
+        if (errorLimpieza) console.error(`[push] no se pudo borrar el dispositivo vencido ${sub.id}:`, errorLimpieza.message)
       }
     }
   }))
@@ -75,6 +77,6 @@ export async function sendPushToMembers(memberIds: string[], payload: { title: s
   return {
     totalSubs: results.reduce((a, r) => a + r.subs, 0),
     totalDelivered: results.reduce((a, r) => a + r.delivered, 0),
-    membersWithNoSub: results.filter(r => r.subs === 0).length,
+    membersWithNoSub: results.filter(r => r.subs === 0 && !r.error).length,
   }
 }

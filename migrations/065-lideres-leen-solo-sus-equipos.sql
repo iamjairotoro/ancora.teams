@@ -18,7 +18,7 @@ commit;
 
 -- VERIFICACIÓN (solo lectura). Esperado: 3 filas — «lideres leen a las personas de sus equipos» (SELECT), «org admins write members» (ALL), «personas leen su propia fila» (SELECT), todas para authenticated.
 -- select policyname, cmd, roles from pg_policies where schemaname = 'public' and tablename = 'members' order by policyname;
--- Cuántas personas verá cada líder (sin nombres ni correos). `vera` tiene que ser menor que `total` y mayor que 0:
+-- Cuántas personas verá cada líder (sin nombres ni correos). `vera` tiene que ser mayor que 0 y, salvo que lidere a todo el mundo, menor que `total`:
 -- select row_number() over () as lider, count(distinct tm2.member_id) as vera,
 --        (select count(*) from public.members m where m.organization_id = min(tm.organization_id::text)::uuid) as total
 --   from public.team_members tm join public.teams t on t.id = tm.team_id and t.archived_at is null
