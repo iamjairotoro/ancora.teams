@@ -2,7 +2,7 @@
 //  · el administrador: el grupo exacto de cada persona; el líder en un equipo que NO lidera: solo «confirmó» o «sin confirmar».
 //  · el líder en SU equipo: los mismos grupos y las mismas palabras que el administrador; quien confirmó y cambió de posición vuelve a «Por responder».
 //  · se revisa la RESPUESTA del servidor (/api/lider/servicio y /api/lider/inicio), no solo la pantalla: cambiar la causa de quien no confirmó no puede cambiar ni un byte de sus filas, y el motivo no sale en ninguna parte.
-//  · el escritorio del líder cuenta igual que antes: los totales y la carga que manda el servidor son los que salían de las filas completas. Correr: `npm run test:auth`.
+//  · «N de M confirmados» y la carga que manda el servidor son los que salían de las filas completas; los PENDIENTES (total y aviso de 24 horas) y los datos de contacto, solo de los equipos que lidera. Correr: `npm run test:auth`.
 const { assert, db, estado, prueba, terminar, correr, stubs, resolver, RAIZ, fijarReloj, soltarReloj } = require('../portal/_banco')
 const path = require('path')
 process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://placeholder.supabase.co'; process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'placeholder'
@@ -92,7 +92,7 @@ correr(async () => {
       mundo(); for (const i of db.invitations) if (i.team_id === 'a') i.declined_reason = null; const t = JSON.stringify(await verInicio('ana@e.test')); assert.ok(!t.includes(MOTIVO) && !t.includes('conflict'), 'ningún motivo de otro equipo, tampoco en la ventana de tres meses')
       const v = (await verInicio('ana@e.test')).ventana.invitaciones.filter(i => i.team_id !== 'a'); assert.ok(v.length > 0); for (const i of v) { assert.deepEqual(Object.keys(i).sort(), ['member_id', 'service_id', 'status', 'team_id']); assert.equal(i.status, 'confirmado'); assert.ok(i.member_id.startsWith('a-')) } })
     await prueba('los ids de quienes faltan (el aviso de escritorio «a menos de 24 horas») solo viajan cuando ese aviso puede salir', async () => { mundo()
-      assert.deepEqual((await verInicio('ana@e.test')).proximo.personas.pendientesIds, []); const cerca = await verInicio('ana@e.test', '2026-10-31T12:00:00'); assert.deepEqual(cerca.proximo.personas.pendientesIds, resumenPorPersona(db.invitations.filter(i => i.service_id === S1)).pendientesIds); assert.deepEqual(cerca.segundo.personas.pendientesIds, []) })
+      assert.deepEqual((await verInicio('ana@e.test')).proximo.personas.pendientesIds, []); const cerca = await verInicio('ana@e.test', '2026-10-31T12:00:00'); assert.deepEqual(cerca.proximo.personas.pendientesIds, resumenPorPersona(db.invitations.filter(i => i.service_id === S1 && i.team_id === 'a')).pendientesIds); assert.ok(cerca.proximo.personas.pendientesIds.length > 0 && cerca.proximo.personas.pendientesIds.every(x => x.startsWith('a-')), 'nadie de Producción'); assert.deepEqual(cerca.segundo.personas.pendientesIds, []) })
     await prueba('quien es administrador Y líder ve todo; una persona repetida (dos fichas con el mismo correo) no sabe qué lidera: todo recortado', async () => { mundo()
       db.organization_members.push({ person_id: 'ana', organization_id: ORG, role: 'admin' }); assert.ok((await verInicio('ana@e.test')).proximo.invitaciones.every(i => i.status))
       mundo(); db.members.push({ id: 'ana2', nombre: 'Ana', email: 'ANA@e.test', organization_id: ORG }); assert.ok((await verInicio('ana@e.test')).proximo.invitaciones.every(i => i.resultado && !i.status)) })
@@ -100,10 +100,28 @@ correr(async () => {
     console.log('el escritorio del líder cuenta lo mismo que antes')
     await prueba('los totales por persona y la carga son los que salían de las filas completas', async () => { mundo()
       const l = await verInicio('ana@e.test'), a = await verInicio('dani@e.test')
-      for (const k of ['proximo', 'segundo']) { const { pendientesIds, ...t } = resumenPorPersona(a[k].invitaciones), { pendientesIds: _, ...n } = l[k].personas; assert.deepEqual(n, t, k) }
+      for (const k of ['proximo', 'segundo']) { const t = resumenPorPersona(a[k].invitaciones), n = l[k].personas; assert.deepEqual([n.convocadas, n.confirmadas], [t.convocadas, t.confirmadas], k); assert.equal(n.pendientes, resumenPorPersona(a[k].invitaciones.filter(i => i.team_id === 'a')).pendientes); assert.ok(n.pendientes < t.pendientes, 'solo los de su equipo') }
       const mias = new Set(l.teamMembers.filter(t => t.team_id === 'a').map(t => t.member_id)), claves = v => v.filter(i => i.status === 'confirmado' && mias.has(i.member_id)).map(i => `${i.service_id}_${i.member_id}`).sort()
       assert.deepEqual(claves(l.ventana.invitaciones), claves(a.ventana.invitaciones)); assert.deepEqual(l.ventana.convocados, [...new Set(a.ventana.invitaciones.filter(i => i.sent_at && mias.has(i.member_id)).map(i => i.member_id))])
       const propias = v => v.filter(i => i.team_id === 'a'); assert.deepEqual(propias(l.ventana.invitaciones), propias(a.ventana.invitaciones)) })
+
+    console.log('datos de las personas: contacto solo de su gente')
+    const CONTACTO = ['email', 'telefono', 'avatar_url', 'fecha_nacimiento', 'last_seen', 'instalado_pwa_at']
+    const marcar = () => { mundo(); for (const m of db.members) Object.assign(m, { telefono: 'TEL-' + m.id, avatar_url: 'AV-' + m.id, fecha_nacimiento: '1990-01-01', last_seen: 'VISTO-' + m.id, instalado_pwa_at: 'APP-' + m.id, direccion: 'DIR-' + m.id, organization_id: ORG }) }
+    const suGente = ids => new Set(db.team_members.filter(t => ids.includes(t.team_id)).map(t => t.member_id))
+    await prueba('líder: datos completos de la gente de SU equipo; de los demás no sale ni una marca de contacto en TODA la respuesta, tampoco dentro de cada asignación', async () => { marcar()
+      const b = await verInicio('ana@e.test', '2026-10-31T12:00:00'), t = JSON.stringify(b), mia = suGente(['a']); assert.deepEqual(new Set(b.members.map(m => m.id)), mia); for (const m of b.members) for (const c of CONTACTO) assert.ok(m[c], `${m.id}.${c}`)
+      for (const m of db.members) if (!mia.has(m.id)) for (const x of ['TEL-', 'AV-', 'VISTO-', 'APP-', 'DIR-']) assert.ok(!t.includes(`"${x}${m.id}"`), x + m.id); assert.ok(!/bConfirma@e|beto@e|DIR-/.test(t))
+      for (const k of ['proximo', 'segundo']) for (const x of b[k].banda) { if (x.team_position_id === 'pa') assert.deepEqual(Object.keys(x.member).sort(), ['apellido', 'id', 'nombre']); else assert.ok(!('member' in x)); assert.ok(x.member_id, 'el lugar sigue contando como cubierto') } })
+    await prueba('quien ocupa un lugar en su equipo sin ser integrante: su nombre sí (no queda en blanco), su contacto no; tampoco quien tiene una convocatoria de su equipo', async () => { marcar()
+      db.banda_assignments.push({ id: 'reemplazo', service_id: S1, member_id: 'b-Confirma', team_position_id: 'pa', slot_index: 8 }); db.invitations.push({ id: 'inv-suelta', service_id: S1, member_id: 'beto', team_id: 'a', status: 'pendiente', sent_at: ENVIO, declined_reason: null, superseded_by: null })
+      const b = await verInicio('ana@e.test'); for (const i of ['b-Confirma', 'beto']) assert.deepEqual(Object.keys(b.members.find(m => m.id === i)).sort(), ['apellido', 'id', 'nombre'], i); assert.equal(b.proximo.banda.find(x => x.id === 'reemplazo').member.nombre, 'Confirma') })
+    await prueba('quien lidera DOS equipos recibe el contacto y los pendientes de los dos; un equipo archivado no cuenta, y quien solo lidera uno archivado no recibe a nadie', async () => { marcar()
+      db.team_members.find(t => t.id === 'tm-ana-b').is_leader = true; let b = await verInicio('ana@e.test'); assert.deepEqual(new Set(b.members.map(m => m.id)), suGente(['a', 'b'])); assert.equal(b.proximo.personas.pendientes, resumenPorPersona(db.invitations.filter(i => i.service_id === S1)).pendientes)
+      db.teams.find(t => t.id === 'b').archived_at = '2026-01-01'; b = await verInicio('ana@e.test'); assert.deepEqual(new Set(b.members.map(m => m.id)), suGente(['a']))
+      marcar(); db.teams.find(t => t.id === 'a').archived_at = '2026-01-01'; b = await verInicio('ana@e.test'); assert.deepEqual(b.members.map(m => m.id), ['ana'], 'solo su propia ficha'); assert.equal(b.proximo.personas.pendientes, 0) })
+    await prueba('el administrador recibe lo mismo que siempre: todas las personas con sus datos y cada asignación con la suya', async () => { marcar()
+      const b = await verInicio('dani@e.test'); assert.equal(b.members.length, db.members.length); assert.ok(b.members.every(m => m.telefono) && b.proximo.banda.every(x => x.member && x.member.email)) })
   } finally { soltarReloj() }
   terminar()
 })

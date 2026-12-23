@@ -1,6 +1,6 @@
 // GET /api/lider/inicio (todo /home en una llamada), lib/lider/inicio.ts y lib/lider/pedirInicio.ts. Reglas:
 //  · sin sesión 401; parámetros mal formados 400; sin rol de administrador ni de líder 403 (el mismo genérico); un error al comprobar el rol 503 y NO concede; en ninguno de esos casos se lee ni una tabla;
-//  · los datos se leen SOLO con la sesión de la persona (ni la ruta ni la lectura importan createAdminSupabase): cada rol recibe lo que la base le entrega (el líder: service_position_slots y organization_members vacíos, y solo su equipo en team_members);
+//  · personas y convocatorias se leen con la llave de servicio, limitadas a la organización y solo DESPUÉS de comprobar el rol; todo lo demás, con la sesión de la persona: cada rol recibe lo que la base le entrega (el líder: service_position_slots y organization_members vacíos, y solo su equipo en team_members);
 //  · NINGUNA consulta pide `*` ni `token`; /home ya no lee team_tools (nunca la usaba); las columnas son las de la lista;
 //  · el próximo servicio se elige igual que en el navegador (hora de pared), `servicio` fuerza uno, el segundo es el siguiente; las ventanas y las canciones con acordes salen como antes;
 //  · una consulta esencial que falla es 503 (la pantalla muestra «Reintentar»); las secundarias quedan vacías, como antes.
@@ -10,16 +10,16 @@ const { assert, prueba, terminar, correr, stubs, resolver, RAIZ } = require('../
 const path = require('path'), fs = require('fs')
 process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://placeholder.supabase.co'; process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'placeholder'
 stubs['next/server'].NextResponse.json = (b, init) => ({ status: (init && init.status) || 200, body: JSON.parse(JSON.stringify(b)), headers: (init && init.headers) || {} })
-stubs['@/lib/supabase/admin'] = { createAdminSupabase: () => { throw new Error('/api/lider/inicio NO usa la llave de servicio') } }
+stubs['@/lib/supabase/admin'] = { createAdminSupabase: () => crearDb(W, true) }
 
 // ── una base simulada: cada tabla devuelve sus filas (con filtros eq/is/in/order) y deja constancia de cada consulta ──
 let sesion, log
 const filtrar = (filas, fs_) => fs_.reduce((acc, f) => acc.filter(f), filas)
-function crearDb(w) {
+function crearDb(w, servicio = false) {
   const q = t => { const st = { t, cols: '', filtros: [], orden: null }
-    const api = { select: c => { st.cols = c; return api }, eq: (k, v) => { st.filtros.push(r => r[k] === v); return api }, limit: () => api, ilike: (k, v) => { st.filtros.push(r => String(r[k] || '').toLowerCase() === v.toLowerCase()); return api }, is: (k, v) => { st.filtros.push(r => (r[k] ?? null) === v); return api }, in: (k, arr) => { st.filtros.push(r => arr.includes(r[k])); return api },
+    const api = { select: c => { st.cols = c; return api }, eq: (k, v) => { if (k === 'organization_id') st.org = true; st.filtros.push(r => r[k] === v); return api }, limit: () => api, ilike: (k, v) => { st.filtros.push(r => String(r[k] || '').toLowerCase() === v.toLowerCase()); return api }, is: (k, v) => { st.filtros.push(r => (r[k] ?? null) === v); return api }, in: (k, arr) => { st.filtros.push(r => arr.includes(r[k])); return api },
       order: (k, o) => { st.orden = [k, !o || o.ascending !== false]; return api },
-      then: (ok, ko) => { log.push({ t, cols: st.cols }); let filas = filtrar(w.tablas[t] || [], st.filtros); if (st.orden) { const [k, asc] = st.orden; filas = filas.slice().sort((a, b) => (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0) * (asc ? 1 : -1)) }
+      then: (ok, ko) => { log.push({ t, cols: st.cols, servicio, org: st.org === true }); let filas = filtrar(w.tablas[t] || [], st.filtros); if (st.orden) { const [k, asc] = st.orden; filas = filas.slice().sort((a, b) => (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0) * (asc ? 1 : -1)) }
         const error = w.errores[t] ? { message: 'boom' } : null; return Promise.resolve(error ? { data: null, error } : { data: filas, error: null }).then(ok, ko) } }
     return api }
   return { auth: { getUser: async () => ({ data: { user: sesion } }) }, from: q,
@@ -40,13 +40,14 @@ const S = { id: n => U(100 + n) }, SV = [
   { id: S.id(3), fecha: '2026-12-13', titulo: 'Ensayo de hoy', hora_inicio: '19:00:00', hora_fin: '21:00:00', tipo: 'ensayo', kind: 'rehearsal' },
   { id: S.id(4), fecha: '2026-12-20', titulo: 'Siguiente', hora_inicio: '10:00:00', hora_fin: null, tipo: 'servicio', kind: 'service' },
   { id: S.id(5), fecha: '2026-12-27', titulo: 'Tercero', hora_inicio: '10:00:00', hora_fin: '12:00:00', tipo: 'servicio', kind: 'service' }]
+const ORG = '00000000-0000-0000-0000-000000000001'
 const mundo = (rol = 'admin') => {
   const admin = rol === 'admin', lider = rol === 'lider'
   return { rol, errores: {}, lanza: null, rpc: { is_org_admin: OK(admin), is_any_team_leader: OK(lider) }, tablas: {
-    members: [{ id: U(1), nombre: 'Ana', email: 'a@e.test' }, { id: U(2), nombre: 'Beto' }], teams: [{ id: U(10), organization_id: '00000000-0000-0000-0000-000000000001', name: 'Alabanza', archived_at: null, sort_order: 1 }],
+    members: [{ id: U(1), nombre: 'Ana', email: 'a@e.test', organization_id: ORG }, { id: U(2), nombre: 'Beto', organization_id: ORG }, { id: U(3), nombre: 'De otra organización', organization_id: U(98) }], teams: [{ id: U(10), organization_id: '00000000-0000-0000-0000-000000000001', name: 'Alabanza', archived_at: null, sort_order: 1 }],
     team_positions: [{ id: U(20), organization_id: '00000000-0000-0000-0000-000000000001', team_id: U(10), archived_at: null, sort_order: 1 }],
     team_members: [{ id: U(30), organization_id: '00000000-0000-0000-0000-000000000001', member_id: U(1), team_id: U(10), is_leader: true }], team_member_positions: [{ team_member_id: U(30), team_position_id: U(20) }],
-    services: SV.map(s => ({ ...s })), bloqueos: [{ team_id: U(10), member_id: U(2), blocked_date: '2026-12-20' }],
+    services: [...SV.map(s => ({ ...s, organization_id: ORG })), { id: U(199), fecha: '2026-12-13', titulo: 'De otra organización', hora_inicio: '08:00:00', hora_fin: '23:00:00', tipo: 'servicio', organization_id: U(98) }], bloqueos: [{ team_id: U(10), member_id: U(2), blocked_date: '2026-12-20' }],
     organization_members: admin ? [{ organization_id: '00000000-0000-0000-0000-000000000001', person_id: U(1), role: 'owner' }] : [],      // el líder no puede leerla (política de la base): vacía
     banda_assignments: [{ id: U(40), service_id: S.id(2), team_position_id: U(20), slot_index: 1, member_id: U(1) }, { id: U(41), service_id: S.id(4), team_position_id: U(20), slot_index: 1, member_id: U(2) }, { id: U(42), service_id: S.id(1), team_position_id: U(20), member_id: U(2) }],
     service_position_slots: admin ? [{ id: U(50), service_id: S.id(2), team_position_id: U(20), slots_needed: 2 }, { id: U(51), service_id: S.id(4), team_position_id: U(20), slots_needed: 3 }] : [],      // el líder no puede leerla: vacía
@@ -80,12 +81,14 @@ correr(async () => {
     assert.equal(a.proximo.slots.length, 1); assert.deepEqual(l.proximo.slots, [], 'service_position_slots vacío para el líder'); assert.deepEqual(l.segundo.slots, [])
     assert.deepEqual(Object.keys(a).sort(), Object.keys(l).sort(), 'la misma forma para los dos roles'); assert.equal('teamTools' in a, false, 'team_tools ya no se lee ni se devuelve')
     W = mundo('lider'); W.tablas.team_members = []; assert.deepEqual((await pedir()).body.teamMembers, [], 'lo que la base no entrega, la ruta no lo inventa') })
-  await prueba('NINGUNA consulta pide `*` ni `token`; team_tools no se lee; todas las columnas son las de la lista; el código no importa la llave de servicio', async () => {
+  await prueba('NINGUNA consulta pide `*` ni `token`; team_tools no se lee; todas las columnas son las de la lista; la llave de servicio, solo para personas y convocatorias', async () => {
     sesion = { id: 'u1', email: 'a@e.test' }; W = mundo('admin'); log = []; await pedir()
     for (const l of log.filter(l => l.t)) { assert.ok(!/\*/.test(l.cols), `${l.t}: ${l.cols}`); assert.ok(!/token/i.test(l.cols), `${l.t} pide token`); assert.ok(l.cols.length > 0, `${l.t} sin columnas`) }
     assert.ok(!leidas().includes('team_tools')); const usadas = new Set(leidas()); for (const t of ['members', 'teams', 'team_positions', 'team_members', 'team_member_positions', 'services', 'organization_members', 'banda_assignments', 'service_position_slots', 'invitations', 'service_blocks', 'song_sections']) assert.ok(usadas.has(t), t)
     for (const v of Object.values(lib.COLUMNAS_INICIO)) { assert.ok(!/\*|token/i.test(v), v) }
-    for (const f of ['app/api/lider/inicio/route.ts', 'lib/lider/inicio.ts']) assert.ok(!/createAdminSupabase|supabase\/admin|SERVICE_ROLE/.test(fuente(f)), f)
+    assert.deepEqual([...new Set(log.filter(l => l.t && l.servicio).map(l => l.t))].sort(), ['invitations', 'members']); assert.ok(log.filter(l => l.t === 'invitations').every(l => l.servicio), 'ninguna convocatoria con la sesión')
+    for (const l of log.filter(l => ['members', 'services'].includes(l.t))) assert.ok(l.org, `${l.t}: solo su organización`)
+    const { body: b } = await pedir(); assert.ok(!JSON.stringify(b).includes('De otra organización'), 'ni personas ni servicios de otra organización'); assert.equal(b.proximo.servicioId, S.id(2))
     assert.ok(!/members.*dirección|direccion|genero|estado_civil|chart_prefs|instrumentos|fecha_aniversario|letra|lyrics/i.test(lib.COLUMNAS_INICIO.members + lib.COLUMNAS_INICIO.banda + lib.COLUMNAS_INICIO.bloques), 'sin datos que /home no muestra') })
   await prueba('el próximo servicio: el primero que no es ensayo y todavía no terminó (hora de pared); sin hora de fin vale 14:00; si todos pasaron, el último; el segundo es el siguiente', async () => {
     sesion = { id: 'u1', email: 'a@e.test' }
