@@ -1,0 +1,200 @@
+[
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "sel: { tipo: 'letra', at: avanzar(d, sel.at), obj: sel.at } } : null",
+  "reemplazar": "sel: { tipo: 'letra', at: sel.at, obj: sel.at } } : null",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: no avanza solo"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "obj: sel.at } } : null\n}\n/** Saltar",
+  "reemplazar": "obj: avanzar(d, sel.at) } } : null\n}\n/** Saltar",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: las variantes van a la palabra que sigue"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "return n === null ? desde : lugarDe(doc, n) }",
+  "reemplazar": "return n === null ? desde : n }",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: al avanzar sobre una palabra con acorde a mitad, lo duplica"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "const d = mismoAcorde(acordeEn(base, sel.at), a) ? base : ",
+  "reemplazar": "const d = ",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: poner el mismo acorde gasta un Deshacer"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "if (vuelta?.antes === doc) return vuelta.selAntes",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: Deshacer no devuelve el lugar"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "if (ida?.antes === previo) return ida.selDespues",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: Rehacer no vuelve a avanzar"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "a < l.ini || a > l.fin || a === at || acordeEn(doc, a)",
+  "reemplazar": "a < l.ini || a > l.fin || a === at",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: mover pisa a otro acorde"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "a < l.ini || a > l.fin || a === at",
+  "reemplazar": "a === at",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: el acorde sale de su línea"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "const r = enSangria(l, at) ? sinSangria(movido, l.ini)",
+  "reemplazar": "const r = false ? sinSangria(movido, l.ini)",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: al mover el acorde de antes de la línea quedan los espacios"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "const r = enSangria(l, at) ? sinSangria(quitarAcorde(doc, at), at)",
+  "reemplazar": "const r = false ? sinSangria(quitarAcorde(doc, at), at)",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: al quitarlo quedan los espacios"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "otraVez: elegida && (",
+  "reemplazar": "otraVez: false && (",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: tocar otra vez no abre las letras"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "doc.anclas.find(a => a.at === trozo) ?? ",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: con dos acordes en la palabra siempre se elige el primero"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "if (previa && !acorde && (",
+  "reemplazar": "if (previa && (",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: las letras grandes se tragan un acorde puesto sobre un signo"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "despues: ps[ps.length - 1].desde === p.desde",
+  "reemplazar": "despues: true",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: «Después» sale en cualquier palabra"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "insertarPieza(piezasDe(doc, s), s.idx ?? s.obj, pieza)",
+  "reemplazar": "insertarPieza(piezasDe(doc, s), s.idx, pieza)",
+  "pruebas": [
+   "tests/portal/editor-v2-interludio.test.js"
+  ],
+  "nota": "barra de acordes: línea de acordes: lo siguiente no va tras el último"
+ },
+ {
+  "archivo": "components/canciones/BarraAcordes.tsx",
+  "buscar": "MODIFICADORES.map(m => (\n                  <button key={m} type=\"button\" disabled={!objetivo}",
+  "reemplazar": "MODIFICADORES.map(m => (\n                  <button key={m} type=\"button\" disabled={false}",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: variantes encendidas sin acorde"
+ },
+ {
+  "archivo": "components/canciones/BarraAcordes.tsx",
+  "buscar": "const ver = (a: Acorde) => mostrarAcorde(a, tono, notacion)",
+  "reemplazar": "const ver = (a: Acorde) => mostrarAcorde(a, tono, 'number')",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: la barra muestra grados en ABC"
+ },
+ {
+  "archivo": "components/canciones/BarraAcordes.tsx",
+  "buscar": "aria-label={T.otroNombre} ",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: «Otro» sin nombre para el lector"
+ },
+ {
+  "archivo": "components/canciones/LetrasGrandes.tsx",
+  "buscar": "{objetivo && <button type=\"button\" aria-pressed={otro}",
+  "reemplazar": "{<button type=\"button\" aria-pressed={otro}",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: «Agregar otro acorde» sin acorde"
+ },
+ {
+  "archivo": "components/canciones/ModoAcordes.tsx",
+  "buscar": "behavior: suave && !reducido ? 'smooth' : 'auto'",
+  "reemplazar": "behavior: 'smooth'",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: ignora «reducir movimiento»"
+ },
+ {
+  "archivo": "components/canciones/ModoAcordes.tsx",
+  "buscar": "rastro.current.set(p.doc, { antes: doc, selAntes: sel, selDespues: p.sel }); ",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: los pasos no anotan el lugar"
+ },
+ {
+  "archivo": "components/canciones/barra-acordes.module.css",
+  "buscar": ".barra button{ min-width:44px; min-height:44px;",
+  "reemplazar": ".barra button{ min-width:36px; min-height:36px;",
+  "pruebas": [
+   "tests/portal/barra-acordes.test.js"
+  ],
+  "nota": "barra de acordes: botones de menos de 44 px"
+ }
+]

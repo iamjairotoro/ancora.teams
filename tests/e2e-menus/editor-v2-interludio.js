@@ -31,7 +31,7 @@ async function intento(ancho, tema) {
   const boton = txt => `[...document.querySelectorAll('[role=dialog] button, button')].find(b=>b.textContent.trim()==='${txt}')`
   const clic = async (nombre, buscar) => { await esperar(buscar, nombre); paso = `clic en «${nombre}»`; await ev(`(${buscar}).click()`) }
   const foto = async nombre => { paso = `captura «${nombre}»`; const s = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(`${OUT}/${nombre}__${ancho}__${tema}.png`, Buffer.from(s.data, 'base64')) }
-  const CUERPO = `document.querySelector('[role=dialog] [class*="_cuerpo__"]')`, PANEL = `document.querySelector('[role=dialog][aria-label^="Acordes en"]')`
+  const CUERPO = `document.querySelector('[role=dialog] [class*="_cuerpo__"]')`, PANEL = `document.querySelector('[data-barra]')`
   const tocar = async (nombre, buscar, traer = true) => {
     await esperar(buscar, nombre); paso = `tocar «${nombre}»`
     if (traer) { await ev(`(()=>{const e=${buscar};const p=${PANEL};const r=e.getBoundingClientRect();const tope=p?p.getBoundingClientRect().top:innerHeight;if(r.bottom>tope-8||r.top<130)${CUERPO}.scrollBy(0,r.top-260)})()`); await sleep(150) }
@@ -42,7 +42,7 @@ async function intento(ancho, tema) {
   const pieza = (n, i) => `${filas}[${n}].querySelectorAll('button')[${i}]`
   const fila = async n => JSON.parse(await ev(`JSON.stringify([...${filas}[${n}].querySelectorAll('button')].filter(b=>!/^(\\+|Quitar línea)$/.test(b.textContent.trim())||b.className.includes('espacio')).map(b=>b.className.includes('espacio')?'␣'+b.style.getPropertyValue('--n'):b.textContent.trim()))`))
   const nFilas = () => ev(`${filas}.length`)
-  const titulo = () => ev(`(()=>{const p=${PANEL};return p?p.querySelector('h3').textContent.replace(/\\s+/g,' ').trim():null})()`)
+  const titulo = () => ev(`(()=>{const p=${PANEL};return p?p.querySelector('[role=status]').textContent.replace(/\\s+/g,' ').trim():null})()`)
   const panelBtn = txt => `[...${PANEL}.querySelectorAll('button')].find(b=>b.textContent.trim()==='${txt}')`
   const acorde = letra => `[...${PANEL}.querySelectorAll('button')].find(b=>b.childNodes[0]&&b.childNodes[0].textContent.trim()==='${letra}')`
   const agregarLinea = seccion => `[...document.querySelectorAll('[role=dialog] button')].filter(b=>b.textContent.trim()==='+ Línea de acordes')[${seccion}]`
@@ -59,12 +59,12 @@ async function intento(ancho, tema) {
 
     // ── una línea nueva en la sección instrumental ──
     await tocar('+ Línea de acordes (INTERLUDIO)', agregarLinea(1))
-    ok((await titulo()) === 'Línea de acordes elige un acorde', `${et}: el panel dice «Línea de acordes elige un acorde» (${await titulo()})`)
+    ok((await titulo()) === 'Línea de acordes: elige el primero', `${et}: el panel dice «Línea de acordes: elige el primero» (${await titulo()})`)
     const vis = JSON.parse(await ev(`JSON.stringify({esp:!!(${panelBtn('+ Espacio')}),barra:!!(${panelBtn('| Barra')}),mods:!!(${panelBtn('maj7')}),sig:!!(${panelBtn('Siguiente palabra ›')})})`))
     ok(vis.esp && vis.barra && !vis.mods, `${et}: el panel trae «+ Espacio» y «| Barra» y no los modificadores (aún no hay acorde)`)
     await tocar('acorde G', acorde('G'), false)
     ok((await fila(0)).join() === 'G', `${et}: la línea 1 tiene G (${(await fila(0)).join(' ')})`)
-    ok((await titulo()) === 'G en la línea de acordes', `${et}: el panel dice «G en la línea de acordes»`)
+    ok((await titulo()) === 'Cambias G en la línea de acordes', `${et}: el panel dice «Cambias G en la línea de acordes»`)
     ok(await ev(`!!(${panelBtn('maj7')})`), `${et}: con el acorde elegido sí hay modificadores`)
     await tocar('| Barra', panelBtn('| Barra'), false); await tocar('+ Espacio', panelBtn('+ Espacio'), false)
     ok((await fila(0)).join() === 'G,|,␣2', `${et}: G, barra y un espacio de 2 (${(await fila(0)).join(' ')})`)
@@ -75,7 +75,7 @@ async function intento(ancho, tema) {
     // ── ancho del espacio con − y + ──
     await tocar('el espacio', pieza(0, 2))
     ok((await titulo()) === 'Espacio entre | y D · 2', `${et}: el panel dice «Espacio entre | y D · 2» (${await titulo()})`)
-    ok(await ev(`!${panelBtn('maj7')} && !document.querySelector('[role=dialog][aria-label^="Acordes en"] button[aria-label="‹"]')`), `${et}: un espacio no tiene modificadores ni «Mover» (se ensancha)`)
+    ok(await ev(`!${panelBtn('maj7')} && document.querySelector('[data-barra] button[aria-label="Mover hacia atrás"]').disabled`), `${et}: un espacio no tiene modificadores ni «Mover» (se ensancha)`)
     await foto('interludio-espacio')
     await tocar('Más ancho', `${PANEL}.querySelector('button[aria-label="Más ancho"]')`, false)
     ok((await fila(0)).join() === 'G,|,␣3,D' && (await titulo()).endsWith('· 3'), `${et}: + lo ensanchó a 3 (${(await fila(0)).join(' ')})`)
@@ -89,8 +89,8 @@ async function intento(ancho, tema) {
     await tocar('Más ancho', `${PANEL}.querySelector('button[aria-label="Más ancho"]')`, false); await tocar('Más ancho', `${PANEL}.querySelector('button[aria-label="Más ancho"]')`, false)
     ok((await fila(0))[2] === '␣3', `${et}: queda en 3`)
     // ── mover y quitar piezas ──
-    await tocar('el acorde D', pieza(0, 3)); ok((await titulo()) === 'D en la línea de acordes', `${et}: el panel sigue a la pieza elegida (${await titulo()})`)
-    await tocar('‹', `${PANEL}.querySelector('button[aria-label="‹"]')`, false)
+    await tocar('el acorde D', pieza(0, 3)); ok((await titulo()) === 'Cambias D en la línea de acordes', `${et}: el panel sigue a la pieza elegida (${await titulo()})`)
+    await tocar('‹', `${PANEL}.querySelector('button[aria-label="Mover hacia atrás"]')`, false)
     ok((await fila(0)).join() === 'G,|,D,␣3', `${et}: ‹ movió D antes del espacio (${(await fila(0)).join(' ')})`)
     await tocar('la barra', pieza(0, 1)); await tocar('Quitar', panelBtn('Quitar'), false)
     ok((await fila(0)).join() === 'G,D,␣3', `${et}: «Quitar» quitó la barra (${(await fila(0)).join(' ')})`)
@@ -103,7 +103,6 @@ async function intento(ancho, tema) {
     await tocar('+ Línea de acordes (VERSO 1)', agregarLinea(0)); await tocar('acorde C', acorde('C'), false)
     ok((await nFilas()) === 3 && (await ev(`${filas}[0].previousElementSibling.hasAttribute('data-fin')?1:0`)) === 1, `${et}: una línea de acordes bajo la última letra de VERSO 1 (3 en total)`)
     // ── Deshacer / Rehacer ──
-    await tocar('Cerrar el panel', `${PANEL}.querySelector('button[aria-label="Cerrar"]')`, false)
     await tocar('Deshacer', `document.querySelector('[role=dialog] button[aria-label="Deshacer"]')`); ok((await nFilas()) === 2, `${et}: Deshacer quitó la línea de VERSO 1`)
     await tocar('Rehacer', `document.querySelector('[role=dialog] button[aria-label="Rehacer"]')`); ok((await nFilas()) === 3, `${et}: Rehacer la devolvió`)
     await tocar('Quitar línea (la de VERSO 1)', `${filas}[0].querySelectorAll('button')[${(await ev(`${filas}[0].querySelectorAll('button').length`)) - 1}]`)

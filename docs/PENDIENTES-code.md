@@ -2490,3 +2490,13 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 - **La hoja «Datos» guarda por `/api/admin/canciones/datos`:** solo lo que cambió, avisa si otra persona guardó antes y, si cambia el tono de una canción con acordes, pregunta: *transportar* (solo cambia el tono; los acordes son grados) o *solo corregir el tono escrito* (cada grado se vuelve a medir contra el tono nuevo, `lib/regrado.ts`, para que suene igual).
 - **Propuesta, sin construir — guardar «todo o nada»:** hoy, si un guardado de acordes se corta a la mitad, el servidor deshace lo escrito; si se corta la conexión con la base justo entonces, puede quedar a medias (la app lo dice y hay respaldo). Que sea imposible exige una función en la base que haga todos los pasos en una transacción.
 - **Etapa 7 (PDF):** el tamaño de letra no distingue un título de parte de un crédito (en un PDF real los títulos van MÁS CHICOS que la letra): primero se reconoce el título, después el crédito. Los créditos se repiten en cada página: se cuentan una vez.
+
+## Canciones en el teléfono — etapa 3 «Acordes» (rama `canciones-movil`, diciembre 2026)
+
+- **La barra** (`BarraAcordes.tsx`, `LetrasGrandes.tsx`, `barra-acordes.module.css`) reemplaza al panel de acordes del teléfono. Siempre está en el modo Acordes y mide 132 px más la zona segura. Las reglas viven en `lib/editorAcordesMovil.ts`, aparte de `lib/editorAcordes.ts`, que comparte escritorio y no cambió.
+- **Selección = lugar + acorde que se cambia.** El lugar es donde va el próximo acorde; variantes, bajo, mover y quitar actúan sobre el último puesto (o el que se tocó), que es el que nombra el rótulo.
+- **Deshacer con el avance:** cada paso anota la selección junto al documento que produjo (`Rastro`, un `WeakMap`). El historial no cambió de forma. Al pasar a Texto y volver, Deshacer sigue revirtiendo el acorde, pero ya no hay lugar elegido.
+- **Acorde antes de la línea:** los acordes se anclan a un carácter, así que la línea empieza con dos espacios (`SANGRIA`). Viajan en la letra; se van al quitar o mover ese acorde.
+- **Líneas de solo acordes:** usan la misma barra. Un acorde detrás de otro se agregan seguidos; tocar una pieza la cambia.
+- **Pendiente (ya existía):** en tonos con sostenidos las notas de fuera se escriben con sostenido (en G se ve A♯, no B♭): lo decide `lib/acordes.ts` para toda la app.
+- **Objetivos de toque:** todos los botones de la barra miden 44 px o más. Las palabras muy cortas («y», «a») son más angostas que 44 px porque son texto; un toque entre dos elige la más cercana.

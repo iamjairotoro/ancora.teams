@@ -217,7 +217,7 @@
   },
   {
     "archivo": "components/canciones/ModoAcordes.tsx",
-    "buscar": "setSel(null); cerrar() }}>{T.borrarSeccion}",
+    "buscar": "elegir(null); cerrar() }}>{T.borrarSeccion}",
     "reemplazar": "cerrar() }}>{T.borrarSeccion}",
     "pruebas": [
       "tests/portal/editor-v2-encabezados.test.js"

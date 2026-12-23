@@ -6,7 +6,7 @@ Module._extensions['.css'] = mod => { mod.exports = new Proxy({}, { get: (_, k) 
 const previo = Module._resolveFilename
 Module._resolveFilename = function (req, ...r) { if (req.startsWith('@/')) { const b = path.join(RAIZ, req.slice(2)); for (const c of [b + '.tsx', b + '.ts', path.join(b, 'index.tsx'), b]) if (fs.existsSync(c)) return c } return previo.call(this, req, ...r) }
 const React = require(path.join(RAIZ, 'node_modules/react')), { renderToStaticMarkup } = require(path.join(RAIZ, 'node_modules/react-dom/server'))
-const Editor = require(path.join(RAIZ, 'components/canciones/EditorCancionMovil.tsx')).default, ModoAcordes = require(path.join(RAIZ, 'components/canciones/ModoAcordes.tsx')).default, Paleta = require(path.join(RAIZ, 'components/canciones/PaletaAcordes.tsx')).default
+const Editor = require(path.join(RAIZ, 'components/canciones/EditorCancionMovil.tsx')).default, ModoAcordes = require(path.join(RAIZ, 'components/canciones/ModoAcordes.tsx')).default, Barra = require(path.join(RAIZ, 'components/canciones/BarraAcordes.tsx')).default
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8')
 const sinComentarios = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1')
 const fuente = sinComentarios(leer('components/canciones/EditorCancionMovil.tsx'))
@@ -51,26 +51,23 @@ correr(async () => {
     const h = renderToStaticMarkup(React.createElement(ModoAcordes, { doc: d, tono: 'G', onCambio() {} }))
     assert.ok(/data-ac="9"[^>]*>G<\/button>/.test(h) && /data-ac="22"[^>]*>D<\/button>/.test(h), 'G en 9 y D en 22'); assert.ok(h.includes('data-ini="9"') && h.includes('>El </span>') && h.includes('>esplendor </span>'), 'el texto va en trozos con su posición')
     assert.ok(h.includes('>VERSO 1 <span') && h.includes('>CORO <span') && h.includes('>INTERLUDIO <span'), 'el nombre de la sección es un botón (abre su menú)'); assert.ok(h.includes('Solo instrumental'), '«(instrumental)» no es editable'); assert.ok(!h.includes('>(instrumental)<'))
-    assert.ok(/class="compas"[\s\S]*?>G<\/button><button[^>]*>\|<\/button><button[^>]*>C<\/button>/.test(h), 'el interludio como botones: G | C'); assert.ok(h.includes('aria-label="+ Línea de acordes"'))
+    assert.ok(/class="compas"[\s\S]*?>G<\/button><button[^>]*>\|<\/button><button[^>]*>C<\/button>/.test(h), 'el interludio como botones: G | C'); assert.ok(h.includes('aria-label="Agregar un acorde al final de esta línea"'))
     assert.equal((h.match(/>\+ Línea de acordes<\/button>/g) || []).length, 3, 'las tres secciones ofrecen agregar otra línea de acordes (VERSO 1 ya tiene una; se admiten varias)')
-    assert.ok(!h.includes('role="dialog"'), 'sin nada elegido no hay paleta') })
+    assert.ok(h.includes('Toca una palabra para ponerle un acorde') && /<button[^>]*disabled=""[^>]*aria-label="G"/.test(h), 'sin nada elegido la barra dice qué hacer y sus acordes están apagados') })
   await prueba('MODO ACORDES: en Em los acordes se escriben contra el relativo mayor; sin letra no hay nada que tocar y se dice', () => {
     const h = renderToStaticMarkup(React.createElement(ModoAcordes, { doc: { texto: 'VERSO\nuno', anclas: [{ at: 6, acorde: A(6, 'm') }, { at: 7, acorde: { g: 5, alt: 'b', cal: '' } }], interludios: [] }, tono: 'Em', onCambio() {} }))
     assert.ok(/data-ac="6"[^>]*>Em<\/button>/.test(h)); assert.ok(/data-ac="7"[^>]*>C(#|♯)<\/button>/.test(h), 'el tritono (5 bemol)')
     const v = renderToStaticMarkup(React.createElement(ModoAcordes, { doc: { texto: '', anclas: [], interludios: [] }, tono: 'G', onCambio() {} })); assert.ok(v.includes('Escribe primero la letra en el modo Texto.')) })
-  await prueba('PALETA «Acordes en G»: los siete acordes con su grado, «Otro…», modificadores desactivados sin acorde puesto y activos con él; «Quitar acorde» y el separador solo cuando corresponde', () => {
-    const base = { tono: 'G', actual: null, onElegir() {}, onCerrar() {} }
-    const h = renderToStaticMarkup(React.createElement(Paleta, { ...base, onQuitar() {} }))
-    assert.ok(h.includes('role="dialog"') && h.includes('aria-label="Acordes en G"') && h.includes('Elige el acorde')); for (const [l, g] of [['G', 1], ['Am', 2], ['Bm', 3], ['C', 4], ['D', 5], ['Em', 6], ['F#dim', 7]]) assert.ok(new RegExp(`>${l}<small>${g}</small>`).test(h), l); assert.ok(h.includes('>Otro…<'))
-    for (const m of ['m', '7', 'maj7', 'sus4', 'add9']) assert.ok(new RegExp(`<button[^>]*disabled=""[^>]*>${m}</button>`).test(h), m + ' desactivado'); assert.ok(/<button[^>]*disabled=""[^>]*>Quitar acorde<\/button>/.test(h)); assert.ok(!h.includes('Separador |'))
-    const c = renderToStaticMarkup(React.createElement(Paleta, { ...base, actual: A(1, '7'), onQuitar() {}, onSeparador() {}, onMover() {} }))
-    assert.ok(/<button[^>]*aria-pressed="true"[^>]*>7<\/button>/.test(c), 'el 7 queda marcado'); assert.ok(!/<button[^>]*disabled=""[^>]*>m<\/button>/.test(c)); assert.ok(c.includes('| Barra') && c.includes('aria-label="‹"') && c.includes('aria-label="›"'))
-    assert.ok(/<button[^>]*aria-pressed="true"[^>]*>G<small>1<\/small>/.test(renderToStaticMarkup(React.createElement(Paleta, { ...base, actual: A(1) }))), 'el acorde puesto aparece marcado en la escala')
-    assert.ok(renderToStaticMarkup(React.createElement(Paleta, { ...base, tono: 'Em' })).includes('aria-label="Acordes en Em"')) })
-  await prueba('la paleta y las líneas de acordes se pueden tocar: botones de 44 px o más (acordes de la escala 56), nada de «en vivo»; ni el modo Acordes ni la paleta hablan con la red', () => {
-    for (const clase of ['\\.pCab button', '\\.mods button', '\\.compas button', '\\.agregar']) assert.ok(new RegExp(`${clase}\\{[^}]*min-height:44px`).test(css), clase)
-    assert.ok(/\.rejilla button\{[^}]*min-height:56px/.test(css)); assert.ok(/\.caret::before/.test(css) && /prefers-reduced-motion: reduce\)\{ \.caret::before, \.caret::after\{ animation:none/.test(css), 'el cursor respeta «reducir movimiento»')
-    for (const f of ['components/canciones/ModoAcordes.tsx', 'components/canciones/PaletaAcordes.tsx']) { const x = sinComentarios(leer(f)); assert.ok(!/fetch\(|XMLHttpRequest|localStorage|sendBeacon/.test(x), f); assert.ok(!/en vivo|al instante/i.test(x), f) }
+  await prueba('BARRA «Acordes en G»: los siete acordes sin grados, «Otro» y las variantes apagadas sin acorde puesto y encendidas con él', () => {
+    const base = { tono: 'G', notacion: 'american', rotulo: 'R', activa: true, puesto: null, objetivo: null, onElegir() {}, onVariante() {} }, pinta = x => renderToStaticMarkup(React.createElement(Barra, { ...base, ...x }))
+    const h = pinta({}); assert.ok(h.includes('role="group" aria-label="Acordes en G"')); for (const l of ['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F♯°']) assert.ok(h.includes(`<span>${l}</span>`), l); assert.ok(h.includes('<span>Otro</span>') && !h.includes('<small>'), 'sin grados')
+    for (const m of ['m', '7', 'maj7', 'sus4', 'add9']) assert.ok(new RegExp(`<button[^>]*disabled=""[^>]*>${m}</button>`).test(h), m + ' apagado')
+    const c = pinta({ puesto: A(1), objetivo: A(1, '7'), onQuitar() {}, onSaltar() {} }); assert.ok(/<button[^>]*aria-pressed="true"[^>]*>7<\/button>/.test(c), 'el 7 queda marcado'); assert.ok(!/<button[^>]*disabled=""[^>]*>m<\/button>/.test(c)); assert.ok(/aria-pressed="true" aria-label="G"/.test(c), 'el acorde del lugar elegido aparece marcado')
+    assert.ok(pinta({ tono: 'Em' }).includes('aria-label="Acordes en Em"')) })
+  await prueba('la barra y las líneas de acordes se pueden tocar: 44 px o más, nada de «en vivo»; ni el modo Acordes ni la barra hablan con la red', () => {
+    for (const clase of ['\\.compas button', '\\.agregar']) assert.ok(new RegExp(`${clase}\\{[^}]*min-height:44px`).test(css), clase)
+    assert.ok(/\.barra button\{[^}]*min-width:44px;[^}]*min-height:44px/.test(leer('components/canciones/barra-acordes.module.css'))); assert.ok(/\.caret::before/.test(css) && /prefers-reduced-motion: reduce\)\{ \.caret::before, \.caret::after\{ animation:none/.test(css), 'el cursor respeta «reducir movimiento»')
+    for (const f of ['ModoAcordes', 'BarraAcordes', 'LetrasGrandes']) { const x = sinComentarios(leer(`components/canciones/${f}.tsx`)); assert.ok(!/fetch\(|XMLHttpRequest|localStorage|sendBeacon/.test(x), f); assert.ok(!/en vivo|al instante/i.test(x), f) }
     assert.ok(fuente.includes("{modo === 'acordes' && (tono") && fuente.includes('<p className={ui.error} role="status">{T.faltaTono}</p>'), 'sin tono, el modo Acordes dice que falta el tono y no deja poner acordes') })
   terminar()
 })

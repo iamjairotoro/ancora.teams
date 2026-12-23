@@ -85,10 +85,9 @@ async function intento(ancho, tema) {
     // un acorde en la sección VERSO 2 para ver qué pasa al borrarla
     const linea = txt => `[...document.querySelectorAll('[role=dialog] [data-fin]')].find(l=>[...l.querySelectorAll('[data-ini]')].map(t=>t.textContent).join('').includes(${JSON.stringify(txt)}))`      // solo el texto de la letra (en la línea activa los «+» también suman texto)
     await tocar('línea «Otra línea del verso»', `${linea('Otra línea del verso')}.querySelector('[data-ini]')`)
-    await tocar('«+»', `${linea('Otra línea del verso')}.querySelectorAll('[data-mas]')[1]`)
-    await tocar('acorde G', `[...document.querySelector('[role=dialog][aria-label^="Acordes en"]').querySelectorAll('button')].find(b=>b.childNodes[0]&&b.childNodes[0].textContent.trim()==='G')`)
+    await tocar('la 2.ª palabra', `${linea('Otra línea del verso')}.querySelectorAll('[role=button]')[1]`)
+    await tocar('acorde G', `[...document.querySelector('[data-barra]').querySelectorAll('button')].find(b=>b.textContent.trim()==='G')`)
     ok((await ev(`document.querySelectorAll('[data-ac]').length`)) === 1, `${et}: hay un acorde en la sección VERSO 2`)
-    await tocar('Cerrar el panel', `document.querySelector('[role=dialog][aria-label^="Acordes en"] button[aria-label="Cerrar"]')`)
     // ── menú de la sección ──
     await tocar('nombre «PRE CORO»', `[...document.querySelectorAll('[role=dialog] [class*="_secNombre__"]')].find(b=>b.textContent.includes('PRE CORO'))`)
     await esperar(`document.querySelector('[role=dialog][aria-label="Sección PRE CORO"]')`, 'el menú de la sección')

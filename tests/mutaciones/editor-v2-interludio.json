@@ -145,75 +145,12 @@
  },
  {
   "archivo": "components/canciones/ModoAcordes.tsx",
-  "buscar": "onEspacio: ESPACIOS_EN_COMPAS ? () => agregar(nuevoEspacio(2)) : undefined",
-  "reemplazar": "onEspacio: () => agregar(nuevoEspacio(2))",
-  "pruebas": [
-   "tests/portal/editor-v2-interludio.test.js"
-  ],
-  "nota": "editor v2 E3: el botón ignora ESPACIOS_EN_COMPAS"
- },
- {
-  "archivo": "components/canciones/ModoAcordes.tsx",
-  "buscar": "const agregar = (pieza: ItemCompas) => { const r = insertarPieza(lista, idx, pieza); poner(r.items, r.idx) }",
-  "reemplazar": "const agregar = (pieza: ItemCompas) => { const r = insertarPieza(lista, null, pieza); poner(r.items, r.idx) }",
-  "pruebas": [
-   "tests/portal/editor-v2-interludio.test.js"
-  ],
-  "nota": "editor v2 E3: las piezas siempre van al final"
- },
- {
-  "archivo": "components/canciones/ModoAcordes.tsx",
-  "buscar": "const d = quitarLineaCompas(doc, fin, n); if (d) onCambio(d); setSel(null)",
-  "reemplazar": "const d = quitarInterludio(doc, fin); onCambio(d); setSel(null)",
-  "pruebas": [
-   "tests/portal/editor-v2-interludio.test.js"
-  ],
-  "nota": "editor v2 E3: «Quitar línea» quita todas"
- },
- {
-  "archivo": "components/canciones/ModoAcordes.tsx",
   "buscar": "{fin !== null && <button",
   "reemplazar": "{fin !== null && lineas(fin).length === 0 && <button",
   "pruebas": [
    "tests/portal/editor-v2-interludio.test.js"
   ],
   "nota": "editor v2 E3: solo se puede agregar la primera línea de acordes"
- },
- {
-  "archivo": "components/canciones/PaletaAcordes.tsx",
-  "buscar": "{ancho && <button type=\"button\" className={ui.flecha} aria-label={T.masEstrecho} disabled={ancho.valor <= 1} onClick={ancho.onMenos}>−</button>}",
-  "reemplazar": "{ancho && <button type=\"button\" className={ui.flecha} aria-label={T.masEstrecho} onClick={ancho.onMenos}>−</button>}",
-  "pruebas": [
-   "tests/portal/editor-v2-interludio.test.js"
-  ],
-  "nota": "editor v2 E3: − sin tope"
- },
- {
-  "archivo": "components/canciones/PaletaAcordes.tsx",
-  "buscar": "disabled={ancho.valor >= ESPACIO_MAXIMO}",
-  "reemplazar": "disabled={false}",
-  "pruebas": [
-   "tests/portal/editor-v2-interludio.test.js"
-  ],
-  "nota": "editor v2 E3: + sin tope"
- },
- {
-  "archivo": "components/canciones/PaletaAcordes.tsx",
-  "buscar": "{(!soloLinea || actual) && <div className={ui.mods}>",
-  "reemplazar": "{<div className={ui.mods}>",
-  "pruebas": [
-   "tests/portal/editor-v2-interludio.test.js"
-  ],
-  "nota": "editor v2 E3: modificadores sin acorde en una línea de acordes"
- },
- {
-  "archivo": "components/canciones/PaletaAcordes.tsx",
-  "buscar": "{onEspacio && <button type=\"button\" onClick={onEspacio}>{T.espacioMas}</button>}",
-  "reemplazar": "",
-  "pruebas": [
-   "tests/portal/editor-v2-interludio.test.js"
-  ],
-  "nota": "editor v2 E3: falta «+ Espacio»"
  },
  {
   "archivo": "components/canciones/editor-cancion-movil.module.css",
@@ -223,23 +160,5 @@
    "tests/portal/editor-v2-interludio.test.js"
   ],
   "nota": "editor v2 E3: el espacio no se puede tocar (menos de 44 px)"
- },
- {
-  "archivo": "components/canciones/ModoAcordes.tsx",
-  "buscar": "soloLinea: true, textoQuitar: T.quitarPieza, textoSiguiente: T.siguientePieza,",
-  "reemplazar": "soloLinea: true, textoSiguiente: T.siguientePieza,",
-  "pruebas": [
-   "tests/portal/editor-v2-interludio.test.js"
-  ],
-  "nota": "editor v2 E3: «Quitar» desactivado con una barra o un espacio elegidos"
- },
- {
-  "archivo": "components/canciones/ModoAcordes.tsx",
-  "buscar": "soloLinea: true, textoQuitar: T.quitarPieza, textoSiguiente: T.siguientePieza,",
-  "reemplazar": "soloLinea: true, textoQuitar: T.quitarPieza,",
-  "pruebas": [
-   "tests/portal/editor-v2-interludio.test.js"
-  ],
-  "nota": "editor v2 E3: la línea de acordes dice «Siguiente palabra ›»"
  }
 ]

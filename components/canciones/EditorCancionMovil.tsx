@@ -322,7 +322,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
           </div>
         </div>
       )}
-      <div className={ui.cuerpo}>
+      <div className={ui.cuerpo} data-cuerpo="">
         {estado === 'cargando' && <p className={ui.estado} role="status">…</p>}
         {estado === 'error' && (
           <div role="alert" className={ui.estado}><p>{T.errorCarga}</p><button type="button" className={ui.texto} onClick={() => void cargar()}>{T.reintentar}</button></div>

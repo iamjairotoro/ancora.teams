@@ -1,0 +1,45 @@
+/* Barra de acordes del teléfono (canciones, etapa 3). Alto: 8 + rótulo 18 + 4 + 48 + 4 + 44 + 6 = 132 px, más la zona segura de abajo. Solo tokens --anc-*. Todo lo que se toca mide 44 px o más: el dibujo de cada tecla va 2 px hacia dentro de su área. */
+.barra{ position:fixed; left:0; right:0; bottom:0; z-index:var(--z-editor-paleta); padding:8px 4px calc(env(safe-area-inset-bottom, 0px) + 6px); border-top:1px solid var(--anc-line); background:var(--anc-panel-solid); color:var(--anc-ink); box-shadow:0 -6px 20px rgba(0,0,0,.12); touch-action:manipulation; -webkit-user-select:none; user-select:none; }
+.rotulo{ height:18px; margin:0 8px 4px; overflow:hidden; color:var(--anc-ink-2); font-size:var(--fs-p8125rem); font-weight:var(--w-fuerte); line-height:18px; text-overflow:ellipsis; white-space:nowrap; }
+.barra button{ min-width:44px; min-height:44px; border:0; background:none; color:var(--anc-ink); font:inherit; font-weight:var(--w-negrita); cursor:pointer; }
+/* Apagado: el mismo gris de la app (app/ancora-boton.css), sin su fondo rectangular, que en teclas pegadas se vería como un bloque. */
+.barra button:disabled{ background:none !important; color:var(--anc-ink-3) !important; cursor:default; }
+.barra button:focus-visible{ outline:2px solid var(--anc-modo-ink); outline-offset:-2px; }
+
+/* El cajón de Personas, cerrado, espera justo debajo de la pantalla y su sombra se asomaba sobre la barra. */
+body:has(.barra) :global(.anc-drawer):not([data-open="true"]){ box-shadow:none; }
+
+/* ── fila 1: los siete acordes del tono y «Otro» (8 × 44 px caben en 360) ── */
+.escala{ display:grid; grid-template-columns:repeat(8, minmax(44px, 1fr)); height:48px; }
+.barra .tecla{ min-width:0; padding:0 2px; font-size:var(--fs-1rem); }
+.tecla > span{ display:grid; place-items:center; height:100%; min-height:44px; border-radius:12px; background:var(--anc-sunk); white-space:nowrap; }
+.tecla[aria-pressed="true"] > span{ background:var(--anc-modo-ink); color:var(--anc-bg); }
+.barra .otro{ font-size:var(--fs-p875rem); }
+.otro > span{ background:none; box-shadow:inset 0 0 0 1px var(--anc-ink-3); }
+
+/* ── fila 2: variantes (se desliza) y acciones (siempre a la vista) ── */
+.abajo{ display:flex; align-items:center; height:44px; margin-top:4px; }
+.variantes{ flex:1; min-width:0; display:flex; overflow-x:auto; overscroll-behavior-x:contain; padding-right:16px; -webkit-overflow-scrolling:touch; scrollbar-width:none; -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 20px), transparent); mask-image:linear-gradient(90deg, #000 calc(100% - 20px), transparent); }
+.variantes::-webkit-scrollbar{ display:none; }
+.variantes button{ flex:none; padding:0 8px; font-size:var(--fs-p9375rem); white-space:nowrap; }
+.variantes button[aria-pressed="true"]{ border-radius:12px; background:var(--anc-modo-ink); color:var(--anc-bg); }
+.fijas{ flex:none; display:flex; border-left:1px solid var(--anc-line); }
+.fijas button{ padding:0 4px; font-size:var(--fs-p8125rem); }
+.fijas .flecha{ padding:0; font-size:var(--fs-1p5rem); line-height:1; }
+
+/* ── «Otro» y «/ bajo»: doce notas en el mismo sitio ── */
+.notas{ display:grid; grid-template-columns:repeat(7, minmax(44px, 1fr)); grid-auto-rows:46px; row-gap:4px; }
+.barra .doble{ grid-column:span 2; }
+
+/* ── letras grandes ── */
+.letras{ display:flex; flex-wrap:wrap; justify-content:center; gap:4px; max-height:42vh; margin:0 8px; overflow-y:auto; }
+.letra{ display:flex; flex-direction:column; align-items:center; justify-content:flex-end; }
+.barra .letra{ min-height:60px; padding:2px 4px 6px; border-radius:12px; background:var(--anc-sunk); font-size:var(--fs-1p5rem); line-height:1.1; }
+.letra small{ min-height:18px; color:var(--anc-modo-ink); font-size:var(--fs-p8125rem); line-height:18px; white-space:nowrap; }
+.letra[aria-pressed="true"]{ box-shadow:inset 0 0 0 2px var(--anc-modo-ink); }
+.barra .orilla{ min-height:60px; padding:0 8px; border-radius:12px; box-shadow:inset 0 0 0 1px var(--anc-ink-3); font-size:var(--fs-p875rem); }
+.pie{ display:flex; justify-content:flex-end; gap:8px; margin:6px 8px 0; }
+.pie button{ padding:0 14px; border-radius:12px; font-size:var(--fs-p9375rem); }
+.pie button:first-child:not(.listo){ margin-right:auto; box-shadow:inset 0 0 0 1px var(--anc-ink-3); }
+.pie button[aria-pressed="true"]{ background:var(--anc-sunk); }
+.barra .listo{ background:var(--anc-ink); color:var(--anc-bg); }

@@ -45,7 +45,7 @@ async function intento(ancho, tema) {
   const escribir = async t => { await ev(`${AREA}.focus()`); await send('Input.insertText', { text: t }); await sleep(200) }
   const nombres = () => ev(`JSON.stringify([...document.querySelectorAll('[role=dialog] [class*="_secNombre__"]')].map(b=>b.textContent.replace('▾','').trim()))`).then(JSON.parse)
   const linea = txt => `[...document.querySelectorAll('[role=dialog] [data-fin]')].find(l=>[...l.querySelectorAll('[data-ini]')].map(t=>t.textContent).join('').includes(${JSON.stringify(txt)}))`
-  const PANEL = `document.querySelector('[role=dialog][aria-label^="Acordes en"], [role=dialog][aria-label^="Línea de acordes"]')`
+  const PANEL = `document.querySelector('[data-barra]')`
   const panelBtn = txt => `[...${PANEL}.querySelectorAll('button')].find(b=>b.textContent.trim()==='${txt}')`
   const acorde = letra => `[...${PANEL}.querySelectorAll('button')].find(b=>b.childNodes[0]&&b.childNodes[0].textContent.trim()==='${letra}')`
   try {
@@ -93,10 +93,9 @@ async function intento(ancho, tema) {
     await tocar('+ Línea de acordes (INSTRUMENTAL)', `[...document.querySelectorAll('[role=dialog] button')].filter(b=>b.textContent.trim()==='+ Línea de acordes')[2]`)
     await tocar('acorde G', acorde('G')); await tocar('| Barra', panelBtn('| Barra')); await tocar('acorde D', acorde('D')); await sleep(200)
     const filas = await ev(`JSON.stringify([...document.querySelectorAll('[role=dialog] [class*="_compas__"]')].map(f=>[...f.querySelectorAll('button')].map(b=>b.textContent.trim()).filter(t=>t&&!/^(\\+|Quitar línea)$/.test(t))))`)
-    ok(filas === '[["G","|","D"]]', `${et}: INSTRUMENTAL admite una línea de acordes (${filas})`)
-    await tocar('Cerrar el panel', `${PANEL}.querySelector('button[aria-label="Cerrar"]')`); await sleep(200)
+    ok(filas === '[["G","|","D"]]', `${et}: INSTRUMENTAL admite una línea de acordes (${filas})`); await sleep(200)
     // acorde sobre una palabra de TAG
-    await tocar('línea del tag', `${linea('Un tag de prueba')}.querySelector('[data-ini]')`); await tocar('«+»', `${linea('Un tag de prueba')}.querySelectorAll('[data-mas]')[1]`); await tocar('acorde C', acorde('C')); await tocar('Cerrar el panel', `${PANEL}.querySelector('button[aria-label="Cerrar"]')`); await sleep(200)
+    await tocar('línea del tag', `${linea('Un tag de prueba')}.querySelector('[data-ini]')`); await tocar('la 2.ª palabra', `${linea('Un tag de prueba')}.querySelectorAll('[role=button]')[1]`); await tocar('acorde C', acorde('C')); await sleep(200)
     ok((await ev(`document.querySelectorAll('[data-ac]').length`)) === 1, `${et}: TAG lleva un acorde sobre una palabra, como un coro`)
     await foto('acordes-instrumental-tag')
 

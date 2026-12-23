@@ -96,7 +96,7 @@ correr(async () => {
     assert.ok(/setModo\(m => \(m === 'texto' \? 'acordes' : 'texto'\)\)/.test(f) && /modo === 'texto' \? T\.volverAcordes : T\.modoTexto/.test(f) && /setModo\('acordes'\)/.test(f), '«✎ Texto» y «♪ Acordes» alternan el modo')
     assert.ok(!/fetch\(|XMLHttpRequest|localStorage|sendBeacon/.test(m), 'el menú no llama a la red'); assert.equal((f.match(/fetch\(/g) || []).length, 2)
     assert.ok(/insertarEncabezado\(doc, area\?\.selectionStart \?\? doc\.texto\.length, tipo\)/.test(f), 'el encabezado va donde está el cursor del cuadro')
-    assert.ok(/if \(d && d !== doc\) onCambio\(d\); cerrar\(\) \}\}>\{T\.tiposSeccion\[tp\]\}/.test(m) && /setSel\(null\); cerrar\(\) \}\}>\{T\.borrarSeccion\}/.test(m), 'cambiar de tipo aplica el cambio; borrar suelta la selección y cierra el menú')
+    assert.ok(/if \(d && d !== doc\) onCambio\(d\); cerrar\(\) \}\}>\{T\.tiposSeccion\[tp\]\}/.test(m) && /elegir\(null\); cerrar\(\) \}\}>\{T\.borrarSeccion\}/.test(m), 'cambiar de tipo aplica el cambio; borrar suelta la selección y cierra el menú')
     assert.ok(/cambiarTipoSeccion\(doc, menu, tp\)/.test(m) && /renumerarVersos\(doc\)/.test(m) && /borrarSeccion\(doc, menu\)/.test(m) && /T\.seccionBorrada\(r\.nombre, r\.quitados\.acordes, r\.quitados\.interludios\)/.test(m))
     assert.ok(/\.tipos button\{[^}]*min-height:44px/.test(css) && /\.fila2\{[^}]*min-height:48px/.test(css) && /\.secNombre\{[^}]*min-height:44px/.test(css))
     assert.ok(/<span>\{T\.ayudaTexto\}<\/span>/.test(f) && T.ayudaTexto === 'Cada acorde se queda con su palabra.')
