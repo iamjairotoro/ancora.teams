@@ -8,7 +8,7 @@ const cortada = t => { const q = from(t), eq = q.eq.bind(q); q.eq = (c, v) => { 
   for (const m of ['insert', 'update']) { const o = q[m].bind(q); q[m] = v => { n++; if (fallarEn && n === fallarEn) { const mala = { eq: () => mala, is: () => mala, select: () => mala, then: (a, b) => Promise.resolve({ data: null, error: { message: 'corte' } }).then(a, b) }; return mala } return o(v) } } return q }
 stubs['@/lib/supabase/admin'] = { createAdminSupabase: () => ({ from: cortada }) }
 const ORG = '00000000-0000-0000-0000-000000000001', si = async () => (rol ? { ok: true, email: 'a@b.test', organizationId: ORG } : { ok: false, response: { status: 403, body: {} } })
-stubs['@/lib/auth/authorize'] = { requireOrgAdmin: si, requireOrgAdminDeLaSesion: si }
+stubs['@/lib/auth/authorize'] = { requireLibraryEditor: si, requireLibraryEditorDeLaSesion: si }
 const { GET, POST } = require(resolver(path.join(RAIZ, 'app/api/admin/canciones/acordes/route')))
 const lib = x => require(path.join(RAIZ, 'lib', x + '.ts')), H = lib('importar/htmlPegado'), G = lib('importar/pegado'), C = lib('importar/cancionPdf'), R = lib('importar/reemplazar'), B = lib('importar/borradorImportar'), O = lib('ordenPartes'), D = lib('importar/datosPdf'), N = lib('nuevaCancion'), A = lib('portal/acordesCancion')
 const U = i => `aaaaaaaa-0000-4000-8000-${String(i).padStart(12, '0')}`, clon = x => JSON.parse(JSON.stringify(x))

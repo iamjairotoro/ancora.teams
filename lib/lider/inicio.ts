@@ -47,6 +47,8 @@ export type DatosInicio = {
   segundo: { servicioId: string; invitaciones: Fila[]; slots: Fila[]; banda: Fila[]; personas?: PersonasDelServicio } | null
   /** ids de las canciones del próximo servicio que tienen letra/acordes cargados. */
   conAcordes: string[]
+  /** Solo para un líder: ¿lidera un equipo activo con biblioteca y puede editar las canciones? (La ruta lo calcula; quien decide de verdad es cada ruta de canciones.) */
+  editaCanciones?: boolean
   ventana: { banda: Fila[]; invitaciones: Fila[]; /** Solo para un líder: quiénes de sus equipos fueron convocados en la ventana (por cualquier equipo). */ convocados?: string[] }
 }
 

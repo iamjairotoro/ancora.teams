@@ -9,8 +9,8 @@ const ORG = '00000000-0000-0000-0000-000000000001'
 const sesion = { rol: 'admin', org: ORG, email: true }                           // quién llama: rol 'admin' | 'miembro' | null (sin sesión), y de qué organización es administrador
 const respuesta = (status, error) => ({ status, body: { error } })
 stubs['@/lib/auth/authorize'] = {
-  requireOrgAdmin: async orgId => !sesion.email ? { ok: false, response: respuesta(401, 'No autorizado') } : (sesion.rol === 'admin' && orgId === sesion.org ? { ok: true, email: 'a@b.test' } : { ok: false, response: respuesta(403, 'No autorizado') }),
-  requireOrgAdminDeLaSesion: async () => !sesion.email ? { ok: false, response: respuesta(401, 'No autorizado') } : (sesion.rol === 'admin' ? { ok: true, email: 'a@b.test', organizationId: sesion.org } : { ok: false, response: respuesta(403, 'No autorizado') }),
+  requireLibraryEditor: async orgId => !sesion.email ? { ok: false, response: respuesta(401, 'No autorizado') } : (sesion.rol === 'admin' && orgId === sesion.org ? { ok: true, email: 'a@b.test' } : { ok: false, response: respuesta(403, 'No autorizado') }),
+  requireLibraryEditorDeLaSesion: async () => !sesion.email ? { ok: false, response: respuesta(401, 'No autorizado') } : (sesion.rol === 'admin' ? { ok: true, email: 'a@b.test', organizationId: sesion.org } : { ok: false, response: respuesta(403, 'No autorizado') }),
 }
 const { GET, POST } = require(resolver(path.join(RAIZ, 'app/api/admin/canciones/acordes/route'))), E = require(path.join(RAIZ, 'lib/editorAcordes.ts'))
 const TEXTO = 'VERSO 1:\nAquí va la letra\nsegunda línea\n\nCORO:\nCuán grande es Él'

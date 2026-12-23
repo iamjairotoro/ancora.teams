@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ClipboardPaste, FileText, Pencil, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { crearCancion } from '@/lib/bibliotecaCliente'
 import type { Song } from '@/lib/types'
 import { opcionesDeTono, tonoVisto } from '@/lib/tonos'
 import { regrado } from '@/lib/regrado'
@@ -29,8 +30,9 @@ import ui from './importar-cancion.module.css'
 
 const COMPASES = ['4/4', '3/4', '6/8', '12/8', '2/4', '5/4', '7/8']
 type Paso = 'inicio' | 'pegar' | 'leyendo' | 'datos' | 'revisar' | 'lista'
+// `sinAdjuntos`: quien no puede adjuntar archivos (el líder): al terminar no se ofrece adjuntar el PDF.
 // `reemplazar`: la canción ya tiene letra o partes y lo que se lea ocupa su lugar (solo PDF o Pegar; escribir ya lo hace el editor).
-type Props = { cancion: Song | null; reemplazar?: boolean; borrador: boolean; memberId: string | null; onCerrar: () => void; onEscribir: () => void; onGuardada: () => void }
+type Props = { cancion: Song | null; reemplazar?: boolean; borrador: boolean; memberId: string | null; sinAdjuntos?: boolean; onCerrar: () => void; onEscribir: () => void; onGuardada: () => void }
 
 /** Un id nuevo para la canción, decidido en el teléfono: reintentar o tocar dos veces guarda siempre la misma. */
 function nuevoId(): string {
@@ -46,7 +48,7 @@ const pedir: Puertas['pedir'] = async (ruta, cuerpo) => {
   try { const r = await fetch(ruta, cuerpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) } : { cache: 'no-store' }); return { status: r.status, cuerpo: await r.json().catch(() => null) } } catch { return { status: 0, cuerpo: null } }
 }
 
-export default function ImportarCancion({ cancion, reemplazar = false, borrador, memberId, onCerrar, onEscribir, onGuardada }: Props) {
+export default function ImportarCancion({ cancion, reemplazar = false, borrador, memberId, sinAdjuntos = false, onCerrar, onEscribir, onGuardada }: Props) {
   const uid = useUsuarioId(), songId = cancion?.id ?? null
   const [paso, setPaso] = useState<Paso>('inicio')
   const [x, setX] = useState<Importacion | null>(null)
@@ -138,8 +140,8 @@ export default function ImportarCancion({ cancion, reemplazar = false, borrador,
     }
     const r = await guardarImportada({ ...i, revision }, revision, publicar, cancion ? antesDe(cancion) : null, {
       pedir, anotar: cambiar,
-      insertar: async fila => { try { const { error } = await supabase.from('songs').insert(fila); return !error ? 'ok' : error.code === '23505' ? 'existe' : 'error' } catch { return 'error' } },
-      actualizar: async (id, fila) => { try { const { data, error } = await supabase.from('songs').update(fila).eq('id', id).select('id'); return !error && data?.length === 1 } catch { return false } },
+      insertar: async (id, datos) => { const q = await crearCancion(datos, { id }); return q.ok ? 'ok' : q.existe ? 'existe' : 'error' },
+      actualizar: async (id, datos) => (await crearCancion(datos, { id, reintento: true })).ok,
     })
     return r.ok ? terminar(i, publicar) : falloDe(r)
   }
@@ -279,14 +281,14 @@ export default function ImportarCancion({ cancion, reemplazar = false, borrador,
           {paso === 'lista' && (
             <div className={ui.centro}>
               <h3 role="status">{reemplazar ? TR.listo : T.listoTitulo}</h3><p>{publicada ? T.listoPublicada : T.listoBorrador}{reemplazar ? ` ${TR.listoRespaldo}` : ''}</p>
-              {archivo.current && <p>{adjuntar === 'hecho' ? T.adjuntoListo : T.adjuntoPregunta}</p>}
+              {archivo.current && !sinAdjuntos && <p>{adjuntar === 'hecho' ? T.adjuntoListo : T.adjuntoPregunta}</p>}
               {adjuntar === 'subiendo' && <PanelSubida items={subida.items} onCancelar={id => { subida.cancelar(id); setAdjuntar('pregunta') }} onReintentar={subida.reintentar} onDescartar={id => { subida.descartar(id); setAdjuntar('pregunta') }} />}
             </div>
           )}
         </div>
         {paso === 'pegar' && <div className={nc.pie}><button type="button" className={nc.principal} onClick={leerPegado}>{TP.leer}</button></div>}
         {paso === 'datos' && x && <div className={nc.pie}><button type="button" className={nc.principal} onClick={seguir}>{x.revision ? T.seguirRevisando : contarLeida(x.leida).acordes ? T.revisar : T.revisarLetra}</button></div>}
-        {paso === 'lista' && <div className={nc.pie}>{archivo.current && adjuntar !== 'hecho'
+        {paso === 'lista' && <div className={nc.pie}>{archivo.current && !sinAdjuntos && adjuntar !== 'hecho'
           ? <><button type="button" className={nc.principal} disabled={adjuntar === 'subiendo'} onClick={() => { setAdjuntar('subiendo'); subida.agregar([archivo.current!]) }}>{T.adjuntoSi}</button><button type="button" className={nc.secundario} disabled={subida.ocupado} onClick={onCerrar}>{T.adjuntoNo}</button></>
           : <button type="button" className={nc.principal} onClick={onCerrar}>{T.listo}</button>}</div>}
       </div>

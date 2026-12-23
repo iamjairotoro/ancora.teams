@@ -39,7 +39,7 @@ import { useMemoriaMovil } from '@/lib/cache/memoriaMovil'
 import { etiquetaDeModo } from '@/lib/modo'
 import MenuAdminMovil from '@/components/admin-movil/MenuAdminMovil'
 import MenuLiderMovil from '@/components/lider-movil/MenuLiderMovil'
-import { destinoDeMenuLider, ITEMS_MENU_LIDER } from '@/lib/lider/menuMovil'
+import { destinoDeMenuLider, ITEMS_MENU_LIDER, RUTA_CANCIONES_LIDER } from '@/lib/lider/menuMovil'
 import { activoDelMenu, ITEMS_MENU } from '@/lib/admin/menuMovil'
 import { buildHistoryRaw, servedServiceCount } from '@/lib/personHistory'
 import { relativeSince } from '@/lib/relativeTime'
@@ -726,7 +726,7 @@ function HomePageInner() {
       {...(puedeAbrirAdministracion(viewer) ? {
         onAbrirServicio: (id: string, teamId?: string | null) => abrirServicios(id, teamId ?? undefined), onVerServicios: () => abrirServicios(),
         onVerPersonas: () => router.push('/admin?tab=personas&vista=equipos'), onAbrirEquipo: (id: string) => router.push(`/admin?tab=personas&vista=equipos&team=${id}`),
-      } : { onAbrirServicio: (id: string) => router.push(`/home/servicios?servicio=${id}`), onVerServicios: () => router.push('/home/servicios'), onVerPersonas: () => router.push('/home/personas'), onAbrirEquipo: () => router.push('/home/personas') })} />
+      } : { onAbrirServicio: (id: string) => router.push(`/home/servicios?servicio=${id}`), onVerServicios: () => router.push('/home/servicios'), onVerPersonas: () => router.push('/home/personas'), onAbrirEquipo: () => router.push('/home/personas'), onCanciones: detalle?.editaCanciones ? () => router.push(RUTA_CANCIONES_LIDER) : undefined })} />
   )}</EntradaPestana>
 
   return (

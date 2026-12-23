@@ -9,7 +9,7 @@ let tic = 0; const reloj = () => new Date(Date.UTC(2026, 11, 1) + ++tic * 60000)
 stubs['@/lib/supabase/admin'] = { createAdminSupabase: () => ({ from: cortada }) }
 const ORG = '00000000-0000-0000-0000-000000000001', PA = 'bbbbbbbb-0000-4000-8000-000000000001', PB = 'bbbbbbbb-0000-4000-8000-000000000002', AJENA = 'bbbbbbbb-0000-4000-8000-000000000003'
 const auth = async org => (rol === 'si' ? { ok: true, email: quien, organizationId: org || ORG } : { ok: false, response: { status: rol, body: {} } })
-stubs['@/lib/auth/authorize'] = { requireOrgAdmin: auth, requireOrgAdminDeLaSesion: () => auth() }
+stubs['@/lib/auth/authorize'] = { requireLibraryEditor: auth, requireLibraryEditorDeLaSesion: () => auth() }
 stubs['@/lib/findMemberByEmail'] = { findMemberByEmail: async e => { const m = db.members.find(x => x.email === e); return m ? { status: 'found', id: m.id } : { status: 'not-found' } } }
 const A = require(resolver(path.join(RAIZ, 'app/api/admin/canciones/acordes/route'))), V = require(resolver(path.join(RAIZ, 'app/api/admin/canciones/versiones/route'))), D = require(resolver(path.join(RAIZ, 'app/api/admin/canciones/datos/route')))
 const lib = x => require(path.join(RAIZ, 'lib', x + '.ts')), E = lib('editorAcordes'), P = lib('portal/acordesCancion'), LV = lib('admin/versiones'), G = lib('admin/guardarAcordes')

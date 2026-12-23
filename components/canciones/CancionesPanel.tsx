@@ -51,6 +51,7 @@ import { useFichaAcordes } from './useFichaAcordes'
 import { parseLyrics } from '@/lib/parseLyrics'
 import { LyricSheet } from './LyricSheet'
 import { DEFAULT_LYRIC_FONT, FONT_OPTIONS, SIZE_STEPS } from '@/lib/lyricPrefs'
+import { publicarCancion } from '@/lib/bibliotecaCliente'
 import { avisoDelEnlaceYoutube } from '@/lib/avisoYoutube'
 import { DEFAULT_ORGANIZATION_ID } from '@/lib/constants'
 import { ACCEPT_SUBIDA } from '@/lib/subidaArchivos'
@@ -113,6 +114,8 @@ interface Props {
   // para que el botón "Agregar letra" de LyricSheet nunca aparezca si
   // algún día este panel se reusa en una vista de solo lectura.
   isAdmin?: boolean
+  // El LÍDER de un equipo con biblioteca (/home/canciones, solo teléfono): edita como el administrador (`isAdmin` va en true), pero no archiva, no elimina ni toca adjuntos. Quien decide es el servidor.
+  lider?: boolean
   // La carga de /admin falló: en vez de «0 canciones», el aviso con «Reintentar».
   errorCarga?: string | null
   onReintentarCarga?: () => void
@@ -120,7 +123,7 @@ interface Props {
   cargando?: boolean
 }
 
-export default function CancionesPanel({ songs, onRefreshSongs, memberId, services, teamTools, teamMembersFlat, isAdmin, errorCarga = null, onReintentarCarga, cargando = false }: Props) {
+export default function CancionesPanel({ songs, onRefreshSongs, memberId, services, teamTools, teamMembersFlat, isAdmin, lider = false, errorCarga = null, onReintentarCarga, cargando = false }: Props) {
   const [view, setView] = useState<'list'|'chart'>('list')
   const [selectedId, setSelectedId] = useState<string|null>(null)
 
@@ -293,6 +296,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
   const selectedSong = songs.find(s => s.id === selectedId) || null
   // Ficha de administradora: una lectura (la ruta del editor, solo owner y admin) con la hoja con acordes que ve el músico y sus avisos; sin ella o sin hoja, la ficha es la de siempre (LyricSheet).
   const ficha = useFichaAcordes(selectedSong?.id ?? null, !!isAdmin && view === 'chart', fichaVersion)
+  const puedeReemplazar = ficha.listo && (!!ficha.hojaFicha?.hoja || !!(selectedSong?.letra||'').trim())      // ya tiene letra
 
   // Antes había acá una consulta propia (head-count) que competía con la
   // de AttachmentsList.load() más abajo — dos consultas por la misma
@@ -349,9 +353,9 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
   // El administrador publica a mano un borrador desde su ficha («Borrador» → «Publicar»). Solo cambia `publicada`.
   async function publicarBorrador(id: string) {
     setPublicando(true); setErrPublicar(null)
-    const { error } = await supabase.from('songs').update({ publicada: true }).eq('id', id)
+    const bien = telefono ? await publicarCancion(id) : !(await supabase.from('songs').update({ publicada: true }).eq('id', id)).error
     setPublicando(false)
-    if (error) { setErrPublicar(TEXTOS_NUEVA.errorPublicar); return }
+    if (!bien) { setErrPublicar(TEXTOS_NUEVA.errorPublicar); return }
     onRefreshSongs()
   }
 
@@ -435,9 +439,11 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
             return (
               <MenuFlotante titulo={`Acciones para ${s.nombre}`} onCerrar={()=>setMenuForId(null)} capa={50} puntoDeClic={menuPos}>
                 <button onClick={()=>{editar(s);setMenuForId(null)}}>Editar</button>
+                {!lider && <>
                 <div className="anc-rowMenuSep"/>
                 <button className="anc-rowMenuDanger" onClick={()=>archiveSong(s.id)}>Archivar</button>
                 <button className="anc-rowMenuDanger" onClick={()=>deleteSong(s.id)}>Eliminar</button>
+                </>}
               </MenuFlotante>
             )
           })()}
@@ -448,7 +454,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
         <>
           {telefono ? (
             <FichaCabeceraMovil cancion={selectedSong} onVolver={()=>setView('list')} actualizando={ficha.actualizando} adjuntos={attachmentsCount} menuAbierto={showDetailMenu}
-              onDatos={isAdmin ? ()=>setDatosHoja(true) : undefined} onAdjuntos={()=>setAttachmentsFor(selectedSong)} onLectura={()=>setShowPrefs(true)} onMas={isAdmin ? ()=>setShowDetailMenu(true) : undefined} />
+              onDatos={isAdmin ? ()=>setDatosHoja(true) : undefined} onAdjuntos={()=>setAttachmentsFor(selectedSong)} onLectura={()=>setShowPrefs(true)} onMas={isAdmin && (!lider || puedeReemplazar || ficha.hayVersiones) ? ()=>setShowDetailMenu(true) : undefined} />
           ) : (
           <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
             <button className="anc-btn anc-btn--quiet" onClick={()=>setView('list')}>← Canciones</button>
@@ -493,7 +499,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
             ) : telefono && !ficha.listo ? (
               <FichaEsqueleto />      // en teléfono, la hoja no se pinta hasta saber si trae acordes: así la hoja de letra no aparece un momento y se cambia
             ) : telefono && !(selectedSong.letra||'').trim() ? (
-              <FichaVacia puedeEditar={!!isAdmin} onAgregarLetra={()=>setEmpezar({ cancion: selectedSong })} onSubirArchivos={()=>setAttachmentsFor(selectedSong)} />
+              <FichaVacia puedeEditar={!!isAdmin} onAgregarLetra={()=>setEmpezar({ cancion: selectedSong })} onSubirArchivos={lider ? undefined : ()=>setAttachmentsFor(selectedSong)} />
             ) : (
             <LyricSheet
               title={selectedSong.nombre} originalTitle={selectedSong.original_title}
@@ -516,8 +522,8 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
         <FichaMenuHoja nombre={song.nombre} onCerrar={()=>setShowDetailMenu(false)}
           onReemplazar={isAdmin && ficha.listo && (!!ficha.hojaFicha?.hoja || !!(song.letra||'').trim()) ? ()=>{setShowDetailMenu(false);setEmpezar({cancion:song,reemplazar:true})} : undefined}
           onVersiones={isAdmin && ficha.listo && ficha.hayVersiones ? ()=>{setShowDetailMenu(false);setVersionesHoja(true)} : undefined}
-          onArchivar={async()=>{setShowDetailMenu(false);if(await archiveSong(song.id))setView('list')}}
-          onEliminar={async()=>{setShowDetailMenu(false);if(await deleteSong(song.id))setView('list')}} />
+          onArchivar={lider ? undefined : async()=>{setShowDetailMenu(false);if(await archiveSong(song.id))setView('list')}}
+          onEliminar={lider ? undefined : async()=>{setShowDetailMenu(false);if(await deleteSong(song.id))setView('list')}} />
       )}</Presente>
 
       {/* Preferencias de tipografía — por persona, aplican a todas las
@@ -546,7 +552,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
 
       <Presente abierta={!!attachmentsFor} valor={attachmentsFor}>{adj => adj && (
         <PantallaAdjuntos capa={52} nombre={adj.nombre} onVolver={() => setAttachmentsFor(null)}>
-          <AttachmentsList song={adj} memberId={memberId} onCountChange={onAttachmentsCount} isAdmin={isAdmin}
+          <AttachmentsList song={adj} memberId={memberId} onCountChange={onAttachmentsCount} isAdmin={isAdmin && !lider} soloLeer={lider}
             refreshToken={attachmentsRefreshToken} onMutated={bumpAttachmentsRefresh} />
         </PantallaAdjuntos>
       )}</Presente>
@@ -556,7 +562,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
           canción"/"Editar" abren esto directo; la letra se escribe acá
           mismo, en el textarea de más abajo, con vista previa en vivo
           (punto 3). */}
-      {empezar && <ImportarCancion cancion={empezar.cancion} reemplazar={empezar.reemplazar} borrador={!empezar.cancion || esBorrador(empezar.cancion)} memberId={memberId} onCerrar={()=>{ setEmpezar(null); onRefreshSongs() }} onGuardada={()=>{ onRefreshSongs(); setFichaVersion(v=>v+1) }}
+      {empezar && <ImportarCancion cancion={empezar.cancion} reemplazar={empezar.reemplazar} borrador={!empezar.cancion || esBorrador(empezar.cancion)} memberId={memberId} sinAdjuntos={lider} onCerrar={()=>{ setEmpezar(null); onRefreshSongs() }} onGuardada={()=>{ onRefreshSongs(); setFichaVersion(v=>v+1) }}
         onEscribir={()=>{ const c = empezar.cancion; setEmpezar(null); if (c) editar(c); else setNuevaAbierta(true) }} />}
       {nuevaAbierta && <NuevaCancionMovil onCerrar={()=>setNuevaAbierta(false)} onCreada={(c, accion)=>{ setNuevaAbierta(false); onRefreshSongs(); if (accion === 'escribir') { setEditorAcordes(c); setEditorNueva(true) } }} />}
       {editorAcordes && <EditorCancionMovil songId={editorAcordes.id} titulo={editorAcordes.nombre} borrador={esBorrador(editorAcordes)} onCerrar={cerrarEditorAcordes} onGuardado={()=>{cerrarEditorAcordes();onRefreshSongs();setFichaVersion(v=>v+1)}}
@@ -690,7 +696,8 @@ type AttachmentRow = {
   bucket?: string|null   // migración 036: en qué bucket está el archivo (sin la migración no viene y es song-attachments)
 }
 
-function AttachmentsList({song, memberId, onCountChange, isAdmin, refreshToken, onMutated}:{song:Song; memberId:string|null; onCountChange?:(n:number)=>void; isAdmin?:boolean; refreshToken?:number; onMutated?:()=>void}) {
+// `soloLeer`: el líder abre los archivos, pero no sube ni quita: la tabla es solo del administrador (063) y el almacenamiento sí le dejaría borrar el archivo, que quedaría roto.
+function AttachmentsList({song, memberId, onCountChange, isAdmin, soloLeer = false, refreshToken, onMutated}:{song:Song; soloLeer?:boolean; memberId:string|null; onCountChange?:(n:number)=>void; isAdmin?:boolean; refreshToken?:number; onMutated?:()=>void}) {
   const [items, setItems] = useState<AttachmentRow[]>([])
   // El bucket "song-attachments" es privado: para todo lo que no sea
   // "link" (subido de verdad a Storage), `url` guarda el PATH, no una URL
@@ -839,10 +846,10 @@ function AttachmentsList({song, memberId, onCountChange, isAdmin, refreshToken, 
               {it.uploaded_by_member ? `subido por ${it.uploaded_by_member.nombre}` : 'subido'} · {fmtDate(it.created_at)}
             </span>
           </button>
-          <button className="anc-rowMore" style={{opacity:1}} aria-label={`Acciones para ${it.filename||'archivo'}`}
+          {!soloLeer && <button className="anc-rowMore" style={{opacity:1}} aria-label={`Acciones para ${it.filename||'archivo'}`}
             onClick={()=>setOpenMenuId(cur=>cur===it.id?null:it.id)}>
             <MoreHorizontal size={16}/>
-          </button>
+          </button>}
           {openMenuId===it.id && (
             <MenuFlotante titulo={`Acciones para ${it.filename||'archivo'}`} onCerrar={()=>setOpenMenuId(null)} capa={53}>
               <button className="anc-rowMenuDanger" onClick={()=>{remove(it.id);setOpenMenuId(null)}}>Quitar</button>
@@ -851,7 +858,7 @@ function AttachmentsList({song, memberId, onCountChange, isAdmin, refreshToken, 
         </div>
       ))}
 
-      {(() => {
+      {!soloLeer && (() => {
         const invite = loaded && !loadError && items.length===0 && isAdmin
         return (
           <div className={`anc-attDrop${dragOver?' anc-attDrop--over':''}${invite?' anc-attDrop--invite':''}`}
@@ -867,13 +874,13 @@ function AttachmentsList({song, memberId, onCountChange, isAdmin, refreshToken, 
 
       {errorSubida && <p className="anc-legalWarn" role="alert" style={{marginTop:10,marginBottom:0}}>⚠ {errorSubida}</p>}
 
-      <div style={{display:'flex',gap:8,marginTop:10}}>
+      {!soloLeer && <div style={{display:'flex',gap:8,marginTop:10}}>
         <label className="anc-btn anc-btn--quiet" aria-disabled={subida.ocupado} style={{display:'inline-flex',cursor:subida.ocupado?'default':'pointer',opacity:subida.ocupado?.6:1}}>
           + Subir archivo
           <input type="file" multiple accept={ACCEPT_SUBIDA} style={{display:'none'}} onChange={e=>{subirArchivos(e.target.files); e.target.value=''}} disabled={subida.ocupado}/>
         </label>
         <button className="anc-btn anc-btn--quiet" onClick={addLink}>+ Agregar enlace</button>
-      </div>
+      </div>}
     </div>
   )
 }

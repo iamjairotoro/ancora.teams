@@ -1,5 +1,5 @@
-// Editor de acordes (etapa C2). GET carga la canción para editar; POST guarda en formato 2. Llave de servicio; la seguridad la da `requireOrgAdminDeLaSesion`/`requireOrgAdmin`: la organización sale de la
-// CANCIÓN, nunca de un parámetro. Sin sesión 401; sin rol, otra organización o canción que no existe, el MISMO 403 genérico (no se filtra si la canción existe). Solo propietario y administrador.
+// Editor de acordes (etapa C2). GET carga la canción para editar; POST guarda en formato 2. Llave de servicio; la seguridad la da `autorizarCancion`: la organización sale de la
+// CANCIÓN, nunca de un parámetro. Sin sesión 401; sin rol, otra organización o canción que no existe, el MISMO 403 genérico (no se filtra si la canción existe). Entran el administrador y el líder de un equipo activo con biblioteca.
 // Lo que se valida, se planifica y se escribe vive en lib/admin/guardarAcordes.ts (nada se borra: ver su encabezado).
 import { MSG } from '@/lib/textos/mensajes'
 import { NextRequest, NextResponse } from 'next/server'

@@ -6,8 +6,8 @@ let updates = 0; const falla = { desde: 0, hasta: 0 }           // qué escritur
 stubs['@/lib/supabase/admin'] = { createAdminSupabase: () => ({ from: t => { const a = from(t), up = a.update; a.update = v => { updates++; if (updates >= falla.desde && updates <= falla.hasta) return { eq: () => ({ select: () => Promise.resolve({ data: null, error: { message: 'boom' } }) }) }; return up.call(a, v) }; return a } }) }
 const ORG = '00000000-0000-0000-0000-000000000001', sesion = {}, respuesta = status => ({ status, body: { error: 'No autorizado' } })
 stubs['@/lib/auth/authorize'] = {
-  requireOrgAdmin: async org => !sesion.email ? { ok: false, response: respuesta(401) } : sesion.rol === 'admin' && org === sesion.org ? { ok: true } : { ok: false, response: respuesta(403) },
-  requireOrgAdminDeLaSesion: async () => !sesion.email ? { ok: false, response: respuesta(401) } : sesion.rol === 'admin' ? { ok: true, organizationId: sesion.org } : { ok: false, response: respuesta(403) },
+  requireLibraryEditor: async org => !sesion.email ? { ok: false, response: respuesta(401) } : sesion.rol === 'admin' && org === sesion.org ? { ok: true } : { ok: false, response: respuesta(403) },
+  requireLibraryEditorDeLaSesion: async () => !sesion.email ? { ok: false, response: respuesta(401) } : sesion.rol === 'admin' ? { ok: true, organizationId: sesion.org } : { ok: false, response: respuesta(403) },
 }
 const { POST } = require(resolver(path.join(RAIZ, 'app/api/admin/canciones/datos/route'))), E = require(path.join(RAIZ, 'lib/editorAcordes.ts')), M = require(path.join(RAIZ, 'lib/acordes.ts')), S = require(path.join(RAIZ, 'lib/admin/datosCancion.ts')), T = require(path.join(RAIZ, 'lib/textos/datosCancion.ts')).TEXTOS_DATOS
 const G = require(path.join(RAIZ, 'lib/admin/guardarAcordes.ts'))

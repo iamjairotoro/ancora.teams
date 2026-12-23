@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react'
 import HojaBase from '@/components/admin-movil/HojaBase'
 import hoja from '@/app/portal/_components/disponibilidad/hoja.module.css'
-import { supabase } from '@/lib/supabase'
+import { subirCaratula as subirImagen } from '@/lib/bibliotecaCliente'
 import type { Song } from '@/lib/types'
 import { opcionesDeTono } from '@/lib/tonos'
 import { normalizarTono } from '@/lib/acordes'
@@ -53,13 +53,11 @@ export default function FichaDatosHoja({ cancion, cargada, onCerrar, onGuardado 
 
   async function subirCaratula(ev: React.ChangeEvent<HTMLInputElement>) {
     const f = ev.target.files?.[0]; if (!f) return
-    if (f.size > 3 * 1024 * 1024) { setError('La imagen debe ser menor a 3 MB.'); return }
     setSubiendo(true); setError(null)
-    const ruta = `${cancion.id}-${Date.now()}.${f.name.split('.').pop()}`      // un nombre nuevo: la carátula de antes no se pisa si al final no se guarda
-    const { error: up } = await supabase.storage.from('song-covers').upload(ruta, f, { contentType: f.type })
+    const r = await subirImagen(f)      // un nombre nuevo: la carátula de antes no se pisa si al final no se guarda
     setSubiendo(false)
-    if (up) { setError(N.errorCaratula); return }
-    set('caratula_url')(supabase.storage.from('song-covers').getPublicUrl(ruta).data.publicUrl)
+    if (!r.ok) { setError(r.error); return }
+    set('caratula_url')(r.url)
   }
 
   const err = (t?: string) => t && <p className={form.error} role="alert">{t}</p>

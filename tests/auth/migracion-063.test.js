@@ -54,24 +54,24 @@ correr(async () => {
     for (const d of ['app', 'components', 'lib', 'scripts']) for (const f of archivos(d)) { const t = leer(f); if (reEscritura.test(t) || reDinamica.test(t)) encontrados.push(f) }
     assert.deepEqual(encontrados.sort(), [
       'components/canciones/CancionesPanel.tsx',            // navegador, sesión de administrador (/admin)
-      'components/canciones/NuevaCancionMovil.tsx',         // navegador, sesión de administrador (/admin)
-      'components/canciones/importar/ImportarCancion.tsx', // navegador, sesión de administrador (/admin): el mismo cliente y el mismo botón que NuevaCancionMovil
+      'app/api/admin/canciones/route.ts',                   // servidor, llave de servicio, requireLibraryEditorDeLaSesion: crear un borrador
+      'app/api/admin/canciones/publicar/route.ts',          // servidor, llave de servicio, requireLibraryEditor (autorizarCancion)
       'components/canciones/escritorio/EditorCancionEscritorio.tsx', // navegador, sesión de administrador (/admin)
-      'lib/admin/datosCancion.ts',                          // servidor, llave de servicio, requireOrgAdmin (autorizarCancion)
-      'lib/admin/guardarAcordes.ts',                        // servidor, llave de servicio, requireOrgAdmin
-      'lib/admin/versiones.ts',                             // servidor, llave de servicio, requireOrgAdmin (autorizarCancion)
+      'lib/admin/datosCancion.ts',                          // servidor, llave de servicio, requireLibraryEditor (autorizarCancion)
+      'lib/admin/guardarAcordes.ts',                        // servidor, llave de servicio, requireLibraryEditor (autorizarCancion)
+      'lib/admin/versiones.ts',                             // servidor, llave de servicio, requireLibraryEditor (autorizarCancion)
       'lib/subirAdjunto.ts',                                // navegador, sesión de administrador (CancionesPanel)
     ].sort(), 'un escritor nuevo debe revisarse contra la 063 (¿con qué credencial escribe?) y agregarse aquí')
   })
   await prueba('AUDITORÍA: el script que carga datos con la llave anon (seed-test-db.js, tabla dinámica) apunta SOLO a la base de PRUEBA', async () => {
     const t = leer('scripts/seed-test-db.js'); assert.ok(/TEST_SUPABASE_URL/.test(t) && /TEST_SUPABASE_ANON_KEY/.test(t) && !/NEXT_PUBLIC_SUPABASE_URL/.test(t), 'solo variables TEST_*')
   })
-  await prueba('AUDITORÍA: los editores del navegador solo se montan desde /admin (que exige administrador) y guardarAcordes solo desde su ruta de administrador', async () => {
+  await prueba('AUDITORÍA: los editores del navegador se montan desde /admin (que exige administrador) y, en modo líder, desde /home/canciones (que solo escribe por las rutas); guardarAcordes solo desde sus rutas', async () => {
     const importadores = (modulo) => ['app', 'components', 'lib'].flatMap(d => archivos(d)).filter(f => !f.startsWith('components/canciones/') && new RegExp(`from ['"][^'"]*${modulo}['"]`).test(leer(f)))
-    assert.deepEqual(importadores('CancionesPanel').filter(f => f.startsWith('app/')), ['app/admin/page.tsx'])
+    assert.deepEqual(importadores('CancionesPanel').filter(f => f.startsWith('app/')), ['app/admin/page.tsx', 'app/home/canciones/page.tsx']); assert.ok(/<CancionesPanel lider /.test(leer('app/home/canciones/page.tsx')))
     assert.deepEqual(importadores('NuevaCancionMovil'), []); assert.deepEqual(importadores('EditorCancionEscritorio'), [])
     assert.deepEqual(importadores('guardarAcordes').filter(f => f.startsWith('app/')), ['app/api/admin/canciones/acordes/route.ts', 'app/api/admin/canciones/datos/route.ts', 'app/api/admin/canciones/versiones/route.ts'])
-    assert.ok(/await requireOrgAdmin\(estado\.song\.organization_id\)/.test(leer('lib/admin/autorizarCancion.ts')))
+    assert.ok(/await requireLibraryEditor\(estado\.song\.organization_id\)/.test(leer('lib/admin/autorizarCancion.ts')))
     for (const r of ['acordes', 'datos', 'versiones']) { const t = leer(`app/api/admin/canciones/${r}/route.ts`), i = t.indexOf('await autorizar', t.indexOf('export async function POST')); assert.ok(i > 0 && i < t.indexOf('await escribir('), r + ': autoriza antes de escribir') }
     assert.ok(/is_org_admin|isOrgAdmin/.test(leer('app/admin/page.tsx')))
     assert.ok(!archivos('app/api').some(f => /\/api\/(portal|lider|all-songs|reminder)/.test('/' + f) && new RegExp(`from\\(['"](${TABLAS.join('|')})['"]\\)[\\s\\S]{0,220}?\\.(insert|update|upsert|delete)\\(`).test(leer(f))), 'ni el portal, ni /api/lider, ni all-songs, ni el cron escriben aquí')

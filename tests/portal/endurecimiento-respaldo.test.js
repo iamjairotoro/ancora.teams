@@ -10,8 +10,8 @@ stubs['@/lib/supabase/admin'] = { createAdminSupabase: () => ({ from: t => {
   return from(t) } }) }
 const ORG = '00000000-0000-0000-0000-000000000001', sesion = { rol: 'admin', org: ORG }
 stubs['@/lib/auth/authorize'] = {
-  requireOrgAdmin: async orgId => (sesion.rol === 'admin' && orgId === sesion.org ? { ok: true, email: 'a@b.test' } : { ok: false, response: { status: 403, body: { error: 'No autorizado' } } }),
-  requireOrgAdminDeLaSesion: async () => ({ ok: true, email: 'a@b.test', organizationId: sesion.org }),
+  requireLibraryEditor: async orgId => (sesion.rol === 'admin' && orgId === sesion.org ? { ok: true, email: 'a@b.test' } : { ok: false, response: { status: 403, body: { error: 'No autorizado' } } }),
+  requireLibraryEditorDeLaSesion: async () => ({ ok: true, email: 'a@b.test', organizationId: sesion.org }),
 }
 const { GET, POST } = require(resolver(path.join(RAIZ, 'app/api/admin/canciones/acordes/route'))), G = require(path.join(RAIZ, 'lib/admin/guardarAcordes.ts')), E = require(path.join(RAIZ, 'lib/editorAcordes.ts'))
 const { TEXTOS_EDITOR: T, mensajeDeGuardado } = require(path.join(RAIZ, 'lib/textos/editorAcordes.ts'))

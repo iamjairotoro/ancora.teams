@@ -12,7 +12,7 @@ export const TEXTOS_DATOS = {
   elegirAcordes: 'Elige qué hacer con los acordes.', faltaTono: 'Esta canción tiene acordes: necesita un tono.',
   noLegibles: 'Esta canción tiene acordes que no se pueden cambiar desde aquí. Cambia el tono desde «Editar».',
   // otra persona guardó antes · un guardado que falla
-  conflicto: 'Otra persona cambió estos datos mientras los editabas.', conflictoVer: 'Ver lo guardado', conflictoMio: 'Guardar lo mío',
+  conflicto: 'Otra persona cambió estos datos mientras los editabas.', conflictoVer: 'Ver lo guardado', conflictoMio: 'Guardar lo mío', conflictoRepetir: 'Otra persona cambió estos datos mientras los editabas, y no guardamos nada. Si guardas otra vez, quedan los tuyos.',
   errorNadaCambio: 'No se pudieron guardar los datos. Nada cambió: tus cambios siguen aquí, inténtalo de nuevo.',
   errorAMedias: 'El guardado se cortó a la mitad y los acordes pueden no verse. La letra y los acordes de antes tienen respaldo: no hagas más cambios en esta canción y avisa a soporte.',
   errorRed: 'No se pudo confirmar el guardado. Revisa tu conexión e inténtalo de nuevo.',

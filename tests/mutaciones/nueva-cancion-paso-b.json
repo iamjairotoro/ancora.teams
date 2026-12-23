@@ -181,8 +181,8 @@
   },
   {
     "archivo": "components/canciones/NuevaCancionMovil.tsx",
-    "buscar": "? await supabase.from('songs').update(payloadDatos(d)).eq('id', cancion.id).select('*').single()",
-    "reemplazar": "? await supabase.from('songs').insert(payloadNueva(d)).select('*').single()",
+    "buscar": "cancion ? await guardarDatos() : await crearCancion",
+    "reemplazar": "false ? await guardarDatos() : await crearCancion",
     "pruebas": [
       "tests/portal/nueva-cancion-paso-b.test.js"
     ],

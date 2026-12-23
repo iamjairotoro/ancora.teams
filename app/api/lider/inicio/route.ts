@@ -9,6 +9,7 @@ import { createAdminSupabase } from '@/lib/supabase/admin'
 import { findMemberByEmail } from '@/lib/findMemberByEmail'
 import { leerInicio } from '@/lib/lider/inicio'
 import { recortarInicio } from '@/lib/lider/recorteInicio'
+import { lideraConBiblioteca } from '@/lib/auth/authorize'
 import { conTiempos, crearTiempos, medir } from '@/lib/lider/timing'
 import { DEFAULT_ORGANIZATION_ID as DEFAULT_ORG } from '@/lib/constants'
 import { MSG } from '@/lib/textos/mensajes'
@@ -52,6 +53,7 @@ export async function GET(req: NextRequest) {
     if (yo?.status === 'error') return respuesta({ error: MSG.servicioNoDisponible }, 503)
     // Sin una persona clara (no hallada o repetida) no se sabe qué equipos lidera: todos van recortados.
     const entrega = yo ? recortarInicio(datos, yo.status === 'found' ? yo.id : null, ahora) : datos
+    if (yo?.status === 'found' && await lideraConBiblioteca(createAdminSupabase(), yo.id, DEFAULT_ORG).catch(() => false)) entrega.editaCanciones = true      // si no se pudo leer, no se ofrece
     // El id de la cuenta que pregunta (el suyo propio, el mismo que ya recibe de /api/sesion): el navegador lo compara con el de la puerta antes de usar una respuesta pedida por adelantado.
     return conTiempos(NextResponse.json(entrega, { headers: { ...NO_STORE, 'X-Usuario-Id': user.id } }), t)
   } catch {

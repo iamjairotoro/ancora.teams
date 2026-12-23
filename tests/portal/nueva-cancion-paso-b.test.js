@@ -102,7 +102,7 @@ correr(async () => {
     const p = N.payloadDatos(d); assert.ok(!('letra' in p) && !('publicada' in p), 'ni letra ni publicada'); assert.equal(p.tono_original, 'F'); assert.equal(p.bpm, 72); assert.equal(p.duracion_min, 419); assert.equal(p.traductor, null)
     assert.deepEqual(N.payloadNueva(d), { ...p, letra: null, publicada: false }, 'crear = los mismos datos + sin letra + borrador')
     assert.equal(N.subtituloEditor('F', 72), 'Tono F · 72 bpm · Editar datos'); assert.equal(N.subtituloEditor('', null), 'Editar datos'); assert.equal(N.subtituloEditor('Am', 0), 'Tono Am · Editar datos')
-    const v = leer('components/canciones/NuevaCancionMovil.tsx'); assert.match(v, /cancion\s*\n?\s*\? await supabase\.from\('songs'\)\.update\(payloadDatos\(d\)\)\.eq\('id', cancion\.id\)\.select\('\*'\)\.single\(\)\s*\n\s*: await supabase\.from\('songs'\)\.insert\(payloadNueva\(d\)\)/)
+    const v = leer('components/canciones/NuevaCancionMovil.tsx'); assert.match(v, /const r = cancion \? await guardarDatos\(\) : await crearCancion\(payloadDatos\(d\)\)/)
     const pn = leer('components/canciones/CancionesPanel.tsx')
     assert.match(pn, /const abrirEditorAcordes = \(c: Song\) => \{ setEditorAcordes\(c\); setEditorNueva\(esBorrador\(c\) && !\(c\.letra \|\| ''\)\.trim\(\)\) \}/, 'la versión «nueva» solo para un borrador sin letra')
     assert.match(pn, /onDatos: \(\) => \{ setDatosDe\(editorAcordes\); cerrarEditorAcordes\(\) \}/); assert.match(pn, /\{datosDe && <NuevaCancionMovil cancion=\{datosDe\}/) })

@@ -23,6 +23,12 @@ const valorValido = (k: string, v: unknown): boolean => {
   if (typeof v !== 'string' || v.length > 4000 || /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(v)) return false
   return k === 'nombre' ? !!v.trim() : k === 'tono_original' ? v !== '' && esTonoValido(v) : true
 }
+/** Los datos de una canción nueva: los mismos campos y las mismas reglas que al editarlos, con el título obligatorio. */
+export function validarNuevaFila(o: unknown): { ok: true; fila: FilaDatos } | { ok: false; campo: string } {
+  if (!esFila(o)) return { ok: false, campo: 'datos' }
+  for (const [k, v] of Object.entries(o)) if (!valorValido(k, v)) return { ok: false, campo: k }
+  return typeof o.nombre === 'string' ? { ok: true, fila: o as FilaDatos } : { ok: false, campo: 'nombre' }
+}
 /** Valida el cuerpo del POST: llaves de más, tipos o valores raros → { ok:false, campo }. */
 export function validarDatos(b: any): { ok: true; datos: CuerpoDatos } | { ok: false; campo: string } {
   if (!b || typeof b !== 'object' || Array.isArray(b) || !Object.keys(b).every(k => ['songId', 'antes', 'cambios', 'acordes'].includes(k))) return { ok: false, campo: 'cuerpo' }

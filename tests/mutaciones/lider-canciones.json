@@ -1,0 +1,218 @@
+[
+ {
+  "archivo": "lib/auth/authorize.ts",
+  "buscar": ".eq('is_leader', true)\n  if (tm",
+  "reemplazar": "\n  if (tm",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "cualquier integrante edita"
+ },
+ {
+  "archivo": "lib/auth/authorize.ts",
+  "buscar": ".eq('library_access', true).is('archived_at', null)",
+  "reemplazar": ".is('archived_at', null)",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "cualquier líder edita"
+ },
+ {
+  "archivo": "lib/auth/authorize.ts",
+  "buscar": ".eq('library_access', true).is('archived_at', null)",
+  "reemplazar": ".eq('library_access', true)",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "un equipo archivado sigue dando permiso"
+ },
+ {
+  "archivo": "lib/auth/authorize.ts",
+  "buscar": "!(await lideraConBiblioteca(admin, found.id, organizationId))) return a",
+  "reemplazar": "false) return a",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "no se comprueba el liderazgo"
+ },
+ {
+  "archivo": "lib/auth/authorize.ts",
+  "buscar": "if (tm.error) throw new Error('no se pudo leer team_members')",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "error de lectura no cierra (team_members)"
+ },
+ {
+  "archivo": "lib/auth/authorize.ts",
+  "buscar": "if (t.error) throw new Error('no se pudo leer teams')",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "error de lectura no cierra (teams)"
+ },
+ {
+  "archivo": "lib/admin/autorizarCancion.ts",
+  "buscar": "await requireLibraryEditor(estado.song.organization_id)",
+  "reemplazar": "await requireLibraryEditorDeLaSesion()",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "la organización sale de la sesión y no de la canción"
+ },
+ {
+  "archivo": "app/api/admin/canciones/route.ts",
+  "buscar": ".eq('organization_id', a.organizationId).is('archived_at', null)",
+  "reemplazar": ".is('archived_at', null)",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "la lista trae las de otra organización"
+ },
+ {
+  "archivo": "app/api/admin/canciones/route.ts",
+  "buscar": ".is('archived_at', null).order",
+  "reemplazar": ".order",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "la lista trae las archivadas"
+ },
+ {
+  "archivo": "app/api/admin/canciones/route.ts",
+  "buscar": "letra: null, publicada: false })",
+  "reemplazar": "letra: null, publicada: true })",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "nace publicada"
+ },
+ {
+  "archivo": "app/api/admin/canciones/route.ts",
+  "buscar": ".eq('id', id).eq('organization_id', a.organizationId)",
+  "reemplazar": ".eq('id', id)",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "el reintento toca otra organización"
+ },
+ {
+  "archivo": "app/api/admin/canciones/route.ts",
+  "buscar": "if (r.error?.code === '23505')",
+  "reemplazar": "if (false)",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "repetir no se distingue"
+ },
+ {
+  "archivo": "app/api/admin/canciones/publicar/route.ts",
+  "buscar": "if (!a.ok) return a.response",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "publicar sin permiso"
+ },
+ {
+  "archivo": "app/api/admin/canciones/caratula/route.ts",
+  "buscar": "if (!a.ok) return a.response",
+  "reemplazar": "if (!a.ok) return respuesta({ url: 'x' }, 200)",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "carátula sin permiso"
+ },
+ {
+  "archivo": "app/api/admin/canciones/caratula/route.ts",
+  "buscar": "if (!tipo) return",
+  "reemplazar": "if (!tipo && false) return",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "acepta cualquier archivo"
+ },
+ {
+  "archivo": "app/api/admin/canciones/caratula/route.ts",
+  "buscar": "if (f.size > MAX) return",
+  "reemplazar": "if (false) return",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "sin tope de tamaño"
+ },
+ {
+  "archivo": "lib/admin/datosCancion.ts",
+  "buscar": "return typeof o.nombre === 'string' ?",
+  "reemplazar": "return true ?",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "sin título"
+ },
+ {
+  "archivo": "components/canciones/CancionesPanel.tsx",
+  "buscar": "onEliminar={lider ? undefined : async",
+  "reemplazar": "onEliminar={async",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "el líder ve Eliminar"
+ },
+ {
+  "archivo": "components/canciones/CancionesPanel.tsx",
+  "buscar": "{!lider && <>",
+  "reemplazar": "{<>",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "el menú de la lista le muestra Archivar y Eliminar"
+ },
+ {
+  "archivo": "components/canciones/CancionesPanel.tsx",
+  "buscar": "isAdmin={isAdmin && !lider}",
+  "reemplazar": "isAdmin={isAdmin}",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "el líder ve botones de adjuntos"
+ },
+ {
+  "archivo": "app/home/canciones/page.tsx",
+  "buscar": "{listo && !negado && ",
+  "reemplazar": "{listo && ",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "sin permiso se ve la pantalla"
+ },
+ {
+  "archivo": "app/home/page.tsx",
+  "buscar": "detalle?.editaCanciones ? ",
+  "reemplazar": "true ? ",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "la entrada sale siempre"
+ },
+ {
+  "archivo": "components/canciones/CancionesPanel.tsx",
+  "buscar": "{!soloLeer && <button className=\"anc-rowMore\"",
+  "reemplazar": "{<button className=\"anc-rowMore\"",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "el líder puede quitar un archivo"
+ },
+ {
+  "archivo": "components/canciones/CancionesPanel.tsx",
+  "buscar": "{!soloLeer && <div style={{display:'flex',gap:8,marginTop:10}}>",
+  "reemplazar": "{<div style={{display:'flex',gap:8,marginTop:10}}>",
+  "pruebas": [
+   "tests/auth/lider-canciones.test.js"
+  ],
+  "nota": "el líder puede subir"
+ }
+]

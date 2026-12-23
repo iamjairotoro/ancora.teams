@@ -2582,3 +2582,13 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 - **Si otra persona guardó después** de abrir la hoja: 409, no se escribe nada y se ofrece ver las versiones de ahora.
 - **Con o sin SQL 069** funciona igual para la persona. Sin él, un corte a mitad se deshace desde el servidor (`deshacer`); con él, nunca queda a medias. No necesita cambios en el 069.
 - Ruta: `/api/admin/canciones/versiones` (GET y POST, `autorizarCancion`). Pruebas: `tests/auth/versiones-cancion.test.js`, mutaciones `version-anterior.json`.
+
+## Canciones — etapa 8, el líder edita canciones (rama `canciones-movil`, diciembre 2026)
+- **Quién:** administrador, o líder de un equipo ACTIVO con biblioteca (`teams.library_access`), en su organización. La misma regla que `can_manage_library_files` (036); no mira el nombre del equipo. `requireLibraryEditor` (lib/auth/authorize.ts), en todas las rutas de canciones. Si no se puede comprobar, 503.
+- **Qué puede:** crear, editar letra, acordes y datos, importar, reemplazar, volver a una versión y publicar. **No** puede archivar ni eliminar: no hay ruta para eso y la 063 solo se lo permite al administrador.
+- **Rutas nuevas:** `GET/POST /api/admin/canciones` (lista con borradores; crear), `/publicar` y `/caratula`. La organización sale de la sesión o de la canción. En el teléfono, crear, importar, datos, publicar y carátula ya no escriben desde el navegador, tampoco para el administrador. El escritorio sigue como estaba.
+- **Pantalla:** `/home/canciones`, solo teléfono, la misma de Canciones con `lider`. Se entra desde el Inicio del líder si `/api/lider/inicio` trae `editaCanciones`. En escritorio lleva a `/home`.
+- **Adjuntos del líder, solo lectura (sin decidir más):** el almacenamiento ya deja al líder subir, reemplazar y borrar archivos (036 y 062), pero la tabla `song_attachments` es solo del administrador (063). Subir desde el navegador dejaría un archivo suelto y quitar dejaría un adjunto roto, así que en su pantalla solo los abre. El permiso del almacenamiento sigue siendo más ancho que la tabla: conviene igualarlos cuando se decida.
+- **Setlist:** el líder no puede cambiarlo (`/api/service-blocks` es solo del administrador).
+- **Bucket `song-covers`:** la ruta nueva no necesita su política abierta de subida, pero el escritorio sí; cerrarla va con los pendientes de Storage.
+- Sin SQL. Pruebas: `tests/auth/lider-canciones.test.js`, mutaciones `lider-canciones.json`.

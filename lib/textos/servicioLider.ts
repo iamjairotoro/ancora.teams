@@ -20,6 +20,7 @@ export const TEXTOS_LIDER = {
   noSePudoCargarCuerpo: 'Revisa tu conexión e inténtalo de nuevo.',
   reintentar: 'Reintentar',
   sinAcceso: 'No tienes acceso a esta pantalla.',
+  sinAccesoCanciones: 'Tu equipo no tiene acceso para editar canciones.', errorCanciones: 'No se pudieron cargar las canciones. Revisa tu conexión.',
   volverAlHome: 'Volver a Inicio',
   verEquipo: 'Ver equipo',
   ocultarEquipo: 'Ocultar equipo',

@@ -1,4 +1,4 @@
-// Los DATOS de una canción (hoja «Datos» del teléfono). POST { songId, antes, cambios, acordes? }. Llave de servicio; la seguridad la da `autorizarCancion` (la organización sale de la canción; solo propietario y administrador).
+// Los DATOS de una canción (hoja «Datos» del teléfono). POST { songId, antes, cambios, acordes? }. Llave de servicio; la seguridad la da `autorizarCancion` (la organización sale de la canción; administrador o líder de un equipo activo con biblioteca).
 // 409 con `campo`: 'datos' = otra persona guardó antes (trae lo guardado ahora); 'acordes' = el tono cambia y hay que decir si se transportan los acordes o solo se corrige el tono. En ningún 4xx se escribe nada.
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'

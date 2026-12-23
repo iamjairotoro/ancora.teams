@@ -6,7 +6,7 @@ const path = require('path')
 let rpc = null, antesDeLeer = null                                               // la función de la base (o ninguna) y algo que ocurre justo antes de la N-ésima lectura de la canción
 stubs['@/lib/supabase/admin'] = { createAdminSupabase: () => ({ from: t => { if (t === 'songs' && antesDeLeer) antesDeLeer(); return from(t) }, ...(rpc ? { rpc } : {}) }) }
 const ORG = '00000000-0000-0000-0000-000000000001'
-stubs['@/lib/auth/authorize'] = { requireOrgAdmin: async () => ({ ok: true, email: 'a@b.test' }), requireOrgAdminDeLaSesion: async () => ({ ok: true, email: 'a@b.test', organizationId: ORG }) }
+stubs['@/lib/auth/authorize'] = { requireLibraryEditor: async () => ({ ok: true, email: 'a@b.test' }), requireLibraryEditorDeLaSesion: async () => ({ ok: true, email: 'a@b.test', organizationId: ORG }) }
 const { GET, POST } = require(resolver(path.join(RAIZ, 'app/api/admin/canciones/acordes/route')))
 const lib = n => require(path.join(RAIZ, 'lib', n + '.ts')), E = lib('editorAcordes'), X = lib('editorEscritorio'), P = require(path.join(RAIZ, 'lib/portal/acordesCancion.ts'))
 const U = i => `aaaaaaaa-0000-4000-8000-${String(i).padStart(12, '0')}`, clon = x => JSON.parse(JSON.stringify(x))

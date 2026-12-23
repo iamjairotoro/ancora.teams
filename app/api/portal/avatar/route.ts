@@ -6,19 +6,13 @@ import { MSG } from '@/lib/textos/mensajes'
 import { NextRequest } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { createAdminSupabase } from '@/lib/supabase/admin'
+import { tipoDeImagen } from '@/lib/tipoDeImagen'
 import { portalJson, requirePortalIdentity } from '@/lib/auth/requirePortalIdentity'
 
 export const dynamic = 'force-dynamic'
 
 const MAX_BYTES = 2 * 1024 * 1024
 const BUCKET = 'avatars'
-
-function sniff(b: Buffer): { ext: string; type: string } | null {
-  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { ext: 'jpg', type: 'image/jpeg' }
-  if (b.length >= 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return { ext: 'png', type: 'image/png' }
-  if (b.length >= 12 && b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP') return { ext: 'webp', type: 'image/webp' }
-  return null
-}
 
 export async function POST(req: NextRequest) {
   const auth = await requirePortalIdentity(req, { invitation: true })
@@ -33,7 +27,7 @@ export async function POST(req: NextRequest) {
   if (file.size > MAX_BYTES) return portalJson({ error: MSG.imagenMuyPesada }, 413)
   const bytes = Buffer.from(await file.arrayBuffer())
   if (bytes.length > MAX_BYTES) return portalJson({ error: MSG.imagenMuyPesada }, 413)
-  const kind = sniff(bytes)
+  const kind = tipoDeImagen(bytes)
   if (!kind) return portalJson({ error: 'Solo se aceptan imágenes JPG, PNG o WebP' }, 400)
 
   const admin = createAdminSupabase()
