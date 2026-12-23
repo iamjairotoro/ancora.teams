@@ -11,6 +11,7 @@ import { armarPortal, paraSesion } from '@/lib/portal/armarPortal'
 import { administracionDe, equiposDeLaPersona } from '@/lib/portal/perfil'
 import { actualizarPerfil } from '@/lib/portal/actualizarPerfil'
 import { cumpleanosDeEquipos } from '@/lib/portal/companeros'
+import { esPestanaVieja } from '@/lib/portal/versionPortal'
 import { conTiempos, crearTiempos, medir } from '@/lib/lider/timing'
 
 export const dynamic = 'force-dynamic'
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
 
   // Todo lo demás lo arma lib/portal/armarPortal.ts (el mismo armador del portal por enlace, en lote). Esta ruta devuelve todas las tarjetas, ensayos incluidos.
   const [datos, equipos, administracion, cumpleanos] = await Promise.all([
-    medir(t, 'armado', armarPortal(supabase, memberId, { conNominaSent: true })),
+    medir(t, 'armado', armarPortal(supabase, memberId, { conNominaSent: true, conToken: esPestanaVieja(req) })),
     medir(t, 'equipos', equiposDeLaPersona(supabase, memberId)),                         // «Mis equipos y posiciones» del Perfil
     medir(t, 'administracion', administracionDe(supabase, memberId, auth.identity.via)), // la fila «Administración»: solo con sesión de Google y con rol; si no, null
     medir(t, 'cumpleanos', cumpleanosDeEquipos(supabase, memberId)),                     // Inicio: cumpleaños de quienes comparten equipo (solo día y mes)

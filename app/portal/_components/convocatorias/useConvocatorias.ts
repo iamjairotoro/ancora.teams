@@ -1,7 +1,7 @@
 'use client'
 // Controlador de las acciones de una convocatoria en el portal (punto 52, commits 4 y 5): responder, «Declinar» una confirmada, «Aceptar aquí en su lugar»
 // y «Quitar mi confirmación». Un 410 («Esta convocatoria ya cerró», pasó el día del servicio) cierra la hoja, avisa y recarga: la pantalla pasa a «cerrada».
-// Lo usa CUALQUIER pantalla: le pasa sus entradas y cómo recargarse. Habla con /api/confirm-rsvp (por el token de la invitación) y con las rutas
+// Lo usa CUALQUIER pantalla: le pasa sus entradas y cómo recargarse. Habla con /api/confirm-rsvp y con las rutas
 // /api/portal/aceptar-aqui y /quitar-confirmacion (la persona la resuelve el servidor; aquí solo viaja el id de la convocatoria).
 import { useCallback, useRef, useState } from 'react'
 import { portalFetch } from '@/lib/portal/portalFetch'
@@ -67,10 +67,10 @@ export function useConvocatorias(o: {
   const enCurso = useRef(false)
 
   const responder = useCallback(async (entrada: EntradaConvocatoria, respuesta: 'si' | 'no'): Promise<boolean> => {
-    const token = entrada.invitation?.token
-    if (!token || enCurso.current) return false
+    const invitacion = entrada.invitation?.id
+    if (!invitacion || enCurso.current) return false
     enCurso.current = true; setOcupado(true); setErrorRespuesta(null)
-    const res = await fetch('/api/confirm-rsvp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, respuesta }) }).catch(() => null)
+    const res = await portalFetch(ultimo.current.token, '/api/confirm-rsvp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invitacion, respuesta }) }).catch(() => null)
     const data = res ? await res.json().catch(() => null) : null
     enCurso.current = false; setOcupado(false)
     if (res?.ok) {
@@ -84,6 +84,7 @@ export function useConvocatorias(o: {
       return false
     }
     if (res?.status === 410) { setAviso(TEXTO_CERRADA + '.'); await ultimo.current.recargar(); return false }
+    if (res?.status === 401) { setErrorRespuesta('Tu sesión venció. Recarga la página para entrar de nuevo.'); return false }
     setErrorRespuesta(typeof data?.error === 'string' && res && res.status < 500 ? data.error : 'No se pudo guardar tu respuesta. Intenta de nuevo.')
     return false
   }, [])
@@ -134,12 +135,11 @@ export function useConvocatorias(o: {
     if (h.tipo === 'confirmar') { setHoja(null); await responder(h.entrada, 'si'); return }      // la ventana avisó; la respuesta es la de siempre (un 409 abre «Aceptar aquí»)
     const id = h.entrada.invitation?.id
     if (h.tipo === 'cambiar' && !h.desdeId) { setHoja({ ...h, error: 'No se pudo identificar la convocatoria. Recarga la pantalla e intenta de nuevo.' }); return }
-    const token = h.entrada.invitation?.token
-    if (h.tipo === 'declinar' ? !token : !id) { setHoja({ ...h, error: 'No se pudo identificar la convocatoria. Recarga la pantalla e intenta de nuevo.' }); return }
+    if (!id) { setHoja({ ...h, error: 'No se pudo identificar la convocatoria. Recarga la pantalla e intenta de nuevo.' }); return }
     enCurso.current = true; setOcupado(true)
-    // «Declinar» es un «No puedo» normal: va por el mismo camino que responder (el token de la invitación). Las otras dos, por las rutas del portal.
+    // «Declinar» es un «No puedo» normal: va por el mismo camino que responder. Las otras dos, por las rutas del portal.
     const res = h.tipo === 'declinar'
-      ? await fetch('/api/confirm-rsvp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, respuesta: 'no' }) }).catch(() => null)
+      ? await portalFetch(ultimo.current.token, '/api/confirm-rsvp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invitacion: id, respuesta: 'no' }) }).catch(() => null)
       : h.tipo === 'cambiar'
         ? await portalFetch(ultimo.current.token, '/api/portal/cambiar-convocatoria', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ desde: h.desdeId, hacia: id }) }).catch(() => null)
         : await portalFetch(ultimo.current.token, h.tipo === 'aceptar-aqui' ? '/api/portal/aceptar-aqui' : '/api/portal/quitar-confirmacion',

@@ -56,7 +56,16 @@ export interface OpcionesArmado {
   conNominaSent?: boolean
   /** Trae las canciones de los ensayos con convocatoria aunque no estén confirmados (el portal por enlace siempre las mostró). */
   cancionesDeEnsayo?: boolean
+  /** SOLO para pestañas abiertas antes de este cambio (lib/portal/versionPortal.ts): su código responde con el token de cada convocatoria. El código actual responde por id y nunca lo recibe. */
+  conToken?: boolean
 }
+
+/** Lo que la pantalla usa de MI convocatoria, campo por campo: ni el token ni los datos del correo ni los avisos internos llegan al navegador. */
+const COLUMNAS_INVITACION = 'id, service_id, team_id, status, comentario, sent_at, needs_reassignment_confirm, declined_reason, superseded_by'
+const invitacionParaPantalla = (i: any, conToken: boolean) => ({
+  id: i.id, service_id: i.service_id, team_id: i.team_id ?? null, status: i.status, comentario: i.comentario ?? null, sent_at: i.sent_at,
+  needs_reassignment_confirm: i.needs_reassignment_confirm, declined_reason: i.declined_reason ?? null, superseded_by: i.superseded_by ?? null, ...(conToken ? { token: i.token } : {}),
+})
 
 // PostgREST corta cada respuesta en 1000 filas (el tope de Supabase): una lectura por lotes con muchos servicios se truncaría EN SILENCIO. Por eso los servicios
 // se leen en lotes de 10 (una consulta por lote, en paralelo: lo habitual es UN lote) y, si alguna respuesta llega justo al tope, ese lote se relee servicio por
@@ -89,12 +98,12 @@ export async function armarPortal(admin: SupabaseClient, memberId: string, o: Op
     admin.from('services').select('*').order('fecha', { ascending: true }),
     // Mis asignaciones (con el nombre y el equipo de su posición, por id) y MIS invitaciones (una por servicio y equipo; los ensayos no llevan equipo).
     admin.from('banda_assignments').select('posicion, service_id, team_position:team_positions(name, team_id, teams(name))').eq('member_id', memberId),
-    admin.from('invitations').select('*, team:teams(id, name, color)').eq('member_id', memberId),
+    admin.from('invitations').select(`${COLUMNAS_INVITACION}${o.conToken ? ', token' : ''}, team:teams(id, name, color)`).eq('member_id', memberId),
   ])
 
   // Un servicio se queda en las listas hasta el cierre de su convocatoria (fin del DÍA en America/Santiago), no hasta su hora de fin: lib/convocatoriaCerrada.ts.
   const vigentes = (allSvcs || []).filter((s: any) => !convocatoriaCerrada(s.fecha))
-  const invs = misInvitaciones || [], asignaciones = bandaPropia || []
+  const invs = (misInvitaciones || []) as any[], asignaciones = bandaPropia || []
 
   // 1) Las tarjetas de cada servicio (puro): UNA por equipo que me convocó (lib/portal/convocatorias.ts).
   const armados = vigentes.map((service: any) => {
@@ -160,7 +169,7 @@ export async function armarPortal(admin: SupabaseClient, memberId: string, o: Op
         servicios.push({ esEnsayo: a.esEnsayo, asignado: a.asignado, entrada: { service: a.service, team: null, reemplazadaPor: null, posiciones: [], invitation: null, banda: [], setlist: [], ...(o.conNominaSent ? { nominaSent } : {}) } })
         continue
       }
-      const { team: _t, ...invitation } = e.invitation as any
+      const invitation = invitacionParaPantalla(e.invitation, !!o.conToken)
       const canSeeDetails = invitation.status === 'confirmado'
       servicios.push({
         esEnsayo: a.esEnsayo, asignado: a.asignado,
@@ -196,7 +205,7 @@ export function paraEnlace(d: DatosPortal) {
     const e = s.entrada, i = e.invitation
     return {
       service: e.service, team: e.team, reemplazadaPor: e.reemplazadaPor, cerrada: e.cerrada, posiciones: e.posiciones,
-      invitation: { id: i.id, status: i.status, comentario: i.comentario, token: i.token, sent_at: i.sent_at, needs_reassignment_confirm: i.needs_reassignment_confirm, declined_reason: i.declined_reason ?? null },
+      invitation: { id: i.id, status: i.status, comentario: i.comentario, ...(i.token ? { token: i.token } : {}), sent_at: i.sent_at, needs_reassignment_confirm: i.needs_reassignment_confirm, declined_reason: i.declined_reason ?? null },
       setlist: e.setlist, banda: e.banda, vacantes: e.vacantes, cronograma: e.cronograma,
     }
   }).sort(porFecha)
@@ -204,7 +213,7 @@ export function paraEnlace(d: DatosPortal) {
     const e = s.entrada, i = e.invitation
     return {
       service: e.service, posiciones: [] as string[],
-      invitation: { status: i.status, comentario: i.comentario, token: i.token, sent_at: i.sent_at },
+      invitation: { id: i.id, status: i.status, comentario: i.comentario, ...(i.token ? { token: i.token } : {}), sent_at: i.sent_at },
       cerrada: e.cerrada,
       // las canciones del ensayo, estén o no confirmadas (así lo mostró siempre el portal por enlace)
       setlist: (d.bloquesDeEnsayo.get(e.service.id) || []).filter((b: any) => b.tipo === 'cancion').map((b: any) => ({ orden: b.orden, song: b.song ? { nombre: b.song.nombre, artista: b.song.artista } : null })),

@@ -5,7 +5,6 @@ export interface EquipoTarjeta { id: string; name: string; color: string | null 
 export interface InvitacionConvocatoria {
   id?: string
   status: string
-  token: string
   sent_at?: string | null
   needs_reassignment_confirm?: boolean
   declined_reason?: string | null

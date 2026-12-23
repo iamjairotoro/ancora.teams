@@ -27,12 +27,25 @@ export type RsvpResult =
 // credencial de esta ruta); la función además comprueba que la invitación sea de esa persona.
 export async function applyRsvp(admin: SupabaseClient, token: unknown, respuesta: unknown, comentario: unknown): Promise<RsvpResult> {
   if (!isToken(token)) return { status: 'invalid', error: 'Invitación no válida' }
+  return responder(admin, respuesta, comentario, () => admin.from('invitations').select('id, member_id, sent_at').eq('token', token).maybeSingle())
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Responder por el ID de la convocatoria. `memberId` es la persona IDENTIFICADA por el servidor (requirePortalIdentity), nunca un dato de la petición: una convocatoria de otra persona, o que no existe, es el mismo «no encontrada». */
+export async function applyRsvpPorId(admin: SupabaseClient, memberId: string, invitacion: unknown, respuesta: unknown, comentario: unknown): Promise<RsvpResult> {
+  if (typeof invitacion !== 'string' || !UUID.test(invitacion)) return { status: 'invalid', error: 'Convocatoria no válida' }
+  return responder(admin, respuesta, comentario, () => admin.from('invitations').select('id, member_id, sent_at').eq('id', invitacion).eq('member_id', memberId).maybeSingle())
+}
+
+async function responder(admin: SupabaseClient, respuesta: unknown, comentario: unknown, buscar: () => PromiseLike<{ data: any; error?: unknown }>): Promise<RsvpResult> {
   if (respuesta !== 'si' && respuesta !== 'no') return { status: 'invalid', error: MSG.respuestaNoValida }
   if (comentario != null && typeof comentario !== 'string') return { status: 'invalid', error: 'Comentario no válido' }
   const note = typeof comentario === 'string' ? comentario.trim() : ''
   if (note.length > COMMENT_MAX) return { status: 'invalid', error: `El comentario es demasiado largo (máximo ${COMMENT_MAX} caracteres)` }
 
-  const { data: inv } = await admin.from('invitations').select('id, member_id, sent_at').eq('token', token).maybeSingle()
+  const { data: inv, error: errBuscar } = await buscar()
+  if (errBuscar) return { status: 'error' }
   if (!inv) return { status: 'not-found' }
   // No dejar responder una convocatoria que el admin todavía no envió explícitamente.
   if (!inv.sent_at) return { status: 'not-sent' }

@@ -9,7 +9,7 @@ exports.MOCK = `(() => {
   const dow = iso => (new Date(iso + 'T12:00:00Z').getUTCDay() + 6) % 7
   const sv = (id, n, extra = {}) => ({ id, fecha: diaChile(n), tipo: 'servicio', titulo: 'Servicio Ancora — x', hora_inicio: '10:00:00', hora_fin: '14:00:00', lugar: 'Templo', ...extra })
   const tA = { id: 'tA', name: 'Alabanza', color: 'rosa' }, tM = { id: 'tM', name: 'Montaje', color: 'turquesa' }, tP = { id: 'tP', name: 'Producción', color: 'cobalto' }
-  const inv = (id, status, extra = {}) => ({ id, status, token: 't' + id, sent_at: '2026-01-01', needs_reassignment_confirm: false, declined_reason: null, ...extra })
+  const inv = (id, status, extra = {}) => ({ id, status, sent_at: '2026-01-01', needs_reassignment_confirm: false, declined_reason: null, ...extra })
   const tarjeta = (s, team, i, pos) => ({ service: s, team, posiciones: pos, invitation: i, reemplazadaPor: null, cerrada: false, banda: [], setlist: [], nominaSent: true })
   const b = (id, n, ap, pos, sec, so, po, est, team = tA) => ({ member_id: id, member: { nombre: n, apellido: ap, avatar_url: null }, posicion: pos, teamId: team.id, teamName: team.name, teamColor: team.color, seccion: sec, seccionOrden: so, posOrden: po, estado: est })
   const bandaS2 = [b('m1', 'Claudia', 'Ruiz', 'Voz', 'Voces', 0, 0, 'confirmo'), b('m5', 'Manuel', 'Burgos', 'Voz', 'Voces', 0, 1, 'sin-confirmar'), b('m6', 'pepe', 'diaz', 'Coro', 'Voces', 0, 2, 'sin-confirmar'), b('m7', 'Ana', 'Contreras', 'Guitarra eléctrica', 'Banda', 1, 0, 'confirmo'), b('m8', 'Jairo', 'Toro', 'Bass', 'Banda', 1, 1, 'confirmo'), b('m9', 'Luis', 'Mora', 'Cámara', 'Cámaras', 5, 0, 'confirmo', tM), b('m10', 'Eva', 'Sol', 'Luces', 'Cámaras', 5, 1, 'sin-confirmar', tM)]
@@ -39,7 +39,7 @@ exports.MOCK = `(() => {
     const u = typeof input === 'string' ? input : (input.url || String(input)), m = ((init && init.method) || 'GET').toUpperCase()
     // «Confirmo» / «No puedo» (con la regla de la base 037c): confirmar declina las PENDIENTES del mismo servicio que chocan, con motivo «conflict» y el equipo por el que se declinaron
     if (u.startsWith('/api/confirm-rsvp') && m === 'POST') {
-      const b = JSON.parse(init.body), e = servicios.find(x => x.invitation && x.invitation.token === b.token)
+      const b = JSON.parse(init.body), e = servicios.find(x => x.invitation && x.invitation.id === b.invitacion)
       if (!e) return j({ error: 'Invitación no encontrada' }, 404)
       if (b.respuesta === 'si') { e.invitation = { ...e.invitation, status: 'confirmado', declined_reason: null }; e.reemplazadaPor = null
         servicios.filter(x => x !== e && x.service.id === e.service.id && x.invitation && x.invitation.status === 'pendiente').forEach(x => { x.invitation = { ...x.invitation, status: 'declinado', declined_reason: 'conflict' }; x.reemplazadaPor = { id: e.team.id, name: e.team.name } }) }

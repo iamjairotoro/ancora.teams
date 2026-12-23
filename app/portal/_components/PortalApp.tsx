@@ -8,6 +8,7 @@ import { useEffect, useState, useCallback, useRef, useMemo, useDeferredValue } f
 import { useRouter } from 'next/navigation'
 import { Home, Music, ClipboardList, MessageCircle, User } from 'lucide-react'
 import { useDarkMode } from '@/lib/useDarkMode'
+import { MARCA_VERSION } from '@/lib/portal/versionPortal'
 import { portalFetch } from '@/lib/portal/portalFetch'
 import PortalStatusFade from './PortalStatusFade'
 import PortalBarraSuperior from './PortalBarraSuperior'
@@ -180,7 +181,7 @@ export default function PortalApp({ token }: { token: string | null }) {
     // Los bloqueos de fecha no dependen de /me ni de las canciones: salen AL MISMO TIEMPO que la agenda (antes esperaban en serie hasta el final, ~un tercio del arranque). Nunca lanza (cargarBloqueos atrapa sus fallos); se espera al final, igual que antes.
     const bloqueosListos = soloAgenda ? null : cargarBloqueos()
     const [portalRes, svcsRes] = await Promise.all([
-      isMe ? fetch('/api/portal/me', { cache: 'no-store' }) : fetch(`/api/member-portal?token=${token}`),
+      isMe ? fetch(`/api/portal/me?${MARCA_VERSION}`, { cache: 'no-store' }) : fetch(`/api/member-portal?token=${token}&${MARCA_VERSION}`, { cache: 'no-store' }),
       soloAgenda ? Promise.resolve(null) : portalFetch(token,'/api/all-services'),
     ])
     // Sesión caída (enlace revocado o vencido): /portal vuelve a decidir qué mostrar.

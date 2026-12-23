@@ -285,7 +285,6 @@ export interface Invitation {
   team_id?: string | null        // el equipo que convoca (punto 52); null en los ensayos
   member?: Member
   service?: Service
-  token: string
   status: 'pendiente'|'confirmado'|'declinado'
   comentario?: string
   sent_at?: string

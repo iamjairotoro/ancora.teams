@@ -21,6 +21,7 @@
      asumida a propósito: la vista de admin ya hereda setlist/nómina,
      pero al músico le sigue llegando como invitación separada.
    ════════════════════════════════════════════════════════════════════════ */
+import { COLUMNAS_INVITACION_ADMIN } from '@/lib/admin/columnasInvitacion'
 import { textoFalloDeEnvio, textoSinConexionDeEnvio } from '@/lib/textos/correo'
 import { contar } from '@/lib/textos/plural'
 import { useState, useEffect, useCallback } from 'react'
@@ -84,8 +85,8 @@ export default function EnsayoPanel({ ensayo, members: allMembers, darkMode, C }
   },[ensayo.parent_service_id])
 
   const loadInvitations = useCallback(async ()=>{
-    const { data } = await supabase.from('invitations').select('*, member:members(*)').eq('service_id', ensayo.id)
-    setInvitations(data||[])
+    const { data } = await supabase.from('invitations').select(`${COLUMNAS_INVITACION_ADMIN}, member:members(*)`).eq('service_id', ensayo.id)
+    setInvitations((data||[]) as any[])
   },[ensayo.id])
 
   useEffect(()=>{ loadInherited() },[loadInherited])

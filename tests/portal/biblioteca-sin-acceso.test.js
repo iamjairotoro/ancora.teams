@@ -45,6 +45,6 @@ correr(async () => {
   await prueba('tampoco se ensancha lo que ve el enlace: la invitación sigue recortada (sin member_id ni datos del correo)', async () => {
     mundo(); estado.acceso = true; const r = (await llamar('mp')).body
     for (const e of r.services) assert.deepEqual(Object.keys(e.invitation).sort(), ['comentario', 'declined_reason', 'id', 'needs_reassignment_confirm', 'sent_at', 'status', 'token'])
-    for (const e of r.ensayos) assert.deepEqual(Object.keys(e.invitation).sort(), ['comentario', 'sent_at', 'status', 'token']) })
+    for (const e of r.ensayos) assert.deepEqual(Object.keys(e.invitation).sort(), ['comentario', 'id', 'sent_at', 'status', 'token']) })
   terminar()
 })

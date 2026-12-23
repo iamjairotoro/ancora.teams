@@ -36,6 +36,7 @@ import { useDarkMode } from '@/lib/useDarkMode'
 import { DEFAULT_ORGANIZATION_ID, ADMIN_MENU_ITEMS } from '@/lib/constants'
 import { applyScheduleTemplate, applyChecklistTemplate, applyOrderTemplate } from '@/lib/toolTemplates'
 import { useAuthGate } from '@/lib/AuthGateContext'
+import { COLUMNAS_INVITACION_ADMIN } from '@/lib/admin/columnasInvitacion'
 import { useMemoriaMovil } from '@/lib/cache/memoriaMovil'
 import { etiquetaDeModo } from '@/lib/modo'
 import MenuAdminMovil from '@/components/admin-movil/MenuAdminMovil'
@@ -414,12 +415,12 @@ function AdminPageInner() {
     const [bl, ba, inv, slots] = await Promise.all([
       supabase.from('service_blocks').select('*, song:songs(*), lead:members(nombre)').eq('service_id',svc.id).order('orden'),
       supabase.from('banda_assignments').select('*,member:members(*),team_position:team_positions(name,team_id)').eq('service_id',svc.id),
-      supabase.from('invitations').select('*,member:members(*)').eq('service_id',svc.id),
+      supabase.from('invitations').select(`${COLUMNAS_INVITACION_ADMIN},member:members(*)`).eq('service_id',svc.id),
       supabase.from('service_position_slots').select('*').eq('service_id',svc.id),
     ])
     setBlocks(bl.data||[])
     setBandaItems(ba.data||[])
-    setInvitations(inv.data||[])
+    setInvitations((inv.data||[]) as any[])
     setSlotsNeeded(slots.data||[])
     const cargadas = new Map<string,string|null>((inv.data||[]).map((i:any)=>[i.id, i.team_id ?? null]))
     const faltan = Array.from(new Set<string>((inv.data||[]).map((i:any)=>i.superseded_by).filter((id:any)=>id && !cargadas.has(id))))
