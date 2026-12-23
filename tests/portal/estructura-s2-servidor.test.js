@@ -103,7 +103,7 @@ correr(async () => {
     const leido = await G.leerEstado(m.admin, SONG); assert.ok(leido, 'se pudo leer')
     assert.deepEqual(G.estructuraGuardada(leido), X.compactar(enviada), 'las seguidas con repeat y las no seguidas como entradas separadas')
     const carga = G.construirCarga(leido); assert.deepEqual(carga.estructuraGuardada, X.compactar(enviada)); assert.equal(carga.arregloPropio, true)
-    const nombres = E.estructura(TEXTO5).secciones.map(s => s.nombre); assert.deepEqual(X.desdeEntradas(carga.estructuraGuardada, nombres), X.desdeEntradas(enviada, nombres), 'y la pantalla la expande en círculos') })
+    const O = require(path.join(RAIZ, 'lib/ordenPartes.ts')); assert.deepEqual(O.lugaresDe(O.conGuardado(E.docVacio(TEXTO5), carga.estructuraGuardada)), enviada.flatMap(x => Array(x.repeat).fill(x.indice)), 'y la pantalla la expande en círculos') })
 
   await prueba('estructuraGuardada: null sin arreglo (o raro o que no apunta a ninguna sección); salta lo que apunta a otra cosa o a una sección dada de baja; un repeat raro cuenta 1', () => {
     const secs = [sec('s1', 'V1', 'VERSO 1', 0), sec('s2', 'C', 'CORO', 1), sec('s3', '__B', 'BAJA', 2)]

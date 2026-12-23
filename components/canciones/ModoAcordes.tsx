@@ -3,21 +3,24 @@
 // Un interludio es una línea de solo acordes que va al final de una sección (se agrega con «+ Línea de acordes»). Todo cambio sale por `onCambio` con un documento nuevo; aquí no se guarda nada. Las reglas (dónde va, a dónde avanza, qué se mueve) están en lib/editorAcordesMovil.ts.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { mostrarAcorde, type Acorde } from '@/lib/acordes'
-import { acordeEn, anchoDeEspacio, conAnchoDeEspacio, ESPACIO_MAXIMO, ESPACIOS_EN_COMPAS, esEspacio, lineasDeCompas, nuevoEspacio, esNota, quitarLineaCompas, estructura, finDeSeccion, INSTRUMENTAL, type Documento } from '@/lib/editorAcordes'
+import { acordeEn, anchoDeEspacio, conAnchoDeEspacio, ESPACIO_MAXIMO, ESPACIOS_EN_COMPAS, esEspacio, lineasDeCompas, nuevoEspacio, esNota, quitarLineaCompas, estructura, finDeSeccion, partesDeDocumento, INSTRUMENTAL, type Documento } from '@/lib/editorAcordes'
 import { acordeEnCompas, agregarPieza, cambiarObjetivo, cambiarPieza, dondeEsta, elegirAntes, elegirDespues, letrasDe, limpia, llevarA, llevarAntes, moverObjetivo, moverPiezaObjetivo, nombreHablado, orillas, palabraDe, palabrasDe, piezasDe, ponerYAvanzar, quitarObjetivo, quitarPieza, saltar, selTrasCambio, selValida, tocarPalabra, type Paso, type Rastro, type Sel } from '@/lib/editorAcordesMovil'
 import { confirmarAcorde } from '@/lib/editorLetraMovil'
 import { TEXTOS_EDITOR as T } from '@/lib/textos/editorAcordes'
-import { TEXTOS_NUEVA } from '@/lib/nuevaCancion'
 import LineaConAcordes from './LineaConAcordes'
 import BarraAcordes from './BarraAcordes'
 import LetrasGrandes from './LetrasGrandes'
-import MenuSeccion from './MenuSeccion'
+import RepeticionParte from './RepeticionParte'
+import { copiarAcordes, fuenteDeAcordes, fueraDelOrden, lugaresDe } from '@/lib/ordenPartes'
+import { etiquetaDeParte } from './nueva/SelectorParte'
+import { TEXTOS_PARTES } from '@/lib/textos/partesCancion'
+import pt from './partes-editor.module.css'
 import LineaPdf from './importar/LineaPdf'
 import type { Original } from '@/lib/importar/cancionPdf'
 import im from './importar/importar-cancion.module.css'
 import ui from './editor-cancion-movil.module.css'
 
-type Props = { doc: Documento; tono: string; notacion?: 'american' | 'number'; onCambio: (d: Documento, aviso?: string) => void; usos?: number[]; pedido?: { sel: Sel; n: number } | null; onSel?: (s: Sel) => void; rastro?: MutableRefObject<Rastro>; pdf?: { linea: (Original[] | null)[]; aprobadas: boolean[]; onAprobar: (seccion: number) => void } }      // `pedido`: el lugar que se pide elegir (al volver del modo Letra o al ir a un acorde por revisar); `onSel` y `rastro` lo recuerdan mientras se está en Letra. `usos`: cuántas veces aparece cada parte en la estructura; con más de una se avisa que su letra se escribe una sola vez
+type Props = { doc: Documento; tono: string; notacion?: 'american' | 'number'; onCambio: (d: Documento, aviso?: string) => void; onParte: (lugar: number) => void; onIr: (lugar: number) => void; onMostrar: (parte: number) => void; pedido?: { sel: Sel; n: number } | null; onSel?: (s: Sel) => void; rastro?: MutableRefObject<Rastro>; pdf?: { linea: (Original[] | null)[]; aprobadas: boolean[]; onAprobar: (seccion: number) => void } }      // `pedido`: el lugar que se pide elegir (al volver del modo Letra o al ir a un acorde por revisar); `onSel` y `rastro` lo recuerdan mientras se está en Letra. Las partes salen en el orden que ve el músico (`doc.orden`): el primer lugar de cada una se edita y los demás la repiten. `onParte`: la hoja de ese lugar; `onIr`: ir a un lugar; `onMostrar`: agregar al orden una parte que el músico no ve
 
 /** El trozo de palabra que se quiso tocar cuando el dedo cayó entre dos o en el margen: el más cercano, primero por fila. null = a la derecha del final de la línea. */
 function trozoCercano(linea: HTMLElement, x: number, y: number): number | null {
@@ -28,12 +31,12 @@ function trozoCercano(linea: HTMLElement, x: number, y: number): number | null {
 }
 
 // `pdf`: solo al revisar una importación. Por cada línea del documento, cómo estaba en el PDF; y por cada parte, si ya se aprobó.
-export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio, usos, pedido, onSel, rastro: rastroDeFuera, pdf }: Props) {
+export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio, onParte, onIr, onMostrar, pedido, onSel, rastro: rastroDeFuera, pdf }: Props) {
   const [sel, setSel] = useState<Sel>(() => selValida(doc, pedido?.sel ?? null))
   const [letras, setLetras] = useState(false)                    // las letras grandes de la palabra elegida, en el sitio de la barra
-  const [menu, setMenu] = useState<number | null>(null)          // la sección cuyo menú (cambiar tipo, renumerar, borrar) está abierto
   const raiz = useRef<HTMLDivElement>(null)
   const est = useMemo(() => estructura(doc.texto), [doc.texto])
+  const lugares = lugaresDe(doc), nombres = useMemo(() => partesDeDocumento(doc.texto).map(p => p.nombre), [doc.texto])
   const letra = (a: Acorde) => mostrarAcorde(a, tono, notacion)
   const hayLetra = est.secciones.some(s => s.lineas.length)
 
@@ -135,12 +138,17 @@ export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio
   return (
     <div ref={raiz}>
       <div className={ui.hoja}>
-        {est.secciones.map((sec, k) => {
-          const fin = finDeSeccion(doc, k)
+        {lugares.concat(fueraDelOrden(doc)).map((k, i) => {
+          const sec = est.secciones[k], lugar = i < lugares.length ? i : null, nombre = nombres[k] || TEXTOS_PARTES.sinNombre, veces = lugares.filter(x => x === k).length
+          if (!sec) return null
+          if (lugar !== null && lugares.indexOf(k) < lugar) return <RepeticionParte key={`r${i}`} doc={doc} parte={k} lugar={lugar} nombre={nombre} tono={tono} notacion={notacion} conAcordes onParte={() => { elegir(null); onParte(lugar) }} onIr={() => onIr(lugares.indexOf(k))} />
+          const fin = finDeSeccion(doc, k), fuente = fuenteDeAcordes(doc, k)
           return (
-            <section key={k} className={ui.sec}>
-              {sec.nombre && <button type="button" className={ui.secNombre} aria-haspopup="dialog" onClick={() => { elegir(null); setMenu(k) }}>{sec.nombre} <span aria-hidden="true">▾</span></button>}
-              {sec.nombre && (usos?.[k] ?? 0) > 1 && <p className={ui.usos} role="note">{TEXTOS_NUEVA.usosDeLaLetra(usos![k])}</p>}
+            <section key={k} className={ui.sec} data-lugar={lugar ?? undefined}>
+              {lugar !== null ? <button type="button" className={ui.secNombre} aria-haspopup="dialog" onClick={() => { elegir(null); onParte(lugar) }}>{nombre} <span aria-hidden="true">▾</span></button>
+                : <div className={pt.fuera} role="note"><b>{nombre}</b><span>{TEXTOS_PARTES.fuera}</span><button type="button" onClick={() => onMostrar(k)}>{TEXTOS_PARTES.mostrar}</button></div>}
+              {veces > 1 && <p className={ui.usos} role="note">{T.parteRepetida(veces)}</p>}
+              {fuente !== null && <button type="button" className={ui.agregar} data-copiar="" onClick={() => { const r = copiarAcordes(doc, fuente, k); if (r) { elegir(null); onCambio(r.doc, TEXTOS_PARTES.copiados(r.puestos, r.dudosos, r.sobran)) } }}>{TEXTOS_PARTES.copiarAcordes(etiquetaDeParte(nombres[fuente]))}</button>}
               {sec.lineas.map(i => {
                 const l = est.lineas[i]
                 if (l.txt.trim() === INSTRUMENTAL) return <div key={i} data-linea={i}>{pdf?.linea[i] && <LineaPdf originales={pdf.linea[i]!} />}<p className={ui.fijo}>{T.letraInstrumental}</p>{fila(l.fin)}</div>
@@ -179,7 +187,6 @@ export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio
         })}
       </div>
       <p className={ui.ayuda}>{T.ayudaAcordes}</p>
-      {menu !== null && est.secciones[menu] && <MenuSeccion doc={doc} seccion={menu} onCambio={onCambio} onCerrar={() => setMenu(null)} />}
       <div aria-hidden="true" className={letras ? ui.huecoLetras : ui.huecoBarra} />
       {barra}
     </div>

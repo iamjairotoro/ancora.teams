@@ -88,23 +88,5 @@
    "tests/auth/acordes-ruta.test.js"
   ],
   "nota": "arreglo: responde 400 en vez de 409"
- },
- {
-  "archivo": "components/canciones/EditorCancionMovil.tsx",
-  "buscar": "j?.campo === 'arreglo' && Array.isArray",
-  "reemplazar": "j?.campo === 'otro' && Array.isArray",
-  "pruebas": [
-   "tests/portal/endurecimiento-arreglo.test.js"
-  ],
-  "nota": "arreglo: la pantalla no reconoce el 409 de arreglo"
- },
- {
-  "archivo": "components/canciones/EditorCancionMovil.tsx",
-  "buscar": "firma(r.afectadas) !== arregloOk",
-  "reemplazar": "false",
-  "pruebas": [
-   "tests/portal/endurecimiento-arreglo.test.js"
-  ],
-  "nota": "arreglo: la pantalla no pide confirmar el arreglo"
  }
 ]

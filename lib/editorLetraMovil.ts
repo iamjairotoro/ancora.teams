@@ -7,7 +7,7 @@
 // Un acorde sin lugar claro va a su posición más probable con la marca `rev` («por revisar»). Ningún acorde se pierde al escribir. Si más de la mitad de la línea es otra letra, todo lo que se dedujo por parecido queda por revisar.
 //
 // Los espacios que sostienen un acorde ANTES de la línea (o después) no se le muestran a la persona: `sangria` y `cola` se guardan aparte y vuelven a su sitio.
-import { aplicarEdicion, diffTexto, estructura, INSTRUMENTAL, moverPartes, tipoDeNombre, type Ancla, type Documento, type Historial, type Interludio, type LineaDoc, type Quitados } from './editorAcordes'
+import { aplicarEdicion, diffTexto, estructura, INSTRUMENTAL, marcasTras, tipoDeNombre, type Ancla, type Documento, type Historial, type Interludio, type LineaDoc, type Quitados } from './editorAcordes'
 import { looksLikeHeader } from './parseLyrics'
 
 export const TOPE_LINEA = 400      // el mismo límite del guardado (LIMITES.texto)
@@ -253,8 +253,8 @@ function componer(ed: Edicion, valor: string, origen: number[]): { doc: Document
   const delta = pre.length + texto.length + post.length - (fin - ini), previo = (at: number) => at < ini || alFinal
   const anclas = [...base.anclas.filter(a => previo(a.at)), ...puestas.map(a => ({ ...a, at: ini + pre.length + a.at })), ...base.anclas.filter(a => !previo(a.at) && (nueva || a.at > fin)).map(a => ({ ...a, at: a.at + delta }))]
   const interludios: Interludio[] = base.interludios.map(x => (previo(x.at) ? x : { ...x, at: x.at + delta }))
-  const queda = T.slice(0, ini) + pre + texto + post + T.slice(fin), partes = moverPartes(base, { s: ini, e: fin, t: pre + texto + post }, queda)
-  const r = sanear({ texto: queda, anclas: anclas.sort((a, b) => a.at - b.at), interludios, ...(partes ? { partes } : {}) })
+  const queda = T.slice(0, ini) + pre + texto + post + T.slice(fin)
+  const r = sanear({ texto: queda, anclas: anclas.sort((a, b) => a.at - b.at), interludios, ...marcasTras(base, { s: ini, e: fin, t: pre + texto + post }, queda) })
   return { doc: JSON.stringify(r.doc) === JSON.stringify(base) ? base : r.doc, virtual: false, quitados: r.quitados }
 }
 
@@ -308,8 +308,8 @@ export function quitarLinea(doc: Documento, linea: number): { doc: Documento; qu
   const s = l.fin < T.length ? l.ini : Math.max(0, l.ini - 1), e = l.fin < T.length ? l.fin + 1 : l.fin, menos = e - s, q = { acordes: 0, interludios: 0 }
   const anclas = doc.anclas.flatMap(a => { if (a.at >= l.ini && a.at <= l.fin) { q.acordes++; return [] } return [a.at > l.fin ? { ...a, at: a.at - menos } : a] })
   const interludios = doc.interludios.flatMap(x => { if (x.at !== l.fin) return [x.at > l.fin ? { ...x, at: x.at - menos } : x]; if (conPrevia) return [{ ...x, at: previa.fin }]; q.interludios++; return [] })
-  const queda = T.slice(0, s) + T.slice(e), partes = moverPartes(doc, { s, e, t: '' }, queda)
-  const r = sanear({ texto: queda, anclas, interludios, ...(partes ? { partes } : {}) })
+  const queda = T.slice(0, s) + T.slice(e)
+  const r = sanear({ texto: queda, anclas, interludios, ...marcasTras(doc, { s, e, t: '' }, queda) })
   return { doc: r.doc, quitados: { acordes: q.acordes + r.quitados.acordes, interludios: q.interludios + r.quitados.interludios } }
 }
 /** ¿Se puede juntar con la de arriba? No con el nombre de la parte, con «(instrumental)» ni si hay una línea de acordes en medio. */

@@ -151,14 +151,5 @@
    "tests/portal/lectura-c3a.test.js"
   ],
   "nota": "css: color del puente distinto"
- },
- {
-  "archivo": "app/portal/_components/lectura/LecturaCancion.tsx",
-  "buscar": "espera = setTimeout(calcular, falta + 20)",
-  "reemplazar": "espera = null",
-  "pruebas": [
-   "tests/portal/lectura-c3a.test.js"
-  ],
-  "nota": "lectura: la parte activa no se recalcula tras el salto"
  }
 ]

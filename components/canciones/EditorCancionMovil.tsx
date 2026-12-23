@@ -3,19 +3,24 @@
 // El documento, su historial (Deshacer/Rehacer) y la regla de posición de los acordes están en lib/editorAcordes.ts; aquí solo la pantalla.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Redo2, Undo2 } from 'lucide-react'
-import { agregarParte, aSecciones, conPartes, nombreDeTipo, deshacer, desdeSecciones, docVacio, nuevoHistorial, puedeDeshacer, puedeRehacer, registrar, rehacer, TIPOS_SECCION, type Documento, type Historial, type TipoSeccion } from '@/lib/editorAcordes'
+import { aSecciones, conPartes, deshacer, desdeSecciones, docVacio, nuevoHistorial, puedeDeshacer, puedeRehacer, registrar, rehacer, renumerarVersos, tipoDeNombre, TIPOS_MOVIL, type Documento, type Historial, type TipoSeccion } from '@/lib/editorAcordes'
 import { elegirLugar, type Rastro, type Sel } from '@/lib/editorAcordesMovil'
-import { porRevisar, registrarLinea, siguientePorRevisar } from '@/lib/editorLetraMovil'
+import { encabezadoSolo, porRevisar, registrarLinea, siguientePorRevisar } from '@/lib/editorLetraMovil'
 import { TONOS } from '@/lib/tonos'
 import { conIdentidad } from '@/lib/identidadPartes'
-import { resumenDeCambios, type ActualGuardado, type Afectada, type Resumen } from '@/lib/resumenGuardado'
+import { resumenDeCambios, type ActualGuardado, type Resumen } from '@/lib/resumenGuardado'
 import { TEXTOS_EDITOR as T, mensajeDeGuardado } from '@/lib/textos/editorAcordes'
 import { TEXTOS_NUEVA, subtituloEditor } from '@/lib/nuevaCancion'
 import { parteDe } from '@/lib/partesCancion'
-import { estructura, parteAlcanzada, partesDeDocumento } from '@/lib/editorAcordes'
-import { etiquetaDeParte, HojaAgregarParte, HojaRenombrarParte, TarjetaEmpieza, type ParteReusable } from './nueva/SelectorParte'
+import { estructura, parteDeCaret } from '@/lib/editorAcordes'
+import { aClaves, aEntradasDeLugares, agregar, conGuardado, desdeClaves, duplicar, heredarOrden, lugaresDe, mostrarParte, mover, nombrar, nombresDe, quitarLugar, quitarParte, repetir, sinVacias, type Movida } from '@/lib/ordenPartes'
+import { claveDeParte } from '@/lib/arregloCancion'
+import { MAX_PASOS } from '@/lib/estructuraCancion'
+import { lineaActiva, toqueDeTira } from '@/lib/parteActiva'
+import { TEXTOS_PARTES as TP } from '@/lib/textos/partesCancion'
+import HojaNombreParte from './nueva/HojaNombreParte'
+import { etiquetaDeParte, HojaAgregarParte, TarjetaEmpieza, type ParteReusable } from './nueva/SelectorParte'
 import MenuParte from './nueva/MenuParte'
-import { agregarReferencia, clavesDeLasPartes, desdeEntradas, esPorDefecto, estructuraParaGuardar, estructuraPorDefecto, eliminarSeccion, MAX_PASOS, moverReferencia, normalizar, parteDeReferencia, pasoActivo, puedeQuitar, quitarReferencia, renombrarSeccion, repetidas, repetirAqui, type Estructura } from '@/lib/estructuraCancion'
 import TiraPartes, { type ParteTira } from './lectura/TiraPartes'
 import coloresUi from './lectura/partes.module.css'
 import { useUsuarioId } from '@/lib/AuthGateContext'
@@ -29,7 +34,7 @@ import { useEdicionLetra } from './useEdicionLetra'
 import le from './modo-letra.module.css'
 import ui from './editor-cancion-movil.module.css'
 
-type Cargado = { arregloPropio?: boolean; estructuraGuardada?: { indice: number; repeat: number }[] | null; tono: string; letra: string; origen: 'formato2' | 'pendiente' | 'formato1' | 'ninguno'; secciones: any[][] | null; sinConvertir: number; huella: string; guardadas?: { ids?: string[]; letra: string; secciones: any[][] | null; nSecciones: number; sinConvertir: number } | null; actual?: ActualGuardado }
+type Cargado = { arregloPropio?: boolean; estructuraGuardada?: { indice: number; repeat: number }[] | null; tono: string; letra: string; origen: 'formato2' | 'pendiente' | 'formato1' | 'ninguno'; secciones: any[][] | null; sinConvertir: number; huella: string; ordenHuella?: string; guardadas?: { ids?: string[]; letra: string; secciones: any[][] | null; nSecciones: number; sinConvertir: number } | null; actual?: ActualGuardado }
 // `nueva` (opcional): el editor de una canción NUEVA (paso B de «Nueva canción»): cabecera «‹ Datos» con «Tono · bpm · Editar datos», tarjeta «Empieza por una parte» mientras no hay texto y hoja «Agregar parte». Sin ella, el editor es el de siempre.
 type Props = { songId: string; titulo: string; onCerrar: () => void; onGuardado: () => void; nueva?: { bpm: number | null; tono?: string | null; onDatos: () => void }
   /** La canción todavía es un borrador (o aún no existe): al guardar se elige «Publicar» o «Guardar borrador». */
@@ -38,7 +43,8 @@ type Props = { songId: string; titulo: string; onCerrar: () => void; onGuardado:
   importado?: { inicial: Revision; onCambio: (c: Contenido) => void; onGuardar: (c: Contenido, publicar: boolean) => Promise<string | null> } }
 type Contenido = Pick<Revision, 'doc' | 'propia' | 'revisadas'>
 
-const firma = (a: Afectada[]) => a.map(x => `${x.codigo}:${x.motivo}`).join('|')
+/** Sobre qué se editó: la letra y los acordes guardados, y el orden. */
+const baseDe = (c: Cargado): string => (c.ordenHuella ? `${c.huella}.${c.ordenHuella}` : c.huella)
 
 export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardado, nueva, borrador = false, importado }: Props) {
   const uid = useRef<string | null>(null)      // el borrador es de ESTA persona (la clave lleva su id): sin sesión lista no hay borrador
@@ -54,16 +60,15 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   const [conflicto, setConflicto] = useState(false)
   const [modo, setModo] = useState<'texto' | 'acordes'>('acordes')            // un solo modo a la vez: Acordes (carril y panel) o Texto (teclado y encabezados)
   const [notacion, setNotacion] = useState<'american' | 'number'>('american')   // solo cómo se ven los acordes (ABC o 123); no se guarda
-  const [dialogo, setDialogo] = useState<null | { tipo: 'salir' } | { tipo: 'eliminar'; k: number; nombre: string; n: number } | { tipo: 'tono'; a: string } | { tipo: 'guardar'; resumen: Resumen } | { tipo: 'revisar'; n: number; conArreglo: boolean } | { tipo: 'salida'; n: number; conArreglo: boolean }>(null)
-  const [arregloOk, setArregloOk] = useState<string | null>(null)          // las secciones del arreglo cuyo cambio ya se confirmó (su firma)
+  const [dialogo, setDialogo] = useState<null | { tipo: 'salir' } | { tipo: 'eliminar'; k: number; nombre: string } | { tipo: 'repetida'; lugar: number; k: number; n: number } | { tipo: 'tono'; a: string } | { tipo: 'guardar'; resumen: Resumen } | { tipo: 'revisar'; n: number } | { tipo: 'salida'; n: number }>(null)
   const [quitados, setQuitados] = useState<string | null>(null)
   const [guardadasCargadas, setGuardadasCargadas] = useState(false)
-  const [renombrando, setRenombrando] = useState<number | null>(null)   // la hoja «Renombrar parte» (solo canción nueva): el índice de la PARTE en el texto
-  const [agregando, setAgregando] = useState(false)           // la hoja «Agregar a la estructura» (solo canción nueva)
-  const [menuPaso, setMenuPaso] = useState<number | null>(null)   // el menú del círculo (solo canción nueva): el lugar (paso) de la estructura
-  const [propia, setPropia] = useState<Estructura | null>(null)    // la estructura propia (solo canción nueva): null = la de por defecto (cada parte una vez, en el orden del texto); vive aquí hasta Guardar
-  const [pasoSel, setPasoSel] = useState(0)                         // el último círculo de la tira que se tocó (una parte repetida tiene varios círculos)
-  const [activaSec, setActivaSec] = useState(0)                // la parte activa de la tira (solo canción nueva): donde está el cursor o lo último que se tocó
+  // Las partes (etapa 6): el orden vive en el documento (`doc.orden`), así que cada acción es UN paso de Deshacer con su letra, sus acordes y su lugar.
+  const [lugar, setLugar] = useState(0)                              // el lugar activo de la tira: donde se está escribiendo, lo último que se tocó o lo que se está viendo
+  const [menu, setMenu] = useState<number | null>(null)              // la hoja de un lugar
+  const [nombrando, setNombrando] = useState<number | null>(null)    // la hoja «Nombre de la parte»: el índice de la parte en el texto
+  const [agregando, setAgregando] = useState(false)                  // la hoja «Agregar a la estructura»
+  const [tocado] = useState(() => toqueDeTira(() => cuerpoEl()?.scrollTop ?? 0)), irTras = useRef<number | null>(null), partePuesta = useRef<number | null>(null)
   const [recuperado, setRecuperado] = useState(false)               // se restauró un borrador al abrir: aviso «Recuperamos tu borrador. Descartar»
   const [borradorAjeno, setBorradorAjeno] = useState<Borrador | null>(null)   // hay un borrador, pero la canción cambió en el servidor desde entonces: la persona elige (mientras tanto no se guarda ningún borrador nuevo)
   const cerrado = useRef(false), flushRef = useRef<(() => void) | null>(null)
@@ -106,17 +111,6 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
     if (at === null) return
     if (modo === 'texto') cambiarModo('acordes', at); else setPedido(p => ({ sel: elegirLugar(doc, at), n: (p?.n ?? 0) + 1 }))
   }
-  // Los cambios de texto que también cambian la estructura (eliminar o renombrar una sección): Deshacer y Rehacer del texto restauran también la estructura de ese momento.
-  const cambiosEst = useRef<{ antes: Documento; despues: Documento; propiaAntes: Estructura | null; propiaDespues: Estructura | null }[]>([])
-  const docPrevio = useRef(doc)
-  useLayoutEffect(() => {
-    const previo = docPrevio.current; docPrevio.current = doc
-    if (previo === doc) return
-    for (const c of cambiosEst.current) {
-      if (previo === c.despues && doc === c.antes) { setPropia(c.propiaAntes); return }
-      if (previo === c.antes && doc === c.despues) { setPropia(c.propiaDespues); return }
-    }
-  }, [doc])
   useTecladoPantalla(raizRef)      // con el teclado abierto, la pantalla entera ocupa justo la zona visible (también si Safari desplazó la vista): la fila de encabezados y «Acordes» quedan pegadas sobre el teclado
 
   // Revisar una importación: lo leído del PDF ya viene hecho, sin pedir nada al servidor.
@@ -124,7 +118,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   const [revisadas, setRevisadas] = useState<string[]>(importado?.inicial.revisadas ?? [])
   const cargar = useCallback(async () => {
     const i = imp.current?.inicial
-    if (i) { setCarga({ tono: i.tono, letra: '', origen: 'ninguno', secciones: null, sinConvertir: 0, huella: '' }); setHist(nuevoHistorial(i.doc)); setTono(i.tono); setPropia(i.propia); setInicial({ doc: i.doc, tono: i.tono }); setEstado('listo'); return }
+    if (i) { setCarga({ tono: i.tono, letra: '', origen: 'ninguno', secciones: null, sinConvertir: 0, huella: '' }); const di = i.doc.orden ? i.doc : desdeClaves(i.doc, i.propia); setHist(nuevoHistorial(di)); setTono(i.tono); setInicial({ doc: di, tono: i.tono }); setEstado('listo'); return }
     flushRef.current?.()      // lo escrito hasta ahora queda en el borrador ANTES de releer del servidor (p. ej. «Reintentar» tras un conflicto): si la canción cambió, la persona elige y no pierde nada
     setEstado('cargando'); setError(null); setConflicto(false); setRecuperado(false); setBorradorAjeno(null)
     try {
@@ -133,11 +127,11 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
       if (!j?.cancion) { setEstado('error'); return }
       const c = j.cancion as Cargado
       const d = c.secciones ? desdeSecciones(c.letra, c.secciones) : null
-      const doc0 = d ? conPartes(d, (c.actual?.secciones ?? []).map(s => s.id)) : { ...docVacio(c.letra), partes: [] }      // cada parte con la identidad de su fila; si la letra no corresponde a lo guardado, ninguna
-      setCarga(c); setHist(nuevoHistorial(doc0)); setTono(c.tono); setInicial({ doc: doc0, tono: c.tono }); setModo(c.letra.trim() ? 'acordes' : 'texto'); setQuitados(null); setGuardadasCargadas(false); setConfirmado(false); setArregloOk(null); setPropia(null); setPasoSel(0); cambiosEst.current = []; setRenombrando(null)
-      const b = leerBorrador(almacenLocal(), uid.current, songId), dec = decidirBorrador(b, { doc: doc0, tono: c.tono, huella: c.huella ?? null })
+      const doc0 = d ? conGuardado(conPartes(d, (c.actual?.secciones ?? []).map(s => s.id)), c.estructuraGuardada) : { ...docVacio(c.letra), partes: [] }      // cada parte con la identidad de su fila; si la letra no corresponde a lo guardado, ninguna
+      setCarga(c); setHist(nuevoHistorial(doc0)); setTono(c.tono); setInicial({ doc: doc0, tono: c.tono }); setModo(c.letra.trim() ? 'acordes' : 'texto'); setQuitados(null); setGuardadasCargadas(false); setConfirmado(false); setLugar(0); setMenu(null); setNombrando(null)
+      const crudo = leerBorrador(almacenLocal(), uid.current, songId), b = crudo && !crudo.o ? { ...crudo, doc: crudo.propia ? desdeClaves(crudo.doc, crudo.propia) : heredarOrden(crudo.doc, doc0) } : crudo, dec = decidirBorrador(b, { doc: doc0, tono: c.tono, huella: crudo && !crudo.o ? c.huella ?? null : baseDe(c) })
       if (dec === 'ninguno') borrarBorrador(almacenLocal(), uid.current, songId)
-      else if (dec === 'restaurar' && b) { setHist(registrar(nuevoHistorial(doc0), b.doc)); setTono(b.tono); setPropia(b.propia); setModo(b.doc.texto.trim() ? 'acordes' : 'texto'); setRecuperado(true) }      // Deshacer vuelve a lo guardado
+      else if (dec === 'restaurar' && b) { setHist(registrar(nuevoHistorial(doc0), b.doc)); setTono(b.tono); setModo(b.doc.texto.trim() ? 'acordes' : 'texto'); setRecuperado(true) }      // Deshacer vuelve a lo guardado
       else if (dec === 'conflicto') setBorradorAjeno(b)
       setAviso(c.sinConvertir > 0 ? T.avisoSinConvertir : c.secciones && !d ? T.avisoAcordesAntiguos : c.origen === 'pendiente' && d ? T.avisoPendiente : null)
       setEstado('listo')
@@ -145,16 +139,16 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   }, [songId])
   useEffect(() => { void cargar() }, [cargar])
 
-  const sucio = useMemo(() => !!inicial && hayCambios({ ...inicial, propia: null }, { doc, tono, propia: propia as string[] | null }), [inicial, doc, tono, propia])
+  const sucio = useMemo(() => !!inicial && hayCambios({ ...inicial, propia: null }, { doc, tono, propia: null }), [inicial, doc, tono])
   // Borrador automático (lib/borradorCancion.ts): con un pequeño retraso al escribir y al ocultarse la página. Nunca toca el servidor.
-  const vivo = useRef({ sucio, doc, tono, propia, revisadas, huella: carga?.huella ?? null, pausa: !!borradorAjeno })
-  vivo.current = { sucio, doc, tono, propia, revisadas, huella: carga?.huella ?? null, pausa: !!borradorAjeno }
+  const vivo = useRef({ sucio, doc, tono, revisadas, huella: carga ? baseDe(carga) : null, pausa: !!borradorAjeno })
+  vivo.current = { sucio, doc, tono, revisadas, huella: carga ? baseDe(carga) : null, pausa: !!borradorAjeno }
   const flush = useCallback(() => {
     const v = vivo.current
     if (cerrado.current) return
-    if (imp.current) { if (v.huella !== null) imp.current.onCambio({ doc: v.doc, propia: v.propia as string[] | null, revisadas: v.revisadas }); return }
+    if (imp.current) { if (v.huella !== null) imp.current.onCambio({ doc: v.doc, propia: aClaves(v.doc), revisadas: v.revisadas }); return }
     if (v.pausa || !v.sucio) return
-    guardarBorrador(almacenLocal(), uid.current, { v: 1, songId, doc: v.doc, tono: v.tono, propia: v.propia as string[] | null, en: Date.now(), base: v.huella })
+    guardarBorrador(almacenLocal(), uid.current, { v: 1, songId, doc: v.doc, tono: v.tono, propia: null, en: Date.now(), base: v.huella })
   }, [songId])
   flushRef.current = flush
   useEffect(() => {
@@ -162,14 +156,14 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
     if (imp.current) { const t = setTimeout(flush, RETRASO_BORRADOR_MS); return () => clearTimeout(t) }
     if (!sucio) { borrarBorrador(almacenLocal(), uid.current, songId); return }
     const t = setTimeout(flush, RETRASO_BORRADOR_MS); return () => clearTimeout(t)
-  }, [doc, tono, propia, revisadas, sucio, estado, borradorAjeno, flush, songId])
+  }, [doc, tono, revisadas, sucio, estado, borradorAjeno, flush, songId])
   useEffect(() => {
     const oculta = () => { if (document.visibilityState === 'hidden') flush() }
     document.addEventListener('visibilitychange', oculta); window.addEventListener('pagehide', flush)
     return () => { document.removeEventListener('visibilitychange', oculta); window.removeEventListener('pagehide', flush); flush() }      // y al desmontarse sin haber guardado ni descartado
   }, [flush])
-  const descartarBorrador = () => { borrarBorrador(almacenLocal(), uid.current, songId); setRecuperado(false); if (inicial) { setHist(nuevoHistorial(inicial.doc)); setTono(inicial.tono); setPropia(null) } }
-  const usarBorrador = () => { const b = borradorAjeno; if (!b) return; setHist(registrar(nuevoHistorial(inicial?.doc ?? docVacio()), b.doc)); setTono(b.tono); setPropia(b.propia); setBorradorAjeno(null); setRecuperado(true) }
+  const descartarBorrador = () => { borrarBorrador(almacenLocal(), uid.current, songId); setRecuperado(false); if (inicial) { setHist(nuevoHistorial(inicial.doc)); setTono(inicial.tono) } }
+  const usarBorrador = () => { const b = borradorAjeno; if (!b) return; setHist(registrar(nuevoHistorial(inicial?.doc ?? docVacio()), b.doc)); setTono(b.tono); setBorradorAjeno(null); setRecuperado(true) }
   const usarGuardado = () => { borrarBorrador(almacenLocal(), uid.current, songId); setBorradorAjeno(null) }
   useEffect(() => {
     if (!sucio || imp.current) return      // una importación ya está guardada en el teléfono
@@ -182,13 +176,17 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
     const g = carga?.guardadas
     if (!g) return
     const d = g.secciones ? desdeSecciones(g.letra, g.secciones) : null
-    setHist(h => registrar(h, conPartes(d ?? docVacio(g.letra), g.ids ?? []))); setGuardadasCargadas(true); setQuitados(null); setError(null); setModo('acordes')
+    const entero = conPartes(d ?? docVacio(g.letra), g.ids ?? []); setHist(h => registrar(h, g.ids?.length === carga?.actual?.secciones.length ? conGuardado(entero, carga?.estructuraGuardada) : entero)); setGuardadasCargadas(true); setQuitados(null); setError(null); setModo('acordes')
   }
   const avisarQuitados = (q: { acordes: number; interludios: number }) =>
     setQuitados([q.acordes ? T.quitados(q.acordes) : '', q.interludios ? T.quitadosInterludios(q.interludios) : ''].filter(Boolean).join(' · ') || null)
 
   // El nombre de una parte, desde la barra del modo Letra: en la línea abierta (con numeración automática) o al final. El teclado no se cierra: los botones no le quitan el foco al campo.
-  const insertarSeccion = (tipo: TipoSeccion) => { setQuitados(null); setError(letra.parte(tipo) ? null : TEXTOS_NUEVA.limiteSecciones) }
+  const insertarSeccion = (tipo: TipoSeccion) => {
+    const a = letra.abierta
+    if (!a || (a.virtual && encabezadoSolo(estructura(doc.texto), lugares[lugar]))) { elegirParte(tipo); return }      // sin una línea abierta, la parte nueva va justo después de la activa
+    setQuitados(null); const caret = letra.parte(tipo); setError(caret !== null ? null : TEXTOS_NUEVA.limiteSecciones)
+    if (tipo === 'interludio' || tipo === 'instrumental') partePuesta.current = caret }      // sin cursor que lo diga: la parte recién puesta es la activa, y la siguiente va detrás de ella
 
   const alDeshacer = () => { setHist(deshacer); setQuitados(null) }, alRehacer = () => { setHist(rehacer); setQuitados(null) }
 
@@ -203,103 +201,72 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   const volverADatos = () => { flush(); cerrado.current = true; salirDe() }      // en una importación no se pierde nada: lo revisado queda en el teléfono
   const cancelar = () => (sucio ? setDialogo({ tipo: 'salir' }) : salir())
   const vacioNueva = !!nueva && !doc.texto.trim()      // canción nueva sin nada escrito: tarjeta «Empieza por una parte»
-  // Agrega la parte al final del documento y pasa al texto, con el cursor listo para escribir su letra.
-  // «Volver a usar»: una referencia más, al final de la estructura, a una parte que ya existe (sin crear sección ni letra); la nueva aparición queda activa y el cuerpo va a su parte.
-  const reusarParte = (clave: string) => {
-    setAgregando(false)
-    const r = agregarReferencia(pasos, clave, nombresPartes)
-    if (!r) { setError(TEXTOS_NUEVA.limiteEstructura); return }
-    guardarPasos(r); setError(null); setPasoSel(r.length - 1); irASeccion(Math.max(0, parteDeReferencia(r, nombresPartes, r.length - 1)))
-  }
-  const elegirParte = (tipo: TipoSeccion) => {
-    const r = agregarParte(doc, tipo)
-    setAgregando(false)
-    if (!r) { setError(TEXTOS_NUEVA.limiteSecciones); return }
-    setHist(h => registrar(h, r.doc)); setQuitados(null); setError(null); setModo('texto'); setActivaSec(Math.max(0, partesDeDocumento(r.doc.texto).length - 1)); letra.empezar(r.doc, r.caret, tipo)
-  }
-
-  // La tira es la ESTRUCTURA de la canción (canción nueva): un círculo por aparición, en orden. Una parte puede aparecer varias veces (borde punteado desde la segunda); su letra se escribe una sola vez. Por defecto: cada parte una vez, en el orden del texto.
-  // Con arreglo propio guardado la estructura es la guardada y solo se lee. Tocar un círculo lleva a su parte; el «+» abre «Agregar parte».
-  const nombresPartes = useMemo(() => (nueva ? partesDeDocumento(doc.texto).map(p => p.nombre) : []), [nueva, doc.texto])
-  // En una canción ya guardada, cuántas veces usa el arreglo cada parte (por su nombre: sigue valiendo si se agregan o quitan otras).
-  const usosGuardados = useMemo(() => {
-    if (nueva || !carga?.estructuraGuardada || !inicial) return []
-    const antes = clavesDeLasPartes(partesDeDocumento(inicial.doc.texto).map(p => p.nombre)), n = new Map<string, number>()
-    carga.estructuraGuardada.forEach(x => { const k = antes[x.indice]; if (k !== undefined) n.set(k, (n.get(k) ?? 0) + x.repeat) })
-    return clavesDeLasPartes(partesDeDocumento(doc.texto).map(p => p.nombre)).map(k => n.get(k) ?? 1)
-  }, [nueva, carga, inicial, doc.texto])
-  const pasos: Estructura = useMemo(() => {
-    if (!nueva) return []
-    if (carga?.arregloPropio) { const g = carga.estructuraGuardada, d = g?.length ? desdeEntradas(g, nombresPartes) : []; return d.length ? normalizar(d, nombresPartes) : estructuraPorDefecto(nombresPartes) }
-    return propia ? normalizar(propia, nombresPartes) : estructuraPorDefecto(nombresPartes)
-  }, [nueva, carga, propia, nombresPartes])
-  const propiaDe = (e: Estructura, nombres: string[]): Estructura | null => (esPorDefecto(e, nombres) ? null : e)
-  const guardarPasos = (e: Estructura) => setPropia(propiaDe(e, nombresPartes))       // la estructura de por defecto no se guarda como propia: sigue al texto
-  const usosPorParte = useMemo(() => nombresPartes.map((_, i) => pasos.filter((_, k) => parteDeReferencia(pasos, nombresPartes, k) === i).length), [pasos, nombresPartes])
-  const reusables: ParteReusable[] = useMemo(() => { const claves = clavesDeLasPartes(nombresPartes); return nombresPartes.map((nombre, i) => { const x = parteDe('', nombre); return { clave: claves[i], abrev: x.abrev || '·', color: x.clave, etiqueta: nombre ? etiquetaDeParte(nombre) : TEXTOS_NUEVA.parteSinNombre } }) }, [nombresPartes])
-  const hayRepetidas = useMemo(() => repetidas(pasos).some(Boolean), [pasos])
-  const partesTira: ParteTira[] = useMemo(() => {
-    const rep = repetidas(pasos)
-    return pasos.map((_, k) => { const i = parteDeReferencia(pasos, nombresPartes, k), nombre = nombresPartes[i], x = parteDe('', nombre), n = nombre || TEXTOS_NUEVA.parteSinNombre; return { abrev: x.abrev || '·', clave: x.clave, nombre: n, repeat: 1, repetida: rep[k], etiqueta: TEXTOS_NUEVA.lugarEnEstructura(n, k + 1, pasos.length) } })
-  }, [pasos, nombresPartes])
+  // ── las partes ── La tira es el orden que ve el músico: un círculo por lugar; una parte que se repite lleva borde punteado desde su segundo lugar.
+  const lugares = useMemo(() => lugaresDe(doc), [doc]), nombres = useMemo(() => nombresDe(doc), [doc]), vecesDe = (k: number) => lugares.filter(x => x === k).length
+  const nombreVisto = (k: number | undefined) => (k !== undefined && nombres[k] ? etiquetaDeParte(nombres[k]) : TP.sinNombre)
+  const activo = Math.min(lugar, Math.max(0, lugares.length - 1))
+  const partesTira: ParteTira[] = useMemo(() => lugares.map((k, i) => { const x = parteDe('', nombres[k]), n = nombreVisto(k); return { abrev: x.abrev || '·', clave: x.clave, nombre: n, repeat: 1, repetida: lugares.indexOf(k) < i, etiqueta: TEXTOS_NUEVA.lugarEnEstructura(n, i + 1, lugares.length) } }), [lugares, nombres])      // eslint-disable-line react-hooks/exhaustive-deps
+  const reusables: ParteReusable[] = useMemo(() => nombres.map((n, k) => { const x = parteDe('', n); return { clave: claveDeParte(nombres, k), abrev: x.abrev || '·', color: x.clave, etiqueta: nombreVisto(k) } }), [nombres])      // eslint-disable-line react-hooks/exhaustive-deps
   const cuerpoEl = () => raizRef.current?.querySelector<HTMLElement>('[class*="_cuerpo__"]') ?? null
-  const toqueSec = useRef<number | null>(null)      // la última parte tocada en la tira: al FINAL del desplazamiento manda ella (una parte del final no puede llegar arriba y, sin esto, dejaría de ser la activa y su segundo toque no abriría el menú); al alejarse del final vuelve la regla normal
-  const irAPaso = (k: number) => { setPasoSel(k); irASeccion(Math.max(0, parteDeReferencia(pasos, nombresPartes, k))) }
-  // Las acciones del menú del círculo sobre la estructura (nunca tocan el texto). «Repetir aquí» y «Quitar» cierran el menú (el círculo nuevo queda activo); «Mover» lo deja abierto para poder moverlo varios lugares.
-  const alRepetirAqui = (k: number) => { const r = repetirAqui(pasos, k); setMenuPaso(null); if (!r) { setError(TEXTOS_NUEVA.limiteEstructura); return } guardarPasos(r); setError(null); setPasoSel(k + 1) }
-  const alMover = (k: number, d: -1 | 1) => { const r = moverReferencia(pasos, k, d); if (!r) return; guardarPasos(r); setPasoSel(k + d); setMenuPaso(k + d) }
-  const alQuitar = (k: number) => { const r = quitarReferencia(pasos, k); setMenuPaso(null); if (!r) return; guardarPasos(r); setPasoSel(Math.min(k, r.length - 1)) }
-  // «Eliminar sección»: pide confirmar; al confirmar borra el texto de la sección (letra y acordes) y todas sus referencias en la estructura, y deja las demás en su lugar (aunque cambie el número de las partes que se llaman igual). Se puede deshacer antes de guardar.
-  const pedirEliminar = (k: number) => { const i = parteDeReferencia(pasos, nombresPartes, k); setMenuPaso(null); if (i < 0) return; setDialogo({ tipo: 'eliminar', k: i, nombre: partesTira[k]?.nombre ?? '', n: usosPorParte[i] ?? 1 }) }
-  const confirmarEliminar = (i: number) => {
-    setDialogo(null)
-    const r = eliminarSeccion(doc, pasos, i); if (!r) return
-    const propiaDespues = propiaDe(r.estructura, r.nombres)
-    cambiosEst.current.push({ antes: doc, despues: r.doc, propiaAntes: propia, propiaDespues })
-    setHist(h => registrar(h, r.doc)); avisarQuitados(r.quitados); setError(null); setPropia(propiaDespues); setPasoSel(p => Math.min(p, Math.max(0, r.estructura.length - 1))); setActivaSec(a => Math.min(a, Math.max(0, r.nombres.length - 1)))
+  /** Una acción sobre las partes: un solo paso de Deshacer; el lugar donde quedó pasa a ser el activo y se lleva a la vista. */
+  const aplicar = (m: Movida | null, aviso: string | null = null) => {
+    if (!m) return false
+    letra.cerrar(); setHist(h => registrar(h, m.doc)); setQuitados(aviso); setError(null); setLugar(m.lugar); tocado.current = m.lugar; irTras.current = m.lugar
+    return true
   }
-  // «Renombrar»: la hoja de tipos; elegir uno cambia el encabezado de esa sección (numeración de siempre) y remapea la estructura para que cada referencia conserve su lugar. Se puede deshacer, como eliminar.
-  const pedirRenombrar = (k: number) => { const i = parteDeReferencia(pasos, nombresPartes, k); setMenuPaso(null); if (i >= 0) setRenombrando(i) }
-  const confirmarRenombrar = (i: number, tipo: TipoSeccion) => {
-    setRenombrando(null)
-    const r = renombrarSeccion(doc, pasos, i, tipo); if (!r) return
-    const propiaDespues = propiaDe(r.estructura, r.nombres)
-    cambiosEst.current.push({ antes: doc, despues: r.doc, propiaAntes: propia, propiaDespues })
-    setHist(h => registrar(h, r.doc)); setQuitados(null); setError(null); setPropia(propiaDespues)
-  }
-  const alMenu = (k: number) => { setPasoSel(k); setActivaSec(Math.max(0, parteDeReferencia(pasos, nombresPartes, k))); setMenuPaso(k) }
-  const irASeccion = (i: number) => {
-    setActivaSec(i); toqueSec.current = i
+  const irALugar = (i: number) => {
+    setLugar(i); tocado.current = i
     const reducido = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     letra.cerrar(); if (document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur()      // la parte tocada manda: el cursor de otra línea no la devuelve
-    cuerpoEl()?.querySelectorAll('section[class*="_sec__"]')[i]?.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' })
+    cuerpoEl()?.querySelector(`[data-lugar="${i}"]`)?.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' })
   }
-  // La parte activa sigue a la línea donde está el cursor (modo Letra) o a lo que se está viendo (la última parte cuyo borde de arriba ya llegó a la zona de arriba del cuerpo).
+  useLayoutEffect(() => {
+    const p = partePuesta.current, i = p !== null ? lugares.indexOf(parteDeCaret(doc.texto, p)) : irTras.current
+    irTras.current = null; partePuesta.current = null; if (i !== null && i >= 0) irALugar(i)
+  }, [doc])      // eslint-disable-line react-hooks/exhaustive-deps
+  // «Agregar»: una parte nueva o una que ya existe, justo después de la activa.
+  const reusarParte = (clave: string) => { setAgregando(false); if (!aplicar(repetir(doc, lugares.length ? activo : -1, nombres.findIndex((_, k) => claveDeParte(nombres, k) === clave)))) setError(TEXTOS_NUEVA.limiteEstructura) }
+  const elegirParte = (tipo: TipoSeccion) => {
+    const m = agregar(doc, tipo, lugares.length ? activo : -1)
+    setAgregando(false)
+    if (!m) { setError(TEXTOS_NUEVA.limiteSecciones); return }
+    aplicar(m); setModo('texto'); if (tipo !== 'interludio' && tipo !== 'instrumental') irTras.current = null; letra.empezar(m.doc, m.caret, tipo)
+  }
+  const pedirQuitar = (i: number) => {
+    const k = lugares[i], n = vecesDe(k); setMenu(null)
+    if (partesTira[i].repetida) aplicar(quitarLugar(doc, i), TP.repeticionQuitada(nombreVisto(k)))
+    else setDialogo(n > 1 ? { tipo: 'repetida', lugar: i, k, n } : { tipo: 'eliminar', k, nombre: nombreVisto(k) })
+  }
+  const confirmarQuitar = (k: number) => { const n = nombreVisto(k), m = quitarParte(doc, k); setDialogo(null); if (m) aplicar(m, T.seccionBorrada(n, m.quitados.acordes, m.quitados.interludios)) }
+  const confirmarNombre = (k: number, d: Documento | null) => { setNombrando(null); if (d && d !== doc) aplicar({ doc: d, lugar: activo }) }
+  // El lugar activo sigue a la línea donde está el cursor o a lo que se está viendo. Tocar un círculo manda hasta que la persona se desplaza por su cuenta: las últimas partes no pueden subir hasta arriba.
+  const vacio = !doc.texto.trim()
   useEffect(() => {
-    if (!nueva || estado !== 'listo' || vacioNueva) return
+    if (estado !== 'listo' || vacio) return
     const c = cuerpoEl(); if (!c) return
     let raf = 0
-    toqueSec.current = null
     const calcular = () => {
       raf = 0
-      const alFinal = c.scrollTop >= c.scrollHeight - c.clientHeight - 2
-      if (!alFinal) toqueSec.current = null
-      const secs = Array.from(c.querySelectorAll('section[class*="_sec__"]')), conCursor = secs.findIndex(x => document.activeElement instanceof HTMLTextAreaElement && x.contains(document.activeElement))
-      if (conCursor >= 0) { setActivaSec(conCursor); return }
-      const arriba = c.getBoundingClientRect().top, calculada = parteAlcanzada(secs.map(x => x.getBoundingClientRect().top), arriba + 24)
-      setActivaSec(alFinal && toqueSec.current !== null ? toqueSec.current : calculada)
+      const secs = Array.from(c.querySelectorAll<HTMLElement>('[data-lugar]')).sort((a, b) => Number(a.dataset.lugar) - Number(b.dataset.lugar)), foco = document.activeElement
+      const conCursor = foco instanceof HTMLTextAreaElement ? secs.findIndex(x => x.contains(foco)) : -1
+      if (conCursor >= 0) { setLugar(conCursor); return }
+      if (tocado.current !== null) { setLugar(tocado.current); return }
+      const caja = c.getBoundingClientRect(), barra = c.querySelector('[data-barra]')?.getBoundingClientRect().top ?? caja.bottom, recorrido = c.scrollHeight - c.clientHeight
+      const tops = secs.map(x => x.getBoundingClientRect().top), linea = lineaActiva({ tops, arriba: caja.top + 24, abajo: Math.min(caja.bottom, barra), pos: c.scrollTop, recorrido }); let a = 0
+      tops.forEach((t, i) => { if (t <= linea) a = i }); setLugar(a)
     }
-    const alDesplazar = () => { if (!raf) raf = requestAnimationFrame(calcular) }
-    alDesplazar()      // al entrar al modo Acordes la activa se recalcula con lo que se ve, sin esperar a que haya desplazamiento
-    c.addEventListener('scroll', alDesplazar, { passive: true }); c.addEventListener('focusin', alDesplazar); return () => { c.removeEventListener('scroll', alDesplazar); c.removeEventListener('focusin', alDesplazar); if (raf) cancelAnimationFrame(raf) }
-  }, [nueva, estado, modo, vacioNueva])
+    const pedirCalculo = () => { if (!raf) raf = requestAnimationFrame(calcular) }, suelta = () => { tocado.current = null }, alMover = () => { tocado.mover(); pedirCalculo() }
+    pedirCalculo()
+    c.addEventListener('scroll', alMover, { passive: true }); c.addEventListener('focusin', pedirCalculo); c.addEventListener('touchmove', suelta, { passive: true }); c.addEventListener('wheel', suelta, { passive: true })
+    return () => { tocado.fin(); c.removeEventListener('scroll', alMover); c.removeEventListener('focusin', pedirCalculo); c.removeEventListener('touchmove', suelta); c.removeEventListener('wheel', suelta); if (raf) cancelAnimationFrame(raf) }
+  }, [estado, modo, vacio])
 
   // Al revisar una importación: la línea del PDF que va con cada línea, y las partes ya aprobadas («Está bien» quita todas las dudas de la parte en un solo paso; se puede deshacer).
   const pdf = useMemo(() => {
     if (!importado) return undefined
     const e = estructura(doc.texto), indices = e.secciones.reduce<number[]>((a, x) => a.concat(x.lineas), []), o = alinearOriginales(importado.inicial.originales, indices.map(i => e.lineas[i].txt)), linea: (typeof o)[number][] = []
     indices.forEach((i, n) => { linea[i] = o[n] })
-    const claves = clavesDeLasPartes(e.secciones.map(x => x.nombre))
+    const ns = e.secciones.map(x => x.nombre), claves = ns.map((_, i) => claveDeParte(ns, i))
     return { linea, aprobadas: claves.map(c => revisadas.indexOf(c) >= 0), onAprobar: (k: number) => {
       const ls = e.secciones[k].lineas.map(i => e.lineas[i]), dentro = (at: number) => ls.some(l => at >= l.ini && at <= l.fin)
       if (doc.anclas.some(a => a.rev && dentro(a.at))) setHist(h => registrar(h, { ...doc, anclas: doc.anclas.map(a => (a.rev && dentro(a.at) ? { at: a.at, acorde: a.acorde } : a)) }))
@@ -308,39 +275,37 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   }, [importado?.inicial.originales, doc, revisadas])      // eslint-disable-line react-hooks/exhaustive-deps
 
   // Las secciones con su identidad y las que la persona quitó: es lo que viaja y lo que cuenta el resumen.
-  const partes = () => (carga?.actual ? conIdentidad(doc, aSecciones(doc), carga.actual.secciones, carga.secciones) : { secciones: aSecciones(doc) })
+  const limpio = () => sinVacias(doc)      // un título que quedó sin nada debajo no se guarda
+  const partes = (d = limpio()) => (carga?.actual ? conIdentidad(d, aSecciones(d), carga.actual.secciones, carga.secciones) : { secciones: aSecciones(d) })
+  /** El orden que verá el músico, en corto, si cambió desde que se abrió. */
+  const ordenNuevo = (): string | null => { const v = (d: Documento) => { const n = nombresDe(d); return lugaresDe(d).map(k => parteDe('', n[k]).abrev || '·').join(' · ') }, a = v(limpio()); return inicial && (a !== v(inicial.doc) || (carga?.arregloPropio && carga.secciones && !inicial.doc.partes?.length)) ? a : null }      // si la letra no corresponde a las partes guardadas, lo que se ve ya es un orden nuevo
   // Con letra o secciones ya guardadas se muestra, antes de escribir nada, qué va a cambiar; se confirma una vez por apertura del editor.
   const pedirGuardar = () => {
     if (!carga || guardando) return
-    if (importado) { preguntar(false); return }
+    if (importado) { preguntar(); return }
     if (!sucio && carga.origen !== 'pendiente') { cerrado.current = true; onCerrar(); return }      // nada cambió: se cierra sin enviar nada. Un guardado anterior a medias ('pendiente') sí se envía: es lo que lo termina
     if (!tono) { setError(T.faltaTono); selectRef.current?.focus(); return }
-    const r = carga.actual ? resumenDeCambios({ ...carga.actual, letra: carga.letra }, { letra: doc.texto, secciones: partes().secciones }) : null
-    const sinConfirmarArreglo = !!r && r.afectadas.length > 0 && firma(r.afectadas) !== arregloOk       // si el cambio afecta al arreglo, se pide aunque ya se haya confirmado otro resumen
-    if (r && ((r.hayContenido && !confirmado) || sinConfirmarArreglo)) { setDialogo({ tipo: 'guardar', resumen: r }); return }
-    preguntar(!!r && r.afectadas.length > 0)
+    // El orden ya se ve entero en la pantalla: el resumen no lo trata como algo escondido que pueda romperse (`arreglo: []`), solo lo dice.
+    const r = carga.actual ? resumenDeCambios({ ...carga.actual, arreglo: [], letra: carga.letra }, { letra: limpio().texto, secciones: partes().secciones }) : null
+    if (r && r.hayContenido && !confirmado) { setDialogo({ tipo: 'guardar', resumen: r }); return }
+    preguntar()
   }
   // Lo último antes de guardar: en un borrador, cómo sale (con el aviso de lo que falta revisar); en una publicada, solo ese aviso, si falta algo.
-  const preguntar = (conArreglo: boolean, avisado = false) => {
+  const preguntar = (avisado = false) => {
     const n = porRevisar(doc)
-    if (borrador) setDialogo({ tipo: 'salida', n, conArreglo }); else if (n && !avisado) setDialogo({ tipo: 'revisar', n, conArreglo }); else void guardar(conArreglo)
+    if (borrador) setDialogo({ tipo: 'salida', n }); else if (n && !avisado) setDialogo({ tipo: 'revisar', n }); else void guardar()
   }
   const enCurso = useRef(false)      // dos toques en el mismo instante: `guardando` todavía no cambió; esto sí
-  const guardar = async (confirmarArreglo = false, publicar = true) => {
+  const guardar = async (publicar = true) => {
     if (!carga || guardando || enCurso.current) return
     if (!tono) { setError(T.faltaTono); selectRef.current?.focus(); return }
     enCurso.current = true; setGuardando(true); setError(null); setConflicto(false)
-    if (importado) { const e = await importado.onGuardar({ doc, propia: propia as string[] | null, revisadas }, publicar); if (e) { setError(e); setGuardando(false); enCurso.current = false } else cerrado.current = true; return }
-    const entradas = nueva && !carga.arregloPropio ? estructuraParaGuardar(pasos, nombresPartes) : undefined      // la estructura solo viaja en el editor de una canción nueva y sin arreglo propio (y solo si no es la de por defecto); el servidor decide si la escribe
+    if (importado) { const e = await importado.onGuardar({ doc: limpio(), propia: aClaves(limpio()), revisadas }, publicar); if (e) { setError(e); setGuardando(false); enCurso.current = false } else cerrado.current = true; return }
+    const d = limpio()
     try {
-      const r = await fetch('/api/admin/canciones/acordes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ songId, tono, letra: doc.texto, ...partes(), base: carga.huella, ...(confirmarArreglo ? { confirmarArreglo: true } : {}), ...(borrador && !publicar ? { conservarBorrador: true } : {}), ...(entradas ? { estructura: entradas } : {}) }) })
+      const r = await fetch('/api/admin/canciones/acordes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ songId, tono, letra: d.texto, ...partes(d), base: carga.huella, ...(borrador && !publicar ? { conservarBorrador: true } : {}), ...(carga.ordenHuella ? { estructura: aEntradasDeLugares(d), baseOrden: carga.ordenHuella } : {}) }) })
       const j = await r.json().catch(() => null)
       if (r.ok) { cerrado.current = true; borrarBorrador(almacenLocal(), uid.current, songId); onGuardado(); return }
-      if (r.status === 409 && j?.campo === 'arreglo' && Array.isArray(j.afectadas)) {          // el servidor se adelantó a la pantalla: el mismo resumen, con lo que él encontró
-        const afectadas = (j.afectadas as Afectada[]).filter(x => x && typeof x.codigo === 'string' && typeof x.nombre === 'string' && Number.isFinite(x.entradas) && (x.motivo === 'baja' || x.motivo === 'cambia'))
-        const base = carga.actual ? resumenDeCambios({ ...carga.actual, letra: carga.letra }, { letra: doc.texto, secciones: partes().secciones }) : null
-        if (base && afectadas.length) { setDialogo({ tipo: 'guardar', resumen: { ...base, afectadas } }); setGuardando(false); enCurso.current = false; return }
-      }
       const m = mensajeDeGuardado(r.status, j)
       if (m.conflicto) setConflicto(true)
       setError(m.texto)
@@ -348,6 +313,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
     setGuardando(false); enCurso.current = false
   }
 
+  const deParte = { onParte: (i: number) => { setLugar(i); tocado.current = i; setMenu(i) }, onIr: irALugar, onMostrar: (k: number) => { aplicar(mostrarParte(doc, k)) } }
   return (
     <div ref={raizRef} className={ui.raiz} data-sin-toque="" role="dialog" aria-modal="true" aria-label={titulo}>
       <div className={ui.cab}>
@@ -371,11 +337,11 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
           )}
         </div>
       )}
-      {nueva && estado !== 'listo' && <div className={`${ui.tiraEditor} ${ui.tiraEspera}`} data-esqueleto="editor" aria-hidden="true"><span className={ui.estructuraCab} /><span className={ui.filaEspera}><span className={ui.circuloEspera} /></span></div>}      {/* el sitio de la cabecera y la tira mientras llega la canción: el cuerpo no baja cuando aparecen */}
-      {nueva && estado === 'listo' && (
+      {estado !== 'listo' && <div className={`${ui.tiraEditor} ${ui.tiraEspera}`} data-esqueleto="editor" aria-hidden="true"><span className={ui.estructuraCab} /><span className={ui.filaEspera}><span className={ui.circuloEspera} /></span></div>}      {/* el sitio de la cabecera y la tira mientras llega la canción: el cuerpo no baja cuando aparecen */}
+      {estado === 'listo' && (
         <div className={`${coloresUi.colores} ${ui.tiraEditor}`}>
-          <div className={ui.estructuraCab}>{partesTira.length > 0 && <><span className={ui.estructuraTitulo}>{TEXTOS_NUEVA.estructuraTitulo(partesTira.length)}</span>{hayRepetidas && <span>{TEXTOS_NUEVA.estructuraBorde}</span>}</>}</div>
-          <TiraPartes partes={partesTira} activa={Math.min(pasoActivo(pasos, nombresPartes, activaSec, pasoSel), Math.max(0, partesTira.length - 1))} onIr={irAPaso} onMenu={alMenu} agregar={{ etiqueta: TEXTOS_NUEVA.agregarParteBoton, onClick: () => setAgregando(true) }} />
+          <div className={ui.estructuraCab}>{partesTira.length > 0 && <><span className={ui.estructuraTitulo}>{TEXTOS_NUEVA.estructuraTitulo(partesTira.length)}</span>{partesTira.some(p => p.repetida) && <span>{TEXTOS_NUEVA.estructuraBorde}</span>}</>}</div>
+          <TiraPartes partes={partesTira} activa={activo} onIr={irALugar} onMenu={i => { setLugar(i); tocado.current = i; setMenu(i) }} agregar={{ etiqueta: TEXTOS_NUEVA.agregarParteBoton, onClick: () => setAgregando(true) }} />
         </div>
       )}
       {!vacioNueva && estado === 'listo' && (
@@ -406,10 +372,10 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
           <>
             {vacioNueva ? <TarjetaEmpieza doc={doc} onElegir={elegirParte} /> : <>
             {modo === 'texto' && (
-              <ModoLetra doc={doc} letra={letra} tono={tono} notacion={notacion} usos={nueva ? usosPorParte : usosGuardados} resaltada={resaltada} onCambio={(d, x) => { setHist(h => registrar(h, d)); setQuitados(x ?? null); setError(null) }} onDeshacer={alDeshacer} onRehacer={alRehacer} />
+              <ModoLetra doc={doc} letra={letra} tono={tono} notacion={notacion} resaltada={resaltada} {...deParte} onDeshacer={alDeshacer} onRehacer={alRehacer} />
             )}
             {modo === 'acordes' && (tono
-              ? <ModoAcordes doc={doc} tono={tono} notacion={notacion} usos={nueva ? usosPorParte : usosGuardados} pedido={pedido} onSel={alElegir} rastro={rastro} pdf={pdf} onCambio={(d, aviso) => { setHist(h => registrar(h, d)); setQuitados(aviso ?? null); setError(null) }} />
+              ? <ModoAcordes doc={doc} tono={tono} notacion={notacion} {...deParte} pedido={pedido} onSel={alElegir} rastro={rastro} pdf={pdf} onCambio={(d, aviso) => { setHist(h => registrar(h, d)); setQuitados(aviso ?? null); setError(null) }} />
               : <p className={ui.error} role="status">{T.faltaTono}</p>)}
             </>}
           </>
@@ -420,7 +386,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
           <div className={ui.encabezados} role="group" aria-label={letra.abierta ? T.accionesLinea : T.agregarSeccion}>
             {letra.abierta && <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => letra.quitar(letra.abierta!.linea)}>{T.quitarLinea}</button>}
             {letra.abierta && letra.puedeUnir(letra.abierta.linea) && <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => letra.unir(letra.abierta!.linea)}>{T.juntarLinea}</button>}
-            {TIPOS_SECCION.map(tp => <button key={tp} type="button" onMouseDown={e => e.preventDefault()} onClick={() => insertarSeccion(tp)}>{T.secciones[tp]}</button>)}
+            {TIPOS_MOVIL.map(tp => <button key={tp} type="button" onMouseDown={e => e.preventDefault()} onClick={() => insertarSeccion(tp)}>{T.secciones[tp]}</button>)}
           </div>
           <div className={ui.pieTexto}>
             <button type="button" className={ui.volver} onMouseDown={e => e.preventDefault()} onClick={() => cambiarModo('acordes')}>{T.volverAcordes}</button>
@@ -428,9 +394,11 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
           </div>
         </div>
       )}
-      {menuPaso !== null && nueva && partesTira[menuPaso] && <MenuParte parte={partesTira[menuPaso]} lugar={menuPaso + 1} total={partesTira.length} apariciones={usosPorParte[parteDeReferencia(pasos, nombresPartes, menuPaso)] ?? 1} puedeRepetir={pasos.length < MAX_PASOS} puedeQuitar={puedeQuitar(pasos, menuPaso)} puedeRenombrar={!!nombresPartes[parteDeReferencia(pasos, nombresPartes, menuPaso)]} puedeIzquierda={moverReferencia(pasos, menuPaso, -1) !== null} puedeDerecha={moverReferencia(pasos, menuPaso, 1) !== null} bloqueado={!!carga?.arregloPropio} onRepetirAqui={() => alRepetirAqui(menuPaso)} onMover={d => alMover(menuPaso, d)} onQuitar={() => alQuitar(menuPaso)} onRenombrar={() => pedirRenombrar(menuPaso)} onEliminar={() => pedirEliminar(menuPaso)} onCerrar={() => setMenuPaso(null)} />}
-      {renombrando !== null && nueva && <HojaRenombrarParte doc={doc} nombreDe={tipo => nombreDeTipo(doc, tipo, renombrando)} onElegir={tipo => confirmarRenombrar(renombrando, tipo)} onCerrar={() => setRenombrando(null)} />}
-      {agregando && nueva && <HojaAgregarParte doc={doc} reusables={reusables} bloqueado={!!carga?.arregloPropio} onReusar={reusarParte} onElegir={elegirParte} onCerrar={() => setAgregando(false)} />}
+      {menu !== null && partesTira[menu] && <MenuParte parte={partesTira[menu]} lugar={menu + 1} total={lugares.length} veces={vecesDe(lugares[menu])} puedeAgregar={lugares.length < MAX_PASOS} puedeSubir={!!mover(doc, menu, -1)} puedeBajar={!!mover(doc, menu, 1)}
+        onNombre={() => { setNombrando(lugares[menu]); setMenu(null) }} onMover={d => { const m = mover(doc, menu, d); if (aplicar(m)) setMenu(m!.lugar) }}
+        onRepetir={() => { setMenu(null); aplicar(repetir(doc, menu)) }} onDuplicar={() => { const m = duplicar(doc, menu); setMenu(null); if (!aplicar(m, m && TP.duplicada(m.nombre ? etiquetaDeParte(m.nombre) : TP.sinNombre))) setError(TEXTOS_NUEVA.limiteSecciones) }} onQuitar={() => pedirQuitar(menu)} onCerrar={() => setMenu(null)} />}
+      {nombrando !== null && <HojaNombreParte doc={doc} parte={nombrando} veces={vecesDe(nombrando)} onListo={n => confirmarNombre(nombrando, nombrar(doc, nombrando, n))} onRenumerar={nombres.filter(n => tipoDeNombre(n) === 'verso').length > 1 && tipoDeNombre(nombres[nombrando] ?? '') === 'verso' ? () => confirmarNombre(nombrando, renumerarVersos(doc)) : undefined} onCerrar={() => setNombrando(null)} />}
+      {agregando && <HojaAgregarParte doc={doc} reusables={reusables} tras={lugares.length ? nombreVisto(lugares[activo]) : null} onReusar={reusarParte} onElegir={elegirParte} onCerrar={() => setAgregando(false)} />}
       {dialogo && (
         <div className={ui.velo} role="presentation">
           <div className={ui.dialogo} role="alertdialog" aria-modal="true" aria-labelledby="ed-dlg-t">
@@ -442,18 +410,12 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
                   <li>{T.resumenSecciones(dialogo.resumen.secciones[0], dialogo.resumen.secciones[1])}</li>
                   {dialogo.resumen.seDesactivan.length > 0 && <li>{T.resumenDesactiva(dialogo.resumen.seDesactivan)}</li>}
                   {porRevisar(doc) > 0 && <li>{T.revisarTitulo(porRevisar(doc))}. {T.revisarCuerpo}</li>}
-                  {dialogo.resumen.entradasArreglo > 0 && <li>{T.resumenArreglo(dialogo.resumen.entradasArreglo)}</li>}
+                  {ordenNuevo() && <li>{TP.ordenResumen(ordenNuevo()!)}</li>}
                 </ul>
-                {dialogo.resumen.afectadas.length > 0 && (
-                  <div role="group" aria-label={T.arregloTitulo}>
-                    <h3>{T.arregloTitulo}</h3>
-                    <ul>{dialogo.resumen.afectadas.map(x => <li key={x.codigo + x.motivo}>{T.arregloItem(x.nombre || x.codigo, x.entradas, x.motivo)}</li>)}</ul>
-                  </div>
-                )}
                 <p>{T.resumenRespaldo}</p>
                 <div className={ui.botones}>
                   <button type="button" onClick={() => setDialogo(null)}>{T.seguirEditando}</button>
-                  <button type="button" className={ui.principal} onClick={() => { const r = dialogo.resumen, conArreglo = r.afectadas.length > 0; setDialogo(null); setConfirmado(true); if (conArreglo) setArregloOk(firma(r.afectadas)); preguntar(conArreglo, true) }}>{dialogo.resumen.afectadas.length ? T.arregloConfirmar : T.resumenGuardar}</button>
+                  <button type="button" className={ui.principal} onClick={() => { setDialogo(null); setConfirmado(true); preguntar(true) }}>{T.resumenGuardar}</button>
                 </div>
               </>
             ) : dialogo.tipo === 'revisar' ? (
@@ -462,7 +424,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
                 <p>{T.revisarCuerpo}</p>
                 <div className={ui.botones}>
                   <button type="button" onClick={() => { setDialogo(null); irADudoso() }}>{T.revisarAhora}</button>
-                  <button type="button" className={ui.principal} onClick={() => { const { conArreglo } = dialogo; setDialogo(null); void guardar(conArreglo) }}>{T.guardarAsi}</button>
+                  <button type="button" className={ui.principal} onClick={() => { setDialogo(null); void guardar() }}>{T.guardarAsi}</button>
                 </div>
               </>
             ) : dialogo.tipo === 'salida' ? (
@@ -473,17 +435,27 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
                 <div className={ui.botones}>
                   <button type="button" onClick={() => setDialogo(null)}>{T.seguirEditando}</button>
                   {dialogo.n > 0 && <button type="button" onClick={() => { setDialogo(null); irADudoso() }}>{T.revisarAhora}</button>}
-                  <button type="button" onClick={() => { const { conArreglo } = dialogo; setDialogo(null); void guardar(conArreglo, false) }}>{T.guardarBorrador}</button>
-                  <button type="button" className={ui.principal} onClick={() => { const { conArreglo } = dialogo; setDialogo(null); void guardar(conArreglo, true) }}>{T.publicar}</button>
+                  <button type="button" onClick={() => { setDialogo(null); void guardar(false) }}>{T.guardarBorrador}</button>
+                  <button type="button" className={ui.principal} onClick={() => { setDialogo(null); void guardar(true) }}>{T.publicar}</button>
                 </div>
               </>
             ) : dialogo.tipo === 'eliminar' ? (
               <>
                 <h3 id="ed-dlg-t">{TEXTOS_NUEVA.eliminarTitulo(dialogo.nombre)}</h3>
-                <p>{TEXTOS_NUEVA.eliminarCuerpo(dialogo.n)} {TEXTOS_NUEVA.eliminarDeshacer}</p>
+                <p>{TEXTOS_NUEVA.eliminarCuerpo(1)} {TEXTOS_NUEVA.eliminarDeshacer}</p>
                 <div className={ui.botones}>
                   <button type="button" onClick={() => setDialogo(null)}>{TEXTOS_NUEVA.eliminarCancelar}</button>
-                  <button type="button" className={`${ui.principal} ${ui.eliminar}`} onClick={() => confirmarEliminar(dialogo.k)}>{TEXTOS_NUEVA.eliminarBoton}</button>
+                  <button type="button" className={`${ui.principal} ${ui.eliminar}`} onClick={() => confirmarQuitar(dialogo.k)}>{TEXTOS_NUEVA.eliminarBoton}</button>
+                </div>
+              </>
+            ) : dialogo.tipo === 'repetida' ? (
+              <>
+                <h3 id="ed-dlg-t">{TP.repetidaTitulo(nombreVisto(dialogo.k))}</h3>
+                <p>{TP.repetidaCuerpo(dialogo.n - 1)} {TEXTOS_NUEVA.eliminarDeshacer}</p>
+                <div className={ui.botones}>
+                  <button type="button" onClick={() => { const { lugar: i, k } = dialogo; setDialogo(null); aplicar(quitarLugar(doc, i), TP.repeticionQuitada(nombreVisto(k))) }}>{TP.soloEste}</button>
+                  <button type="button" className={`${ui.principal} ${ui.eliminar}`} onClick={() => confirmarQuitar(dialogo.k)}>{TP.todas(dialogo.n)}</button>
+                  <button type="button" onClick={() => setDialogo(null)}>{TP.cancelar}</button>
                 </div>
               </>
             ) : dialogo.tipo === 'salir' ? (

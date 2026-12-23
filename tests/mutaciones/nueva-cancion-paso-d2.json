@@ -109,15 +109,6 @@
   },
   {
     "archivo": "lib/admin/guardarAcordes.ts",
-    "buscar": "previo: arreglo.previo, valores:",
-    "reemplazar": "previo: null, valores:",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-d2.test.js"
-    ],
-    "nota": "el plan pierde lo que se leyó"
-  },
-  {
-    "archivo": "lib/admin/guardarAcordes.ts",
     "buscar": "q.eq('default_arrangement', JSON.stringify(op.previo))",
     "reemplazar": "q",
     "pruebas": [

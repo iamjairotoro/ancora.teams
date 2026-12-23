@@ -16,7 +16,7 @@ const j=(b,s)=>new Response(JSON.stringify(b),{status:s||200,headers:{'content-t
 window.fetch=async(i,o)=>{const u=typeof i==='string'?i:(i.url||String(i));const esAc=u.startsWith('/api/admin/canciones/acordes');const m=((o&&o.method)||'GET').toUpperCase();
 if(esAc&&m==='POST'){window.__posts++;window.__bodies.push(JSON.parse(o.body));return j({ok:true,huella:'b'.repeat(32)})}
 if(esAc)return j({cancion:${JSON.stringify(CARGA)},hojaFicha:null});return f(i,o)}})()`
-const BOTONES = ['+ Verso', '+ Pre coro', '+ Coro', '+ Puente', '+ Interludio', '+ Instrumental', '+ Tag', '+ Final']
+const BOTONES = ['+ Intro', '+ Verso', '+ Pre coro', '+ Coro', '+ Puente', '+ Transición', '+ Interludio', '+ Instrumental', '+ Tag', '+ Final']
 const TIPOS = ['Verso', 'Pre coro', 'Coro', 'Puente', 'Interludio', 'Instrumental', 'Tag', 'Final']
 
 const out = []; let fallas = 0, paso = ''
@@ -59,7 +59,7 @@ async function intento(ancho, tema) {
     // ── la fila de botones ──
     await tocar('✎ Letra', boton('✎ Letra')); await esperar(AREA, 'el cuadro de texto'); await esperar(BARRA, 'la fila de encabezados'); await sleep(250)
     const fila = JSON.parse(await ev(`(()=>{const f=${BARRA}.querySelector('[class*="_encabezados__"]');const bs=[...f.querySelectorAll('button')];return JSON.stringify({t:bs.map(b=>b.textContent.trim()),min:Math.min(...bs.map(b=>b.getBoundingClientRect().height)),sw:f.scrollWidth,cw:f.clientWidth})})()`))
-    ok(JSON.stringify(fila.t) === JSON.stringify(BOTONES), `${et}: la fila trae los ocho botones en orden (${fila.t.join(' ')})`); ok(fila.min >= 44, `${et}: todos miden ≥ 44 px de alto (${Math.round(fila.min)})`)
+    ok(JSON.stringify(fila.t) === JSON.stringify(BOTONES), `${et}: la fila trae los diez botones en orden (${fila.t.join(' ')})`); ok(fila.min >= 44, `${et}: todos miden ≥ 44 px de alto (${Math.round(fila.min)})`)
     ok(fila.sw > fila.cw, `${et}: la fila se desliza (${fila.sw} px de contenido en ${fila.cw} px visibles)`)
     await ev(`(()=>{const f=${BARRA}.querySelector('[class*="_encabezados__"]');f.scrollLeft=f.scrollWidth})()`); await sleep(200)
     ok(await ev(`(()=>{const f=${BARRA}.querySelector('[class*="_encabezados__"]');const b=[...f.querySelectorAll('button')].pop(),r=b.getBoundingClientRect(),c=f.getBoundingClientRect();return b.textContent.trim()==='+ Final'&&r.right<=c.right+1&&r.left>=c.left-1})()`), `${et}: deslizando se llega al último botón («+ Final») entero`)
@@ -75,12 +75,12 @@ async function intento(ancho, tema) {
     // ── el menú de sección y las líneas de acordes ──
     await tocar('♪ Acordes', boton('♪ Acordes')); await esperar(`document.querySelectorAll('[role=dialog] [data-fin]').length>=4`, 'las líneas del modo Acordes'); await sleep(300)
     ok(JSON.stringify(await nombres()) === JSON.stringify(['VERSO 1', 'CORO', 'INSTRUMENTAL', 'TAG']), `${et}: las secciones son ${(await nombres()).join(', ')}`)
-    await tocar('nombre «TAG»', `[...document.querySelectorAll('[role=dialog] [class*="_secNombre__"]')].find(b=>b.textContent.includes('TAG'))`); await esperar(`document.querySelector('[role=dialog][aria-label="Sección TAG"]')`, 'el menú de TAG'); await sleep(250)
-    const menu = JSON.parse(await ev(`(()=>{const m=document.querySelector('[role=dialog][aria-label="Sección TAG"]'),r=m.getBoundingClientRect();return JSON.stringify({tipos:[...m.querySelectorAll('[class*="_tipos__"] button')].map(b=>b.textContent.trim()),marcado:[...m.querySelectorAll('[class*="_tipos__"] button[aria-pressed=true]')].map(b=>b.textContent.trim()),min:Math.min(...[...m.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height)),dentro:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight+1,W:document.documentElement.scrollWidth})})()`))
-    ok(JSON.stringify(menu.tipos) === JSON.stringify(TIPOS) && menu.marcado.join() === 'Tag', `${et}: el menú ofrece los ocho tipos y marca «Tag» (${menu.tipos.join(', ')})`)
-    ok(menu.min >= 44 && menu.dentro && menu.W <= ancho, `${et}: el menú cabe en la pantalla, sin desplazarse de lado, con botones ≥ 44 px (${Math.round(menu.min)})`)
+    await tocar('nombre «TAG»', `[...document.querySelectorAll('[role=dialog] [class*="_secNombre__"]')].find(b=>b.textContent.includes('TAG'))`); await esperar(`document.querySelector('[data-hoja-parte=parte]')`, 'la hoja de TAG'); await tocar('Cambiar nombre o número', `[...document.querySelectorAll('[data-hoja-parte=parte] button')].find(b=>/^Cambiar nombre o número/.test(b.innerText))`); await esperar(`document.querySelector('[data-hoja-parte=nombre]')`, 'la hoja del nombre'); await sleep(700)
+    const menu = JSON.parse(await ev(`(()=>{const m=document.querySelector('[data-hoja-parte=nombre]'),r=m.getBoundingClientRect(),g=[...m.querySelectorAll('[role=group][aria-label="Tipo de parte"] button')],n=b=>[...b.querySelectorAll('span')].pop().textContent.trim();return JSON.stringify({tipos:g.map(n),marcado:g.filter(b=>b.getAttribute('aria-pressed')==='true').map(n),min:Math.min(...[...m.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height)),dentro:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight+1,W:document.documentElement.scrollWidth})})()`))
+    ok(menu.tipos.length === 10 && ['Intro', 'Transición', 'Instrumental', 'Tag'].every(t => menu.tipos.includes(t)) && menu.marcado.join() === 'Tag', `${et}: la hoja ofrece los diez tipos y marca «Tag» (${menu.tipos.join(', ')})`)
+    ok(menu.min >= 44 && menu.dentro && menu.W <= ancho, `${et}: la hoja cabe en la pantalla, sin desplazarse de lado, con botones ≥ 44 px (${Math.round(menu.min)})`)
     await foto('menu-ocho-tipos')
-    await tocar('tipo Cerrar', `[...document.querySelectorAll('[role=dialog][aria-label="Sección TAG"] button')].find(b=>b.textContent.trim()==='Cerrar')`); await esperar(`!document.querySelector('[role=dialog][aria-label^="Sección"]')`, 'el menú cerrado')
+    await tocar('tipo Cerrar', `[...document.querySelectorAll('[data-hoja-parte=nombre] button')].find(b=>b.getAttribute('aria-label')==='Cerrar')`); await esperar(`!document.querySelector('[data-hoja-parte=nombre]')`, 'el menú cerrado')
     // una línea de acordes en INSTRUMENTAL (solo acordes, como Interludio)
     await tocar('+ Línea de acordes (INSTRUMENTAL)', `[...document.querySelectorAll('[role=dialog] button')].filter(b=>b.textContent.trim()==='+ Línea de acordes')[2]`)
     await tocar('acorde G', acorde('G')); await tocar('| Barra', panelBtn('| Barra')); await tocar('acorde D', acorde('D')); await sleep(200)

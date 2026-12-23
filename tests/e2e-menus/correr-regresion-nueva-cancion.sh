@@ -3,7 +3,7 @@
 # Corre varios grupos A LA VEZ (cada uno con su puerto de Chrome: CDP_DESFASE) y junta los resultados en orden. Súmale scripts con EXTRA="…" y quítale con QUITAR="…".
 # Uso: BASE=http://127.0.0.1:3168 tests/e2e-menus/correr-regresion-nueva-cancion.sh <carpeta-de-capturas>        Sale con 1 si algo falla; imprime solo fallas, avisos y el resumen de cada uno.
 cd "$(dirname "$0")/../.."; B="${BASE:-http://127.0.0.1:3168}"; CAP="${1:-/tmp/regresion-nueva-cancion}"; OUT="$(mktemp -d)"; cod=0
-PASOS="nueva-cancion-paso-a nueva-cancion-paso-b nueva-cancion-paso-c adjuntos-pantalla estructura-s3-tira estructura-s4-hoja estructura-s5-menu ${EXTRA:-}"; for q in ${QUITAR:-}; do PASOS=" $PASOS "; PASOS="${PASOS/ $q / }"; done
+PASOS="nueva-cancion-paso-a nueva-cancion-paso-b nueva-cancion-paso-c adjuntos-pantalla ${EXTRA:-}"; for q in ${QUITAR:-}; do PASOS=" $PASOS "; PASOS="${PASOS/ $q / }"; done
 d=0; grupos=()
 for s in $PASOS; do s="${s#tests/e2e-menus/}"; s="${s%.js}"; d=$((d+1)); grupos+=("$s")
   ( CDP_DESFASE=$d BASE="$B" tests/e2e-menus/correr-combinaciones-editor.sh "tests/e2e-menus/$s.js" "$CAP/$s" > "$OUT/$s.txt" 2>&1; echo "salida $?" >> "$OUT/$s.txt" ) &

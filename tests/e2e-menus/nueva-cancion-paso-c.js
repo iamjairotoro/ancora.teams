@@ -1,7 +1,7 @@
 // «Nueva canción» paso C (la tira de partes con «+» en el editor de una canción nueva) en un navegador REAL (Chrome por CDP): 390 y 360 px, claro y oscuro. El servidor se simula en la página; datos INVENTADOS; ninguna escritura real.
 // Qué comprueba: con el documento vacío la tira es solo el «+» punteado (44 px); cada parte que se agrega aparece al instante como un círculo de su color y abreviatura (V1, C, V2, Bd, It, E) y queda activa; el «+» abre «Agregar parte» (con Coro 2, etc.);
 // la tira NO se mueve al desplazarse el texto; en modo Texto, tocar una parte pone el cursor en su encabezado y lo deja a la vista; en modo Acordes, tocar una parte lleva esa sección arriba del cuerpo; la parte activa sigue al cursor y al desplazamiento;
-// el editor de una canción que ya existe NO tiene tira; Guardar envía UNA petición con las secciones del texto (la tira no guarda nada).
+// el editor de una canción que ya existe tiene la misma tira (etapa 6); Guardar envía UNA petición con las secciones del texto (la tira no guarda nada).
 // Uso: construir.sh 3168  →  BASE=http://127.0.0.1:3168 tests/e2e-menus/correr-combinaciones-editor.sh tests/e2e-menus/nueva-cancion-paso-c.js <carpeta-de-capturas>      (SOLO="390 dark" para una sola combinación)
 const R = __dirname + '/', { lanzar, sleep } = require(R + 'cdp.js'), fs = require('fs'), M = require(R + 'inv5-mock.js')
 const B = process.env.BASE || 'http://127.0.0.1:3168', OUT = process.argv[2] || '/tmp/nueva-cancion-paso-c'
@@ -60,10 +60,10 @@ async function intento(ancho, tema) {
     paso = 'abrir /admin?tab=canciones'; await ev(`localStorage.clear();sessionStorage.clear();localStorage.setItem('__rol','admin')`); await send('Page.navigate', { url: B + '/admin?tab=canciones' })
     await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`, 'la lista de canciones'); await esperar(`document.fonts.status==='loaded'`, 'fuentes'); await sleep(300)
 
-    // ── un editor de una canción que YA existe: sin tira ──
+    // ── un editor de una canción que YA existe: la misma tira ──
     await tocar('canción «Cuán grande es Él»', `[...document.querySelectorAll('*')].find(e=>e.childElementCount===0&&e.textContent.trim()==='Cuán grande es Él')`)
     await tocar('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`); await require(R + 'inicio-cancion.js').escribir(ev); await esperar(ED('Cuán grande es Él'), 'el editor de una canción que ya existe'); await sleep(500)
-    ok(await ev(`!${ED('Cuán grande es Él')}.querySelector('ul[aria-label="Partes de la canción"]')&&!${ED('Cuán grande es Él')}.querySelector('button[aria-label="Agregar una parte"]')&&${ED('Cuán grande es Él')}.innerText.includes('Cancelar')`), `${et}: el editor de una canción que ya existe NO tiene tira ni «+» (y sigue con «Cancelar»)`)
+    ok(await ev(`!!${ED('Cuán grande es Él')}.querySelector('ul[aria-label="Partes de la canción"]')&&!!${ED('Cuán grande es Él')}.querySelector('button[aria-label="Agregar una parte"]')&&${ED('Cuán grande es Él')}.innerText.includes('Cancelar')`), `${et}: el editor de una canción que ya existe tiene la tira y el «+» (y sigue con «Cancelar»)`)
     await tocar('Cancelar', btn(ED('Cuán grande es Él'), '‹ Cancelar')); await esperar(`!${ED('Cuán grande es Él')}`, 'que se cierre ese editor')
     await tocar('‹ Canciones', `document.querySelector('button[aria-label="Canciones"], .anc-back, [class*="back"]')||[...document.querySelectorAll('button')].find(b=>/Canciones/.test(b.textContent)&&b.textContent.length<20)`).catch(() => {})
     await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`, 'volver a la lista')
@@ -104,7 +104,7 @@ async function intento(ancho, tema) {
     // ── modo Acordes ──
     await tocar('volver a Acordes', `[...${E}.querySelectorAll('button')].find(b=>/Acordes/.test(b.textContent)&&b.className.includes('modoTexto'))`); await esperar(`${E}.querySelectorAll('section[class*="_sec__"]').length>=6`, 'las seis secciones del modo Acordes'); await sleep(300)
     ok(await ev(`!!${TIRA}`), `${et}: la tira sigue en el modo Acordes`)
-    await ev(`${cuerpo}.scrollTop=0`); await sleep(300); cs = await circulos(); ok(cs[0].activa, `${et}: Acordes: arriba del todo la activa es «V1»`)
+    await ev(`${cuerpo}.dispatchEvent(new Event('wheel'));${cuerpo}.scrollTop=0`); await sleep(300); cs = await circulos(); ok(cs[0].activa, `${et}: Acordes: arriba del todo la activa es «V1»`)
     await tocar('círculo V2', circ(2)); await sleep(400); const t2 = await secTop(2); ok(t2 >= -2 && t2 <= 40, `${et}: Acordes: «V2» lleva su sección a la parte de arriba del cuerpo (a ${t2} px)`); cs = await circulos(); ok(cs[2].activa && cs.filter(x => x.activa).length === 1, `${et}: Acordes: «V2» queda activa`)
     await foto('acordes-verso-dos')
     await tocar('círculo Bd', circ(3)); await sleep(400); const t3 = await secTop(3); ok(t3 >= -2 && t3 <= 40, `${et}: Acordes: «Bd» arriba del cuerpo (a ${t3} px)`)
@@ -113,8 +113,8 @@ async function intento(ancho, tema) {
     ok(await ev(`(()=>{const r=${TIRA}.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()`), `${et}: la tira sigue a la vista tras desplazar`)
 
     // ── agregar otra parte desde la tira: «Coro 2» ──
-    await tocar('«+» (Coro 2)', MAS); await esperar(SHEET, 'la hoja'); ok(await ev(`/Coro 2/.test(${SHEET}.innerText)&&/Verso 3/.test(${SHEET}.innerText)&&/Volver a usar una parte/.test(${SHEET}.innerText)`), `${et}: la hoja trae «Volver a usar una parte» y ofrece «Verso 3» y «Coro 2»`)
-    await tocar('Coro 2', tipo(`${SHEET}.querySelector('[role=group][aria-label="Parte nueva"]')`, 'Coro 2')); await sleep(300); cs = await circulos(); ok(cs.length === 7 && cs[6].t === 'C2' && cs[6].activa, `${et}: «C2» aparece al final y queda activa (${cs.map(x => x.t).join(' ')})`)
+    const antes = cs.find(x => x.activa).t; await tocar('«+» (Coro 2)', MAS); await esperar(SHEET, 'la hoja'); ok(await ev(`/Coro 2/.test(${SHEET}.innerText)&&/Verso 3/.test(${SHEET}.innerText)&&/Volver a usar una parte/.test(${SHEET}.innerText)`), `${et}: la hoja trae «Volver a usar una parte» y ofrece «Verso 3» y «Coro 2»`)
+    await tocar('Coro 2', tipo(`${SHEET}.querySelector('[role=group][aria-label="Parte nueva"]')`, 'Coro 2')); await sleep(300); cs = await circulos(); { const k = cs.findIndex(x => x.t === 'C2'); ok(cs.length === 7 && cs[k].activa && cs[k - 1].t === antes, `${et}: «C2» aparece justo después de la parte activa (${antes}) y queda activa (${cs.map(x => x.t).join(' ')})`) }
     await send('Input.insertText', { text: 'Una línea del segundo coro' }).catch(() => {}); await sleep(200)
 
     // ── Guardar: una petición ──

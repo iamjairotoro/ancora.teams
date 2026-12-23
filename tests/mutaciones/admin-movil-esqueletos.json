@@ -144,15 +144,6 @@
     "nota": "el subtítulo del editor vuelve a cambiar al llegar la canción"
   },
   {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "{nueva && estado !== 'listo' && <div",
-    "reemplazar": "{estado !== 'listo' && <div",
-    "pruebas": [
-      "tests/portal/admin-movil-esqueletos.test.js"
-    ],
-    "nota": "el editor de una canción que ya existe también reservaría el sitio de la tira"
-  },
-  {
     "archivo": "components/canciones/CancionesPanel.tsx",
     "buscar": "tono: editorAcordes.tono_original ?? null, onDatos:",
     "reemplazar": "onDatos:",

@@ -3,7 +3,8 @@
 // Regla de oro: un borrador NUNCA se escribe en el servidor por sí solo; solo se ofrece, y la persona decide. Lógica pura aquí; la pantalla (components/canciones/EditorCancionMovil.tsx) solo la usa.
 import { mismoContenido, type Documento } from './editorAcordes'
 
-export type Borrador = { v: 1; songId: string; doc: Documento; tono: string; propia: string[] | null; en: number; base: string | null }
+export type Borrador = { v: 1; songId: string; doc: Documento; tono: string; propia: string[] | null; en: number; base: string | null; o?: 1 }
+// `o`: el editor que lo hizo ya sabía del orden de las partes (etapa 6). Sin él, el documento no dice nada del orden y se le pone el de la canción.
 export type Almacen = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> & Partial<Pick<Storage, 'key' | 'length'>>
 export const RETRASO_BORRADOR_MS = 600
 export const MAX_BORRADOR_CARACTERES = 400_000          // por encima de esto no se guarda (la cuota de localStorage es chica y un fallo no debe romper nada)
@@ -19,7 +20,7 @@ const esDoc = (d: any): d is Documento => !!d && typeof d.texto === 'string' && 
 
 export function guardarBorrador(almacen: Almacen | null, usuario: string | null, b: Borrador): boolean {
   if (!almacen || !usuario) return false
-  try { const s = JSON.stringify({ v: 1, songId: b.songId, doc: b.doc, tono: b.tono, propia: b.propia, en: b.en, base: b.base });      // lista cerrada: solo contenido, tono, hora y huella (más versión, canción y estructura propia); nada más llega al disco
+  try { const s = JSON.stringify({ v: 1, songId: b.songId, doc: b.doc, tono: b.tono, propia: b.propia, en: b.en, base: b.base, o: 1 });      // lista cerrada: solo contenido, tono, hora y huella (más versión, canción y estructura propia); nada más llega al disco
        if (s.length > MAX_BORRADOR_CARACTERES) return false; almacen.setItem(claveBorrador(usuario, b.songId), s); return true } catch { return false }
 }
 
@@ -29,7 +30,7 @@ export function leerBorrador(almacen: Almacen | null, usuario: string | null, so
     const crudo = almacen.getItem(claveBorrador(usuario, songId)); if (!crudo) return null
     const b = JSON.parse(crudo)
     if (!b || b.v !== 1 || b.songId !== songId || !esDoc(b.doc) || typeof b.tono !== 'string' || !Number.isFinite(b.en) || !(b.base === null || typeof b.base === 'string')) return null      // lo que no tiene la forma esperada se ignora, nunca se aplica
-    return { v: 1, songId, doc: b.doc, tono: b.tono, propia: Array.isArray(b.propia) ? b.propia : null, en: b.en, base: b.base }
+    return { v: 1, songId, doc: b.doc, tono: b.tono, propia: Array.isArray(b.propia) ? b.propia : null, en: b.en, base: b.base, ...(b.o === 1 ? { o: 1 as const } : {}) }
   } catch { return null }
 }
 

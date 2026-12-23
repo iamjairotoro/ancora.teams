@@ -2237,12 +2237,12 @@ La lectura del músico (C3) repite la letra COMPLETA en cada aparición de una s
 
 ## Estructura de «Nueva canción»: lo que falta después de S6 (14 nov 2026, rama `estructura-ui`)
 S0 a S6 están hechos (lectura, lógica, servidor, tira, hoja «Agregar a la estructura», menú del círculo, «Eliminar sección» y «Renombrar»). Falta:
-- **S7 · estructura editable en canciones con arreglo propio.** Hoy, con un arreglo propio guardado, la tira se muestra de solo lectura y el menú y la hoja salen apagados con aviso (el servidor no pisa un arreglo existente). Hace falta una operación del servidor que reemplace el arreglo de forma segura (comparando el valor leído, como el resto del guardado) y decidir con Claudia qué pasa con las entradas que ya no encajan. Solo con su OK.
+- **RESUELTO (etapa 6 de canciones en el teléfono, rama `canciones-movil`, dic 2026) — S7 · estructura editable en canciones con arreglo propio.** Hoy, con un arreglo propio guardado, la tira se muestra de solo lectura y el menú y la hoja salen apagados con aviso (el servidor no pisa un arreglo existente). Hace falta una operación del servidor que reemplace el arreglo de forma segura (comparando el valor leído, como el resto del guardado) y decidir con Claudia qué pasa con las entradas que ya no encajan. Solo con su OK.
 - **F · editar datos y tira en canciones ya guardadas.** El editor de canciones existentes (no `nueva`) no tiene tira de estructura ni ventana de datos; es el paso F del flujo «Nueva canción».
 - **G · escritorio.** Nada de esto existe en escritorio (el escritorio no cambió en ningún paso).
 - **Retiro de `lib/arregloCancion.ts`.** Sin uso en la app desde S5 (`conRepeticion`, `repeticionesDeLasPartes`, `arregloParaGuardar`, `Repeticiones`); solo lo ejercitan las pruebas del paso D y el servidor sigue aceptando el campo `arreglo` y usando `REPETICION_MAX`/`claveDeParte`. Al retirarlo: mover `claveDeParte`, `repeticionEntre` y `REPETICION_*` a `lib/estructuraCancion.ts`, quitar el campo `arreglo` del servidor (con su prueba) y las pruebas del paso D que solo cubren lo retirado.
 - **Eliminar y renombrar desde el modo Acordes.** El menú de la sección (tocar su nombre en el modo Acordes) también borra y cambia de tipo, pero no pide confirmar ni remapea la estructura: con dos partes de igual nombre las referencias pueden correrse. Conviene que ese menú use las mismas funciones (`eliminarSeccion`, y la de renombrar de S6-B) o se retire en el flujo de canción nueva.
-- **Mover entre iguales.** «Mover» ‹ › se apaga si la vecina es la misma parte; para mover un coro entre dos coros hay que mover el otro.
+- **RESUELTO (etapa 6: subir o bajar pasa de largo hasta la primera distinta) — Mover entre iguales.** «Mover» ‹ › se apaga si la vecina es la misma parte; para mover un coro entre dos coros hay que mover el otro.
 
 ## ANTES DE MEZCLAR dev A main: sacar el panel de diagnóstico del viewport (21 nov 2026, rama `dev`)
 
@@ -2537,5 +2537,19 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 - **Dos guardados en el mismo instante:** el servidor vuelve a leer justo antes de escribir; queda un margen de una fracción de segundo que solo cierra el SQL 069.
 - **SQL 069 (`migrations/069-guardar-cancion-todo-o-nada.sql`): PROPUESTA, NO EJECUTADA.** Crea la función `guardar_cancion` (todo o nada y candado por canción). El código la usa si existe y si no, guarda paso a paso. No es obligatoria para emparejar por identidad. Probada en la base de descarte, que atiende una conexión a la vez: la espera real entre dos conexiones no se probó.
 - **Qué más apunta a una parte:** `songs.default_arrangement` (orden y repeticiones, por `sectionId`): ya no cambia de parte. `song_section_variants` (acordes y respaldos, por `section_id`): los respaldos quedan con su parte. `service_song_arrangements` (variantes por servicio): ninguna pantalla lo lee, solo `scripts/backup.js`.
-- **Por decidir en la etapa 6:** en una canción con arreglo propio, una parte nueva se agrega AL FINAL del arreglo (regla D2) y mover una parte en la letra no cambia su lugar en el arreglo. Las entradas de una parte quitada siguen guardadas y el lector las salta.
+- **Resuelto en la etapa 6 para el teléfono; sigue así en el escritorio:** en una canción con arreglo propio, una parte nueva se agrega AL FINAL del arreglo (regla D2) y mover una parte en la letra no cambia su lugar en el arreglo. Las entradas de una parte quitada siguen guardadas y el lector las salta.
 - Pruebas: `tests/auth/partes-ruta.test.js` (con `SOLO_DANO=1`, solo el daño: 10 de 10 casos fallan con el código anterior), `tests/portal/identidad-partes.test.js`, mutaciones `canciones-movil-e5.json`, y la ida y vuelta del respaldo comprueba además la identidad.
+
+## Canciones en el teléfono — etapa 6 «Partes» (rama `canciones-movil`, diciembre 2026)
+- **Regla:** el editor muestra las partes en el orden que ve el músico (`songs.default_arrangement`; sin él, el del texto). Una aparición = un lugar = un círculo. En el respaldo del 23-dic-2026, 1 de 22 canciones tiene orden propio y ninguna se vería distinta.
+- El orden vive en el documento (`Documento.orden`), así que Deshacer revierte cada acción entera. Operaciones puras en `lib/ordenPartes.ts`. Al mover, el texto se acomoda al orden de primera aparición (es lo que muestran las pantallas que solo enseñan la letra).
+- **Servidor:** el teléfono manda `estructura` + `baseOrden` (la huella del orden que mostró). Con ella el orden MANDA, también sobre uno propio; si otra persona lo cambió, 409. Sin ella (escritorio, pestañas de antes) todo sigue igual. **Sin migración**; funciona con y sin el SQL 069.
+- **El orden anterior no queda en respaldo** al cambiarlo desde el editor (la letra, el tono y los acordes sí).
+- Una parte guardada que no está en el orden se muestra al final con «El músico no ve esta parte» y un botón para agregarla.
+- Un título agregado y sin nada escrito debajo no se guarda.
+- Un borrador anterior a esta etapa recibe el orden de la canción, nunca el de siempre.
+- La marca del círculo activo llega hasta la última parte, en el editor y en la lectura del músico (`lib/parteActiva.ts`). La parte tocada manda hasta que la persona se desplaza, también si vuelve arriba con la barra de estado del iPhone.
+- Con el teléfono girado, el editor oculta la tira para dejar sitio a la letra.
+- «Transición» (Tr, morado) e «Intro» están en las listas del teléfono. El escritorio no cambia sus botones.
+- **Arrastrar no se hizo:** Subir y Bajar cubren todo.
+- Pruebas: `tests/portal/orden-partes.test.js`, `tests/portal/partes-pantalla.test.js`, mutaciones `orden-partes.json`. Se retiraron las de la estructura anterior (S3 a S6b), que describían un menú que ya no existe.

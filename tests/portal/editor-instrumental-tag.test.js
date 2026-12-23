@@ -49,10 +49,10 @@ correr(async () => {
     const s = E.aSecciones(d); assert.deepEqual(s.map(x => [x.nombre, x.codigo]), [['TAG', 'Tg']]); assert.deepEqual(s[0].lineas.map(l => l.kind), ['lyric', 'lyric']); assert.equal(s[0].lineas[0].segments.filter(g => g.acorde).length, 2)
     assert.ok(G.textosCoinciden(t, s)); assert.ok(G.validarCuerpo({ songId: '11111111-1111-4111-8111-111111111111', tono: 'G', letra: t, secciones: s, base: 'a'.repeat(32) }).ok); assert.deepEqual(E.desdeSecciones(t, s.map(x => x.lineas)).anclas.length, 2)
   })
-  await prueba('textos y pantalla: los ocho botones del encabezado y los ocho tipos del menú de sección salen de la misma lista (TIPOS_SECCION), con sus textos «+ Instrumental» y «+ Tag»', () => {
+  await prueba('textos y pantalla: los ocho botones del encabezado y los ocho tipos del menú de sección salen de la misma lista (TIPOS_MOVIL, que tiene los ocho más Intro y Transición), con sus textos «+ Instrumental» y «+ Tag»', () => {
     assert.equal(T.secciones.instrumental, '+ Instrumental'); assert.equal(T.secciones.tag, '+ Tag'); assert.equal(T.tiposSeccion.instrumental, 'Instrumental'); assert.equal(T.tiposSeccion.tag, 'Tag')
-    for (const tp of E.TIPOS_SECCION) { assert.ok(T.secciones[tp], 'botón ' + tp); assert.ok(T.tiposSeccion[tp], 'menú ' + tp) }
-    assert.ok(leer('components/canciones/EditorCancionMovil.tsx').includes('TIPOS_SECCION.map(tp =>') && leer('components/canciones/MenuSeccion.tsx').includes('TIPOS_SECCION.map(tp =>'))
+    assert.deepEqual([...E.TIPOS_MOVIL].filter(t => !E.TIPOS_SECCION.includes(t)), ['intro', 'transicion']); for (const tp of E.TIPOS_MOVIL) { assert.ok(T.secciones[tp], 'botón ' + tp); assert.ok(T.tiposSeccion[tp], 'menú ' + tp) }
+    assert.ok(leer('components/canciones/EditorCancionMovil.tsx').includes('TIPOS_MOVIL.map(tp =>') && leer('components/canciones/nueva/HojaNombreParte.tsx').includes('TIPOS_MOVIL.map(t =>'))
   })
   terminar()
 })

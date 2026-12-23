@@ -66,12 +66,12 @@ export function useEdicionLetra(doc: Documento, raiz: RefObject<HTMLElement>, da
     const r = juntar(doc, linea); if (!r) return false
     irA(r.linea, r.caret); dar(r.doc, null); return true
   }
-  /** Pone el nombre de una parte en la línea abierta (que pasa a ser su primera línea) o, sin línea abierta, una parte nueva al final. */
-  const parte = (tipo: TipoSeccion): boolean => {
+  /** Pone el nombre de una parte en la línea abierta (que pasa a ser su primera línea) o, sin línea abierta, una parte nueva al final. Devuelve dónde quedó en el texto nuevo; null si no se pudo. */
+  const parte = (tipo: TipoSeccion): number | null => {
     const est = estructura(doc.texto), T = doc.texto, ultima = est.secciones.length - 1
-    if (!abierta || (abierta.virtual && encabezadoSolo(est, ultima) && abierta.linea >= est.secciones[ultima].lineas[0])) { const r = agregarParte(doc, tipo); if (!r) return false; empezar(r.doc, r.caret, tipo); dar(r.doc, null); return true }
+    if (!abierta || (abierta.virtual && encabezadoSolo(est, ultima) && abierta.linea >= est.secciones[ultima].lineas[0])) { const r = agregarParte(doc, tipo); if (!r) return null; empezar(r.doc, r.caret, tipo); dar(r.doc, null); return r.caret }
     const l = est.lineas[abierta.linea], d = l ? doc : aplicarEdicion(doc, { s: T.length, e: T.length, t: '\n' }).doc, r = insertarEncabezado(d, l ? l.ini : d.texto.length, tipo)
-    empezar(r.doc, r.caret, tipo, abierta.virtual ? 0 : sel.current.s); dar(r.doc, null, { q: r.quitados }); return true
+    empezar(r.doc, r.caret, tipo, abierta.virtual ? 0 : sel.current.s); dar(r.doc, null, { q: r.quitados }); return r.caret
   }
   /** Tras agregar una parte: a su primera línea, o a una por escribir si todavía no tiene. */
   const empezar = (d: Documento, caret: number, tipo: TipoSeccion, columna = 0) => {

@@ -110,6 +110,8 @@
    la cabecera, las herramientas y el panel pierden respiro vertical. Todo lo que se toca sigue midiendo 44 px. Al cerrar el teclado vuelve todo. En una canción nueva además se ocultan el subtítulo y la tira de la estructura (con su cabecera): sin eso el texto no llega a 150 px visibles. */
 .raiz[data-teclado] .cab{ padding-top:calc(env(safe-area-inset-top, 0px) + 2px); padding-bottom:2px; }
 .raiz[data-teclado] .subtitulo, .raiz[data-teclado] .tiraEditor{ display:none; }
+/* Con el teléfono girado tampoco hay alto para la tira: sin esto no se ve ni una línea de letra. */
+@media (orientation:landscape) and (max-height:480px){ .raiz .tiraEditor{ display:none; } }
 .raiz[data-teclado] .herr{ flex-wrap:nowrap; padding-bottom:2px; }
 .raiz[data-teclado] .herr .tono, .raiz[data-teclado] .notacion, .raiz[data-teclado] .salto{ display:none; }
 .raiz[data-teclado] .cuerpo{ padding-bottom:8px; }

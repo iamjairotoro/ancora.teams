@@ -39,16 +39,9 @@ correr(async () => {
     assert.equal(G.validarCuerpo({ ...cuerpo, confirmarArreglo: true }).ok, true); assert.equal(G.validarCuerpo({ ...cuerpo, confirmarArreglo: false }).ok, true)
     for (const x of ['si', 1, null, {}]) { const r = G.validarCuerpo({ ...cuerpo, confirmarArreglo: x }); assert.equal(r.ok, false, String(x)); assert.equal(r.campo, 'cuerpo') }
   })
-  await prueba('pantalla: el resumen lista las secciones del arreglo que se afectan; guardar manda confirmarArreglo:true SOLO tras confirmar ese resumen; un 409 de arreglo del servidor abre el mismo diálogo y no se confunde con «alguien más cambió esta canción»', () => {
-    const f = leer('components/canciones/EditorCancionMovil.tsx')
-    assert.ok(f.includes('dialogo.resumen.afectadas'), 'el diálogo muestra las afectadas'); assert.ok(/confirmarArreglo/.test(f)); assert.ok(/j\?\.campo === 'arreglo'/.test(f), 'el 409 de arreglo se reconoce por su campo')
-    assert.ok(/status === 409 && j\?\.campo === 'arreglo'/.test(f) || /r\.status === 409 && j\?\.campo === 'arreglo'/.test(f))
-    assert.equal(mensajeDeGuardado(409, { campo: 'arreglo' }).conflicto, true, 'mensajeDeGuardado sigue tratando todo 409 como conflicto: la pantalla separa el de arreglo ANTES de llamarlo')
-    assert.ok(f.indexOf("campo === 'arreglo'") < f.indexOf('mensajeDeGuardado(r.status'), 'y lo separa antes')
-    assert.equal(T.arregloItem('Puente', 1, 'baja'), 'Puente: se desactiva y el arreglo la usa 1 vez; esas entradas dejarán de verse')
-    assert.equal(T.arregloItem('Coro', 4, 'cambia'), 'Coro: cambia de tipo y el arreglo la usa 4 veces; esas entradas mostrarán otro contenido')
-    assert.ok(/sinConfirmarArreglo = !!r && r\.afectadas\.length > 0 && firma\(r\.afectadas\) !== arregloOk/.test(f), 'se pide aunque ya se haya confirmado otro resumen'); assert.ok(/setArregloOk\(firma\(r\.afectadas\)\)/.test(f), 'recuerda solo lo que se confirmó')
-    assert.ok(T.arregloAfectado && T.arregloConfirmar)
-  })
+  await prueba('pantalla (etapa 6): el editor del teléfono enseña el orden entero y manda `baseOrden`; con él la ruta no pide confirmar secciones «afectadas»; sin él (escritorio, pestañas de antes) sí', () => {
+    const f = leer('components/canciones/EditorCancionMovil.tsx'), r = leer('app/api/admin/canciones/acordes/route.ts')
+    assert.ok(/baseOrden: carga\.ordenHuella/.test(f) && !/confirmarArreglo/.test(f)); assert.ok(/const afectadas = d\.baseOrden \? \[\] : seccionesDelArregloAfectadas\(a\.estado, d\)/.test(r))
+    assert.ok(/d\.baseOrden !== undefined && d\.baseOrden !== huellaDelOrden\(a\.estado\)/.test(r), 'si el orden cambió mientras tanto, se rechaza'); assert.equal(mensajeDeGuardado(409, {}).conflicto, true) })
   terminar()
 })

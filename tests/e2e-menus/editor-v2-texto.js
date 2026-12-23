@@ -58,19 +58,23 @@ async function intento(ancho, tema) {
     await tocar('✎ Letra', boton('✎ Letra')); await esperar(AREA, 'el cuadro de texto'); await esperar(BARRA, 'la fila de encabezados'); await sleep(200)
     ok(await ev(`(${boton('♪ Acordes')}).textContent.trim()==='♪ Acordes'`), `${et}: «✎ Letra» pasa a «♪ Acordes» para volver`)
     const bs = JSON.parse(await ev(`JSON.stringify([...${BARRA}.querySelectorAll('[class*="_encabezados__"] button')].map(b=>b.textContent.trim()))`))
-    ok(bs.join('|') === '+ Verso|+ Pre coro|+ Coro|+ Puente|+ Interludio|+ Instrumental|+ Tag|+ Final', `${et}: la fila trae «${bs.join(', ')}»`)
+    ok(bs.join('|') === '+ Intro|+ Verso|+ Pre coro|+ Coro|+ Puente|+ Transición|+ Interludio|+ Instrumental|+ Tag|+ Final', `${et}: la fila trae «${bs.join(', ')}»`)
     const g = JSON.parse(await ev(`(()=>{const r=${BARRA}.getBoundingClientRect(),f=${BARRA}.querySelector('[class*="_encabezados__"]');return JSON.stringify({bot:r.bottom,H:innerHeight,desliza:f.scrollWidth>f.clientWidth||f.scrollWidth>=f.clientWidth,ancho:f.scrollWidth,vis:f.clientWidth,min:Math.min(...[...f.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height))})})()`))
     ok(Math.abs(g.bot - g.H) < 2, `${et}: la fila queda pegada abajo (termina en ${Math.round(g.bot)} de ${g.H}; sobre el teclado se sube con él)`)
     ok(g.min >= 44, `${et}: los botones miden ${Math.round(g.min)} px de alto (≥ 44)`)
     if (ancho <= 390) ok(g.ancho > g.vis, `${et}: la fila se desliza (contenido ${g.ancho} px en ${g.vis} px visibles)`)
     await foto('texto-barra')
+    // la hoja de una parte (etapa 6): su nombre la abre; «Cambiar nombre o número» lleva a los tipos y «Listo» lo aplica
+    const nombreDe = n => `[...document.querySelectorAll('[role=dialog] [class*="_secNombre__"]')].find(b=>b.textContent.replace('▾','').trim()==='${n}')`, HOJA = `[...document.querySelectorAll('[data-hoja-parte]')].pop()`, enHoja = t => `[...${HOJA}.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')==='${t}'||[...b.querySelectorAll('span'),b].some(x=>x.textContent.trim()==='${t}'))`
+    const abrirParte = async n => { await tocar(`nombre «${n}»`, nombreDe(n)); await esperar(`document.querySelector('[data-hoja-parte=parte]')`, 'la hoja de ' + n) }, cerrada = () => esperar(`!document.querySelector('[data-hoja-parte]')`, 'la hoja cerrada')
+    const cambiarTipo = async (n, t) => { await abrirParte(n); await tocar('Cambiar nombre o número', enHoja('Cambiar nombre o número')); await esperar(`document.querySelector('[data-hoja-parte=nombre]')`, 'la hoja del nombre'); await tocar('tipo ' + t, enHoja(t)); await tocar('Listo', enHoja('Listo')); await cerrada() }
     // insertar en la línea del cursor: el cuadro conserva el foco y el cursor queda debajo del encabezado
     const ini = await ponerCursor('Otra línea del verso')
     await tocar('+ Verso', chip('+ Verso'))
     const v1 = await valor()
     ok(v1.includes('Aquí va la primera línea\n\nVERSO 2:\nOtra línea del verso\n'), `${et}: «+ Verso» puso «VERSO 2:» (siguiente número) antes de la línea del cursor, con línea vacía`)
     ok(await ev(`document.activeElement.tagName==='TEXTAREA'&&document.activeElement.value==='Otra línea del verso'&&document.activeElement.selectionStart===2`), `${et}: la línea conserva el foco y el cursor (el teclado no se cierra)`)
-    await ponerCursor('Otra del coro'); await tocar('+ Pre coro', chip('+ Pre coro')); await tocar('nombre «CORO»', `[...document.querySelectorAll('[role=dialog] [class*="_secNombre__"]')].find(b=>b.textContent.replace('▾','').trim()==='CORO')`); await tocar('tipo Puente', `[...document.querySelectorAll('[role=dialog][aria-label="Sección CORO"] [class*="_tipos__"] button')].find(b=>b.textContent.trim()==='Puente')`); await esperar(`!document.querySelector('[role=dialog][aria-label^="Sección"]')`, 'el menú cerrado')      // el nombre de la parte abre su menú también en Letra
+    await ponerCursor('Otra del coro'); await tocar('+ Pre coro', chip('+ Pre coro')); await cambiarTipo('CORO', 'Puente')      // el nombre de la parte abre su hoja también en Letra
     const v2 = await valor(); ok(v2.includes('PRE CORO:\nOtra del coro') && v2.includes('PUENTE:\nCoro que sigue') && !v2.includes('CORO:\n\nPUENTE') && !/\nCORO:\n/.test(v2.replace('PRE CORO:', '')), `${et}: «+ Pre coro» escribe «PRE CORO:» y el menú de «CORO» le cambia el tipo a «PUENTE:» (no queda un «CORO:» huérfano)`)
     // lo que el lector no reconoce se ve como letra
     await ev(L.alFinal(RAIZ)); await send('Input.insertText', { text: '\n\nPre-coro:\nuna línea más' }); await sleep(200)
@@ -88,23 +92,16 @@ async function intento(ancho, tema) {
     await tocar('acorde G', `[...document.querySelector('[data-barra]').querySelectorAll('button')].find(b=>b.textContent.trim()==='G')`)
     ok((await ev(`document.querySelectorAll('[data-ac]').length`)) === 1, `${et}: hay un acorde en la sección VERSO 2`)
     // ── menú de la sección ──
-    await tocar('nombre «PRE CORO»', `[...document.querySelectorAll('[role=dialog] [class*="_secNombre__"]')].find(b=>b.textContent.includes('PRE CORO'))`)
-    await esperar(`document.querySelector('[role=dialog][aria-label="Sección PRE CORO"]')`, 'el menú de la sección')
-    const menu = JSON.parse(await ev(`(()=>{const m=document.querySelector('[role=dialog][aria-label="Sección PRE CORO"]');return JSON.stringify({tipos:[...m.querySelectorAll('[class*="_tipos__"] button')].map(b=>b.textContent.trim()),acciones:[...m.querySelectorAll('button')].filter(b=>!b.closest('[class*="_tipos__"]')).map(b=>b.textContent.trim()),marcado:[...m.querySelectorAll('[aria-pressed=true]')].map(b=>b.textContent.trim()),minH:Math.min(...[...m.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height))})})()`))
-    ok(menu.tipos.join() === 'Verso,Pre coro,Coro,Puente,Interludio,Instrumental,Tag,Final' && menu.marcado.join() === 'Pre coro', `${et}: el menú ofrece los 8 tipos y marca el actual (${menu.marcado})`)
-    ok(menu.acciones.join() === 'Borrar sección,Cerrar' && menu.minH >= 44, `${et}: acciones «${menu.acciones.join(', ')}» (sin «Renumerar» porque no es verso); botones ≥ 44 px (${Math.round(menu.minH)})`)
-    await foto('menu-seccion')
-    await tocar('tipo Coro', `[...document.querySelectorAll('[role=dialog][aria-label="Sección PRE CORO"] [class*="_tipos__"] button')].find(b=>b.textContent.trim()==='Coro')`)
-    await esperar(`!document.querySelector('[role=dialog][aria-label^="Sección"]')`, 'el menú cerrado')
-    ok((await nombres()).join() === 'VERSO 1,VERSO 2,PUENTE,CORO', `${et}: «Cambiar a Coro» cambió el nombre (${(await nombres()).join(', ')})`)
+    await abrirParte('PRE CORO')
+    const filas = JSON.parse(await ev(`JSON.stringify([...${HOJA}.querySelectorAll('button')].map(b=>[b.getAttribute('aria-label')||[...b.querySelectorAll('span')].map(x=>x.childElementCount?'':x.textContent.trim()).filter(Boolean)[0],b.getBoundingClientRect().height]))`))
+    ok(filas.map(f => f[0]).join() === 'Cerrar,Cambiar nombre o número,Subir,Bajar,Repetir aquí,Duplicar,Quitar' && Math.min(...filas.map(f => f[1])) >= 44, `${et}: la hoja de la parte ofrece «${filas.map(f => f[0]).join(', ')}»; botones ≥ 44 px`)
+    await foto('menu-seccion'); await tocar('Cerrar', enHoja('Cerrar')); await cerrada()
+    await cambiarTipo('PRE CORO', 'Coro')
+    ok((await nombres()).join() === 'VERSO 1,VERSO 2,PUENTE,CORO', `${et}: cambiar el tipo a Coro cambió el nombre (${(await nombres()).join(', ')})`)
     // borrar la sección con el acorde: aviso y Deshacer
-    await tocar('nombre «VERSO 2»', `[...document.querySelectorAll('[role=dialog] [class*="_secNombre__"]')].find(b=>b.textContent.includes('VERSO 2'))`)
-    await esperar(`document.querySelector('[role=dialog][aria-label="Sección VERSO 2"]')`, 'el menú de VERSO 2')
-    ok(await ev(`[...document.querySelectorAll('[role=dialog][aria-label="Sección VERSO 2"] button')].some(b=>b.textContent.trim()==='Renumerar versos')`), `${et}: un verso ofrece «Renumerar versos»`)
-    await tocar('Borrar sección', `[...document.querySelectorAll('[role=dialog][aria-label="Sección VERSO 2"] button')].find(b=>b.textContent.trim()==='Borrar sección')`)
-    await esperar(`!document.querySelector('[role=dialog][aria-label^="Sección"]')`, 'el menú cerrado')
+    await abrirParte('VERSO 2'); await tocar('Quitar', enHoja('Quitar')); await cerrada(); await tocar('Eliminar (confirmar)', `[...(document.querySelector('[role=alertdialog]')||document.createElement('i')).querySelectorAll('button')].find(b=>b.textContent.trim()==='Eliminar')`); await esperar(`!document.querySelector('[role=alertdialog]')`, 'el diálogo cerrado')
     const av = await ev(`(()=>{const a=document.querySelector('[role=dialog] [role=status][class*="_aviso__"]');return a?a.textContent.replace(/\\s+/g,' ').trim():null})()`)
-    ok(av && av.startsWith('Se borró la sección «VERSO 2» · Se quitó 1 acorde') && av.endsWith('Deshacer'), `${et}: aviso sin confirmación previa: «${av}»`)
+    ok(av && av.startsWith('Se borró la sección «Verso 2» · Se quitó 1 acorde') && av.endsWith('Deshacer'), `${et}: tras confirmar, el aviso: «${av}»`)
     ok((await nombres()).join() === 'VERSO 1,PUENTE,CORO' && (await ev(`document.querySelectorAll('[data-ac]').length`)) === 0, `${et}: la sección y su acorde ya no están (${(await nombres()).join(', ')})`)
     await foto('seccion-borrada')
     await tocar('Deshacer (del aviso)', `[...document.querySelectorAll('[role=dialog] [role=status] button')].find(b=>b.textContent.trim()==='Deshacer')`)

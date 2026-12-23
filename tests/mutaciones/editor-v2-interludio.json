@@ -10,15 +10,6 @@
  },
  {
   "archivo": "lib/editorAcordes.ts",
-  "buscar": "interludios: nuevos.sort((a, b) => a.at - b.at), ...(partes",
-  "reemplazar": "interludios: nuevos.sort((a, b) => a.at - b.at || b.items.length - a.items.length), ...(partes",
-  "pruebas": [
-   "tests/portal/editor-v2-interludio.test.js"
-  ],
-  "nota": "editor v2 E3: orden de las líneas no estable"
- },
- {
-  "archivo": "lib/editorAcordes.ts",
   "buscar": "if (n < 0 || n > mismas.length) return null",
   "reemplazar": "if (n < 0) return null",
   "pruebas": [

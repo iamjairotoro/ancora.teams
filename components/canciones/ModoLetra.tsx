@@ -1,13 +1,16 @@
 'use client'
 // El modo Letra del teléfono (canciones, etapa 4): cada línea es su propio campo y se corrige una a la vez. Intro divide, Borrar al principio junta, pegar varias líneas las separa. Los acordes no se ven aquí, pero cada uno se queda con su palabra
 // (lib/editorLetraMovil.ts); si alguno queda dudoso, su línea lo dice.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { mostrarAcorde } from '@/lib/acordes'
 import { estructura, lineasDeCompas, type Documento } from '@/lib/editorAcordes'
 import { encabezadoSolo, esInstrumental, porRevisar, visible } from '@/lib/editorLetraMovil'
 import { TEXTOS_EDITOR as T } from '@/lib/textos/editorAcordes'
 import type { EdicionLetra } from './useEdicionLetra'
-import MenuSeccion from './MenuSeccion'
+import RepeticionParte from './RepeticionParte'
+import { fueraDelOrden, lugaresDe } from '@/lib/ordenPartes'
+import { TEXTOS_PARTES } from '@/lib/textos/partesCancion'
+import pt from './partes-editor.module.css'
 import ui from './editor-cancion-movil.module.css'
 import le from './modo-letra.module.css'
 
@@ -16,16 +19,17 @@ type Props = {
   letra: EdicionLetra
   tono: string
   notacion: 'american' | 'number'
-  usos: number[]                               // cuántas veces suena cada parte: con más de una, se avisa que el cambio se verá en todos sus lugares
+  onParte: (lugar: number) => void             // la hoja de ese lugar
+  onIr: (lugar: number) => void
+  onMostrar: (parte: number) => void           // agregar al orden una parte que el músico no ve
   resaltada: number | null                     // la línea donde se estaba en el modo Acordes
-  onCambio: (d: Documento, aviso?: string) => void
   onDeshacer: () => void
   onRehacer: () => void
 }
 
-export default function ModoLetra({ doc, letra, tono, notacion, usos, resaltada, onCambio, onDeshacer, onRehacer }: Props) {
-  const raiz = useRef<HTMLDivElement>(null), [menu, setMenu] = useState<number | null>(null)
-  const est = useMemo(() => estructura(doc.texto), [doc.texto]), { abierta, conFoco } = letra
+export default function ModoLetra({ doc, letra, tono, notacion, onParte, onIr, onMostrar, resaltada, onDeshacer, onRehacer }: Props) {
+  const raiz = useRef<HTMLDivElement>(null)
+  const est = useMemo(() => estructura(doc.texto), [doc.texto]), lugares = lugaresDe(doc), { abierta, conFoco } = letra
 
   // La línea activa siempre a la vista entre la cabecera y la barra de abajo: al tocarla, al crecer y al abrirse el teclado (el cuerpo cambia de alto).
   const aLaVista = useRef(() => {}); aLaVista.current = () => {
@@ -82,14 +86,18 @@ export default function ModoLetra({ doc, letra, tono, notacion, usos, resaltada,
 
   return (
     <div ref={raiz}>
-      {est.secciones.map((sec, k) => {
+      {lugares.concat(fueraDelOrden(doc)).map((k, n) => {
+        const sec = est.secciones[k], lugar = n < lugares.length ? n : null, veces = lugares.filter(x => x === k).length
+        if (!sec) return null
         const solo = encabezadoSolo(est, k), nombre = solo ? est.lineas[sec.lineas[0]].txt.trim().replace(/:\s*$/, '') : sec.nombre, lineas = solo ? [] : sec.lineas, fin = sec.lineas[sec.lineas.length - 1] + 1
+        if (lugar !== null && lugares.indexOf(k) < lugar) return <RepeticionParte key={`r${n}`} doc={doc} parte={k} lugar={lugar} nombre={nombre || TEXTOS_PARTES.sinNombre} tono={tono} notacion={notacion} conAcordes={false} onParte={() => onParte(lugar)} onIr={() => onIr(lugares.indexOf(k))} />
         const filas = lineas.map(i => renglon(i, nombre)), en = duena === k ? lineas.filter(i => i < virtual!.linea).length : -1
         if (en >= 0) filas.splice(en, 0, porEscribir(nombre))
         return (
-          <section key={k} className={ui.sec}>
-            {nombre && <button type="button" className={ui.secNombre} aria-haspopup="dialog" disabled={solo} onClick={() => setMenu(k)}>{nombre} {!solo && <span aria-hidden="true">▾</span>}</button>}
-            {(usos[k] ?? 0) > 1 && <p className={ui.usos} role="note">{T.parteRepetida(usos[k])}</p>}
+          <section key={k} className={ui.sec} data-lugar={lugar ?? undefined}>
+            {lugar !== null ? <button type="button" className={ui.secNombre} aria-haspopup="dialog" onClick={() => onParte(lugar)}>{nombre || TEXTOS_PARTES.sinNombre} <span aria-hidden="true">▾</span></button>
+              : <div className={pt.fuera} role="note"><b>{nombre || TEXTOS_PARTES.sinNombre}</b><span>{TEXTOS_PARTES.fuera}</span><button type="button" onClick={() => onMostrar(k)}>{TEXTOS_PARTES.mostrar}</button></div>}
+            {veces > 1 && <p className={ui.usos} role="note">{T.parteRepetida(veces)}</p>}
             {filas}
             <button type="button" className={ui.agregar} onClick={() => letra.nueva(fin)}>{T.agregarLinea}</button>
           </section>
@@ -97,7 +105,6 @@ export default function ModoLetra({ doc, letra, tono, notacion, usos, resaltada,
       })}
       {virtual && duena < 0 && porEscribir('')}
       {!est.secciones.length && !virtual && <button type="button" className={ui.agregar} onClick={() => letra.nueva(0)}>{T.agregarLinea}</button>}
-      {menu !== null && est.secciones[menu] && <MenuSeccion doc={doc} seccion={menu} onCambio={onCambio} onCerrar={() => setMenu(null)} />}
     </div>
   )
 }

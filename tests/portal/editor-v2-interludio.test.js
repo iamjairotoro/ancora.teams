@@ -8,7 +8,7 @@ const Module = require('module'), ts = require(path.join(RAIZ, 'node_modules/typ
 Module._extensions['.tsx'] = (mod, file) => mod._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: 'commonjs', target: 'es2022', esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX } }).outputText, file)
 Module._extensions['.css'] = mod => { mod.exports = new Proxy({}, { get: (_, k) => (k === '__esModule' ? false : String(k)) }) }
 const previo = Module._resolveFilename
-Module._resolveFilename = function (req, ...r) { if (req.startsWith('@/')) { const b = path.join(RAIZ, req.slice(2)); for (const c of [b + '.tsx', b + '.ts', path.join(b, 'index.tsx')]) if (fs.existsSync(c)) return c } return previo.call(this, req, ...r) }
+Module._resolveFilename = function (req, ...r) { if (req.startsWith('@/')) { const b = path.join(RAIZ, req.slice(2)); for (const c of [b + '.tsx', b + '.ts', path.join(b, 'index.tsx'), b]) if (fs.existsSync(c)) return c } return previo.call(this, req, ...r) }
 const E = require(path.join(RAIZ, 'lib/editorAcordes.ts')), { TEXTOS_EDITOR: T } = require(path.join(RAIZ, 'lib/textos/editorAcordes.ts'))
 const React = require(path.join(RAIZ, 'node_modules/react')), { renderToStaticMarkup } = require(path.join(RAIZ, 'node_modules/react-dom/server'))
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8')
@@ -76,7 +76,7 @@ correr(async () => {
   await prueba('pantalla: cada línea de acordes se dibuja aparte; los espacios son botones con su ancho (--n) y nombre; poner, cambiar, mover y quitar piezas sigue al acorde que se está cambiando', () => {
     const Modo = require(path.join(RAIZ, 'components/canciones/ModoAcordes.tsx')).default, M = require(path.join(RAIZ, 'lib/editorAcordesMovil.ts'))
     let d = base(); d = E.ponerLineaCompas(d, L1, 0, [C(1), ESP(2), C(5)]); d = E.ponerLineaCompas(d, L1, 1, [BARRA, C(4)]); d = E.ponerLineaCompas(d, L2, 0, [C(6)])      // L2 es el final de la última línea de VERSO 1: ahí cuelga el «+ Línea de acordes» de la sección
-    const h = renderToStaticMarkup(React.createElement(Modo, { doc: d, tono: 'G', onCambio() {} }))
+    const h = renderToStaticMarkup(React.createElement(Modo, { doc: d, tono: 'G', onCambio() {}, onParte() {}, onIr() {}, onMostrar() {} }))
     assert.equal((h.match(/>\+ Línea de acordes<\/button>/g) || []).length, 2, 'VERSO 1 (que ya tiene dos líneas de acordes) sigue ofreciendo agregar otra, igual que la sección instrumental')
     assert.equal((h.match(/class="compas"/g) || []).length, 3, 'dos líneas de acordes bajo la primera letra y una bajo la última'); assert.ok(h.includes('aria-label="Espacio de 2"') && h.includes('--n:2') && h.includes('class="espacio"'), 'el espacio es un botón con su ancho')
     assert.ok(/class="compas"[\s\S]*?>G<\/button><button[^>]*espacio[^>]*><\/button><button[^>]*>D<\/button>/.test(h), 'G, espacio, D'); assert.ok(/<button[^>]*>\|<\/button><button[^>]*>C<\/button>/.test(h), '| C')

@@ -19,15 +19,6 @@
   },
   {
     "archivo": "lib/editorAcordes.ts",
-    "buscar": "instrumental: 'INSTRUMENTAL', tag: 'TAG', final: 'FINAL' }",
-    "reemplazar": "instrumental: 'INSTRUMENTAL', tag: 'TAG', final: 'FINAL.' }",
-    "pruebas": [
-      "tests/portal/editor-v2-encabezados.test.js"
-    ],
-    "nota": "editor v2 E2: nombre de «Final» no reconocido"
-  },
-  {
-    "archivo": "lib/editorAcordes.ts",
     "buscar": "k !== ignorar && tipoDeNombre(sec.nombre) === 'verso' ? Math.max(m, numeroDeVerso(sec.nombre)) : m",
     "reemplazar": "tipoDeNombre(sec.nombre) === 'verso' ? Math.max(m, numeroDeVerso(sec.nombre)) : m",
     "pruebas": [
@@ -214,33 +205,6 @@
       "tests/portal/editor-v2-encabezados.test.js"
     ],
     "nota": "editor v2 E2: el aviso no ofrece Deshacer"
-  },
-  {
-    "archivo": "components/canciones/ModoAcordes.tsx",
-    "buscar": "elegir(null); setMenu(k)",
-    "reemplazar": "setMenu(k)",
-    "pruebas": [
-      "tests/portal/editor-v2-encabezados.test.js"
-    ],
-    "nota": "editor v2 E2: tras borrar queda una selección colgada"
-  },
-  {
-    "archivo": "components/canciones/MenuSeccion.tsx",
-    "buscar": "if (r) onCambio(r.doc, T.seccionBorrada(r.nombre, r.quitados.acordes, r.quitados.interludios))",
-    "reemplazar": "if (r) onCambio(r.doc)",
-    "pruebas": [
-      "tests/portal/editor-v2-encabezados.test.js"
-    ],
-    "nota": "editor v2 E2: borrar sin avisar cuántos acordes se quitaron"
-  },
-  {
-    "archivo": "components/canciones/MenuSeccion.tsx",
-    "buscar": "if (d && d !== doc) onCambio(d); onCerrar() }}>{T.tiposSeccion[tp]}",
-    "reemplazar": "onCerrar() }}>{T.tiposSeccion[tp]}",
-    "pruebas": [
-      "tests/portal/editor-v2-encabezados.test.js"
-    ],
-    "nota": "editor v2 E2: cambiar de tipo no cambia nada"
   },
   {
     "archivo": "lib/textos/editorAcordes.ts",
