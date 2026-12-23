@@ -40,8 +40,8 @@ commit;
 --        has_table_privilege('authenticated', 'public.invitations', 'insert, update, delete') as escribe,
 --        has_any_column_privilege('anon', 'public.invitations', 'select') as anon_lee;
 
+-- El rollback no devuelve los permisos de escribir que tenía `authenticated`: no servían, porque ninguna política deja escribir con sesión.
 -- ROLLBACK (vuelve al estado anterior: leer todas las columnas con sesión)
--- No devuelve los permisos de escribir que tenía `authenticated`: no servían, porque ninguna política deja escribir con sesión.
 -- begin;
 -- grant select on table public.invitations to authenticated;
 -- commit;

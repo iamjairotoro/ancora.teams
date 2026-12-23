@@ -2457,6 +2457,18 @@ En teléfono, de un equipo que no lidera, un líder solo ve «Confirmado» o «S
 
 `node scripts/backup.js`, en la carpeta del proyecto. Solo lee la base. Sin llave de servicio se detiene sin crear nada. La carpeta nace como `backup/<fecha>-INCOMPLETO/` y pierde esa marca únicamente si todo salió bien: **completo = la última línea dice «✓ RESPALDO COMPLETO» y la carpeta no termina en `-INCOMPLETO`**. Compara su lista con las tablas reales (antes faltaban `service_checklist_groups` y `song_text_backups`). Contiene datos personales: no se comparte ni se sube. No incluye los archivos de Storage, las cuentas de Google ni las políticas de la base. Pruebas: `tests/auth/respaldo.test.js`, contra un servidor de mentira; no se ha corrido contra la base real.
 
+## Tanda de seguridad: orden de vuelta atrás de los SQL 064 a 068 (23 dic 2026)
+
+**Primero los SQL, después el código. Nunca al revés.**
+
+1. Correr el bloque ROLLBACK de cada SQL aplicado, en orden inverso y de a uno: 068 → 067 → 066 → 065 → 064. Si solo se aplicaron algunos, empezar por el último aplicado.
+2. Correr `migrations/diagnostico-064-068.sql`: todas las filas tienen que volver a decir `true`.
+3. Recién entonces volver al código anterior en producción.
+
+Por qué: el código nuevo funciona con la base abierta o cerrada, así que durante los rollbacks la app sigue andando. El código anterior necesita la base abierta. Si vuelve primero: los avisos dejan de salir sin mostrar error (067), Admin › Chats queda vacío (068), el servicio y el ensayo de /admin fallan al leer convocatorias (064) y el Inicio del líder pierde nombres y convocatorias (065 y 066).
+Si un SQL se CANCELA con un mensaje, no hay nada que deshacer: no cambió nada.
+El rollback de la 064 no devuelve los permisos de escribir que tenía una sesión; no servían, porque ninguna política los dejaba usar.
+
 ## Tanda de seguridad: lo que queda después de los SQL 064 a 068 (anotado 23 dic 2026)
 
 - **HECHO (23 dic 2026): «No convocado» en el teléfono para quien sí está convocado a un ensayo.** `filasDeServicios` acepta convocatorias sin equipo solo si es un ensayo.
