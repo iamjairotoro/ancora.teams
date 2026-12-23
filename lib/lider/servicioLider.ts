@@ -1,12 +1,14 @@
 // Los servicios del LÍDER (Home → Servicios, teléfono): lo que el servidor le devuelve a quien lidera un equipo y no es administrador. PURAS, sobre filas ya leídas con la llave de servicio.
 // Cada objeto se arma CAMPO POR CAMPO, nunca copiando una fila: lo que no se nombra aquí no sale (la prueba tests/auth/lider-servicios.test.js tiene su propia lista y falla si aparece un campo nuevo).
-// De los equipos AJENOS: nombre del equipo, nombre de la posición, nombre de la persona y «Confirmó» / «Sin responder». Nunca teléfono, correo, nacimiento, motivos, bloqueos ni ids de personas, posiciones o herramientas:
+// De los equipos AJENOS: nombre del equipo, nombre de la posición, nombre de la persona y «Confirmó» / «Sin confirmar». Nunca teléfono, correo, nacimiento, motivos, bloqueos ni ids de personas, posiciones o herramientas:
 // sin esos ids, un error de la pantalla no puede armar una escritura contra otro equipo. De SU equipo salen además los ids que hacen falta para escribir (etapa 2) y «Declinó»; los motivos no salen en ningún caso.
+import { resultadoAjeno, type ResultadoAjeno } from '@/lib/convocatoriaEstado'
 import { rangoDeHoras } from '@/lib/admin/servicioMovil'
 import { TEXTOS_SERVICIO } from '@/lib/textos/servicio'
 
-export type EstadoAjeno = 'confirmo' | 'sin-responder'
-export type EstadoPropio = EstadoAjeno | 'declino'
+/** De un equipo que no lidera: confirmó o «sin confirmar», sin decir por qué (declinó, falta notificarle, cambió de posición…). */
+export type EstadoAjeno = ResultadoAjeno
+export type EstadoPropio = 'confirmo' | 'sin-responder' | 'declino'
 export type TipoHerramienta = 'checklist' | 'schedule' | 'notes'
 export const TIPOS_HERRAMIENTA: readonly TipoHerramienta[] = ['checklist', 'schedule', 'notes']
 export interface PersonaAjena { nombre: string; apellido: string; posicion: string; estado: EstadoAjeno }
@@ -31,7 +33,7 @@ export interface FilasServicio {
   teams: { id: string; name: string; color: string | null; sort_order: number | null }[]
   positions: { id: string; name: string; team_id: string; sort_order: number | null; archived_at?: string | null }[]
   asignaciones: { member_id: string | null; team_position_id: string | null; slot_index?: number | null }[]
-  invitaciones: { member_id: string | null; team_id: string | null; status: string | null; sent_at?: string | null }[]
+  invitaciones: { member_id: string | null; team_id: string | null; status: string | null; sent_at?: string | null; needs_reassignment_confirm?: boolean | null }[]
   miembros: { id: string; nombre: string | null; apellido: string | null }[]
   herramientas: { id: string; team_id: string; tool_type: string | null; label?: string | null }[]
   cupos: { team_position_id: string; slots_needed: number | null }[]
@@ -58,7 +60,8 @@ export function armarEquipos(f: FilasServicio, lideradosIds: ReadonlySet<string>
   const posicion = new Map(f.positions.map(p => [p.id, p] as const))
   const inv = (memberId: string, teamId: string) => f.invitaciones.find(i => i.member_id === memberId && i.team_id === teamId)
   const equipos = f.teams.slice().sort((a, b) => porOrden({ sort_order: a.sort_order, name: a.name }, { sort_order: b.sort_order, name: b.name }))
-  const estadoPropio = (memberId: string, teamId: string): EstadoPropio => { const st = inv(memberId, teamId)?.status; return st === 'confirmado' ? 'confirmo' : st === 'declinado' ? 'declino' : 'sin-responder' }
+  // Quien confirmó y luego cambió de posición tiene que volver a responder: «Por responder», igual que para el administrador (grupoDePersona).
+  const estadoPropio = (memberId: string, teamId: string): EstadoPropio => { const i = inv(memberId, teamId), st = i?.status; return st === 'confirmado' ? (i!.needs_reassignment_confirm ? 'sin-responder' : 'confirmo') : st === 'declinado' ? 'declino' : 'sin-responder' }
   const equipoDe = new Map(f.teams.map(t => [t.id, t.name] as const))
   const asignadaEn = (memberId: string, t: FilasServicio['teams'][number]): AsignacionDeIntegrante[] => {
     const out: AsignacionDeIntegrante[] = []
@@ -97,7 +100,7 @@ export function armarEquipos(f: FilasServicio, lideradosIds: ReadonlySet<string>
       .map(a => ({ pos: posicion.get(a.team_position_id as string)!, persona: nombreDe.get(a.member_id as string), memberId: a.member_id as string }))
       .filter(x => x.persona)
       .sort((a, b) => porOrden(a.pos, b.pos) || (a.persona!.nombre || '').localeCompare(b.persona!.nombre || '', 'es'))
-      .map(x => ({ nombre: x.persona!.nombre || '', apellido: x.persona!.apellido || '', posicion: x.pos.name, estado: inv(x.memberId, t.id)?.status === 'confirmado' ? 'confirmo' : 'sin-responder' }))
+      .map(x => ({ nombre: x.persona!.nombre || '', apellido: x.persona!.apellido || '', posicion: x.pos.name, estado: resultadoAjeno(inv(x.memberId, t.id)) }))
     const posiciones: PosicionAjena[] = (f.posicionesDeTodos || []).filter(p => p.team_id === t.id && !p.archived_at).sort(porOrden)
       .map(p => ({ nombre: p.name, cupos: Math.max(1, f.cupos.find(c => c.team_position_id === p.id)?.slots_needed ?? 1) }))
     const herramientas = TIPOS_HERRAMIENTA.filter(tipo => (f.herramientasDeTodos || []).some(h => h.team_id === t.id && h.tool_type === tipo))

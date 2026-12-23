@@ -3,7 +3,7 @@ import { contar, plural } from './plural'
 import { TEXTOS_SERVICIO } from './servicio'
 
 export const TEXTOS_LIDER = {
-  menuHome: 'Home',
+  menuHome: 'Inicio',
   menuServicios: 'Servicios',
   menuResumen: 'Resumen',
   menuEtiqueta: 'Líder',
@@ -13,9 +13,6 @@ export const TEXTOS_LIDER = {
   tuEquipo: 'Tu equipo',
   soloLectura: 'Solo lectura',
   checklist: 'Checklist',
-  confirmo: 'Confirmó',
-  sinResponder: 'Sin responder',
-  declino: 'Declinó',
   nadieAsignado: 'Nadie asignado todavía.',
   sinServicios: 'No hay servicios programados próximamente.',
   cargando: 'Cargando…',
@@ -23,7 +20,7 @@ export const TEXTOS_LIDER = {
   noSePudoCargarCuerpo: 'Revisa tu conexión e inténtalo de nuevo.',
   reintentar: 'Reintentar',
   sinAcceso: 'No tienes acceso a esta pantalla.',
-  volverAlHome: 'Volver al Home',
+  volverAlHome: 'Volver a Inicio',
   verEquipo: 'Ver equipo',
   ocultarEquipo: 'Ocultar equipo',
   // Pantallas compartidas con el administrador (servicio y equipo): lo que cambia para quien solo mira un equipo ajeno.
@@ -207,9 +204,6 @@ export const TEXTOS_LIDER_SERVICIO = {
   volverALaPosicion: 'Volver a la posición',
   sinResultados: 'Nadie coincide con tu búsqueda.',
   sinIntegrantes: 'Tu equipo todavía no tiene personas. Agrégalas en «Gestionar equipo».',
-  confirmo: 'Confirmó',
-  sinResponder: 'Sin responder',
-  declino: 'Declinó',
   cerradoSoloVer: 'La convocatoria ya cerró: aquí solo puedes ver.',
 } as const
 export const faltaN = (n: number): string => `${plural(n, 'Falta', 'Faltan')} ${n}`

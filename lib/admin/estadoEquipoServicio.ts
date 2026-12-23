@@ -7,9 +7,11 @@
 //   · porAsignado  — confirmados sobre ASIGNADOS (personas con una posición). Es lo que cuenta el panel de escritorio (computeTeamStats) y lo que leerá la pantalla del servicio.
 // Con las mismas filas, `convocados ≤ asignados` salvo que se convoque a alguien que ya no está asignado. tests/portal/estado-equipo-servicio.test.js documenta y fija la diferencia
 // y comprueba que `porAsignado` coincide con computeTeamStats de AdminServiceView.
-import { estadoConvocatoria } from '@/lib/convocatoriaEstado'
+import { esDeOtroEquipo, estadoConvocatoria, type ResultadoAjeno } from '@/lib/convocatoriaEstado'
 
-export interface InvitacionDeEquipo { member_id: string; status?: string | null; declined_reason?: string | null; sent_at?: string | null }
+export interface InvitacionDeEquipo { member_id: string; status?: string | null; declined_reason?: string | null; sent_at?: string | null; needs_reassignment_confirm?: boolean | null
+  /** Un equipo que quien mira NO lidera: el servidor solo manda el resultado, sin estado ni fecha (lib/lider/recorteInicio.ts). */
+  resultado?: ResultadoAjeno }
 export interface BandaDeEquipo { team_position_id: string | null; member_id: string | null; slot_index?: number | null }
 export interface CupoDePosicion { team_position_id: string; slots_needed: number }
 
@@ -26,6 +28,20 @@ export interface EntradaEstadoEquipo {
   abierta: boolean
 }
 
+/** Los cuatro grupos en que cae CADA persona asignada (exactamente uno). Los cupos vacíos van aparte (`vacantes`). */
+export interface GruposDeEquipo { confirmados: number; porResponder: number; sinNotificar: number; noVienen: number
+  /** Solo en un equipo que quien mira no lidera: todo lo que no es «confirmado», sin decir por qué. */
+  sinConfirmar?: number }
+/** En qué grupo cae una persona asignada, según su convocatoria de este equipo: la misma lectura que el estado de la pantalla del equipo (lib/admin/servicioMovil.ts → estadoDePersona).
+ *  Quien confirmó y luego cambió de posición (`needs_reassignment_confirm`) tiene que volver a responder; quien aceptó en otro equipo que se cruza no viene con ESTE. */
+export function grupoDePersona(i: InvitacionDeEquipo | undefined): keyof GruposDeEquipo {
+  if (i?.resultado) return i.resultado === 'confirmo' ? 'confirmados' : 'sinConfirmar'
+  if (!i || !i.sent_at) return 'sinNotificar'
+  const est = estadoConvocatoria(i)
+  if (esDeOtroEquipo(i) || est === 'rechazo') return 'noVienen'
+  return est === 'confirmado' && !i.needs_reassignment_confirm ? 'confirmados' : 'porResponder'
+}
+
 export interface EstadoEquipoServicio {
   /** Personas distintas con una posición del equipo. */
   asignados: number
@@ -35,6 +51,8 @@ export interface EstadoEquipoServicio {
   nuevos: number
   porAsignado: { confirmados: number; rechazos: number; pendientes: number }
   porConvocado: { convocados: number; confirmados: number; rechazos: number; pendientes: number }
+  /** Las personas asignadas repartidas en cuatro grupos que suman `asignados`. */
+  grupos: GruposDeEquipo
   /** Convocadas que no respondieron; 0 si ya no hay convocatoria abierta. */
   sinResponder: number
   estado: 'sin-convocar' | 'convocado'
@@ -65,6 +83,9 @@ export function estadoEquipoServicio(e: EntradaEstadoEquipo): EstadoEquipoServic
   const distintos = (f: (i: InvitacionDeEquipo) => boolean) => new Set(deAsignados.filter(f).map(i => i.member_id)).size
   const invitados = new Set(deAsignados.filter(i => i.sent_at).map(i => i.member_id))
 
+  const grupos: GruposDeEquipo = { confirmados: 0, porResponder: 0, sinNotificar: 0, noVienen: 0 }
+  asignadosIds.forEach(id => { const g = grupoDePersona(e.invitaciones.find(i => i.member_id === id)); grupos[g] = (grupos[g] ?? 0) + 1 })
+
   return {
     asignados: asignadosIds.size,
     vacantes,
@@ -75,6 +96,7 @@ export function estadoEquipoServicio(e: EntradaEstadoEquipo): EstadoEquipoServic
       pendientes: distintos(i => i.status === 'pendiente'),
     },
     porConvocado: { convocados: convocados.size, confirmados: confC.size, rechazos: rechC.size, pendientes: pendC.size },
+    grupos,
     sinResponder: e.abierta ? pendC.size : 0,
     estado: convocados.size > 0 ? 'convocado' : 'sin-convocar',
   }

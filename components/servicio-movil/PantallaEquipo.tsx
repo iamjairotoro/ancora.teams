@@ -2,7 +2,7 @@
 // La pantalla de un equipo en el servicio, en teléfono (Equipo-F): su encabezado (confirmados sobre asignados y cuántas posiciones faltan), las herramientas como fichas de ícono y nombre (no se lee nada nuevo
 // de ninguna tabla) y UNA TARJETA POR POSICIÓN con quién la ocupa y cuántos cupos faltan; tocarla abre la hoja de posición (Equipo-G/H), donde se asigna y se cambian los cupos. Conserva lo que el panel de
 // escritorio ya muestra: el «!» del correo con «Reintentar correo», «Su rol cambió», el bloqueo de la fecha, «Aceptó en {equipo}» y «Aceptaron en otro equipo». El estado de cada persona es un punto de color
-// CON etiqueta de lectura (nunca solo el color). Quién declinó solo lo ve quien puede. «Notificar a N nuevos» es de ESTE equipo.
+// y su palabra bajo el nombre (nunca solo el color). Quién declinó solo lo ve quien puede. «Notificar a N nuevos» es de ESTE equipo.
 import { tiposParaAnadir } from '@/lib/portal/herramientas'
 import { HERRAMIENTAS_OFRECIDAS } from './HojasServicio'
 import type { EstadoEquipoServicio } from '@/lib/admin/estadoEquipoServicio'
@@ -20,7 +20,7 @@ import { usePrecargaChecklist } from '@/lib/cache/memoriaMovil'
 import VistaEquipo, { type EstadoPersonaVista } from './VistaEquipo'
 import ui from './pantallas.module.css'
 
-const PUNTO: Record<string, true> = { confirmado: true, rechazo: true, 'otro-equipo': true }
+const VISTA: Partial<Record<FichaDePersona['estado'], EstadoPersonaVista>> = { confirmado: 'confirmado', rechazo: 'rechazo', 'otro-equipo': 'otro-equipo', 'por-notificar': 'sin-notificar' }
 
 export interface PantallaEquipoProps {
   p: ServicioAdminProps
@@ -61,7 +61,8 @@ export default function PantallaEquipo({ p, seccion, estado, fichaDe, onAbrirHer
           const m = miembro(v.memberId), ficha = fichaDe(v.memberId), inv = p.invitations.find(i => i.member_id === v.memberId && i.team_id === teamId)
           const prob = ficha.estado !== 'otro-equipo' ? problemaDeCorreo({ email: m?.email, estadoGuardado: inv?.email_status, errorGuardado: inv?.email_error, ultimo: resultadoDe(p.resultadosCorreo, v.memberId, teamId) }) : null
           return {
-            clave: v.clave, iniciales: v.iniciales, nombre: v.nombre, bloqueo: ficha.bloqueo, estado: (ficha.estado in PUNTO ? ficha.estado : 'pendiente') as EstadoPersonaVista, estadoTexto: ficha.texto,
+            clave: v.clave, iniciales: v.iniciales, nombre: v.nombre, bloqueo: ficha.bloqueo, estado: VISTA[ficha.estado] ?? 'pendiente',
+            estadoTexto: ficha.estado === 'reconfirmar' ? T.porResponder : ficha.texto,      // le cambiaron la posición y tiene que volver a responder; el detalle («Su rol cambió…») está en la hoja de la posición
             extra: prob ? <span className={ui.posCorreo}><ProblemaCorreo nombre={m?.nombre || v.nombre} problema={prob} reintentando={p.reintentandoId === v.memberId} onReintentar={() => p.reintentarCorreo(v.memberId, teamId)} /></span> : undefined,
           }
         }),

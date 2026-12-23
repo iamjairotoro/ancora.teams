@@ -9,6 +9,7 @@
 
 import { Heart, MoreHorizontal, Plus, Search } from 'lucide-react';
 import { useTelefonoYa } from '@/lib/useTelefonoYa';
+import lista from '../servicio-movil/lista.module.css';      // el «+» redondo de Servicios y Personas
 import CampoBusqueda from '../campos/CampoBusqueda';
 import { TEXTOS_CANCIONES_ADMIN } from '@/lib/textos/cancionesAdmin';
 import { TEXTOS_NUEVA } from '@/lib/nuevaCancion';
@@ -62,7 +63,7 @@ export function SongList(p: SongListProps) {
         </span>
         <div className="anc-hero__acts">
           {telefono
-            ? <button type="button" className="anc-bt anc-bt--p" onClick={p.onAdd}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">Agregar canción</span></button>
+            ? <button type="button" className={lista.mas} onClick={p.onAdd} aria-label="Agregar canción"><Plus size={22} aria-hidden="true" /></button>
             : <button className="anc-btn anc-btn--accent" onClick={p.onAdd}>+ Agregar canción</button>}
         </div>
       </header>

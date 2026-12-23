@@ -87,14 +87,17 @@
    Solo teléfono (≤ 768 px). Lo que se monta nuevo dentro del contenido del portal (la pantalla de la pestaña tocada) entra con un fundido corto (--anc-dur-fast, 160 ms) y un desplazamiento de 6 px. NO hay animación de salida de lo anterior:
    se desmonta al instante, así nunca bloquea el toque; y si se tocan dos pestañas rápido, lo que no llegó a verse desaparece y gana la última (no hay nada que esperar). La entrada es una animación (no una transición) que corre al montarse.
    El indicador (la lente del menú inferior) usa los mismos tokens en portal-nav.module.css. En reposo no queda translate (un translate, aunque sea 0, haría de la pantalla el bloque contenedor de sus hojas con position:fixed).
+   Las pestañas de /admin, /home y el líder usan ESTA misma regla (components/movil/EntradaPestana.tsx pone data-entra solo al cambiar de pestaña; --anc-avance negativo sigue un fundido que empezó en la ruta anterior).
    Con «reducir movimiento»: solo un fundido de --anc-dur-reduced. */
+[data-pestana] { display:contents; }      /* en escritorio la envoltura no existe para el diseño */
+@media (max-width:768px) { [data-pestana] { display:block; } }
 @media (max-width:768px) and (prefers-reduced-motion:no-preference) {
-  .portal-content-wrap > * { animation:anc-pestana-entra var(--anc-dur-fast) var(--ease-out); }
+  .portal-content-wrap > *, [data-pestana][data-entra] { animation:anc-pestana-entra var(--anc-dur-fast) var(--ease-out); animation-delay:var(--anc-avance); }
 }
 @keyframes anc-pestana-entra { from { opacity:0; translate:0 6px } to { opacity:1; translate:none } }
 @keyframes anc-pestana-fundido { from { opacity:0 } to { opacity:1 } }
 @media (max-width:768px) and (prefers-reduced-motion:reduce) {
-  .portal-content-wrap > * { animation:anc-pestana-fundido var(--anc-dur-reduced) linear !important; }
+  .portal-content-wrap > *, [data-pestana][data-entra] { animation:anc-pestana-fundido var(--anc-dur-reduced) linear !important; animation-delay:var(--anc-avance) !important; }
 }
 
 /* ── M8: el esqueleto se funde con el contenido ─────────────────────────────────────────────────────────────────────
@@ -109,3 +112,29 @@
   [data-funde] { animation:anc-esqueleto-sale var(--anc-dur-reduced) linear forwards !important; }
 }
 @keyframes anc-esqueleto-sale { from { opacity:var(--desde, 1) } to { opacity:0 } }
+
+/* ── M9: servicio, equipo y herramienta ─────────────────────────────────────────────────────────────────────────────
+   Solo teléfono (≤ 768 px). components/movil/Deslizar.tsx: al abrir, la pantalla nueva entra desde la derecha (data-desliza="entra") sobre una copia quieta de la anterior; con «‹», la copia de la que se va sale hacia la derecha
+   (data-desliza-copia="sale") y deja ver la de antes, que ya está en su sitio. Se anima solo translate, con --anc-dur-screen y la curva de las hojas; con el atrás del sistema no se pone ningún atributo.
+   Lo que se mueve lleva detrás un fondo de borde a borde (::before; también el espacio bajo la barra de arriba) para tapar lo de abajo; lo que se sale por la derecha lo recorta .page (overflow-x:clip en app.module.css). Al terminar se quita todo: en reposo no hay translate.
+   Con «reducir movimiento»: solo un fundido de --anc-dur-reduced. */
+@media (max-width:768px) {
+  [data-desliza-marco] { position:relative; }
+  [data-desliza] { position:relative; z-index:1; }
+  [data-desliza-copia] { position:absolute; left:0; right:0; z-index:0; pointer-events:none; }
+  [data-desliza-copia="sale"] { z-index:2; }
+  [data-desliza-copia] * { animation:none !important; transition:none !important; }
+  [data-desliza]::before, [data-desliza-copia]::before { content:""; position:absolute; z-index:-1; top:calc(-1 * var(--anc-barra-a-contenido, 0px)); height:calc(max(100%, 100vh) + var(--anc-barra-a-contenido, 0px)); left:calc(-16px - var(--safe-left, 0px)); right:calc(-16px - var(--safe-right, 0px)); background:var(--anc-bg); }
+}
+@media (max-width:768px) and (prefers-reduced-motion:no-preference) {
+  [data-desliza="entra"] { animation:anc-pantalla-entra var(--anc-dur-screen) var(--anc-ease-drawer); }
+  [data-desliza-copia="sale"] { animation:anc-pantalla-sale var(--anc-dur-screen) var(--anc-ease-drawer) forwards; }
+}
+@media (max-width:768px) and (prefers-reduced-motion:reduce) {
+  [data-desliza="entra"] { animation:anc-pantalla-aparece var(--anc-dur-reduced) linear !important; }
+  [data-desliza-copia="sale"] { animation:anc-pantalla-desaparece var(--anc-dur-reduced) linear forwards !important; }
+}
+@keyframes anc-pantalla-entra { from { translate:100vw 0 } to { translate:none } }
+@keyframes anc-pantalla-sale { from { translate:none } to { translate:100vw 0 } }
+@keyframes anc-pantalla-aparece { from { opacity:0 } to { opacity:1 } }
+@keyframes anc-pantalla-desaparece { from { opacity:1 } to { opacity:0 } }

@@ -1,10 +1,13 @@
 // GET /api/lider/inicio — todo lo que /home necesita para pintarse, en UNA llamada (antes ~20 consultas a Supabase desde el navegador, en cuatro oleadas seguidas).
 // Quién entra: administrador/dueño o líder de algún equipo, con la MISMA comprobación que hace la puerta de /home (is_org_admin / is_any_team_leader). La persona sale de la SESIÓN (getUser), nunca de un parámetro.
 // Los datos se leen con la sesión de la persona (createServerSupabase), NO con la llave de servicio (esta ruta no importa createAdminSupabase): cada rol recibe lo mismo que ya recibía desde el navegador.
+// Un líder que no es administrador recibe los equipos que NO lidera recortados (lib/lider/recorteInicio.ts): solo «confirmó» o «sin confirmar», sin motivo ni nada que permita deducirlo.
 // Los parámetros solo son fechas/ids con formato estricto: la hora del navegador (para elegir el próximo servicio) y las ventanas que ya calculaba el Home. Respuesta sin caché, sin `token` ni columnas que la pantalla no use.
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase-server'
+import { findMemberByEmail } from '@/lib/findMemberByEmail'
 import { leerInicio } from '@/lib/lider/inicio'
+import { recortarInicio } from '@/lib/lider/recorteInicio'
 import { conTiempos, crearTiempos, medir } from '@/lib/lider/timing'
 import { DEFAULT_ORGANIZATION_ID as DEFAULT_ORG } from '@/lib/constants'
 import { MSG } from '@/lib/textos/mensajes'
@@ -40,10 +43,16 @@ export async function GET(req: NextRequest) {
     if (admin.error || lider.error) return respuesta({ error: MSG.servicioNoDisponible }, 503)
     if (admin.data !== true && lider.data !== true) return respuesta({ error: MSG.noAutorizado }, 403)
 
-    const datos = await medir(t, 'inicio', leerInicio(db, { ahora, desde, hasta, bloqueosDesde: bd, bloqueosHasta: bh, servicio }))
+    const [datos, yo] = await medir(t, 'inicio', Promise.all([
+      leerInicio(db, { ahora, desde, hasta, bloqueosDesde: bd, bloqueosHasta: bh, servicio }),
+      admin.data === true ? null : findMemberByEmail(user.email, db),
+    ]))
     if (!datos) return respuesta({ error: MSG.servicioNoDisponible }, 503)
+    if (yo?.status === 'error') return respuesta({ error: MSG.servicioNoDisponible }, 503)
+    // Sin una persona clara (no hallada o repetida) no se sabe qué equipos lidera: todos van recortados.
+    const entrega = yo ? recortarInicio(datos, yo.status === 'found' ? yo.id : null, ahora) : datos
     // El id de la cuenta que pregunta (el suyo propio, el mismo que ya recibe de /api/sesion): el navegador lo compara con el de la puerta antes de usar una respuesta pedida por adelantado.
-    return conTiempos(NextResponse.json(datos, { headers: { ...NO_STORE, 'X-Usuario-Id': user.id } }), t)
+    return conTiempos(NextResponse.json(entrega, { headers: { ...NO_STORE, 'X-Usuario-Id': user.id } }), t)
   } catch {
     return respuesta({ error: MSG.servicioNoDisponible }, 503)
   }

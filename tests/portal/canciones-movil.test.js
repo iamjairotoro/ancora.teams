@@ -13,6 +13,7 @@ correr(async () => {
     assert.ok(regla('.anc header.anc-hero h1').includes(`font-size:${esc(34)}`) && regla('.anc header.anc-hero h1').includes('font-weight:700'))
     const b = regla('.anc .anc-hero__acts .anc-btn'); assert.ok(b.includes(`min-height:max(44px, ${esc(46)})`) && b.includes(`border-radius:${esc(13)}`))
     const s = regla('.anc .anc-songTools .anc-search'); assert.ok(s.includes(`border-radius:${esc(12)}`) && s.includes(`min-height:max(44px, ${esc(46)})`)); assert.ok(regla('.anc .anc-songTools .anc-search input').includes('font-size:16px'))
+    assert.ok(regla('.anc .anc-songTools > :first-child').includes('min-width:0'), 'el buscador se encoge: «Ordenar» cabe a 320 px'); assert.ok(regla('.anc header.anc-hero').includes('align-items:center'), 'título y «+» centrados')
     assert.ok(!/anc-chipRow|anc-chip\b/.test(css.slice(css.indexOf('@media (max-width:768px)'))), 'sin reglas de chips en teléfono: ya no se dibujan') })
   await prueba('cada canción es una ficha: relleno 14, radio 18, fondo de tarjeta; título 16/600 y artista 13 gris; sin el encabezado de columnas; el estado vacío y la hoja de letra son secciones de radio 22', async () => {
     const f = regla('.anc .anc-songRow'); assert.ok(f.includes(`padding:${esc(14)}`) && f.includes(`border-radius:${esc(18)}`) && /background:var\(--anc-panel\)/.test(f))

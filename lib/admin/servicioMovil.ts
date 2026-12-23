@@ -61,9 +61,9 @@ export type EstadoPersona = 'por-notificar' | 'confirmado' | 'sin-responder' | '
 export function estadoDePersona(inv: Invitation | undefined, opciones: { verRechazos: boolean }): EstadoPersona {
   if (!inv || !inv.sent_at) return 'por-notificar'
   if (esDeOtroEquipo(inv)) return 'otro-equipo'
+  if (inv.status === 'declinado') return opciones.verRechazos ? 'rechazo' : 'sin-responder'      // antes que «reconfirmar»: a quien le cambiaron la posición y después declinó no hay nada que esperarle
   if (inv.needs_reassignment_confirm) return 'reconfirmar'
   if (inv.status === 'confirmado') return 'confirmado'
-  if (inv.status === 'declinado') return opciones.verRechazos ? 'rechazo' : 'sin-responder'
   return 'sin-responder'
 }
 /** ¿Puede este visitante saber quién declinó en ese equipo? Administrador, sí; líder, solo en su equipo. */

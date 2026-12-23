@@ -12,10 +12,10 @@ import { TeamMono, teamColorProps } from '../TeamColor'
 import { IconoHerramienta } from './iconos'
 import ui from './pantallas.module.css'
 
-export type EstadoPersonaVista = 'confirmado' | 'rechazo' | 'otro-equipo' | 'pendiente'
-const PUNTO: Record<EstadoPersonaVista, string> = { confirmado: ui.puntoOk, rechazo: ui.puntoNo, 'otro-equipo': ui.puntoOtro, pendiente: '' }
+export type EstadoPersonaVista = 'confirmado' | 'rechazo' | 'otro-equipo' | 'sin-notificar' | 'sin-confirmar' | 'pendiente'
+const PUNTO: Record<EstadoPersonaVista, string> = { confirmado: ui.puntoOk, rechazo: ui.puntoNo, 'otro-equipo': ui.puntoOtro, 'sin-notificar': ui.puntoOtro, 'sin-confirmar': ui.puntoOtro, pendiente: '' }
 
-export interface PersonaVista { clave: string; iniciales: string; nombre: string; estado: EstadoPersonaVista; estadoTexto: string; bloqueo?: boolean; /** Una línea corta bajo el nombre (el líder: «Por notificar» / «Sin responder»). El administrador no la usa. */ etiqueta?: string; /** Lo que solo ve el administrador (p. ej. el aviso del correo). */ extra?: ReactNode }
+export interface PersonaVista { clave: string; iniciales: string; nombre: string; estado: EstadoPersonaVista; /** «Confirmado», «Por responder», «Sin notificar», «Sin confirmar», «No viene» o «Aceptó en {equipo}»: se lee bajo el nombre, junto al punto de color. */ estadoTexto: string; bloqueo?: boolean; /** Lo que solo ve el administrador (p. ej. el aviso del correo). */ extra?: ReactNode }
 export interface PosicionVista { id: string; nombre: string; asignadas: number; cupos: number; personas: PersonaVista[]; libres: number }
 export interface HerramientaVista { clave: string; tipo: ToolType; nombre: string }
 
@@ -73,9 +73,8 @@ export default function VistaEquipo(p: VistaEquipoProps) {
               {pos.personas.map(v => (
                 <div key={v.clave} className={ui.posPersona}>
                   <span className={ui.posAv} aria-hidden="true">{v.iniciales}</span>
-                  <span className={ui.posPersonaTxt}><span className={ui.posPersonaNombre}>{v.nombre}</span>{v.bloqueo && <span className={ui.bloqueo}>{T.bloqueoFecha}</span>}{v.etiqueta && <span className={ui.etiquetaPersona}>{v.etiqueta}</span>}</span>
+                  <span className={ui.posPersonaTxt}><span className={ui.posPersonaNombre}>{v.nombre}</span><span className={ui.estadoPersona}><span className={`${ui.punto} ${PUNTO[v.estado]}`} aria-hidden="true" />{v.estadoTexto}</span>{v.bloqueo && <span className={ui.bloqueo}>{T.bloqueoFecha}</span>}</span>
                   {v.extra}
-                  <span className={`${ui.punto} ${PUNTO[v.estado]}`} role="img" aria-label={v.estadoTexto} />
                 </div>
               ))}
               {pos.libres > 0 && (

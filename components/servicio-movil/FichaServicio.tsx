@@ -2,7 +2,7 @@
 // La ficha de un servicio de las listas de Servicios en teléfono (admin y portal; mockups Lista-Admin y Lista-Usuario). `grande` es el servicio más cercano: bloque de fecha de 68, título 19/700, borde izquierdo
 // de 6 con el color del equipo, «en N días» en azul encima del título y los chips y cuadritos debajo, a todo el ancho. La fila es una por servicio: fecha, nombre, horario, cuadritos de los equipos y chips de estado.
 // Toda la ficha abre el servicio (`onAbrir`); `pie` (fuera del botón) lleva lo que tiene su propio botón, como «Responder».
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { masEquiposEtiqueta, masEquiposN } from '@/lib/textos/servicio'
 import { teamColorProps } from '../TeamColor'
@@ -28,11 +28,12 @@ export function Chips({ chips }: { chips: Chip[] }) {
 }
 
 export function PosicionDe({ texto, valor }: { texto: string; valor: string }) { return <p className={ui.posicion}>{texto} <b>{valor}</b></p> }
-/** `nuevo`: el botón del estilo nuevo (anc-bt, sin ícono, texto centrado) con el color de acento que ya tenía; solo lo pide el Home del admin (teléfono). */
-export function BotonResponder({ texto, onClick, nuevo = false }: { texto: string; onClick: () => void; nuevo?: boolean }) { return nuevo ? <button type="button" className={`anc-bt anc-bt--p anc-bt--c ${ui.responderBt}`} onClick={onClick}><span className="anc-bt__txt">{texto}</span></button> : <button type="button" className={ui.responder} onClick={onClick}>{texto}</button> }
+export function BotonResponder({ texto, onClick }: { texto: string; onClick: () => void }) { return <button type="button" className={ui.responder} onClick={onClick}>{texto}</button> }
 
-export default function FichaServicio({ grande = false, fecha, nombre, horario, enDias, color, cuadritos, chips, pie, despues, terminado = false, ariaLabel, onAbrir }: {
+export default function FichaServicio({ grande = false, flecha = !grande, fecha, nombre, horario, enDias, color, cuadritos, chips, pie, despues, terminado = false, ariaLabel, onAbrir }: {
   grande?: boolean
+  /** La «›» de que se toca. Las filas siempre la llevan; la ficha grande solo si la pide (Inicio del admin y del líder, que ya no tiene botón): entonces su contenido de abajo también se lee como descripción del botón. */
+  flecha?: boolean
   fecha: { diaSemana: string; dia: string; mes: string }
   nombre: string
   horario?: string
@@ -50,6 +51,7 @@ export default function FichaServicio({ grande = false, fecha, nombre, horario, 
   /** Sin `onAbrir` la ficha no es un botón (quien la ve no tiene a dónde ir). */
   onAbrir?: () => void
 }) {
+  const idExtras = useId(), describe = grande && flecha
   const extras = grande ? <>{chips}{cuadritos}</> : <>{cuadritos}{chips}</>
   const dentro = (
     <>
@@ -61,16 +63,16 @@ export default function FichaServicio({ grande = false, fecha, nombre, horario, 
           {horario && <span className={ui.horario}>{horario}</span>}
           {!grande && extras}
         </span>
-        {!grande && onAbrir && <ChevronRight size={16} className={ui.chev} aria-hidden="true" />}
+        {flecha && onAbrir && <ChevronRight size={16} className={ui.chev} aria-hidden="true" />}
       </span>
-      {grande && <span className={ui.extras}>{extras}</span>}
+      {grande && <span id={describe ? idExtras : undefined} className={ui.extras}>{extras}</span>}
     </>
   )
   return (
     <li>
       <div className={`${ui.ficha}${grande ? ` ${ui.grande}` : ''}${terminado ? ` ${ui.terminada}` : ''}`} {...(grande ? teamColorProps(color) : {})}>
         {onAbrir
-          ? <button type="button" className={ui.abrir} onClick={onAbrir} aria-label={ariaLabel}>{dentro}</button>
+          ? <button type="button" className={ui.abrir} onClick={onAbrir} aria-label={ariaLabel} aria-describedby={describe ? idExtras : undefined}>{dentro}</button>
           : <div className={ui.abrir} style={{ cursor: 'default' }} role="group" aria-label={ariaLabel}>{dentro}</div>}
         {pie && <div className={ui.pie}>{pie}</div>}
       </div>

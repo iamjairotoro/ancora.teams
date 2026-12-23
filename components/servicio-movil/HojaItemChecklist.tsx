@@ -1,7 +1,8 @@
 'use client'
 // La hoja «Editar ítem» del checklist del líder (teléfono): el texto del ítem (también si ya está marcado: editar NO desmarca ni borra quién y cuándo lo marcó; el servidor solo cambia `texto`) y, si está marcado,
 // «Marcado por X · hora» con «Desmarcar». Solo presenta y avisa: lo guarda ChecklistLider por /api/admin/checklist (nada directo en la base). Usa la hoja de siempre (HojaBase).
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Check, ChevronDown } from 'lucide-react'
 import hoja from '@/app/portal/_components/disponibilidad/hoja.module.css'
 import HojaBase from '../admin-movil/HojaBase'
 import { TEXTOS_CHECKLIST as T, loMarcasteTu, marcadoPorBanner } from '@/lib/textos/checklist'
@@ -33,6 +34,10 @@ export default function HojaItemChecklist({ texto, marca, bloques, onMoverA, enc
   const [error, setError] = useState(false)
   const [quitando, setQuitando] = useState(false)
   const [ocupado, setOcupado] = useState(false)      // una acción de la hoja en curso (mover, duplicar, eliminar)
+  // «Bloque» es una fila con el valor de hoy; al tocarla se despliegan las opciones ahí mismo. Al elegir se pliega (si no se guardó, sigue abierta) y el foco vuelve a la fila cuando deja de estar deshabilitada.
+  const [abierto, setAbierto] = useState(false), filaBloque = useRef<HTMLButtonElement>(null), volverALaFila = useRef(false)
+  useEffect(() => { if (!ocupado && volverALaFila.current) { volverALaFila.current = false; filaBloque.current?.focus({ preventScroll: true }) } }, [ocupado])
+  const mover = (clave: string) => void hacer(async () => { const ok = await onMoverA(clave); if (ok) { volverALaFila.current = true; setAbierto(false) } })
   const hacer = async (f: () => Promise<unknown>) => { if (ocupado || guardando) return false; setOcupado(true); setError(false); try { return await f() } finally { setOcupado(false) } }
 
   async function guardar(cerrar: (d?: () => void) => void) {
@@ -59,9 +64,12 @@ export default function HojaItemChecklist({ texto, marca, bloques, onMoverA, enc
           <label className={ui.campo}><span className={ui.etiqueta}>{T.queHayQueHacer}</span>
             <input className={ui.entrada} value={valor} onChange={e => setValor(e.target.value)} placeholder={T.escribeItem} maxLength={200} autoFocus />
           </label>
-          <div className={ui.campo}><span className={ui.etiqueta}>{T.bloque}</span>
-            <div className={ui.chips} role="group" aria-label={T.bloque}>
-              {bloques.map(b => <button key={b.clave} type="button" className={`${ui.chip}${b.activo ? ` ${ui.chipOn}` : ''}`} aria-pressed={b.activo} disabled={ocupado || guardando} onClick={() => { if (!b.activo) void hacer(() => onMoverA(b.clave)) }}>{b.etiqueta}</button>)}
+          <div className={ui.desplegable}>
+            <button ref={filaBloque} type="button" className={ui.filaValor} aria-expanded={abierto} aria-controls={`${id}-bloques`} disabled={ocupado || guardando} onClick={() => setAbierto(a => !a)}>
+              <span className={ui.etiqueta}>{T.bloque}</span> <span className={ui.valor}>{bloques.find(b => b.activo)?.etiqueta}</span><ChevronDown size={18} className={ui.flecha} aria-hidden="true" />
+            </button>
+            <div id={`${id}-bloques`} className={ui.opciones} role="group" aria-label={T.bloque} hidden={!abierto}>
+              {bloques.map(b => <button key={b.clave} type="button" className={ui.opcion} aria-pressed={b.activo} disabled={ocupado || guardando} onClick={() => { if (b.activo) setAbierto(false); else mover(b.clave) }}><span>{b.etiqueta}</span>{b.activo && <Check size={18} aria-hidden="true" />}</button>)}
             </div>
           </div>
           {encargado && (

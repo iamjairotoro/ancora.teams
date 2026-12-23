@@ -1,10 +1,11 @@
 'use client'
 // El Home del admin (y del líder) en TELÉFONO (mockup Home-Admin-A). De arriba hacia abajo: organización y «Home»; la tira de días (prototipo docs/mockups/index.html) con el servicio de cada día y, en su tarjeta, quién bloqueó esa fecha (el líder, solo su equipo); la ficha grande del próximo servicio con
-// su estado, la cobertura por equipo (2/5, con el número escrito) y «Abrir servicio»; tres cifras (Equipos, Voluntarios citados, Con la app); una tarjeta por equipo; «Después» (los siguientes, como filas de la lista de Servicios) y, si hay
+// su estado, la cobertura por equipo (2/5, con el número escrito) y la «›» de que toda la tarjeta abre el servicio; tres cifras (Equipos, Voluntarios citados, Con la app); una tarjeta por equipo; «Después» (los siguientes, como filas de la lista de Servicios) y, si hay
 // alguno esa semana, una fila discreta de cumpleaños. Un líder ve todo recortado a sus equipos (citados, cobertura, tarjetas, puntos). Solo conteos: ningún porcentaje de una persona. La lógica es lib/home/* (puras, con pruebas).
+import { Fragment } from 'react'
 import Fundido from '@/components/movil/Fundido'
 import type { ServicioResumen } from '@/lib/admin/resumenServicios'
-import { cifrasAdmin, coberturaDe, despues, proximoServicio, tarjetasDeEquipo } from '@/lib/home/cifrasAdmin'
+import { cifrasAdmin, coberturaDe, despues, proximoServicio, segmentosDe, tarjetasDeEquipo } from '@/lib/home/cifrasAdmin'
 import { semanaDe } from '@/lib/home/calendario'
 import { accionesDelDia, puntoDelDia, type QuienBloqueo } from '@/lib/home/tira'
 import { filasHistorial, filasProximas, type FilaServicio } from '@/lib/admin/listaServicios'
@@ -12,7 +13,7 @@ import { cumpleanosDeLaSemana, type Cumple } from '@/lib/portal/cumpleanos'
 import { bloqueFecha } from '@/lib/portal/inicio'
 import { diasHasta } from '@/lib/portal/fechas'
 import { enDiasTexto, abrirFila } from '@/lib/textos/servicio'
-import { TEXTOS_HOME_NUEVO as T, conLaAppDe, confirmadosN, proximoCubiertos } from '@/lib/textos/homeNuevo'
+import { TEXTOS_HOME_NUEVO as T, TEXTO_SEGMENTO, conLaAppDe, confirmadosN, proximoCubiertos } from '@/lib/textos/homeNuevo'
 import { TEXTOS_TIRA as TT } from '@/lib/textos/tiraDias'
 import type { Viewer } from '@/lib/teamBlocks'
 import ErrorDeCarga from '../ErrorDeCarga'
@@ -20,10 +21,12 @@ import EsqueletoLista from '../servicio-movil/EsqueletoLista'
 import PuntoActualizando from '../servicio-movil/PuntoActualizando'
 import { teamColorProps } from '../TeamColor'
 import { Fila } from '../servicio-movil/ListaServicios'
-import FichaServicio, { BotonResponder, Chips, FilaInformativa } from '../servicio-movil/FichaServicio'
+import FichaServicio, { Chips, FilaInformativa } from '../servicio-movil/FichaServicio'
 import TiraDias from './TiraDias'
 import PanelDia, { type EventoDia } from './PanelDia'
 import ui from './home-admin-movil.module.css'
+
+const COLOR_SEGMENTO = { confirmados: ui.segConfirmados, sinConfirmar: ui.segSinNotificar, porResponder: ui.segPorResponder, sinNotificar: ui.segSinNotificar, noVienen: ui.segNoVienen, vacios: ui.segVacios } as const
 
 export interface HomeAdminMovilProps {
   /** La franja de «Activa los avisos» (o nada): debajo de la tira de días, antes del servicio de la semana. */
@@ -88,21 +91,21 @@ export default function HomeAdminMovil(p: HomeAdminMovilProps) {
         <>
           {proximo && fila ? (
             <ul className={ui.lista}>
-              <FichaServicio grande fecha={fila} nombre={fila.nombre} horario={fila.horario} color={fila.equipos[0]?.color ?? null} enDias={enDiasTexto(diasHasta(fila.fecha, p.hoy))}
+              <FichaServicio grande flecha fecha={fila} nombre={fila.nombre} horario={fila.horario} color={fila.equipos[0]?.color ?? null} enDias={enDiasTexto(diasHasta(fila.fecha, p.hoy))}
                 ariaLabel={abrirFila(fila.nombre, fila.cuando)} onAbrir={p.onAbrirServicio ? () => p.onAbrirServicio!(proximo.id) : undefined}
                 chips={<Chips chips={[{ texto: fila.estado }, ...fila.ambar.map(a => ({ texto: a, ambar: true }))]} />}
                 cuadritos={cobertura.length > 0 ? (
                   <ul className={ui.cobertura}>
-                    {cobertura.map(c => (
-                      <li key={c.teamId} className={`${ui.cob}${c.cubiertos >= c.cupos ? ` ${ui.completo}` : ''}`} {...teamColorProps(c.color)}>
+                    {cobertura.map(c => { const segmentos = segmentosDe(c); return (
+                      <li key={c.teamId} className={ui.cob} {...teamColorProps(c.color)}>
                         <span className={ui.mono} aria-hidden="true">{c.inicial}</span><span className={ui.cobNombre}>{c.nombre}</span>
-                        <span className={ui.pista} aria-hidden="true"><span className={ui.relleno} style={{ width: `${c.cupos > 0 ? Math.min(100, Math.round((c.cubiertos / c.cupos) * 100)) : 0}%` }} /></span>
+                        <span className={ui.pista} aria-hidden="true">{segmentos.map(s => <span key={s.clave} className={`${ui.seg} ${COLOR_SEGMENTO[s.clave]}`} style={{ flexGrow: s.n }} />)}</span>
                         <span className={ui.cobN}>{c.cubiertos}/{c.cupos}</span>
+                        <span className={ui.cobTexto}>{segmentos.map((s, i) => <Fragment key={s.clave}>{i > 0 && ' '}<span>{TEXTO_SEGMENTO[s.clave](s.n)}{i < segmentos.length - 1 && ' ·'}</span></Fragment>)}</span>
                       </li>
-                    ))}
+                    ) })}
                   </ul>
-                ) : undefined}
-                pie={p.onAbrirServicio ? <BotonResponder nuevo texto={T.abrirServicio} onClick={() => p.onAbrirServicio!(proximo.id)} /> : undefined} />
+                ) : undefined} />
             </ul>
           ) : <p className={ui.vacio}>{T.sinProximoServicio} {T.sinProximoServicioAyuda}</p>}
 

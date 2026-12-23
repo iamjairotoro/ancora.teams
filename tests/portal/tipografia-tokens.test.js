@@ -44,6 +44,7 @@ t('--anc-e1 es el aro de 1 px y --anc-e2 se suaviza, solo en teléfono; ancora-t
 t('el calendario compartido usa los tokens y los días de otro mes van en peso normal solo en teléfono', () => { const c = leer('components/team-blocks-calendar.module.css'); assert.ok(/var\(--fs-/.test(c) && /var\(--w-/.test(c)); assert.match(c, /@media \(max-width:768px\)\{ \.out \.n\{ font-weight:var\(--w-normal\); \}/) })
 t('los chips neutros pasan a texto sin relleno solo en teléfono; los de aviso, «Tu equipo» y estado conservan el fondo', () => { const p = leer('components/servicio-movil/pantallas.module.css')
   assert.match(p, /@media \(max-width:768px\)\{ \.chip\{ background:none;/); assert.match(p, /\.chipEstado\{ background:var\(--anc-sunk\)/); assert.match(p, /\.chipFalta\{ background:var\(--anc-pe-bg\)/); assert.match(p, /\.tuEquipo\{[^}]*background:var\(--anc-modo-chip-bg/)
+  assert.match(p, /\.chip\{ background:none; padding-inline:0; \}/, 'el neutro sigue sin fondo ni relleno'); assert.match(p, /@media \(max-width:768px\)\{ \.chip\.chipFalta, \.chip\.chipOk\{ padding-inline:10px; \} \}/, 'con fondo, con relleno: «Faltan N» y «Todo cubierto»')
   assert.match(leer('components/servicio-movil/PantallaServicio.tsx'), /ui\.chip\} \$\{ui\.chipEstado\}/) })
 t('Plus Jakarta Sans no se precarga (en teléfono no se usa); se descarga solo donde el escritorio la pide', () => assert.match(leer('app/layout.tsx'), /Plus_Jakarta_Sans\(\{[^}]*preload:\s*false/))
 console.log(`${n} comprobaciones OK`)

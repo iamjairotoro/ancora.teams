@@ -2,7 +2,7 @@
 // Solo CONTEOS Y ESTADOS: nada de correos, nombres ni ids de personas.
 // Reglas COMPARTIDAS (ninguna comparación propia de estados): estadoConvocatoria / esDeOtroEquipo (lib/convocatoriaEstado), convocatoriaCerrada y servicioTerminado. Una convocatoria cerrada o de un servicio
 // terminado NUNCA cuenta en «sin responder». «Vacantes» es lo que el panel ya calcula: posiciones (cupos) sin persona, con `slots_needed || 1` como en Home.
-import { estadoEquipoServicio } from '@/lib/admin/estadoEquipoServicio'
+import { estadoEquipoServicio, type GruposDeEquipo } from '@/lib/admin/estadoEquipoServicio'
 import { convocatoriaCerrada } from '@/lib/convocatoriaCerrada'
 import { servicioTerminado } from '@/lib/servicioTerminado'
 
@@ -10,7 +10,7 @@ import { servicioTerminado } from '@/lib/servicioTerminado'
 export const HISTORIAL_MAXIMO = 10
 
 interface ServicioFila { id: string; fecha: string; titulo?: string | null; hora_inicio?: string | null; hora_fin?: string | null; tipo?: string | null; kind?: string | null }
-interface InvitacionFila { service_id: string; member_id: string; team_id: string | null; status?: string | null; declined_reason?: string | null; sent_at?: string | null }
+interface InvitacionFila { service_id: string; member_id: string; team_id: string | null; status?: string | null; declined_reason?: string | null; sent_at?: string | null; needs_reassignment_confirm?: boolean | null }
 interface AsignacionFila { service_id: string; team_position_id: string | null; member_id: string | null; slot_index?: number | null }
 interface PosicionFila { id: string; team_id: string }
 interface CupoFila { service_id: string; team_position_id: string; slots_needed: number }
@@ -32,6 +32,8 @@ export interface EquipoDeServicio {
   sinResponder: number
   /** Cupos sin persona. */
   vacantes: number
+  /** Las personas asignadas en cuatro grupos (suman `asignados`): la barra del equipo en Inicio. */
+  grupos: GruposDeEquipo
   estado: EstadoEquipoServicio
 }
 
@@ -82,7 +84,7 @@ export function resumenServicios(a: {
       lista.push({
         teamId: t.id, nombre: t.name, color: t.color ?? null,
         asignados: est.asignados, convocados: est.porConvocado.convocados, confirmados: est.porConvocado.confirmados, rechazos: est.porConvocado.rechazos,
-        sinResponder: est.sinResponder, vacantes: est.vacantes, estado: est.estado,
+        sinResponder: est.sinResponder, vacantes: est.vacantes, grupos: est.grupos, estado: est.estado,
       })
     }
     return {

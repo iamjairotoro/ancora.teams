@@ -20,6 +20,10 @@ export function servicioDeUrl(params: { get(nombre: string): string | null }): V
 
 export const nivelDe = (v: VistaServicio): NivelServicio => (!v.servicio ? 'lista' : v.herramienta ? 'herramienta' : v.equipo ? 'equipo' : 'servicio')
 
+/** Qué tan adentro está una vista (para saber si se abrió o se volvió) y una clave que cambia con cada pantalla. */
+export const profundidadDe = (v: VistaServicio): number => ['lista', 'servicio', 'equipo', 'herramienta'].indexOf(nivelDe(v))
+export const claveDeVista = (v: VistaServicio): string => [v.servicio, v.equipo, v.herramienta].map(x => x ?? '').join('/')
+
 /** Un nivel más arriba: herramienta → equipo → servicio → lista. */
 export function padreDe(v: VistaServicio): VistaServicio {
   const n = nivelDe(v)

@@ -3,7 +3,7 @@ const { assert, prueba, terminar, correr, resolver, RAIZ } = require('./_banco')
 const path = require('path'), fs = require('fs')
 const real = n => require(resolver(path.join(RAIZ, n)))
 const C = real('lib/home/calendario'), A = real('lib/home/cifrasAdmin'), F = real('lib/home/favoritos'), { cumpleanosDeLaSemana } = real('lib/portal/cumpleanos'), T = real('lib/textos/homeNuevo')
-const eq = (teamId, nombre, o = {}) => ({ teamId, nombre, color: 'cobalto', asignados: 0, convocados: 0, confirmados: 0, rechazos: 0, sinResponder: 0, vacantes: 0, estado: 'convocado', ...o })
+const eq = (teamId, nombre, o = {}) => ({ teamId, nombre, color: 'cobalto', asignados: 0, convocados: 0, confirmados: 0, rechazos: 0, sinResponder: 0, vacantes: 0, grupos: { confirmados: 0, porResponder: 0, sinNotificar: 0, noVienen: 0 }, estado: 'convocado', ...o })
 const sv = (id, fecha, equipos, o = {}) => ({ id, fecha, titulo: id, horaInicio: '10:00:00', horaFin: '14:00:00', tipo: 'servicio', terminado: false, equipos, ...o })
 const ADMIN = { kind: 'admin' }, LIDER = ids => ({ kind: 'leader', teamIds: new Set(ids) })
 const inv = (status, o = {}) => ({ status, sent_at: '2026-10-01', declined_reason: null, ...o })
@@ -32,7 +32,7 @@ correr(async () => {
     assert.equal(C.marcasVisibles(Array.from({ length: 5 }, () => ({ tipo: 'servicio', color: null }))).length, 3) })
 
   console.log('cifras del admin')
-  const lista = [sv('hoyEnsayo', '2026-10-22', [eq('t1', 'Alabanza', { convocados: 9 })], { tipo: 'ensayo' }), sv('p', '2026-10-25', [eq('t1', 'Alabanza', { color: 'rosa', asignados: 2, vacantes: 3, convocados: 5, confirmados: 1 }), eq('t2', 'Producción', { color: 'cobalto', asignados: 3, vacantes: 0, convocados: 3, confirmados: 0 })]), sv('q', '2026-11-01', [eq('t1', 'Alabanza', { estado: 'sin-convocar', vacantes: 3 })]), sv('r', '2026-11-08', [])]
+  const lista = [sv('hoyEnsayo', '2026-10-22', [eq('t1', 'Alabanza', { convocados: 9 })], { tipo: 'ensayo' }), sv('p', '2026-10-25', [eq('t1', 'Alabanza', { color: 'rosa', asignados: 2, vacantes: 3, convocados: 5, confirmados: 1, grupos: { confirmados: 1, porResponder: 1, sinNotificar: 0, noVienen: 0 } }), eq('t2', 'Producción', { color: 'cobalto', asignados: 3, vacantes: 0, convocados: 3, confirmados: 0 })]), sv('q', '2026-11-01', [eq('t1', 'Alabanza', { estado: 'sin-convocar', vacantes: 3 })]), sv('r', '2026-11-08', [])]
   await prueba('el próximo servicio es el primero que no terminó y no es ensayo; barras de cobertura 2/5 y 3/3; «Voluntarios Citados» = 5 + 3 = 8; un líder ve solo lo suyo', async () => {
     const p = A.proximoServicio(lista, ADMIN); assert.equal(p.id, 'p'); assert.deepEqual(A.coberturaDe(p, ADMIN).map(c => [c.inicial, c.cubiertos, c.cupos]), [['A', 2, 5], ['P', 3, 3]]); assert.equal(A.voluntariosCitados(p, ADMIN), 8)
     assert.equal(A.voluntariosCitados(p, LIDER(['t2'])), 3); assert.deepEqual(A.coberturaDe(p, LIDER(['t2'])).map(c => c.nombre), ['Producción']); assert.equal(A.proximoServicio(lista, LIDER(['t9'])).id, 'r', 'un servicio sin equipos todavía lo ve cualquiera'); assert.equal(A.proximoServicio([sv('t', '2026-10-01', [], { terminado: true })], ADMIN), null) })

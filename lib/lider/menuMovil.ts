@@ -3,7 +3,7 @@
 export type ClaveMenuLider = 'home' | 'servicios' | 'personas' | 'resumen'
 
 export const ITEMS_MENU_LIDER: { key: ClaveMenuLider; label: string; href: string }[] = [
-  { key: 'home', label: 'Home', href: '/home' },
+  { key: 'home', label: 'Inicio', href: '/home' },
   { key: 'servicios', label: 'Servicios', href: '/home/servicios' },
   { key: 'personas', label: 'Personas', href: '/home/personas' },
   { key: 'resumen', label: 'Resumen', href: '/home/resumen' },

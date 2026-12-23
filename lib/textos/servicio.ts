@@ -79,9 +79,13 @@ export const TEXTOS_SERVICIO = {
   anadirHerramientaTitulo: 'Añadir una herramienta',
   sinHerramientas: 'Este equipo no tiene ninguna herramienta todavía. Añade una con el botón «Añadir».',
   sinVoluntarios: 'Todavía no hay nadie asignado en este equipo.',
-  porNotificar: 'Por notificar',
-  sinResponder: 'Sin responder',
-  noPuede: 'No puede',
+  /** Una persona de un equipo que quien mira no lidera: todo lo que no es «Confirmado». */
+  sinConfirmar: 'Sin confirmar',
+  // El estado de una persona: las mismas palabras que la barra del equipo en Inicio (lib/textos/homeNuevo.ts → TEXTO_SEGMENTO).
+  sinNotificar: 'Sin notificar',
+  confirmado: 'Confirmado',
+  porResponder: 'Por responder',
+  noViene: 'No viene',
   reconfirmar: 'Su rol cambió: necesita reconfirmar',
   bloqueoFecha: 'Bloqueó esta fecha',
   verPersona: 'Ver persona',
@@ -138,8 +142,8 @@ export const herramientasN = (n: number): string => contar(n, 'herramienta', 'he
 
 /** «Falta 1» / «Faltan 3»: posiciones (cupos) sin persona en el equipo. */
 export const faltan = (n: number): string => `${plural(n, 'Falta', 'Faltan')} ${n}`
-/** «2 sin responder» (convocadas que no respondieron). */
-export const sinResponderN = (n: number): string => `${n} sin responder`
+/** «2 por responder» (asignadas con la convocatoria enviada que todavía no responden). */
+export const porResponderN = (n: number): string => `${n} por responder`
 /** Lo que lee un lector de pantalla en una fila de la lista: «Servicio Ancora, domingo 25 de octubre». */
 /** El aviso azul de la ficha grande: «hoy», «mañana», «en 4 días». null si ya pasó (no se inventa). */
 export const enDiasTexto = (dias: number): string | null => (!Number.isFinite(dias) || dias < 0 ? null : dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`)
@@ -171,7 +175,7 @@ export const posicionN = (nombre: string, slot: number): string => `${nombre} ${
 export const faltaCupo = (nombre: string, slot: number): string => `Falta ${nombre} ${slot}`
 /** El texto del estado de una persona asignada (el de «Aceptó en {equipo}» lo arma quien conoce el equipo). Sirve también de etiqueta de lectura del punto de color: el estado nunca depende solo del color. */
 export const TEXTO_ESTADO_PERSONA = {
-  'por-notificar': TEXTOS_SERVICIO.porNotificar, confirmado: TEXTOS_HOME.confirmo, 'sin-responder': TEXTOS_SERVICIO.sinResponder, rechazo: TEXTOS_SERVICIO.noPuede, 'otro-equipo': '', reconfirmar: TEXTOS_SERVICIO.reconfirmar,
+  'por-notificar': TEXTOS_SERVICIO.sinNotificar, confirmado: TEXTOS_SERVICIO.confirmado, 'sin-responder': TEXTOS_SERVICIO.porResponder, rechazo: TEXTOS_SERVICIO.noViene, 'otro-equipo': '', reconfirmar: TEXTOS_SERVICIO.reconfirmar,
 } as const
 
 /** Todas las personas que tienen esa posición en su perfil ya están en ella (no queda a quién asignar). */

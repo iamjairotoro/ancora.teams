@@ -12,7 +12,7 @@ import hoja from '@/app/portal/_components/disponibilidad/hoja.module.css'
 import CampoBusqueda from '../campos/CampoBusqueda'
 import ui from './pantallas.module.css'
 
-const PUNTO: Record<string, string> = { confirmado: ui.puntoOk, rechazo: ui.puntoNo, 'otro-equipo': ui.puntoOtro }
+const PUNTO: Record<string, string> = { confirmado: ui.puntoOk, rechazo: ui.puntoNo, 'otro-equipo': ui.puntoOtro, 'por-notificar': ui.puntoOtro }
 
 export interface FilaPersonaHoja { slotIndex: number; memberId: string; nombre: string; iniciales: string; ficha: FichaDePersona }
 

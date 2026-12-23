@@ -35,9 +35,9 @@ t('Cerrar sesión (líder sin acceso, ×3): botón primario con LogOut en lugar 
   for (const f of ['personas', 'resumen', 'servicios']) {
     const x = plano(leer(`app/home/${f}/page.tsx`)); assert.match(x, /<button type="button" className="anc-bt anc-bt--p" onClick=\{salir\}><LogOut className="anc-bt__ico" aria-hidden="true" \/><span className="anc-bt__txt">Cerrar sesión<\/span><\/button>/)
     assert.ok(/import \{ LogOut \} from 'lucide-react'/.test(x) && !/onClick=\{salir\} style=/.test(x)); assert.ok(/telefono === false\) router\.replace\('\/home'\)/.test(x), 'en escritorio redirige: el cambio no se ve ahí') } })
-t('Agregar canción (Canciones del admin): en teléfono botón primario con Plus; en escritorio, el botón de siempre con su «+» escrito', () => {
-  const x = plano(leer('components/canciones/SongList.tsx'))
-  assert.match(x, /\{telefono \? <button type="button" className="anc-bt anc-bt--p" onClick=\{p\.onAdd\}><Plus className="anc-bt__ico" aria-hidden="true" \/><span className="anc-bt__txt">Agregar canción<\/span><\/button> : <button className="anc-btn anc-btn--accent" onClick=\{p\.onAdd\}>\+ Agregar canción<\/button>\}/) })
+t('Agregar canción (Canciones del admin): en teléfono el mismo «+» redondo de Servicios y Personas, con nombre para el lector de pantalla; en escritorio, el botón de siempre con su «+» escrito', () => {
+  const x = plano(leer('components/canciones/SongList.tsx')); assert.ok(x.includes("import lista from '../servicio-movil/lista.module.css'"))
+  assert.match(x, /\{telefono \? <button type="button" className=\{lista\.mas\} onClick=\{p\.onAdd\} aria-label="Agregar canción"><Plus size=\{22\} aria-hidden="true" \/><\/button> : <button className="anc-btn anc-btn--accent" onClick=\{p\.onAdd\}>\+ Agregar canción<\/button>\}/) })
 t('Agregar persona (líder, dos pantallas): botón primario con Plus (ya lo llevaban en una; la otra no tenía ícono)', () => {
   assert.ok(/<button type="button" className="anc-bt anc-bt--p anc-bt--c" onClick=\{p\.onAgregar\}/.test(plano(leer('components/equipos/DetalleEquipoTelefono.tsx'))), '«Agregar» de Gestionar equipo (también el del líder: GestionarEquipoLider usa esta pantalla)')
   assert.match(plano(leer('components/lider-movil/PersonasEquipoPropio.tsx')), boton('anc-bt anc-bt--p', 'Plus', '\\{TP\\.agregar\\}')) })
@@ -88,11 +88,9 @@ t('Enlace de acceso (ficha de persona): en teléfono Generar/Regenerar (primario
   assert.ok(x.includes('className="anc-bt anc-bt--p anc-bt--c" disabled={busy || status.kind === \'loading\'} onClick={generate}>') && x.includes('className="anc-bt anc-bt--s anc-bt--c" disabled={busy} onClick={revoke}>'))
   assert.ok(x.includes('className="anc-bt anc-bt--p anc-bt--c" onClick={copy}>') && x.includes('<X className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">Cerrar</span>'))
   assert.ok(x.includes('className={styles.btn} disabled={busy || status.kind === \'loading\'} onClick={generate}>') && x.includes('className={`${styles.btn} ${styles.btnQuiet}`} disabled={busy} onClick={revoke}>Revocar</button>'), 'escritorio igual') })
-t('Abrir servicio (Home del admin): botón primario centrado sin ícono con el color de acento de siempre; «Responder» del portal sigue con su botón de antes', () => {
+t('la tarjeta del próximo servicio (Inicio) ya no tiene botón «Abrir servicio»; «Responder» del portal sigue con su botón de antes', () => {
   const f = plano(leer('components/servicio-movil/FichaServicio.tsx')), c = plano(leer('components/servicio-movil/ficha.module.css')), h = plano(leer('components/home/HomeAdminMovil.tsx'))
-  assert.ok(f.includes('nuevo ? <button type="button" className={`anc-bt anc-bt--p anc-bt--c ${ui.responderBt}`} onClick={onClick}><span className="anc-bt__txt">{texto}</span></button> : <button type="button" className={ui.responder} onClick={onClick}>{texto}</button>'))
-  assert.ok(c.includes('.responderBt{ --bt-p-bg:var(--anc-accent); --bt-p-fg:var(--anc-on-accent); }') && h.includes('<BotonResponder nuevo texto={T.abrirServicio}'))
-  assert.ok(!/BotonResponder nuevo/.test(plano(leer('app/portal/_components/servicios/FichaPortal.tsx')))) })
+  assert.ok(f.includes('return <button type="button" className={ui.responder} onClick={onClick}>{texto}</button>')); assert.ok(!/responderBt/.test(f + c) && !/BotonResponder|T\.abrirServicio/.test(h)); assert.ok(/<BotonResponder texto=/.test(plano(leer('app/portal/_components/servicios/FichaPortal.tsx')))) })
 t('el centrado sin ícono es una clase aparte (--c): los botones con ícono que ya existían no cambian de alineación', () => {
   const c = plano(leer('app/ancora-boton.css'))
   assert.ok(c.includes('.anc-bt.anc-bt.anc-bt--c { justify-content:center; }') && c.includes('justify-content:flex-start')) })

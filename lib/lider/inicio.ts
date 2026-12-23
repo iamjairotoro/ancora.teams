@@ -17,7 +17,7 @@ export const COLUMNAS_INICIO = {
   banda: 'id,service_id,team_position_id,slot_index,member_id,member:members(id,nombre,apellido,email,telefono,avatar_url,fecha_nacimiento,last_seen,instalado_pwa_at),team_position:team_positions(name,team_id)',
   bandaResumen: 'id,service_id,team_position_id,member_id,slot_index',
   slots: 'id,service_id,team_position_id,slots_needed',
-  invitaciones: 'id,service_id,member_id,team_id,status,sent_at,declined_reason,superseded_by',
+  invitaciones: 'id,service_id,member_id,team_id,status,sent_at,declined_reason,superseded_by,needs_reassignment_confirm',
   bloques: 'id,service_id,orden,tipo,song_id,song:songs(id,nombre)',
   ventanaBanda: 'service_id,team_position_id,member_id',
   ventanaInvitaciones: 'service_id,member_id,team_id,status,declined_reason,sent_at',
@@ -35,16 +35,18 @@ export type ParamsInicio = {
 }
 
 type Fila = Record<string, any>
+/** Los totales por persona del servicio (lib/resumenConvocatorias.ts). Solo viajan para un líder, que no recibe las filas de los demás equipos (lib/lider/recorteInicio.ts); el administrador los calcula en pantalla. */
+export type PersonasDelServicio = { convocadas: number; confirmadas: number; pendientes: number; pendientesIds: string[] }
 export type DatosInicio = {
   members: Fila[]; teams: Fila[]; teamPositions: Fila[]; teamMembers: Fila[]; teamMemberPositions: Fila[]; services: Fila[]
   bloqueos: Fila[]
   /** null si la lectura falló (la ficha no muestra la etiqueta), como antes. Un líder recibe [] (no puede leerla). */
   roles: Fila[] | null
-  proximo: { servicioId: string; banda: Fila[]; slots: Fila[]; invitaciones: Fila[]; bloques: Fila[] } | null
-  segundo: { servicioId: string; invitaciones: Fila[]; slots: Fila[]; banda: Fila[] } | null
+  proximo: { servicioId: string; banda: Fila[]; slots: Fila[]; invitaciones: Fila[]; bloques: Fila[]; personas?: PersonasDelServicio } | null
+  segundo: { servicioId: string; invitaciones: Fila[]; slots: Fila[]; banda: Fila[]; personas?: PersonasDelServicio } | null
   /** ids de las canciones del próximo servicio que tienen letra/acordes cargados. */
   conAcordes: string[]
-  ventana: { banda: Fila[]; invitaciones: Fila[] }
+  ventana: { banda: Fila[]; invitaciones: Fila[]; /** Solo para un líder: quiénes de sus equipos fueron convocados en la ventana (por cualquier equipo). */ convocados?: string[] }
 }
 
 const aSegundos = (h: string) => (/^\d{2}:\d{2}$/.test(h) ? h + ':00' : h.slice(0, 8))

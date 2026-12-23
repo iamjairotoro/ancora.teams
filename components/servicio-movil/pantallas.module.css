@@ -27,6 +27,8 @@
 @media (max-width:768px){ .chip{ background:none; padding-inline:0; } }
 .chipFalta{ background:var(--anc-pe-bg); color:var(--anc-pe); }
 .chipOk{ background:var(--anc-ok-bg); color:var(--anc-ok); }
+/* las que conservan su fondo en teléfono necesitan su relleno: la regla de arriba lo quita junto con el fondo (18-nov) y sin él el texto toca el borde */
+@media (max-width:768px){ .chip.chipFalta, .chip.chipOk{ padding-inline:10px; } }
 @media (max-width:768px){ .chipEstado{ background:var(--anc-sunk); padding-inline:10px; } }
 .botones{ display:flex; gap:0.625rem; margin-top:1rem; }
 @media (max-width:768px){ .botones{ flex-direction:column; align-items:stretch; gap:var(--anc-btn-sep); } .botones > *{ flex:none; } }
@@ -62,9 +64,9 @@
 .punto{ flex:none; width:0.5rem; height:0.5rem; border-radius:50%; background:var(--anc-pe); }
 .puntoOk{ background:var(--anc-ok); }
 .puntoNo{ background:var(--anc-no); }
+/* «Aceptó en otro equipo» y «Sin notificar»: gris */
 .puntoOtro{ background:var(--anc-ink-4); }
 .bloqueo{ font-size:var(--fs-11px); font-weight:var(--w-fuerte); color:var(--anc-no); }
-.etiquetaPersona{ font-size:var(--fs-11px); font-weight:var(--w-fuerte); color:var(--anc-ink-3); }
 .vacanteFalta{ font-size:var(--fs-1rem); font-weight:var(--w-negrita); color:var(--anc-pe); overflow-wrap:anywhere; }
 .seFueron{ margin:0; padding:0.625rem 0.75rem; border-radius:0.75rem; background:var(--anc-sunk); }
 .seFueronT{ margin:0 0 0.25rem; font-size:var(--fs-11px); font-weight:var(--w-negrita); letter-spacing:.04em; text-transform:uppercase; color:var(--anc-ink-3); }
@@ -137,6 +139,7 @@ li:first-child > .opcion{ border-top:0; }
 .posPersonaTxt{ display:flex; flex-direction:column; min-width:0; flex:1; }
 .posPersonaNombre{ flex:1; min-width:0; font-size:var(--fs-p9375rem--nombre); font-weight:var(--w-nombre); color:var(--anc-ink); overflow-wrap:anywhere; }
 .posPersonaTxt .posPersonaNombre{ flex:none; }
+.posPersonaTxt .estadoPersona{ line-height:1.3; }
 .posCorreo{ position:relative; z-index:2; flex:none; }
 /* hoja de posición (Equipo-G y H) */
 .atrasHoja{ flex:none; display:grid; place-items:center; width:max(44px, 2.5rem); height:max(44px, 2.5rem); margin-left:-0.625rem; border:0; border-radius:50%; background:none; color:var(--anc-ink); cursor:pointer; }

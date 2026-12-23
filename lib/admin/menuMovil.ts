@@ -4,14 +4,14 @@ export type ClaveMenu = 'home' | 'setlist' | 'personas' | 'canciones' | 'admin'
 
 /** Los cinco ítems del menú: Home (va a /home) primero, y «Admin» al final (una pantalla propia, no una hoja). «Equipos» ya no está (vive dentro de Personas). */
 export const ITEMS_MENU: { key: ClaveMenu; label: string }[] = [
-  { key: 'home', label: 'Home' },
+  { key: 'home', label: 'Inicio' },
   { key: 'setlist', label: 'Servicios' },
   { key: 'personas', label: 'Personas' },
   { key: 'canciones', label: 'Canciones' },
   { key: 'admin', label: 'Admin' },
 ]
 
-/** El ítem activo. En /home es «Home»; en /admin, la pestaña tal cual (la vieja `equipos` cuenta como Personas) y todo lo demás (la pantalla Admin, Calendario, Chats, Admins…) cuelga de «Admin». */
+/** El ítem activo. En /home es «Inicio»; en /admin, la pestaña tal cual (la vieja `equipos` cuenta como Personas) y todo lo demás (la pantalla Admin, Calendario, Chats, Admins…) cuelga de «Admin». */
 export function activoDelMenu(tab: string | null | undefined, enHome = false): ClaveMenu {
   if (enHome) return 'home'
   if (tab === 'equipos') return 'personas'

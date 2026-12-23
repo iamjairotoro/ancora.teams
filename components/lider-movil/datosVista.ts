@@ -21,10 +21,8 @@ export function posicionesVista(e: EquipoLider): PosicionVista[] {
     return e.posiciones.map(p => {
       const personas: PersonaVista[] = p.slots.flatMap(s => s.persona ? [{
         clave: `${p.id}-${s.slot}`, iniciales: iniciales(s.persona.nombre, s.persona.apellido), nombre: nombreCompleto(s.persona.nombre, s.persona.apellido),
-        estado: s.persona.estado === 'confirmo' ? 'confirmado' as const : s.persona.estado === 'declino' ? 'rechazo' as const : 'pendiente' as const,
-        estadoTexto: !s.persona.notificada ? T.porNotificar : s.persona.estado === 'confirmo' ? 'Confirmó' : s.persona.estado === 'declino' ? 'Declinó' : 'Sin responder',
-        // A la vista (no solo en el aria-label del punto): quien aún no tiene la convocatoria dice «Por notificar»; quien la tiene y no ha respondido, «Sin responder».
-        etiqueta: !s.persona.notificada ? T.porNotificar : s.persona.estado === 'sin-responder' ? 'Sin responder' : undefined,
+        estado: s.persona.estado === 'confirmo' ? 'confirmado' as const : s.persona.estado === 'declino' ? 'rechazo' as const : !s.persona.notificada ? 'sin-notificar' as const : 'pendiente' as const,
+        estadoTexto: !s.persona.notificada ? T.sinNotificar : s.persona.estado === 'confirmo' ? T.confirmado : s.persona.estado === 'declino' ? T.noViene : T.porResponder,
       }] : [])
       return { id: p.id, nombre: p.nombre, asignadas: personas.length, cupos: p.cupos, personas, libres: Math.max(0, p.cupos - personas.length) }
     })
@@ -33,7 +31,7 @@ export function posicionesVista(e: EquipoLider): PosicionVista[] {
     // Las personas de un equipo ajeno vienen sin ids de posición: se agrupan por el nombre de la posición.
     const personas: PersonaVista[] = e.personas.filter(x => x.posicion === p.nombre).map((x, k) => ({
       clave: `${i}-${k}`, iniciales: iniciales(x.nombre, x.apellido), nombre: nombreCompleto(x.nombre, x.apellido),
-      estado: x.estado === 'confirmo' ? 'confirmado' as const : 'pendiente' as const, estadoTexto: x.estado === 'confirmo' ? 'Confirmó' : 'Sin responder',
+      estado: x.estado === 'confirmo' ? 'confirmado' as const : 'sin-confirmar' as const, estadoTexto: x.estado === 'confirmo' ? T.confirmado : T.sinConfirmar,      // de un equipo ajeno el servidor solo dice si confirmó: ni si declinó ni si falta notificarle
     }))
     return { id: `${i}`, nombre: p.nombre, asignadas: personas.length, cupos: Math.max(p.cupos, personas.length), personas, libres: Math.max(0, p.cupos - personas.length) }
   })

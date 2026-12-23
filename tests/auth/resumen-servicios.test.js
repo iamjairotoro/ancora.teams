@@ -28,7 +28,7 @@ correr(async () => {
   const r = resumenServicios(base)
   await prueba('conteos por equipo: asignados, convocados, confirmados, rechazos, sin responder y vacantes; «aceptó en otro equipo» y lo no enviado no cuentan; los equipos archivados no salen', async () => {
     assert.equal(r.length, 1); const [a, p] = r[0].equipos; assert.equal(r[0].equipos.length, 2, 'Alabanza y Producción (t3 está archivado)')
-    assert.deepEqual({ ...a, color: undefined }, { teamId: 't1', nombre: 'Alabanza', color: undefined, asignados: 2, convocados: 3, confirmados: 1, rechazos: 1, sinResponder: 1, vacantes: 2, estado: 'convocado' }, 'p1 pide 3 y tiene 2 → 1; p2 pide 1 (por defecto) y no tiene a nadie → 1')
+    assert.deepEqual({ ...a, color: undefined }, { teamId: 't1', nombre: 'Alabanza', color: undefined, asignados: 2, convocados: 3, confirmados: 1, rechazos: 1, sinResponder: 1, vacantes: 2, grupos: { confirmados: 1, porResponder: 1, sinNotificar: 0, noVienen: 0 }, estado: 'convocado' }, 'p1 pide 3 y tiene 2 → 1; p2 pide 1 (por defecto) y no tiene a nadie → 1')
     assert.equal(a.color, 'cobalto'); assert.deepEqual([p.convocados, p.sinResponder, p.vacantes, p.estado], [1, 1, 0, 'convocado']) })
   await prueba('una persona en dos equipos cuenta en CADA equipo y una sola vez dentro de cada uno', async () => {
     const x = resumenServicios({ ...base, invitations: [inv('s25', 'm1', 't1', 'confirmado'), inv('s25', 'm1', 't1', 'confirmado'), inv('s25', 'm1', 't2', 'confirmado')] })[0].equipos
@@ -49,7 +49,7 @@ correr(async () => {
     assert.deepEqual(resumenServicios({ ...base, services: [...pas, ...fut], invitations: [], assignments: [], slots: [], historial: 2 }).map(s => s.id), ['f1', 'f2', 'f3', 'p13', 'p12']) })
   await prueba('el resumen NO lleva datos personales: ni ids de personas ni correos ni nombres; solo conteos, estados, equipos y datos del servicio', async () => {
     const texto = JSON.stringify(r); for (const dato of ['m1', 'm2', 'm3', 'member', 'email', 'correo', 'nombre_persona']) assert.ok(!texto.includes(dato), dato)
-    assert.deepEqual(Object.keys(r[0]).sort(), ['equipos', 'fecha', 'horaFin', 'horaInicio', 'id', 'terminado', 'tipo', 'titulo']); assert.deepEqual(Object.keys(r[0].equipos[0]).sort(), ['asignados', 'color', 'confirmados', 'convocados', 'estado', 'nombre', 'rechazos', 'sinResponder', 'teamId', 'vacantes']) })
+    assert.deepEqual(Object.keys(r[0]).sort(), ['equipos', 'fecha', 'horaFin', 'horaInicio', 'id', 'terminado', 'tipo', 'titulo']); assert.deepEqual(Object.keys(r[0].equipos[0]).sort(), ['asignados', 'color', 'confirmados', 'convocados', 'estado', 'grupos', 'nombre', 'rechazos', 'sinResponder', 'teamId', 'vacantes']) })
 
   console.log('ruta GET /api/admin/servicios-resumen (reloj fijo: la ruta lee la hora; no la real)')
   fijarReloj('2026-10-19T15:00:00Z')

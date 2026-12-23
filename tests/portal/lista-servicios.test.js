@@ -4,7 +4,7 @@ const path = require('path'), fs = require('fs')
 const real = n => require(resolver(path.join(RAIZ, n)))
 const { filasProximas, filasHistorial, cuadritosVisibles, HISTORIAL_FILAS } = real('lib/admin/listaServicios')
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1')
-const eq = (teamId, nombre, o = {}) => ({ teamId, nombre, color: 'cobalto', asignados: 0, convocados: 0, confirmados: 0, rechazos: 0, sinResponder: 0, vacantes: 0, estado: 'convocado', ...o })
+const eq = (teamId, nombre, o = {}) => ({ teamId, nombre, color: 'cobalto', asignados: 0, convocados: 0, confirmados: 0, rechazos: 0, sinResponder: 0, vacantes: 0, grupos: { confirmados: o.confirmados || 0, porResponder: o.sinResponder || 0, sinNotificar: 0, noVienen: 0 }, estado: 'convocado', ...o })
 const sv = (id, fecha, equipos, o = {}) => ({ id, fecha, titulo: id, horaInicio: '10:00:00', horaFin: '14:00:00', tipo: 'servicio', terminado: false, equipos, ...o })
 
 const ADMIN = { kind: 'admin' }, LIDER = ids => ({ kind: 'leader', teamIds: new Set(ids) })
@@ -17,15 +17,15 @@ correr(async () => {
     sv('Ensayo', '2026-11-04', [eq('t1', 'Alabanza', { convocados: 3, confirmados: 1, sinResponder: 2 })], { tipo: 'ensayo', horaInicio: '19:30:00', horaFin: '21:00:00' }),
     ...Array.from({ length: 12 }, (_, i) => sv('p' + i, `2026-10-${String(18 - i).padStart(2, '0')}`, [eq('t1', 'Alabanza', { convocados: 2, confirmados: 2 })], { terminado: true })),
   ]
-  await prueba('el mockup Servicios-B: «Servicio Ancora» con A·P·L y «10:00 – 14:00 · Sin convocar · 5 sin cubrir»; el ensayo con solo A y «19:30 – 21:00 · Convocado · 2 sin responder»', async () => {
+  await prueba('el mockup Servicios-B: «Servicio Ancora» con A·P·L y «10:00 – 14:00 · Sin convocar · 5 sin cubrir»; el ensayo con solo A y «19:30 – 21:00 · Convocado · 2 por responder»', async () => {
     const f = filasProximas(lista)
     assert.deepEqual(f.map(x => x.servicioId), ['Servicio Ancora — domingo 25 octubre 2026', 'Servicio Ancora', 'Ensayo'], 'una fila por servicio, no por equipo')
     assert.deepEqual([f[0].diaSemana, f[0].dia, f[0].mes, f[0].cuando], ['dom', '25', 'oct', 'domingo 25 de octubre']); assert.equal(f[0].nombre, 'Servicio Ancora', 'sin la fecha que createService agrega'); assert.deepEqual(f[0].equipos.map(e => e.inicial), ['A', 'P', 'L'])
     assert.deepEqual([f[0].horario, f[0].estado, f[0].ambar], ['10:00 – 14:00', 'Sin convocar', ['5 sin cubrir']]); assert.deepEqual([f[1].estado, f[1].ambar], ['Sin convocar', ['7 sin cubrir']])
-    assert.deepEqual([f[2].nombre, f[2].horario, f[2].estado, f[2].ambar, f[2].equipos.map(e => e.inicial)], ['Ensayo', '19:30 – 21:00', 'Convocado', ['2 sin responder'], ['A']]) })
+    assert.deepEqual([f[2].nombre, f[2].horario, f[2].estado, f[2].ambar, f[2].equipos.map(e => e.inicial)], ['Ensayo', '19:30 – 21:00', 'Convocado', ['2 por responder'], ['A']]) })
   await prueba('el estado es texto: «Completo» si está convocado y no falta nada; «Convocado» + ámbar si falta; «Sin convocar» aunque haya asignados; un servicio terminado dice «Terminado» y no lleva ámbar', async () => {
     const completo = filasProximas([sv('x', '2026-11-08', [eq('t1', 'A', { convocados: 2, confirmados: 2 })])])[0]; assert.deepEqual([completo.estado, completo.ambar], ['Completo', []])
-    const mixto = filasProximas([sv('x', '2026-11-08', [eq('t1', 'A', { convocados: 2, sinResponder: 1, vacantes: 2 })])])[0]; assert.deepEqual([mixto.estado, mixto.ambar], ['Convocado', ['2 sin cubrir', '1 sin responder']])
+    const mixto = filasProximas([sv('x', '2026-11-08', [eq('t1', 'A', { convocados: 2, sinResponder: 1, vacantes: 2 })])])[0]; assert.deepEqual([mixto.estado, mixto.ambar], ['Convocado', ['2 sin cubrir', '1 por responder']])
     const sinConv = filasProximas([sv('x', '2026-11-08', [eq('t1', 'A', { estado: 'sin-convocar', asignados: 2 })])])[0]; assert.deepEqual([sinConv.estado, sinConv.ambar], ['Sin convocar', []])
     const t = filasHistorial(lista)[0]; assert.deepEqual([t.estado, t.ambar, t.terminado], ['Terminado', [], true]) })
   await prueba('un servicio RECIÉN CREADO (sin asignados, convocados ni cupos: el resumen lo trae con `equipos: []`) SÍ tiene su fila, sin cuadritos y «Sin convocar»; la lista ya no depende de los equipos', async () => {
@@ -69,7 +69,7 @@ correr(async () => {
   await prueba('/admin: en teléfono sin ?servicio= va la lista, con ?servicio= las pantallas del servicio (ServicioMovil); en escritorio la vista de siempre; sin medir, ninguna', async () => {
     const a = leer('app/admin/page.tsx')
     assert.ok(/useMediaQuery\('\(max-width: 768px\)'\)/.test(a)); assert.ok(/const listaMovil = tab==='setlist' && telefono===true && !urlSrv\.servicio/.test(a)); assert.ok(/useResumenServicios\(listaMovil, gate\.status === 'ready' \? gate\.email : null\)/.test(a))
-    assert.ok(/telefono===null \? null : listaMovil/.test(a)); assert.ok(/telefono===true \? \(\s*<Fundido><ServicioMovil p=\{servicioProps\} viewer=\{VIEWER_ADMIN\} vista=\{urlSrv\} irA=\{irServicio\} volver=\{volverServicio\}/.test(a)); assert.ok(/<AdminServiceView \{\.\.\.servicioProps\} \/>/.test(a))
+    assert.ok(/telefono===null \? null : telefono===true \? <Deslizar [^>]*>\{listaMovil/.test(a)); assert.ok(/<\/>\) : \(\s*<Fundido><ServicioMovil p=\{servicioProps\} viewer=\{VIEWER_ADMIN\} vista=\{urlSrv\} irA=\{irServicio\} volver=\{volverServicio\}/.test(a)); assert.ok(/<AdminServiceView \{\.\.\.servicioProps\} \/>/.test(a))
     assert.ok(/viewer=\{VIEWER_ADMIN\} onAbrir=\{servicio=>irServicio\(\{ servicio, equipo: null, herramienta: null \}\)\}/.test(a)); assert.ok(/return data\.id as string/.test(a), 'createService devuelve el id para abrir el servicio nuevo') })
   await prueba('la hoja «Nuevo servicio» llama a createService de la página (no crea por su lado) y abre el servicio creado; el ensayo exige «Depende de»', async () => {
     const h = leer('components/servicio-movil/HojaNuevoServicio.tsx')

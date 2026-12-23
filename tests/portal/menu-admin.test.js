@@ -5,7 +5,7 @@ const { ITEMS_MENU, activoDelMenu, filasDeAdmin, inicialesDeOrg } = require(reso
 const { cssEscala } = require(resolver(path.join(RAIZ, 'lib/escalaMovil')))
 correr(async () => {
   await prueba('el menú tiene cinco ítems, en el orden del tablero Menú · A: Home primero y «Equipos» ya no está', async () => {
-    assert.deepEqual(ITEMS_MENU.map(i => i.label), ['Home', 'Servicios', 'Personas', 'Canciones', 'Admin']); assert.deepEqual(ITEMS_MENU.map(i => i.key), ['home', 'setlist', 'personas', 'canciones', 'admin']); assert.ok(!ITEMS_MENU.some(i => /equipos/i.test(i.label + i.key))) })
+    assert.deepEqual(ITEMS_MENU.map(i => i.label), ['Inicio', 'Servicios', 'Personas', 'Canciones', 'Admin']); assert.deepEqual(ITEMS_MENU.map(i => i.key), ['home', 'setlist', 'personas', 'canciones', 'admin']); assert.ok(!ITEMS_MENU.some(i => /equipos/i.test(i.label + i.key))) })
   await prueba('el ítem activo sigue a la pestaña: en /home es Home; Servicios, Personas y Canciones tal cual; la pestaña vieja «equipos» cuenta como Personas; la pantalla Admin, Calendario, Chats, Admins y lo desconocido cuelgan de «Admin»', async () => {
     for (const t of ['setlist', 'personas', 'canciones']) assert.equal(activoDelMenu(t), t)
     assert.equal(activoDelMenu(null, true), 'home'); assert.equal(activoDelMenu('chats', true), 'home'); assert.equal(activoDelMenu('equipos'), 'personas')
