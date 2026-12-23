@@ -59,6 +59,23 @@ correr(async () => {
     db.messages.push({ id: 'x', member_id: P.otra, recipient_member_id: P.conv, service_id: null, content: 'y', created_at: '2026-12-09' }); assert.equal((await leer('conv', dm('conv', 'otra'))).status, 403); assert.equal((await enviar('conv', dm('conv', 'otra'))).status, 403)
     assert.deepEqual((await leer('conv')).body.chats.filter(c => c.kind === 'dm').map(c => c.partnerId), [P.confirmo]); assert.equal((await leer('noconv', dm('conv', 'confirmo'))).status, 403) })
 
+  console.log('la hora de cierre (America/Santiago)')
+  const Real = Date, con = async (iso, tz, f) => { const antes = process.env.TZ, t = Real.parse(iso); process.env.TZ = tz; global.Date = class extends Real { constructor(...a) { a.length ? super(...a) : super(t) } static now() { return t } }; try { return await f() } finally { global.Date = Real; if (antes === undefined) delete process.env.TZ; else process.env.TZ = antes } }
+  const cierra = async (que, fecha, hora_inicio, hora_fin, cierre) => { const t = Real.parse(cierre), min = n => new Real(t + n * 60000).toISOString()
+    for (const tz of ['UTC', 'America/Santiago', 'Asia/Tokyo']) for (const [n, abierto] of [[-1, true], [0, false]]) for (const id of [ENS, SER]) {
+      armar(); Object.assign(db.services.find(s => s.id === id), { fecha, hora_inicio, hora_fin })
+      await con(min(n), tz, async () => { const r = await leer('conv', id), w = await enviar('conv', id), s = (await leer('conv')).body.chats.find(c => c.id === id), d = `${que} · ${tz} · ${n} min`
+        assert.deepEqual([r.status, w.status, !!s], abierto ? [200, 200, true] : [403, 403, false], d); if (abierto) assert.deepEqual(s.servicio, { id, fecha, titulo: 't', tipo: id === ENS ? 'ensayo' : 'servicio' }, d); else assert.equal(r.body.motivo, 'cerrado', d) }) } }
+  await prueba('cierra a la hora de término de Chile, en verano (UTC-3) y en invierno (UTC-4), sin importar la zona del servidor', async () => {
+    await cierra('verano', '2026-12-27', '10:00:00', '14:00:00', '2026-12-27T17:00:00Z'); await cierra('invierno', '2026-07-12', '10:00:00', '14:00:00', '2026-07-12T18:00:00Z') })
+  await prueba('los días de cambio de hora: la víspera, el mismo domingo y un servicio que cruza esa medianoche', async () => {
+    await cierra('sábado del retroceso', '2026-04-04', '19:00:00', '21:00:00', '2026-04-05T00:00:00Z'); await cierra('domingo del retroceso', '2026-04-05', '10:00:00', '14:00:00', '2026-04-05T18:00:00Z'); await cierra('cruza el retroceso', '2026-04-04', '22:00:00', '01:00:00', '2026-04-05T05:00:00Z')
+    await cierra('sábado del adelanto', '2026-09-05', '19:00:00', '21:00:00', '2026-09-06T01:00:00Z'); await cierra('domingo del adelanto', '2026-09-06', '10:00:00', '14:00:00', '2026-09-06T17:00:00Z'); await cierra('cruza el adelanto', '2026-09-05', '22:00:00', '01:30:00', '2026-09-06T04:30:00Z'); await cierra('termina a medianoche en el adelanto', '2026-09-05', '20:00:00', '00:00:00', '2026-09-06T04:00:00Z') })
+  await prueba('cruza la medianoche → cierra al día siguiente a la hora de término; sin hora de término → 14:00 (del día siguiente si empieza a las 14:00 o después)', async () => {
+    await cierra('fin de año', '2026-12-31', '22:00:00', '01:00:00', '2027-01-01T04:00:00Z'); await cierra('sin término', '2026-12-27', '10:00:00', null, '2026-12-27T17:00:00Z'); await cierra('sin horas', '2026-12-27', null, null, '2026-12-27T17:00:00Z'); await cierra('de noche sin término', '2026-12-26', '19:00:00', null, '2026-12-27T17:00:00Z') })
+  await prueba('el portal dibuja el chat de un servicio que cruza la medianoche aunque la agenda ya no lo traiga', () => {
+    const t = fs.readFileSync(path.join(RAIZ, 'app/portal/_components/PortalApp.tsx'), 'utf8'); assert.ok(t.includes('chatsDelServidor.filter(c=>!services.some(s=>s.service.id===c.id))')); assert.ok(t.includes('setChatsDelServidor((data.chats as any[]).map(c=>c.servicio).filter(Boolean))')); assert.equal((t.match(/\.concat\(chatsTrasMedianoche\)/g) || []).length, 2, 'en la lista y en la cabecera') })
+
   console.log('Admin › Chats')
   const borrar = id => panel.DELETE({ json: async () => ({ id }) })
   await prueba('sin administrador → no lee ni borra; con administrador llegan SOLO los grupales de su organización, del más nuevo al más viejo, sin ningún directo ni columnas de más', async () => {

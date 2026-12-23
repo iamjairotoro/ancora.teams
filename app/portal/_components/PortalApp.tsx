@@ -38,7 +38,7 @@ import { diasBloqueadosParaTodos } from '@/lib/portal/diasBloqueados'
 import { Perfil, usePush, useInvitacionAvisos, InvitacionAvisos, type Administracion, type EquipoPerfil } from './perfil'
 import Canciones, { type Segmento } from './canciones/Canciones'
 import { usePortalUrl } from './usePortalUrl'
-import Chats from './chats/Chats'
+import Chats, { type ServicioChat } from './chats/Chats'
 import { Servicio, type PanelServicio } from './servicio'
 import { cancionesDelProximoServicio } from '@/lib/portal/cancionesDelServicio'
 import { convocatoriaCerrada } from '@/lib/convocatoriaCerrada'
@@ -80,10 +80,13 @@ export default function PortalApp({ token }: { token: string | null }) {
   // Punto 52: un servicio puede traer varias tarjetas (una por equipo que me convocó). El chat es uno por servicio.
   // Quién entra lo decide el servidor (lib/portal/accesoChat.ts) y llega en el resumen; mientras no llega, la misma regla con lo que ya trae mi agenda: convocada, sin haber declinado (en algún equipo) y, si es un servicio, asignada.
   const [chatsPermitidos, setChatsPermitidos] = useState<Set<string>|null>(null)
+  const [chatsDelServidor, setChatsDelServidor] = useState<ServicioChat[]>([])      // los mismos, con fecha y tipo
   const misTarjetas = (id:string)=>services.filter(x=>x.service.id===id)
   const chatServices = services.filter((s,i,arr)=>arr.findIndex(x=>x.service.id===s.service.id)===i)
     .filter(s=>entraAlChat(s.service.tipo, misTarjetas(s.service.id).some(x=>x.posiciones.length>0), misTarjetas(s.service.id).filter(x=>x.invitation).map(x=>({sent_at:'enviada',status:x.invitation?.status}))))
   const chatServicesVisibles = chatServices.filter(s=>!chatsPermitidos||chatsPermitidos.has(s.service.id))
+  // Un servicio que cruza la medianoche sale de la agenda a las 00:00, pero su chat sigue abierto hasta que termina: se dibuja con lo que manda el servidor.
+  const chatsTrasMedianoche = chatsDelServidor.filter(c=>!services.some(s=>s.service.id===c.id))
   const claveChats = chatServices.map(s=>s.service.id).join()      // cambia al responder una convocatoria: el resumen (lista y no leídos) se vuelve a pedir al instante
   const [allServices, setAllServices] = useState<any[]>([])
   // Punto 59: el servidor decide si esta persona accede a la biblioteca (equipo con library_access u owner/admin) y lo
@@ -347,6 +350,7 @@ export default function PortalApp({ token }: { token: string | null }) {
       if(!lastRead[c.id] || c.last.created_at > lastRead[c.id]) unread.add(c.id)
     }
     setChatsPermitidos(new Set((data.chats as any[]).filter(c=>c.kind==='service').map(c=>c.id as string)))
+    setChatsDelServidor((data.chats as any[]).map(c=>c.servicio).filter(Boolean))
     setOrgNombre(typeof data.orgNombre==='string'&&data.orgNombre.trim()?data.orgNombre.trim():null)
     setTeamRoster((data.people||[]).filter((p:any)=>p.id!==myId))
     setDmPartnerIds(prev=>new Set([...Array.from(prev), ...Array.from(partners)])) // conserva los elegidos en el selector
@@ -584,7 +588,7 @@ export default function PortalApp({ token }: { token: string | null }) {
       {/* ── CHATS (punto 54, commit 6): la presentación vive en ./chats; aquí quedan el estado, el sondeo, la presencia, los no leídos y el envío optimista ── */}
       {tabC==='chats'&&member?.id&&(
         <Chats abierto={chatOpen} onAbrir={setChatOpen} onCerrar={()=>setChatOpen(null)} orgNombre={orgNombre}
-          servicios={chatServicesVisibles.map(s=>({id:s.service.id,fecha:s.service.fecha,titulo:s.service.titulo,tipo:s.service.tipo}))} agenda={services.map(s=>s.service)}
+          servicios={chatServicesVisibles.map((s):ServicioChat=>({id:s.service.id,fecha:s.service.fecha,titulo:s.service.titulo,tipo:s.service.tipo})).concat(chatsTrasMedianoche)} agenda={services.map((s):ServicioChat=>s.service).concat(chatsTrasMedianoche)}
           sinAcceso={chatSinAcceso&&(chatSinAcceso==='cerrado'?{titulo:TEXTOS_CHAT.cerradoTitulo,cuerpo:TEXTOS_CHAT.cerrado}:{titulo:TEXTOS_CHAT.sinAccesoTitulo,cuerpo:TEXTOS_CHAT.sinAcceso})}
           previews={chatPreviews} sinLeer={unreadChatIds} directos={Array.from(dmPartnerIds)} roster={teamRoster} yoId={member.id}
           dmId={dmChatId} dmPartner={dmPartnerFromChatId} mensajes={chatMessages} texto={chatInput} onTexto={setChatInput} onEnviar={sendChat}

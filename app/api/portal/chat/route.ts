@@ -104,11 +104,13 @@ async function leer(req: NextRequest) {
   const scope = await loadChatScope(admin, me)
   const ids = ['team', ...scope.serviceIds, ...scope.dmPartnerIds.map(p => dmChatId(me, p))]
   const lasts = await Promise.all(ids.map(id => thread(admin, me, id, 1, scope.orgId)))
+  const servicioDe = new Map(scope.servicios.map(s => [s.id, s]))
   const chats = ids.map((id, i) => {
     const m = lasts[i][0]
     return {
       id,
       kind: id === 'team' ? 'team' : id.startsWith('dm_') ? 'dm' : 'service',
+      ...(servicioDe.has(id) ? { servicio: servicioDe.get(id) } : {}),      // un servicio que cruza la medianoche ya no está en la agenda, pero su chat sigue abierto: la lista lo dibuja con esto
       partnerId: id.startsWith('dm_') ? dmPartnerOf(id, me) : null,
       last: m ? { content: m.content, created_at: m.created_at, memberId: m.member_id, memberName: m.member?.nombre || '' } : null,
     }
