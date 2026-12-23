@@ -2500,3 +2500,13 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 - **Líneas de solo acordes:** usan la misma barra. Un acorde detrás de otro se agregan seguidos; tocar una pieza la cambia.
 - **Pendiente (ya existía):** en tonos con sostenidos las notas de fuera se escriben con sostenido (en G se ve A♯, no B♭): lo decide `lib/acordes.ts` para toda la app.
 - **Objetivos de toque:** todos los botones de la barra miden 44 px o más. Las palabras muy cortas («y», «a») son más angostas que 44 px porque son texto; un toque entre dos elige la más cercana.
+
+## Canciones en el teléfono — etapa 4 «Letra» (rama `canciones-movil`, diciembre 2026)
+
+- **Una línea a la vez** (`ModoLetra.tsx`, `useEdicionLetra.ts`); las reglas están en `lib/editorLetraMovil.ts`. Mientras se escribe, los acordes se calculan siempre desde la línea como estaba al abrirla, así que borrar letra a letra y escribir otra palabra da lo mismo que cambiarla de golpe.
+- **«Por revisar»:** un acorde sin lugar claro queda en el más probable, con la marca. Se guarda como `revisar: true` en su segmento, dentro del jsonb `lines` que ya existe: **sin migración**. La aceptan `lineaValida` y `desdeSecciones` de esta rama.
+- **Orden de publicación:** el servidor de antes de esta etapa rechaza un guardado con marcas (llave desconocida). Pantalla y servidor van en el mismo despliegue; una pestaña vieja no manda marcas. Si algún día se vuelve a una versión anterior, las canciones con marcas se abren igual, y la marca se pierde al volver a guardar esa parte.
+- **Escritorio:** abre y guarda conservando la marca, pero no la muestra ni permite confirmarla.
+- **Espacios que sostienen un acorde antes de la línea:** no se muestran en Letra ni se borran al corregir.
+- **Pendiente de probar en un iPhone real:** autocorrección, dictado, teclado y VoiceOver (aquí se simularon en Chrome).
+- **Propuesta sin construir — A♯ / B♭:** ver la respuesta de la etapa 4; la regla vive en `lib/acordes.ts` (`usaBemoles`, `nota`) y `lib/chords.ts`.

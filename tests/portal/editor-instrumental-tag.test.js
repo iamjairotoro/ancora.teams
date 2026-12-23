@@ -52,7 +52,7 @@ correr(async () => {
   await prueba('textos y pantalla: los ocho botones del encabezado y los ocho tipos del menú de sección salen de la misma lista (TIPOS_SECCION), con sus textos «+ Instrumental» y «+ Tag»', () => {
     assert.equal(T.secciones.instrumental, '+ Instrumental'); assert.equal(T.secciones.tag, '+ Tag'); assert.equal(T.tiposSeccion.instrumental, 'Instrumental'); assert.equal(T.tiposSeccion.tag, 'Tag')
     for (const tp of E.TIPOS_SECCION) { assert.ok(T.secciones[tp], 'botón ' + tp); assert.ok(T.tiposSeccion[tp], 'menú ' + tp) }
-    assert.ok(leer('components/canciones/EditorCancionMovil.tsx').includes('TIPOS_SECCION.map(tp =>') && leer('components/canciones/ModoAcordes.tsx').includes('TIPOS_SECCION.map(tp =>'))
+    assert.ok(leer('components/canciones/EditorCancionMovil.tsx').includes('TIPOS_SECCION.map(tp =>') && leer('components/canciones/MenuSeccion.tsx').includes('TIPOS_SECCION.map(tp =>'))
   })
   terminar()
 })

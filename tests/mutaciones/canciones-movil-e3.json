@@ -28,7 +28,7 @@
  },
  {
   "archivo": "lib/editorAcordesMovil.ts",
-  "buscar": "const d = mismoAcorde(acordeEn(base, sel.at), a) ? base : ",
+  "buscar": "const d = mismoAcorde(acordeEn(base, sel.at), a) && !base.anclas.some(x => x.at === sel.at && x.rev) ? base : ",
   "reemplazar": "const d = ",
   "pruebas": [
    "tests/portal/barra-acordes.test.js"

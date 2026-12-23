@@ -3,23 +3,27 @@
 // El documento, su historial (Deshacer/Rehacer) y la regla de posición de los acordes están en lib/editorAcordes.ts; aquí solo la pantalla.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Redo2, Undo2 } from 'lucide-react'
-import { agregarParte, aSecciones, nombreDeTipo, cambiarTexto, deshacer, desdeSecciones, docVacio, insertarEncabezado, nuevoHistorial, puedeDeshacer, puedeRehacer, registrar, rehacer, TIPOS_SECCION, type Documento, type Historial, type TipoSeccion } from '@/lib/editorAcordes'
+import { agregarParte, aSecciones, nombreDeTipo, deshacer, desdeSecciones, docVacio, nuevoHistorial, puedeDeshacer, puedeRehacer, registrar, rehacer, TIPOS_SECCION, type Documento, type Historial, type TipoSeccion } from '@/lib/editorAcordes'
+import { elegirLugar, type Rastro, type Sel } from '@/lib/editorAcordesMovil'
+import { porRevisar, registrarLinea, siguientePorRevisar } from '@/lib/editorLetraMovil'
 import { TONOS } from '@/lib/tonos'
 import { resumenDeCambios, type ActualGuardado, type Afectada, type Resumen } from '@/lib/resumenGuardado'
 import { TEXTOS_EDITOR as T, mensajeDeGuardado } from '@/lib/textos/editorAcordes'
 import { TEXTOS_NUEVA, subtituloEditor } from '@/lib/nuevaCancion'
 import { parteDe } from '@/lib/partesCancion'
-import { estructura, parteAlcanzada, parteDeCaret, partesDeDocumento } from '@/lib/editorAcordes'
+import { estructura, parteAlcanzada, partesDeDocumento } from '@/lib/editorAcordes'
 import { etiquetaDeParte, HojaAgregarParte, HojaRenombrarParte, TarjetaEmpieza, type ParteReusable } from './nueva/SelectorParte'
 import MenuParte from './nueva/MenuParte'
 import { agregarReferencia, clavesDeLasPartes, desdeEntradas, esPorDefecto, estructuraParaGuardar, estructuraPorDefecto, eliminarSeccion, MAX_PASOS, moverReferencia, normalizar, parteDeReferencia, pasoActivo, puedeQuitar, quitarReferencia, renombrarSeccion, repetidas, repetirAqui, type Estructura } from '@/lib/estructuraCancion'
-import { desplazamientoHasta } from './nueva/posicionTexto'
 import TiraPartes, { type ParteTira } from './lectura/TiraPartes'
 import coloresUi from './lectura/partes.module.css'
 import { useUsuarioId } from '@/lib/AuthGateContext'
 import { almacenLocal, borrarBorrador, decidirBorrador, hayCambios, guardarBorrador, leerBorrador, RETRASO_BORRADOR_MS, type Borrador } from '@/lib/borradorCancion'
 import { useTecladoPantalla } from '../useTecladoHoja'
 import ModoAcordes from './ModoAcordes'
+import ModoLetra from './ModoLetra'
+import { useEdicionLetra } from './useEdicionLetra'
+import le from './modo-letra.module.css'
 import ui from './editor-cancion-movil.module.css'
 
 type Cargado = { arregloPropio?: boolean; estructuraGuardada?: { indice: number; repeat: number }[] | null; tono: string; letra: string; origen: 'formato2' | 'pendiente' | 'formato1' | 'ninguno'; secciones: any[][] | null; sinConvertir: number; huella: string; guardadas?: { letra: string; secciones: any[][] | null; nSecciones: number; sinConvertir: number } | null; actual?: ActualGuardado }
@@ -42,7 +46,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   const [conflicto, setConflicto] = useState(false)
   const [modo, setModo] = useState<'texto' | 'acordes'>('acordes')            // un solo modo a la vez: Acordes (carril y panel) o Texto (teclado y encabezados)
   const [notacion, setNotacion] = useState<'american' | 'number'>('american')   // solo cómo se ven los acordes (ABC o 123); no se guarda
-  const [dialogo, setDialogo] = useState<null | { tipo: 'salir' } | { tipo: 'eliminar'; k: number; nombre: string; n: number } | { tipo: 'tono'; a: string } | { tipo: 'guardar'; resumen: Resumen }>(null)
+  const [dialogo, setDialogo] = useState<null | { tipo: 'salir' } | { tipo: 'eliminar'; k: number; nombre: string; n: number } | { tipo: 'tono'; a: string } | { tipo: 'guardar'; resumen: Resumen } | { tipo: 'revisar'; n: number; conArreglo: boolean }>(null)
   const [arregloOk, setArregloOk] = useState<string | null>(null)          // las secciones del arreglo cuyo cambio ya se confirmó (su firma)
   const [quitados, setQuitados] = useState<string | null>(null)
   const [guardadasCargadas, setGuardadasCargadas] = useState(false)
@@ -56,8 +60,44 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   const [borradorAjeno, setBorradorAjeno] = useState<Borrador | null>(null)   // hay un borrador, pero la canción cambió en el servidor desde entonces: la persona elige (mientras tanto no se guarda ningún borrador nuevo)
   const cerrado = useRef(false), flushRef = useRef<(() => void) | null>(null)
   const [confirmado, setConfirmado] = useState(false)          // el resumen se pide una vez por apertura del editor
-  const raizRef = useRef<HTMLDivElement>(null), areaRef = useRef<HTMLTextAreaElement>(null), selectRef = useRef<HTMLSelectElement>(null), errorRef = useRef<HTMLDivElement>(null)
+  const raizRef = useRef<HTMLDivElement>(null), selectRef = useRef<HTMLSelectElement>(null), errorRef = useRef<HTMLDivElement>(null)
   const doc = hist.presente
+  // ── modo Letra: la línea que se escribe (useEdicionLetra) y el lugar, que se conserva al cambiar de modo ──
+  const letra = useEdicionLetra(doc, raizRef, (d, paso, info) => {
+    setHist(h => (paso ? registrarLinea(h, d, paso.clave, paso.base) : registrar(h, d))); setError(null)
+    if (info?.linea) setQuitados(T.lineaQuitada(info.q.acordes, info.q.interludios)); else if (info) avisarQuitados(info.q)
+  })
+  const rastro = useRef<Rastro>(new WeakMap()), selAcordes = useRef<{ sel: Sel; doc: Documento }>({ sel: null, doc }), anclaVista = useRef<{ linea: number; y: number } | null>(null)
+  const [pedido, setPedido] = useState<{ sel: Sel; n: number } | null>(null), [resaltada, setResaltada] = useState<number | null>(null)
+  const alElegir = useCallback((sel: Sel) => { selAcordes.current = { sel, doc: docVivo.current } }, []), docVivo = useRef(doc); docVivo.current = doc
+  const cambiarModo = (a: 'texto' | 'acordes', at?: number) => {
+    // El lugar es la línea donde se estaba… si se ve. Si la persona se desplazó a otro sitio, manda lo que está mirando: ni el cursor ni el acorde elegido la devuelven atrás.
+    let aLaVista = (_linea: number) => true
+    const c = cuerpoEl(), filas = Array.from(c?.querySelectorAll<HTMLElement>('[data-linea]') ?? []), caja = c?.getBoundingClientRect()
+    if (modo !== a && caja) {
+      const visto = (e: HTMLElement | null | undefined) => { const r = e?.getBoundingClientRect(); return !!r && r.bottom > caja.top + 4 && r.top < caja.bottom - 4 }
+      const actual = (document.activeElement?.closest<HTMLElement>('[data-linea]') ?? c?.querySelector<HTMLElement>('[data-sel="1"]')?.closest<HTMLElement>('[data-linea]')) || null, fila = visto(actual) ? actual : filas.find(e => visto(e) && e.getBoundingClientRect().top >= caja.top - 4) ?? filas.find(visto)      // la primera que se ve entera
+      aLaVista = n => visto(filas.find(f => Number(f.dataset.linea) === n))
+      anclaVista.current = fila ? { linea: Number(fila.dataset.linea), y: fila.getBoundingClientRect().top - caja.top } : null
+    }
+    if (a === 'acordes') {
+      const cursor = letra.abierta && aLaVista(letra.abierta.linea) ? letra.lugar() : null, lugar = at ?? cursor, previa = selAcordes.current.doc === doc ? selAcordes.current.sel : null
+      const enPrevia = previa && doc.texto.slice(0, previa.tipo === 'letra' ? previa.at : previa.fin).split('\n').length - 1
+      setPedido(p => ({ sel: lugar !== null ? elegirLugar(doc, lugar) : enPrevia !== null && aLaVista(enPrevia) ? previa : null, n: (p?.n ?? 0) + 1 })); letra.cerrar()
+    } else { selAcordes.current.doc = doc; const x = selAcordes.current.sel, en = x ? (x.tipo === 'letra' ? x.at : x.fin) : -1; setResaltada(x ? estructura(doc.texto).lineas.findIndex(l => l.ini <= en && en <= l.fin) : null) }
+    setModo(a)
+  }
+  useLayoutEffect(() => {
+    const v = anclaVista.current, c = cuerpoEl(); anclaVista.current = null
+    const e = v && c?.querySelector<HTMLElement>(`[data-linea="${v.linea}"]`)
+    if (v && c && e) c.scrollTop += e.getBoundingClientRect().top - c.getBoundingClientRect().top - v.y
+  }, [modo])
+  const nRevisar = letra.abierta && letra.conFoco ? porRevisar(letra.abierta.base) : porRevisar(doc)      // mientras se escribe, la cuenta espera a que se termine la línea
+  const irADudoso = () => {
+    const x = modo === 'acordes' ? selAcordes.current.sel : null, desde = x?.tipo === 'letra' ? x.obj ?? x.at : letra.lugar() ?? -1, at = siguientePorRevisar(doc, desde)
+    if (at === null) return
+    if (modo === 'texto') cambiarModo('acordes', at); else setPedido(p => ({ sel: elegirLugar(doc, at), n: (p?.n ?? 0) + 1 }))
+  }
   // Los cambios de texto que también cambian la estructura (eliminar o renombrar una sección): Deshacer y Rehacer del texto restauran también la estructura de ese momento.
   const cambiosEst = useRef<{ antes: Documento; despues: Documento; propiaAntes: Estructura | null; propiaDespues: Estructura | null }[]>([])
   const docPrevio = useRef(doc)
@@ -131,18 +171,10 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   const avisarQuitados = (q: { acordes: number; interludios: number }) =>
     setQuitados([q.acordes ? T.quitados(q.acordes) : '', q.interludios ? T.quitadosInterludios(q.interludios) : ''].filter(Boolean).join(' · ') || null)
 
-  const alEscribir = (valor: string, caret: number) => {
-    const r = cambiarTexto(doc, valor, caret)
-    if (r.doc === doc) return
-    const linea = 'l' + valor.slice(0, caret).split('\n').length
-    setHist(h => registrar(h, r.doc, linea)); avisarQuitados(r.quitados); setError(null)
-  }
-  // Inserta el encabezado en la línea del cursor (con numeración automática) y deja el cursor listo para escribir debajo. El teclado no se cierra: los botones no le quitan el foco al cuadro.
-  const insertarSeccion = (tipo: TipoSeccion) => {
-    const area = areaRef.current, r = insertarEncabezado(doc, area?.selectionStart ?? doc.texto.length, tipo)
-    setHist(h => registrar(h, r.doc)); avisarQuitados(r.quitados); setError(null)
-    requestAnimationFrame(() => { const a2 = areaRef.current; if (a2) { a2.focus(); a2.setSelectionRange(r.caret, r.caret) } })
-  }
+  // El nombre de una parte, desde la barra del modo Letra: en la línea abierta (con numeración automática) o al final. El teclado no se cierra: los botones no le quitan el foco al campo.
+  const insertarSeccion = (tipo: TipoSeccion) => { setQuitados(null); setError(letra.parte(tipo) ? null : TEXTOS_NUEVA.limiteSecciones) }
+
+  const alDeshacer = () => { setHist(deshacer); setQuitados(null) }, alRehacer = () => { setHist(rehacer); setQuitados(null) }
 
   const pedirTono = (a: string) => {
     if (a === tono) return
@@ -166,13 +198,19 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
     const r = agregarParte(doc, tipo)
     setAgregando(false)
     if (!r) { setError(TEXTOS_NUEVA.limiteSecciones); return }
-    setHist(h => registrar(h, r.doc)); setQuitados(null); setError(null); setModo('texto'); setActivaSec(Math.max(0, partesDeDocumento(r.doc.texto).length - 1))
-    requestAnimationFrame(() => requestAnimationFrame(() => { const a = areaRef.current; if (a) { a.focus(); a.setSelectionRange(r.caret, r.caret) } }))
+    setHist(h => registrar(h, r.doc)); setQuitados(null); setError(null); setModo('texto'); setActivaSec(Math.max(0, partesDeDocumento(r.doc.texto).length - 1)); letra.empezar(r.doc, r.caret, tipo)
   }
 
   // La tira es la ESTRUCTURA de la canción (canción nueva): un círculo por aparición, en orden. Una parte puede aparecer varias veces (borde punteado desde la segunda); su letra se escribe una sola vez. Por defecto: cada parte una vez, en el orden del texto.
   // Con arreglo propio guardado la estructura es la guardada y solo se lee. Tocar un círculo lleva a su parte; el «+» abre «Agregar parte».
   const nombresPartes = useMemo(() => (nueva ? partesDeDocumento(doc.texto).map(p => p.nombre) : []), [nueva, doc.texto])
+  // En una canción ya guardada, cuántas veces usa el arreglo cada parte (por su nombre: sigue valiendo si se agregan o quitan otras).
+  const usosGuardados = useMemo(() => {
+    if (nueva || !carga?.estructuraGuardada || !inicial) return []
+    const antes = clavesDeLasPartes(partesDeDocumento(inicial.doc.texto).map(p => p.nombre)), n = new Map<string, number>()
+    carga.estructuraGuardada.forEach(x => { const k = antes[x.indice]; if (k !== undefined) n.set(k, (n.get(k) ?? 0) + x.repeat) })
+    return clavesDeLasPartes(partesDeDocumento(doc.texto).map(p => p.nombre)).map(k => n.get(k) ?? 1)
+  }, [nueva, carga, inicial, doc.texto])
   const pasos: Estructura = useMemo(() => {
     if (!nueva) return []
     if (carga?.arregloPropio) { const g = carga.estructuraGuardada, d = g?.length ? desdeEntradas(g, nombresPartes) : []; return d.length ? normalizar(d, nombresPartes) : estructuraPorDefecto(nombresPartes) }
@@ -216,19 +254,12 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   const irASeccion = (i: number) => {
     setActivaSec(i); toqueSec.current = i
     const reducido = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (modo === 'texto') {
-      const a = areaRef.current, p = partesDeDocumento(doc.texto)[i]
-      if (!a || !p) return
-      a.focus({ preventScroll: true }); a.setSelectionRange(p.ini, p.ini); a.scrollTop = desplazamientoHasta(a, p.ini)
-    } else cuerpoEl()?.querySelectorAll('section[class*="_sec__"]')[i]?.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' })
+    letra.cerrar(); if (document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur()      // la parte tocada manda: el cursor de otra línea no la devuelve
+    cuerpoEl()?.querySelectorAll('section[class*="_sec__"]')[i]?.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' })
   }
-  // La parte activa sigue al cursor (modo Texto) o a lo que se está viendo (modo Acordes: la última parte cuyo borde de arriba ya llegó a la zona de arriba del cuerpo).
+  // La parte activa sigue a la línea donde está el cursor (modo Letra) o a lo que se está viendo (la última parte cuyo borde de arriba ya llegó a la zona de arriba del cuerpo).
   useEffect(() => {
     if (!nueva || estado !== 'listo' || vacioNueva) return
-    if (modo === 'texto') {
-      const alMover = () => { const a = areaRef.current; if (a && document.activeElement === a) setActivaSec(parteDeCaret(a.value, a.selectionStart ?? 0)) }
-      document.addEventListener('selectionchange', alMover); return () => document.removeEventListener('selectionchange', alMover)
-    }
     const c = cuerpoEl(); if (!c) return
     let raf = 0
     toqueSec.current = null
@@ -236,12 +267,14 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
       raf = 0
       const alFinal = c.scrollTop >= c.scrollHeight - c.clientHeight - 2
       if (!alFinal) toqueSec.current = null
-      const arriba = c.getBoundingClientRect().top, calculada = parteAlcanzada(Array.from(c.querySelectorAll('section[class*="_sec__"]')).map(x => x.getBoundingClientRect().top), arriba + 24)
+      const secs = Array.from(c.querySelectorAll('section[class*="_sec__"]')), conCursor = secs.findIndex(x => document.activeElement instanceof HTMLTextAreaElement && x.contains(document.activeElement))
+      if (conCursor >= 0) { setActivaSec(conCursor); return }
+      const arriba = c.getBoundingClientRect().top, calculada = parteAlcanzada(secs.map(x => x.getBoundingClientRect().top), arriba + 24)
       setActivaSec(alFinal && toqueSec.current !== null ? toqueSec.current : calculada)
     }
     const alDesplazar = () => { if (!raf) raf = requestAnimationFrame(calcular) }
     alDesplazar()      // al entrar al modo Acordes la activa se recalcula con lo que se ve, sin esperar a que haya desplazamiento
-    c.addEventListener('scroll', alDesplazar, { passive: true }); return () => { c.removeEventListener('scroll', alDesplazar); if (raf) cancelAnimationFrame(raf) }
+    c.addEventListener('scroll', alDesplazar, { passive: true }); c.addEventListener('focusin', alDesplazar); return () => { c.removeEventListener('scroll', alDesplazar); c.removeEventListener('focusin', alDesplazar); if (raf) cancelAnimationFrame(raf) }
   }, [nueva, estado, modo, vacioNueva])
 
   // Con letra o secciones ya guardadas se muestra, antes de escribir nada, qué va a cambiar; se confirma una vez por apertura del editor.
@@ -252,6 +285,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
     const r = carga.actual ? resumenDeCambios({ ...carga.actual, letra: carga.letra }, { letra: doc.texto, secciones: aSecciones(doc) }) : null
     const sinConfirmarArreglo = !!r && r.afectadas.length > 0 && firma(r.afectadas) !== arregloOk       // si el cambio afecta al arreglo, se pide aunque ya se haya confirmado otro resumen
     if (r && ((r.hayContenido && !confirmado) || sinConfirmarArreglo)) { setDialogo({ tipo: 'guardar', resumen: r }); return }
+    const n = porRevisar(doc); if (n) { setDialogo({ tipo: 'revisar', n, conArreglo: !!r && r.afectadas.length > 0 }); return }      // se puede guardar así; se avisa cuántos quedan (en el resumen de arriba, si se mostró)
     void guardar(!!r && r.afectadas.length > 0)
   }
   const guardar = async (confirmarArreglo = false) => {
@@ -284,9 +318,10 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
         ) : <h2>{titulo}</h2>}
         <button type="button" className={`${ui.texto} ${ui.guardar}`} onClick={pedirGuardar} disabled={estado !== 'listo' || guardando || vacioNueva}>{guardando ? T.guardando : T.guardar}</button>
       </div>
-      {estado === 'listo' && (aviso || error || recuperado || borradorAjeno || (carga?.guardadas && !guardadasCargadas)) && (
+      {estado === 'listo' && (aviso || error || quitados || recuperado || borradorAjeno || (carga?.guardadas && !guardadasCargadas)) && (
         <div className={ui.franja}>
           {aviso && <p className={ui.aviso} role="status">{aviso}</p>}
+          {quitados && <p className={ui.aviso} role="status">{quitados}{puedeDeshacer(hist) && <> <button type="button" className={ui.texto} onClick={alDeshacer}>{T.deshacer}</button></>}</p>}
           {recuperado && <p className={ui.aviso} role="status">{T.borradorRecuperado} <button type="button" className={ui.texto} onClick={descartarBorrador}>{T.borradorDescartar}</button></p>}
           {borradorAjeno && <p className={ui.aviso} role="status">{T.borradorAjeno} <button type="button" className={ui.texto} onClick={usarBorrador}>{T.borradorUsar}</button> <button type="button" className={ui.texto} onClick={usarGuardado}>{T.borradorUsarGuardado}</button></p>}
           {carga?.guardadas && !guardadasCargadas && (
@@ -306,9 +341,10 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
       )}
       {!vacioNueva && estado === 'listo' && (
         <div className={ui.herr}>
-          <button type="button" className={ui.icono} aria-label={T.deshacer} disabled={!puedeDeshacer(hist)} onClick={() => { setHist(deshacer); setQuitados(null) }}><Undo2 size={20} aria-hidden="true" /></button>
-          <button type="button" className={ui.icono} aria-label={T.rehacer} disabled={!puedeRehacer(hist)} onClick={() => { setHist(rehacer); setQuitados(null) }}><Redo2 size={20} aria-hidden="true" /></button>
-          <button type="button" className={ui.modoTexto} aria-pressed={modo === 'texto'} onClick={() => setModo(m => (m === 'texto' ? 'acordes' : 'texto'))}>{modo === 'texto' ? T.volverAcordes : T.modoTexto}</button>
+          <button type="button" className={ui.icono} aria-label={T.deshacer} disabled={!puedeDeshacer(hist)} onClick={alDeshacer}><Undo2 size={20} aria-hidden="true" /></button>
+          <button type="button" className={ui.icono} aria-label={T.rehacer} disabled={!puedeRehacer(hist)} onClick={alRehacer}><Redo2 size={20} aria-hidden="true" /></button>
+          <span className={le.sitio} role="status">{nRevisar > 0 && tono && <button type="button" className={le.pildora} aria-label={T.porRevisarNombre(nRevisar)} onClick={irADudoso}>{T.porRevisarCorto(nRevisar)}</button>}</span>
+          <button type="button" className={ui.modoTexto} aria-pressed={modo === 'texto'} onClick={() => cambiarModo(modo === 'texto' ? 'acordes' : 'texto')}>{modo === 'texto' ? T.volverAcordes : T.modoTexto}</button>
           <span className={ui.salto} aria-hidden="true" />
           <label className={`${ui.tono} ${!tono ? ui.sinTono : ''}`}>{T.tono}
             <select ref={selectRef} value={tono} onChange={e => pedirTono(e.target.value)} aria-label={T.tono}>
@@ -329,14 +365,12 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
         )}
         {estado === 'listo' && (
           <>
-            {quitados && <p className={ui.aviso} role="status">{quitados}{puedeDeshacer(hist) && <> <button type="button" className={ui.texto} onClick={() => { setHist(deshacer); setQuitados(null) }}>{T.deshacer}</button></>}</p>}
             {vacioNueva ? <TarjetaEmpieza doc={doc} onElegir={elegirParte} /> : <>
             {modo === 'texto' && (
-              <textarea ref={areaRef} className={ui.area} value={doc.texto} aria-label={T.modoLetra} spellCheck={false} autoCapitalize="sentences"
-                onChange={e => alEscribir(e.target.value, e.target.selectionStart ?? e.target.value.length)} />
+              <ModoLetra doc={doc} letra={letra} tono={tono} notacion={notacion} usos={nueva ? usosPorParte : usosGuardados} resaltada={resaltada} onCambio={(d, x) => { setHist(h => registrar(h, d)); setQuitados(x ?? null); setError(null) }} onDeshacer={alDeshacer} onRehacer={alRehacer} />
             )}
             {modo === 'acordes' && (tono
-              ? <ModoAcordes doc={doc} tono={tono} notacion={notacion} usos={nueva ? usosPorParte : undefined} onCambio={(d, aviso) => { setHist(h => registrar(h, d)); setQuitados(aviso ?? null); setError(null) }} />
+              ? <ModoAcordes doc={doc} tono={tono} notacion={notacion} usos={nueva ? usosPorParte : usosGuardados} pedido={pedido} onSel={alElegir} rastro={rastro} onCambio={(d, aviso) => { setHist(h => registrar(h, d)); setQuitados(aviso ?? null); setError(null) }} />
               : <p className={ui.error} role="status">{T.faltaTono}</p>)}
             </>}
           </>
@@ -344,11 +378,13 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
       </div>
       {!vacioNueva && estado === 'listo' && modo === 'texto' && (
         <div className={ui.barraTexto}>
-          <div className={ui.encabezados} role="group" aria-label={T.agregarSeccion}>
+          <div className={ui.encabezados} role="group" aria-label={letra.abierta ? T.accionesLinea : T.agregarSeccion}>
+            {letra.abierta && <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => letra.quitar(letra.abierta!.linea)}>{T.quitarLinea}</button>}
+            {letra.abierta && letra.puedeUnir(letra.abierta.linea) && <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => letra.unir(letra.abierta!.linea)}>{T.juntarLinea}</button>}
             {TIPOS_SECCION.map(tp => <button key={tp} type="button" onMouseDown={e => e.preventDefault()} onClick={() => insertarSeccion(tp)}>{T.secciones[tp]}</button>)}
           </div>
           <div className={ui.pieTexto}>
-            <button type="button" className={ui.volver} onMouseDown={e => e.preventDefault()} onClick={() => setModo('acordes')}>{T.volverAcordes}</button>
+            <button type="button" className={ui.volver} onMouseDown={e => e.preventDefault()} onClick={() => cambiarModo('acordes')}>{T.volverAcordes}</button>
             <span>{T.ayudaTexto}</span>
           </div>
         </div>
@@ -366,6 +402,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
                   <li>{dialogo.resumen.letraCambia ? T.resumenLetra(dialogo.resumen.lineas[0], dialogo.resumen.lineas[1]) : T.resumenLetraIgual}</li>
                   <li>{T.resumenSecciones(dialogo.resumen.secciones[0], dialogo.resumen.secciones[1])}</li>
                   {dialogo.resumen.seDesactivan.length > 0 && <li>{T.resumenDesactiva(dialogo.resumen.seDesactivan)}</li>}
+                  {porRevisar(doc) > 0 && <li>{T.revisarTitulo(porRevisar(doc))}. {T.revisarCuerpo}</li>}
                   {dialogo.resumen.entradasArreglo > 0 && <li>{T.resumenArreglo(dialogo.resumen.entradasArreglo)}</li>}
                 </ul>
                 {dialogo.resumen.afectadas.length > 0 && (
@@ -378,6 +415,15 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
                 <div className={ui.botones}>
                   <button type="button" onClick={() => setDialogo(null)}>{T.seguirEditando}</button>
                   <button type="button" className={ui.principal} onClick={() => { const r = dialogo.resumen, conArreglo = r.afectadas.length > 0; setDialogo(null); setConfirmado(true); if (conArreglo) setArregloOk(firma(r.afectadas)); void guardar(conArreglo) }}>{dialogo.resumen.afectadas.length ? T.arregloConfirmar : T.resumenGuardar}</button>
+                </div>
+              </>
+            ) : dialogo.tipo === 'revisar' ? (
+              <>
+                <h3 id="ed-dlg-t">{T.revisarTitulo(dialogo.n)}</h3>
+                <p>{T.revisarCuerpo}</p>
+                <div className={ui.botones}>
+                  <button type="button" onClick={() => { setDialogo(null); irADudoso() }}>{T.revisarAhora}</button>
+                  <button type="button" className={ui.principal} onClick={() => { const { conArreglo } = dialogo; setDialogo(null); void guardar(conArreglo) }}>{T.guardarAsi}</button>
                 </div>
               </>
             ) : dialogo.tipo === 'eliminar' ? (

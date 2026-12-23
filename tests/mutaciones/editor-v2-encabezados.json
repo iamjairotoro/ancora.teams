@@ -189,9 +189,9 @@
     "nota": "editor v2 E2: los botones roban el foco (se cierra el teclado)"
   },
   {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "area?.selectionStart ?? doc.texto.length",
-    "reemplazar": "doc.texto.length",
+    "archivo": "components/canciones/useEdicionLetra.ts",
+    "buscar": "insertarEncabezado(d, l ? l.ini : d.texto.length, tipo)",
+    "reemplazar": "insertarEncabezado(d, d.texto.length, tipo)",
     "pruebas": [
       "tests/portal/editor-v2-encabezados.test.js"
     ],
@@ -208,7 +208,7 @@
   },
   {
     "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "{puedeDeshacer(hist) && <> <button type=\"button\" className={ui.texto} onClick={() => { setHist(deshacer); setQuitados(null) }}>{T.deshacer}</button></>}",
+    "buscar": "{puedeDeshacer(hist) && <> <button type=\"button\" className={ui.texto} onClick={alDeshacer}>{T.deshacer}</button></>}",
     "reemplazar": "",
     "pruebas": [
       "tests/portal/editor-v2-encabezados.test.js"
@@ -217,15 +217,15 @@
   },
   {
     "archivo": "components/canciones/ModoAcordes.tsx",
-    "buscar": "elegir(null); cerrar() }}>{T.borrarSeccion}",
-    "reemplazar": "cerrar() }}>{T.borrarSeccion}",
+    "buscar": "elegir(null); setMenu(k)",
+    "reemplazar": "setMenu(k)",
     "pruebas": [
       "tests/portal/editor-v2-encabezados.test.js"
     ],
     "nota": "editor v2 E2: tras borrar queda una selección colgada"
   },
   {
-    "archivo": "components/canciones/ModoAcordes.tsx",
+    "archivo": "components/canciones/MenuSeccion.tsx",
     "buscar": "if (r) onCambio(r.doc, T.seccionBorrada(r.nombre, r.quitados.acordes, r.quitados.interludios))",
     "reemplazar": "if (r) onCambio(r.doc)",
     "pruebas": [
@@ -234,9 +234,9 @@
     "nota": "editor v2 E2: borrar sin avisar cuántos acordes se quitaron"
   },
   {
-    "archivo": "components/canciones/ModoAcordes.tsx",
-    "buscar": "if (d && d !== doc) onCambio(d); cerrar() }}>{T.tiposSeccion[tp]}",
-    "reemplazar": "cerrar() }}>{T.tiposSeccion[tp]}",
+    "archivo": "components/canciones/MenuSeccion.tsx",
+    "buscar": "if (d && d !== doc) onCambio(d); onCerrar() }}>{T.tiposSeccion[tp]}",
+    "reemplazar": "onCerrar() }}>{T.tiposSeccion[tp]}",
     "pruebas": [
       "tests/portal/editor-v2-encabezados.test.js"
     ],

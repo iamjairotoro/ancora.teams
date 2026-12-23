@@ -30,7 +30,7 @@ async function intento(ancho, tema) {
     await clic('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`); await esperar(`document.querySelectorAll('[role=dialog] [data-fin]').length>=3`, 'las líneas del editor'); await sleep(250)
   }
   const abrirAdmin = async () => { await send('Page.navigate', { url: B + '/admin?tab=canciones' }); await sleep(400); await abrirEditor() }
-  const alTexto = async () => { await clic('✎ Texto', boton('✎ Texto')); await esperar(AREA, 'el cuadro de texto') }
+  const alTexto = async () => { await clic('✎ Letra', boton('✎ Letra')); await esperar(AREA, 'el cuadro de texto') }
   const escribir = async txt => { await ev(`${AREA}.focus();${AREA}.setSelectionRange(${AREA}.value.length,${AREA}.value.length)`); await send('Input.insertText', { text: txt }); await sleep(100) }
   const ocultarYVolver = async () => { await ev(`(()=>{const d=document;const set=v=>Object.defineProperty(d,'visibilityState',{configurable:true,get:()=>v});set('hidden');d.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('pagehide'))})()`); await sleep(300)
     await ev(`(()=>{const d=document;Object.defineProperty(d,'visibilityState',{configurable:true,get:()=>'visible'});d.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('focus'));window.dispatchEvent(new Event('pageshow'))})()`); await sleep(1500) }

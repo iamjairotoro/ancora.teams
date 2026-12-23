@@ -37,7 +37,7 @@ export function lineaValida(l: unknown): l is LineaF2 {
   const x = l as Record<string, unknown>
   if (x.kind === 'lyric') {
     if (!soloLlaves(x, ['kind', 'segments']) || !Array.isArray(x.segments) || x.segments.length < 1 || x.segments.length > LIMITES.segmentos) return false
-    return x.segments.every((s: unknown) => soloLlaves(s, ['text', 'acorde']) && textoCorto(s.text, LIMITES.texto) && (s.acorde === undefined || acordeValido(s.acorde)))
+    return x.segments.every((s: unknown) => soloLlaves(s, ['text', 'acorde', 'revisar']) && textoCorto(s.text, LIMITES.texto) && (s.acorde === undefined || acordeValido(s.acorde)) && (s.revisar === undefined || (s.revisar === true && s.acorde !== undefined)))
   }
   if (x.kind === 'bars') {
     if (!soloLlaves(x, ['kind', 'items']) || !Array.isArray(x.items) || x.items.length < 1 || x.items.length > LIMITES.items) return false

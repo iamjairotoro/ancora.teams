@@ -39,10 +39,8 @@ async function intento(ancho, tema) {
   }
   const AREA = `document.querySelector('[role=dialog] textarea')`, BARRA = `document.querySelector('[role=dialog] [class*="_barraTexto__"]')`
   const chip = txt => `[...${BARRA}.querySelectorAll('button')].find(b=>b.textContent.trim()==='${txt}')`
-  const valor = () => ev(`${AREA}.value`)
-  const cursorEn = frag => ev(`(()=>{const a=${AREA};a.focus();const i=a.value.indexOf(${JSON.stringify(frag)});a.setSelectionRange(i+2,i+2);return i})()`)
-  const alFinal = () => ev(`(()=>{const a=${AREA};a.focus();a.setSelectionRange(a.value.length,a.value.length)})()`)
-  const escribir = async t => { await ev(`${AREA}.focus()`); await send('Input.insertText', { text: t }); await sleep(200) }
+  const L = require(R + 'letra.js'), RAIZ = `document.querySelector('[role=dialog]')`, valor = () => ev(L.texto(RAIZ))
+  const alFinal = () => ev(L.alFinal(RAIZ)), escribir = async t => { await send('Input.insertText', { text: t }); await sleep(200) }
   const nombres = () => ev(`JSON.stringify([...document.querySelectorAll('[role=dialog] [class*="_secNombre__"]')].map(b=>b.textContent.replace('▾','').trim()))`).then(JSON.parse)
   const linea = txt => `[...document.querySelectorAll('[role=dialog] [data-fin]')].find(l=>[...l.querySelectorAll('[data-ini]')].map(t=>t.textContent).join('').includes(${JSON.stringify(txt)}))`
   const PANEL = `document.querySelector('[data-barra]')`
@@ -59,7 +57,7 @@ async function intento(ancho, tema) {
     await esperar(`document.querySelectorAll('[role=dialog] [data-fin]').length>=3`, 'las líneas del modo Acordes'); await esperar(`document.fonts.status==='loaded'`, 'fuentes'); await sleep(300)
 
     // ── la fila de botones ──
-    await tocar('✎ Texto', boton('✎ Texto')); await esperar(AREA, 'el cuadro de texto'); await esperar(BARRA, 'la fila de encabezados'); await sleep(250)
+    await tocar('✎ Letra', boton('✎ Letra')); await esperar(AREA, 'el cuadro de texto'); await esperar(BARRA, 'la fila de encabezados'); await sleep(250)
     const fila = JSON.parse(await ev(`(()=>{const f=${BARRA}.querySelector('[class*="_encabezados__"]');const bs=[...f.querySelectorAll('button')];return JSON.stringify({t:bs.map(b=>b.textContent.trim()),min:Math.min(...bs.map(b=>b.getBoundingClientRect().height)),sw:f.scrollWidth,cw:f.clientWidth})})()`))
     ok(JSON.stringify(fila.t) === JSON.stringify(BOTONES), `${et}: la fila trae los ocho botones en orden (${fila.t.join(' ')})`); ok(fila.min >= 44, `${et}: todos miden ≥ 44 px de alto (${Math.round(fila.min)})`)
     ok(fila.sw > fila.cw, `${et}: la fila se desliza (${fila.sw} px de contenido en ${fila.cw} px visibles)`)
@@ -68,17 +66,11 @@ async function intento(ancho, tema) {
     await foto('botones')
 
     // ── insertar al final: Instrumental y Tag ──
-    await alFinal(); await escribir('\n\n'); await tocar('+ Instrumental', chip('+ Instrumental'))
-    let v = await valor(); ok(v.endsWith('CORO:\nCoro de prueba\n\nINSTRUMENTAL:\n(instrumental)\n'), `${et}: «+ Instrumental» puso «INSTRUMENTAL:» con su «(instrumental)»`)
-    ok(await ev(`document.activeElement===${AREA}`), `${et}: el cuadro de texto conserva el foco`)
-    await alFinal(); await escribir('\n'); await tocar('+ Tag', chip('+ Tag')); await escribir('Un tag de prueba')
+    await alFinal(); await escribir('\n'); await tocar('+ Instrumental', chip('+ Instrumental'))
+    let v = await valor(); ok(v.endsWith('CORO:\nCoro de prueba\n\nINSTRUMENTAL:\n(instrumental)'), `${et}: «+ Instrumental» puso «INSTRUMENTAL:» con su «(instrumental)»`)
+    await tocar('+ Tag', chip('+ Tag')); ok(await ev(`document.activeElement.tagName==='TEXTAREA'&&document.activeElement.value===''`), `${et}: «+ Tag» deja el cursor en su primera línea, lista para escribir`); await escribir('Un tag de prueba')
     v = await valor(); ok(v.endsWith('INSTRUMENTAL:\n(instrumental)\n\nTAG:\nUn tag de prueba'), `${et}: «+ Tag» puso «TAG:» (sin «(instrumental)») y se escribió debajo`)
     await foto('texto-instrumental-tag')
-
-    // ── con el cursor sobre un encabezado cambia el tipo; Deshacer lo devuelve ──
-    await cursorEn('VERSO 1:'); await tocar('+ Instrumental (sobre «VERSO 1:»)', chip('+ Instrumental')); v = await valor()
-    ok(v.startsWith('INSTRUMENTAL:\nLínea de prueba uno') && !v.startsWith('INSTRUMENTAL:\n(instrumental)') && (v.match(/INSTRUMENTAL:/g) || []).length === 2, `${et}: con el cursor sobre «VERSO 1:» el botón le cambia el tipo (sin dejar un encabezado huérfano)`)
-    await tocar('Deshacer', `document.querySelector('[role=dialog] button[aria-label="Deshacer"]')`); v = await valor(); ok(v.startsWith('VERSO 1:\nLínea de prueba uno'), `${et}: Deshacer devuelve «VERSO 1:»`)
 
     // ── el menú de sección y las líneas de acordes ──
     await tocar('♪ Acordes', boton('♪ Acordes')); await esperar(`document.querySelectorAll('[role=dialog] [data-fin]').length>=4`, 'las líneas del modo Acordes'); await sleep(300)

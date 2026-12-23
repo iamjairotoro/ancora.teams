@@ -51,8 +51,6 @@ async function intento(ancho, tema) {
   const SHEET = `document.querySelector('[role=dialog][aria-label="Agregar a la estructura"]')`
   const circulos = () => ev(`JSON.stringify([...${TIRA}.querySelectorAll('li button')].filter(b=>b.getAttribute('aria-label')!=='Agregar una parte').map(b=>({t:b.firstChild.textContent,activa:b.getAttribute('aria-current')==='true',h:Math.round(b.getBoundingClientRect().height),w:Math.round(b.getBoundingClientRect().width),borde:getComputedStyle(b).borderTopColor})))`).then(JSON.parse)
   const agregarParte = async (nombre, texto) => { await tocar('«+» de la tira', MAS); await esperar(SHEET, 'la hoja «Agregar parte»'); await tocar(nombre, tipo(`${SHEET}.querySelector('[role=group][aria-label="Parte nueva"]')`, nombre)); if (texto) { await send('Input.insertText', { text: texto }); await sleep(200) } }
-  // dónde queda la línea de una posición dentro del cuadro de texto (la misma medición que usa el editor), y si está a la vista
-  const aLaVista = ini => ev(`(()=>{const a=${AREA};const cs=getComputedStyle(a);const w=a.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);const d=document.createElement('div');d.style.cssText='position:absolute;visibility:hidden;left:-9999px;white-space:pre-wrap;overflow-wrap:break-word;padding:0;border:0;width:'+w+'px;font:'+cs.font+';letter-spacing:'+cs.letterSpacing+';line-height:'+cs.lineHeight;d.textContent=a.value.slice(0,${ini})+'\\u200b';document.body.appendChild(d);const h=d.getBoundingClientRect().height;d.remove();const lh=parseFloat(cs.lineHeight)||24;const y=parseFloat(cs.paddingTop)+h-lh;return JSON.stringify({y:Math.round(y),top:Math.round(a.scrollTop),alto:a.clientHeight,vista:y>=a.scrollTop-2&&y+lh<=a.scrollTop+a.clientHeight+2})})()`).then(JSON.parse)
   const escrituras = () => ev(`JSON.stringify(window.__escrituras)`).then(JSON.parse)
   try {
     paso = 'preparar el navegador'
@@ -93,22 +91,19 @@ async function intento(ancho, tema) {
 
     // ── la tira no se mueve; modo Texto ──
     const yTira = () => ev(`Math.round(${TIRA}.getBoundingClientRect().top)`)
-    const y0 = await yTira(); await ev(`${AREA}.scrollTop=0`); await sleep(150); const y1 = await yTira(); await ev(`${AREA}.scrollTop=9999`); await sleep(150); const y2 = await yTira(); ok(y0 === y1 && y1 === y2, `${et}: la tira no se mueve al desplazar el texto (${y0}, ${y1}, ${y2})`)
+    const cuerpo = `${E}.querySelector('[class*="_cuerpo__"]')`, secTop = n => ev(`Math.round(${E}.querySelectorAll('section[class*="_sec__"]')[${n}].getBoundingClientRect().top-${cuerpo}.getBoundingClientRect().top)+0`)
+    const y0 = await yTira(); await ev(`${cuerpo}.scrollTop=0`); await sleep(150); const y1 = await yTira(); await ev(`${cuerpo}.scrollTop=9999`); await sleep(150); const y2 = await yTira(); ok(y0 === y1 && y1 === y2, `${et}: la tira no se mueve al desplazar el texto (${y0}, ${y1}, ${y2})`)
     const circ = n => `[...${TIRA}.querySelectorAll('li button')].filter(b=>b.getAttribute('aria-label')!=='Agregar una parte')[${n}]`
-    const ini = nombre => ev(`${AREA}.value.indexOf(${JSON.stringify(nombre)})`)
-    await tocar('círculo V1', circ(0)); let sel = await ev(`JSON.stringify({s:${AREA}.selectionStart,foco:document.activeElement===${AREA}})`).then(JSON.parse), v = await aLaVista(0)
-    ok(sel.s === 0 && sel.foco && v.vista && v.top === 0, `${et}: Texto: «V1» pone el cursor en «VERSO 1:» y lo deja a la vista (scrollTop ${v.top})`)
-    await tocar('círculo Bd', circ(3)); const iP = await ini('PUENTE:'); sel = await ev(`JSON.stringify({s:${AREA}.selectionStart})`).then(JSON.parse); v = await aLaVista(iP)
-    ok(sel.s === iP && v.vista && v.top > 0, `${et}: Texto: «Bd» lleva el cursor a «PUENTE:» (posición ${sel.s} de ${iP}) y lo deja a la vista (scrollTop ${v.top}, línea en ${v.y})`); cs = await circulos(); ok(cs[3].activa && cs.filter(x => x.activa).length === 1, `${et}: Texto: «Bd» queda activa`)
-    await foto('texto-puente')
-    await tocar('círculo E', circ(5)); const iF = await ini('FINAL:'); v = await aLaVista(iF); ok(v.vista && v.top > 0, `${et}: Texto: «E» deja «FINAL:» a la vista (scrollTop ${v.top})`)
-    await ev(`(()=>{const a=${AREA};a.focus();const i=a.value.indexOf('Línea 3 de prueba del coro');a.setSelectionRange(i,i)})()`); await sleep(400); cs = await circulos()
-    ok(cs[1].activa && cs.filter(x => x.activa).length === 1, `${et}: Texto: al mover el cursor a la letra del coro, «C» pasa a ser la activa`)
+    await tocar('círculo V1', circ(0)); await sleep(300); let t = await secTop(0); ok(t >= -2 && t <= 40 && await ev(`document.activeElement.tagName!=='TEXTAREA'`), `${et}: Letra: «V1» lleva su parte arriba (a ${t} px) y no abre el teclado`)
+    await tocar('círculo Bd', circ(3)); await sleep(400); t = await secTop(3); cs = await circulos(); ok(t >= -2 && t <= 40 && cs[3].activa && cs.filter(x => x.activa).length === 1, `${et}: Letra: «Bd» lleva el puente arriba (a ${t} px) y queda activa`)
+    await foto('letra-puente')
+    await tocar('círculo E', circ(5)); await sleep(400); cs = await circulos(); ok(cs[5].activa && await ev(`(()=>{const s=${E}.querySelectorAll('section[class*="_sec__"]')[5].getBoundingClientRect(),c=${cuerpo}.getBoundingClientRect();return s.top>=c.top-2&&s.top<c.bottom-40})()`), `${et}: Letra: «E» deja el final a la vista`)
+    await ev(require(R + 'letra.js').cursor(E, 'Línea 3 de prueba del coro')); await sleep(400); cs = await circulos()
+    ok(cs[1].activa && cs.filter(x => x.activa).length === 1, `${et}: Letra: al mover el cursor a la letra del coro, «C» pasa a ser la activa`)
 
     // ── modo Acordes ──
     await tocar('volver a Acordes', `[...${E}.querySelectorAll('button')].find(b=>/Acordes/.test(b.textContent)&&b.className.includes('modoTexto'))`); await esperar(`${E}.querySelectorAll('section[class*="_sec__"]').length>=6`, 'las seis secciones del modo Acordes'); await sleep(300)
     ok(await ev(`!!${TIRA}`), `${et}: la tira sigue en el modo Acordes`)
-    const cuerpo = `${E}.querySelector('[class*="_cuerpo__"]')`, secTop = n => ev(`Math.round(${E}.querySelectorAll('section[class*="_sec__"]')[${n}].getBoundingClientRect().top-${cuerpo}.getBoundingClientRect().top)+0`)
     await ev(`${cuerpo}.scrollTop=0`); await sleep(300); cs = await circulos(); ok(cs[0].activa, `${et}: Acordes: arriba del todo la activa es «V1»`)
     await tocar('círculo V2', circ(2)); await sleep(400); const t2 = await secTop(2); ok(t2 >= -2 && t2 <= 40, `${et}: Acordes: «V2» lleva su sección a la parte de arriba del cuerpo (a ${t2} px)`); cs = await circulos(); ok(cs[2].activa && cs.filter(x => x.activa).length === 1, `${et}: Acordes: «V2» queda activa`)
     await foto('acordes-verso-dos')

@@ -72,7 +72,7 @@ async function caso(ancho, tema) {
       await clic('la canción', `[...document.querySelectorAll('*')].find(e=>e.childElementCount===0&&e.textContent.trim()==='Cuán grande es Él')`)
       await clic('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`)
       await esperar(`document.querySelectorAll('[role=dialog] [data-fin]').length>=5`, 'el modo Acordes'); await esperar(`document.fonts.status==='loaded'`, 'fuentes'); await sleep(300)
-      await clic('✎ Texto', `[...${D}.querySelectorAll('button')].find(b=>/Texto/.test(b.textContent))`); await esperar(`${D}.querySelector('textarea')`, 'el cuadro de texto'); await sleep(300)
+      await clic('✎ Letra', `[...${D}.querySelectorAll('button')].find(b=>/Letra/.test(b.textContent))`); await esperar(`${D}.querySelector('textarea')`, 'el cuadro de texto'); await sleep(300)
     }
     await ev(`${D}.querySelector('textarea').focus()`)
 

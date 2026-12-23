@@ -47,7 +47,7 @@ async function intento(ancho, tema) {
   const tipo = (raiz, nombre) => `[...${raiz}.querySelectorAll('button')].find(b=>b.lastElementChild&&b.lastElementChild.textContent.trim()===${JSON.stringify(nombre)})`
   const campo = (raiz, etq, tag = 'input') => `[...${raiz}.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith(${JSON.stringify(etq)}))?.querySelector('${tag}')`
   const escrituras = () => ev(`JSON.stringify(window.__escrituras)`).then(JSON.parse)
-  const AREA = t => `${ED(t)}.querySelector('textarea')`
+  const AREA = t => `${ED(t)}.querySelector('textarea')`, L = require(R + 'letra.js')
   try {
     paso = 'preparar el navegador'
     await send('Page.addScriptToEvaluateOnNewDocument', { source: M.MOCK }); await send('Page.addScriptToEvaluateOnNewDocument', { source: PARCHE }); await send('Network.enable'); await send('Network.setCookie', { name: 'sb-placeholder-auth-token', value: M.SESION(), url: B })
@@ -72,8 +72,8 @@ async function intento(ancho, tema) {
 
     // ── elegir Verso 1 ──
     await tocar('Verso 1', tipo(`${E}.querySelector('section')`, 'Verso 1')); await esperar(AREA('ZZ Prueba editor'), 'el cuadro de texto')
-    ok(await ev(`${AREA('ZZ Prueba editor')}.value==='VERSO 1:\\n'`), `${et}: «Verso 1» agrega «VERSO 1:» al texto`)
-    ok(await ev(`(()=>{const a=${AREA('ZZ Prueba editor')};return document.activeElement===a&&a.selectionStart===a.value.length})()`), `${et}: el cursor queda al final, listo para escribir la letra`)
+    ok(await ev(`${L.texto(ED('ZZ Prueba editor'))}==='VERSO 1:\\n'`), `${et}: «Verso 1» agrega «VERSO 1:» al texto`)
+    ok(await ev(`(()=>{const a=document.activeElement;return a.tagName==='TEXTAREA'&&a.value===''})()`), `${et}: el cursor queda al final, listo para escribir la letra`)
     await send('Input.insertText', { text: 'Primera línea de prueba' }); await sleep(200)
     ok(await ev(`!${E}.innerText.includes('Empieza por una parte')&&!!${E}.querySelector('button[aria-label="Agregar una parte"]')&&![...${E}.querySelectorAll('button')].find(b=>b.textContent.trim()==='Guardar').disabled`), `${et}: ya hay texto: aparecen las herramientas y la tira con su «+», y «Guardar» se enciende`)
     await foto('editor-con-verso')
@@ -84,14 +84,14 @@ async function intento(ancho, tema) {
     ok(/Volver a usar una parte/.test(hoja.txt) && /Parte nueva/.test(hoja.txt) && /Verso 2/.test(hoja.txt), `${et}: la hoja trae «Volver a usar una parte» y «Parte nueva», y ofrece el número que recibiría «Verso 2»`)
     ok(hoja.tipos.join('|') === 'Verso 2|Pre-coro|Coro|Puente|Interludio|Instrumental|Tag|Final', `${et}: ofrece «${hoja.tipos.join(', ')}» (el verso ya con su 2)`); ok(hoja.altos.every(x => x >= 44), `${et}: todo mide ≥ 44 px`); await foto('hoja-agregar-parte')
     await tocar('Cerrar la hoja', `document.querySelector('[role=dialog][aria-label="Agregar a la estructura"] button[aria-label="Cerrar"]')`); await sleep(250); ok(await ev(`!document.querySelector('[role=dialog][aria-label="Agregar a la estructura"]')`), `${et}: la X cierra la hoja sin agregar nada`)
-    ok(await ev(`${AREA('ZZ Prueba editor')}.value==='VERSO 1:\\nPrimera línea de prueba'`), `${et}: el texto quedó igual`)
+    ok(await ev(`${L.texto(ED('ZZ Prueba editor'))}==='VERSO 1:\\nPrimera línea de prueba'`), `${et}: el texto quedó igual`)
     await tocar('«+» de la tira (otra vez)', `${E}.querySelector('button[aria-label="Agregar una parte"]')`); await esperar(`document.querySelector('[role=dialog][aria-label="Agregar a la estructura"]')`, 'la hoja'); await tocar('Coro', `[...document.querySelectorAll('[role=dialog][aria-label="Agregar a la estructura"] [role=group][aria-label="Parte nueva"] button')].find(b=>b.lastElementChild.textContent.trim()==='Coro')`); await sleep(300)
-    ok(await ev(`${AREA('ZZ Prueba editor')}.value==='VERSO 1:\\nPrimera línea de prueba\\n\\nCORO:\\n'`), `${et}: «Coro» se agrega AL FINAL, con una línea vacía de por medio`); ok(await ev(`!document.querySelector('[role=dialog][aria-label="Agregar a la estructura"]')`), `${et}: elegir cierra la hoja`)
+    ok(await ev(`${L.texto(ED('ZZ Prueba editor'))}==='VERSO 1:\\nPrimera línea de prueba\\n\\nCORO:\\n'`), `${et}: «Coro» se agrega AL FINAL, con una línea vacía de por medio`); ok(await ev(`!document.querySelector('[role=dialog][aria-label="Agregar a la estructura"]')`), `${et}: elegir cierra la hoja`)
     await send('Input.insertText', { text: 'Línea del coro' }); await sleep(200)
     await tocar('«+» de la tira (3)', `${E}.querySelector('button[aria-label="Agregar una parte"]')`); await esperar(`document.querySelector('[role=dialog][aria-label="Agregar a la estructura"]')`, 'la hoja'); const h2 = await ev(`document.querySelector('[role=dialog][aria-label="Agregar a la estructura"]').innerText.replace(/\\s+/g,' ')`)
     ok(/Volver a usar una parte/.test(h2) && /Coro 2/.test(h2) && /Verso 2/.test(h2), `${et}: con verso y coro, la hoja ofrece «Verso 2» y «Coro 2» («${h2.slice(0, 70)}»)`)
     await tocar('Verso 2', `[...document.querySelectorAll('[role=dialog][aria-label="Agregar a la estructura"] [role=group][aria-label="Parte nueva"] button')].find(b=>b.lastElementChild.textContent.trim()==='Verso 2')`); await sleep(300)
-    ok(await ev(`${AREA('ZZ Prueba editor')}.value.endsWith('\\n\\nVERSO 2:\\n')`), `${et}: «Verso 2» al final`)
+    ok(await ev(`${L.texto(ED('ZZ Prueba editor'))}.endsWith('\\n\\nVERSO 2:\\n')`), `${et}: «Verso 2» al final`)
     await send('Input.insertText', { text: 'Segundo verso de prueba' }); await sleep(200)
 
     // ── a la vista de acordes y Guardar: sin resumen, una petición ──
@@ -111,7 +111,7 @@ async function intento(ancho, tema) {
     // con cambios sin guardar: pregunta
     await tocar('Verso 1 (borrador)', tipo(`${E2}.querySelector('section')`, 'Verso 1')); await send('Input.insertText', { text: 'Texto sin guardar' }); await sleep(200)
     await tocar('‹ Datos (con cambios)', btn(E2, '‹ Datos')); await esperar(`document.querySelector('[role=alertdialog]')`, 'el aviso de descartar'); ok(await ev(`document.querySelector('[role=alertdialog]').innerText.includes('¿Descartar los cambios?')`), `${et}: con texto sin guardar, «‹ Datos» pregunta «¿Descartar los cambios?»`)
-    await tocar('Seguir editando', `[...document.querySelectorAll('[role=alertdialog] button')].find(b=>/Seguir editando/.test(b.textContent))`); await sleep(250); ok(await ev(`${AREA('ZZ Borrador de prueba')}.value.includes('Texto sin guardar')&&!document.querySelector('[role=alertdialog]')`), `${et}: «Seguir editando» conserva el texto`)
+    await tocar('Seguir editando', `[...document.querySelectorAll('[role=alertdialog] button')].find(b=>/Seguir editando/.test(b.textContent))`); await sleep(250); ok(await ev(`${L.texto(ED('ZZ Borrador de prueba'))}.includes('Texto sin guardar')&&!document.querySelector('[role=alertdialog]')`), `${et}: «Seguir editando» conserva el texto`)
     await tocar('‹ Datos (otra vez)', btn(E2, '‹ Datos')); await esperar(`document.querySelector('[role=alertdialog]')`, 'el aviso'); await tocar('Descartar', `[...document.querySelectorAll('[role=alertdialog] button')].find(b=>/^Descartar$/.test(b.textContent.trim()))`)
     await esperar(VD, 'la ventana «Datos de la canción»'); await sleep(250)
     const dd = JSON.parse(await ev(`(()=>{const v=${VD};return JSON.stringify({nombre:${campo(VD, 'Título')}.value,tono:${campo(VD, 'Tonalidad original', 'select')}.value,bpm:${campo(VD, 'BPM')}.value,artista:${campo(VD, 'Artista')}.value,botones:[...v.querySelectorAll('button')].map(b=>b.textContent.trim()).filter(t=>/Guardar|Solo/.test(t)),editor:!!${E2}})})()`))

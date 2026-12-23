@@ -14,7 +14,8 @@ import { looksLikeHeader } from './parseLyrics'
 import { aLetra, type Acorde, type Alteracion, type Grado, type ItemCompas, type LineaF2, type SegmentoGrados } from './acordes'
 
 export const INSTRUMENTAL = '(instrumental)'
-export type Ancla = { at: number; acorde: Acorde }
+// `rev` («por revisar», etapa 4 de canciones en el teléfono): tras corregir la letra, este acorde quedó en su lugar más probable y falta que alguien lo confirme. No cambia cómo se ve ni suena la canción.
+export type Ancla = { at: number; acorde: Acorde; rev?: true }
 export type Interludio = { at: number; items: ItemCompas[] }
 export type Documento = { texto: string; anclas: Ancla[]; interludios: Interludio[] }
 export type Edicion = { s: number; e: number; t: string }
@@ -398,7 +399,7 @@ export function aSecciones(doc: Documento): SeccionChart[] {
         if (!ac.length) segs.push({ text: l.txt })
         else {
           if (ac[0].at > l.ini) segs.push({ text: l.txt.slice(0, ac[0].at - l.ini) })
-          ac.forEach((a, i) => { const hasta = i + 1 < ac.length ? ac[i + 1].at : l.fin; segs.push({ text: l.txt.slice(a.at - l.ini, hasta - l.ini), acorde: a.acorde }) })
+          ac.forEach((a, i) => { const hasta = i + 1 < ac.length ? ac[i + 1].at : l.fin; segs.push({ text: l.txt.slice(a.at - l.ini, hasta - l.ini), acorde: a.acorde, ...(a.rev ? { revisar: true as const } : {}) }) })
         }
         lineas.push({ kind: 'lyric', segments: segs })
       }
@@ -425,7 +426,7 @@ export function desdeSecciones(letra: string, charts: LineaF2[][]): Documento | 
       const l = lineas[pos]
       if (!l || textoDe(c) !== l.txt) return null
       let off = 0
-      for (const sg of c.segments) { if ('literal' in sg && sg.literal) return null; if (sg.acorde) anclas.push({ at: l.ini + off, acorde: sg.acorde }); off += sg.text.length }
+      for (const sg of c.segments) { if ('literal' in sg && sg.literal) return null; if (sg.acorde) anclas.push({ at: l.ini + off, acorde: sg.acorde, ...((sg as { revisar?: unknown }).revisar === true ? { rev: true as const } : {}) }); off += sg.text.length }
       ultimo = l; pos++
     }
     if (pos !== lineas.length) return null

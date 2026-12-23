@@ -100,6 +100,7 @@ async function intento(ancho, tema) {
     await tocar('Volver a Acordes', `[...${E}.querySelectorAll('button')].find(b=>/Acordes/.test(b.textContent)&&b.className.includes('modoTexto'))`).catch(() => {}); await esperar(`${E}.querySelectorAll('section[class*="_sec__"]').length>=3`, 'las secciones del modo Acordes'); await sleep(300)
     const notas = () => ev(`JSON.stringify([...${E}.querySelectorAll('section[class*="_sec__"]')].map(s=>({n:(s.querySelector('button[class*="_secNombre__"]')||{}).textContent||'',nota:(s.querySelector('[role=note]')||{}).textContent||null})))`).then(JSON.parse)
     let nt = await notas(); ok(nt.length === 3 && nt[1].nota === 'Esta letra se usa 3 veces en la estructura. Se escribe una sola vez.' && nt[0].nota === null && nt[2].nota === null, `${et}: la nota de usos solo sale bajo el CORO («${nt[1].nota}»)`)
+    await tocar('círculo V1', circ(E, 0)); await sleep(400)      // tras «Repetir aquí» la aparición nueva ya es la activa: se sale de ella primero
     await tocar('círculo 4 (el 3.er coro)', circ(E, 3)); await sleep(500); cs = await circulos(E)
     ok(cs.map(x => x.activa ? 'A' : '-').join('') === '---A-', `${et}: tocar el 4.º círculo lo deja activo a ÉL, no al primer coro (${cs.map(x => x.activa ? 'A' : '-').join('')})`)
     ok(await ev(`!${MENU}`), `${et}: el primer toque en un círculo que no estaba activo no abre el menú`)

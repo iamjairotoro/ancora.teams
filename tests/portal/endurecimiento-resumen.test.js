@@ -45,7 +45,7 @@ correr(async () => {
   })
   await prueba('pantalla: Guardar pasa primero por el resumen cuando hay contenido, el resumen se pide UNA vez por apertura, y «Guardar» del diálogo es el único camino a la petición (revisión del código fuente)', () => {
     const f = fs.readFileSync(path.join(RAIZ, 'components/canciones/EditorCancionMovil.tsx'), 'utf8')
-    assert.ok(/onClick=\{pedirGuardar\}/.test(f), 'el botón de la cabecera llama a pedirGuardar, no a guardar'); assert.equal((f.match(/void guardar\(/g) || []).length, 2, 'guardar() solo se llama sin contenido o desde el diálogo')
+    assert.ok(/onClick=\{pedirGuardar\}/.test(f), 'el botón de la cabecera llama a pedirGuardar, no a guardar'); assert.equal((f.match(/void guardar\(/g) || []).length, 3, 'guardar() solo se llama sin contenido, desde el resumen o desde el aviso de acordes por revisar')
     assert.ok(/r\.hayContenido && !confirmado/.test(f)); assert.ok(/setConfirmado\(false\)/.test(f), 'cada apertura vuelve a pedirlo')
     assert.ok(/!tono\) \{ setError\(T\.faltaTono\)/.test(f.split('const guardar = async')[0]), 'sin tono el aviso sale antes que el resumen')
   })

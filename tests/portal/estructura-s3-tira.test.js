@@ -60,7 +60,7 @@ correr(async () => {
     const f = leer('components/canciones/EditorCancionMovil.tsx')
     assert.match(f, /<div className=\{ui\.estructuraCab\}>\{partesTira\.length > 0 && <><span className=\{ui\.estructuraTitulo\}>\{TEXTOS_NUEVA\.estructuraTitulo\(partesTira\.length\)\}<\/span>\{hayRepetidas && <span>\{TEXTOS_NUEVA\.estructuraBorde\}<\/span>\}<\/>\}<\/div>/)
     assert.match(f, /const irAPaso = \(k: number\) => \{ setPasoSel\(k\); irASeccion\(Math\.max\(0, parteDeReferencia\(pasos, nombresPartes, k\)\)\) \}/)
-    assert.match(f, /repetida: rep\[k\], etiqueta: TEXTOS_NUEVA\.lugarEnEstructura\(n, k \+ 1, pasos\.length\)/); assert.match(f, /usos=\{nueva \? usosPorParte : undefined\}/) })
+    assert.match(f, /repetida: rep\[k\], etiqueta: TEXTOS_NUEVA\.lugarEnEstructura\(n, k \+ 1, pasos\.length\)/); assert.match(f, /usos=\{nueva \? usosPorParte : usosGuardados\} pedido/) })
 
   await prueba('la ruta y el esquema no cambian en este paso: sin peticiones nuevas ni migraciones; la lectura del músico y TiraPartes sin `repetida` quedan como estaban', () => {
     assert.ok(!/estructura/.test(leer('app/portal/_components/lectura/LecturaCancion.tsx')), 'la lectura no conoce la estructura del editor')

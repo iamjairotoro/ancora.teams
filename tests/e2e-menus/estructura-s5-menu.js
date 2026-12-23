@@ -80,7 +80,7 @@ async function intento(ancho, tema) {
     await tocar('Crear y escribir la letra', btn(V, 'Crear y escribir')); await esperar(E, 'el editor de la canción nueva'); await esperar(`${E}.innerText.includes('Empieza por una parte')`, 'la tarjeta'); await sleep(300)
     await tocar('Verso 1', tipo(`${E}.querySelector('section')`, 'Verso 1')); await esperar(`${E}.querySelector('textarea')`, 'el cuadro de texto'); await send('Input.insertText', { text: lineas(10, 'del verso') }); await sleep(250)
     await agregarParte(E, 'Coro', lineas(10, 'del coro')); await agregarParte(E, 'Verso 2', lineas(10, 'del verso dos'))
-    const texto0 = await ev(`${E}.querySelector('textarea').value`), txt = () => ev(`${E}.querySelector('textarea')?${E}.querySelector('textarea').value:null`)
+    const texto0 = await ev(require(R + 'letra.js').texto(E)), txt = () => ev(require(R + 'letra.js').texto(E))
     const forma = async () => { const cs = await circulos(E); return cs.map(x => x.t + (x.rep ? '*' : '')).join(' ') }
     const CERRAR = `${MENU}.querySelector('button[aria-label="Cerrar"]')`
 

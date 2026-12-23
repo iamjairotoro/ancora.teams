@@ -60,14 +60,12 @@ correr(async () => {
     assert.equal((f.match(/<TiraPartes/g) || []).length, 1); assert.equal((f.match(/fetch\(/g) || []).length, 2, 'solo leer y guardar (la tira no escribe)'); assert.ok(!/supabase/.test(f))
     assert.match(f, /if \(!nueva \|\| estado !== 'listo' \|\| vacioNueva\) return/, 'los oyentes de cursor y desplazamiento solo en el flujo nuevo') })
 
-  await prueba('ir a una parte: en modo Texto pone el cursor en su encabezado y desplaza el cuadro; en modo Acordes lleva esa sección a la parte de arriba del cuerpo; la parte activa sigue al cursor (selectionchange) y al desplazamiento', () => {
+  await prueba('ir a una parte: en los dos modos lleva esa sección a la parte de arriba del cuerpo (sin abrir el teclado); la parte activa sigue a la línea donde está el cursor y al desplazamiento', () => {
     const f = leer('components/canciones/EditorCancionMovil.tsx')
-    assert.match(f, /a\.focus\(\{ preventScroll: true \}\); a\.setSelectionRange\(p\.ini, p\.ini\); a\.scrollTop = desplazamientoHasta\(a, p\.ini\)/)
     assert.match(f, /cuerpoEl\(\)\?\.querySelectorAll\('section\[class\*="_sec__"\]'\)\[i\]\?\.scrollIntoView\(\{ behavior: reducido \? 'auto' : 'smooth', block: 'start' \}\)/)
-    assert.match(f, /document\.addEventListener\('selectionchange', alMover\)/); assert.match(f, /setActivaSec\(parteDeCaret\(a\.value, a\.selectionStart \?\? 0\)\)/); assert.match(f, /parteAlcanzada\(Array\.from\(c\.querySelectorAll\('section\[class\*="_sec__"\]'\)\)\.map\(x => x\.getBoundingClientRect\(\)\.top\), arriba \+ 24\)/)
+    assert.match(f, /if \(conCursor >= 0\) \{ setActivaSec\(conCursor\); return \}/); assert.match(f, /parteAlcanzada\(secs\.map\(x => x\.getBoundingClientRect\(\)\.top\), arriba \+ 24\)/); assert.match(f, /addEventListener\('focusin', alDesplazar\)/)
     assert.match(f, /setActivaSec\(Math\.max\(0, partesDeDocumento\(r\.doc\.texto\)\.length - 1\)\)/, 'al agregar una parte queda activa la nueva')
     assert.match(f, /alDesplazar\(\)      \/\/ al entrar al modo Acordes la activa se recalcula/, 'al entrar al modo Acordes la activa se recalcula')
-    const m = leer('components/canciones/nueva/posicionTexto.ts'); assert.match(m, /return Math\.max\(0, alto - linea - respiro\)/, 'la primera parte queda en scrollTop 0'); assert.match(m, /white-space:pre-wrap/); assert.match(m, /area\.clientWidth - \(parseFloat\(cs\.paddingLeft\) \|\| 0\) - \(parseFloat\(cs\.paddingRight\) \|\| 0\)/)
     assert.ok(N.TEXTOS_NUEVA.agregarParteBoton === 'Agregar una parte' && N.TEXTOS_NUEVA.parteSinNombre === 'Sin nombre') })
   terminar()
 })

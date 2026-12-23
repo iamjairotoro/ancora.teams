@@ -47,6 +47,7 @@ async function intento(ancho, tema, cuales) {
     await esperar(`document.fonts.status==='loaded'`, 'fuentes cargadas')
     await esperar(`document.querySelectorAll('[role=dialog] [data-fin]').length>=20`, 'las líneas del modo Acordes'); await sleep(300)      // en Letra el texto se desplaza dentro de su caja; en Acordes la hoja entera se desplaza
     const desplazar = async () => { paso = 'desplazar el cuerpo hacia abajo'; await ev(`(()=>{const c=${CUERPO};c.scrollTop=c.scrollHeight})()`); await sleep(200); const t = await ev(`${CUERPO}.scrollTop`); if (!(t > 100)) out.push('INFO  cuerpo: ' + await ev(`(()=>{const c=${CUERPO},a=document.querySelector('[role=dialog] textarea');return JSON.stringify({cuerpo:[c.scrollHeight,c.clientHeight],ta:a&&[a.scrollHeight,a.clientHeight,getComputedStyle(a).overflowY,getComputedStyle(a).resize]})})()`)); return t }
+    if (cuales[0] !== 'aviso') { await ev(`(()=>{const e=document.querySelector('[role=dialog] select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,'A');e.dispatchEvent(new Event('change',{bubbles:true}))})()`); await sleep(200) }      // sin cambios, «Guardar» solo cierra: hace falta uno
     for (const cual of cuales) {
       const e = `${et} ${cual}`
       if (cual === 'aviso') {
@@ -83,7 +84,7 @@ async function intento(ancho, tema, cuales) {
 
 ;(async () => {
   for (const ancho of [390, 360]) for (const tema of ['light', 'dark']) for (const cuales of [['aviso'], ['400', 'red', '409']]) {
-    const et = `${ancho} ${tema} ${cuales.join('+')}`
+    const et = `${ancho} ${tema} ${cuales.join('+')}`; if (process.env.SOLO && process.env.SOLO !== `${ancho} ${tema}`) continue
     for (let n = 0; n <= REINTENTOS; n++) {
       const [lo, lf] = [out.length, fallas]
       try { await intento(ancho, tema, cuales); break }

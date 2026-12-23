@@ -1,18 +1,20 @@
 'use client'
 // El modo Acordes del editor móvil: la letra en solo lectura con los acordes encima. Se toca una palabra y luego un acorde de la barra de abajo: se pone y pasa solo a la palabra siguiente. Tocar otra vez la palabra elegida abre sus letras grandes.
 // Un interludio es una línea de solo acordes que va al final de una sección (se agrega con «+ Línea de acordes»). Todo cambio sale por `onCambio` con un documento nuevo; aquí no se guarda nada. Las reglas (dónde va, a dónde avanza, qué se mueve) están en lib/editorAcordesMovil.ts.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { mostrarAcorde, type Acorde } from '@/lib/acordes'
-import { acordeEn, anchoDeEspacio, borrarSeccion, conAnchoDeEspacio, ESPACIO_MAXIMO, ESPACIOS_EN_COMPAS, esEspacio, lineasDeCompas, nuevoEspacio, quitarLineaCompas, cambiarTipoSeccion, estructura, renumerarVersos, tipoDeNombre, TIPOS_SECCION, finDeSeccion, INSTRUMENTAL, type Documento } from '@/lib/editorAcordes'
-import { acordeEnCompas, agregarPieza, cambiarObjetivo, cambiarPieza, dondeEsta, elegirAntes, elegirDespues, letrasDe, limpia, llevarA, llevarAntes, moverObjetivo, moverPiezaObjetivo, nombreHablado, orillas, palabraDe, palabrasDe, piezasDe, ponerYAvanzar, quitarObjetivo, quitarPieza, saltar, selTrasCambio, tocarPalabra, type Paso, type Rastro, type Sel } from '@/lib/editorAcordesMovil'
+import { acordeEn, anchoDeEspacio, conAnchoDeEspacio, ESPACIO_MAXIMO, ESPACIOS_EN_COMPAS, esEspacio, lineasDeCompas, nuevoEspacio, quitarLineaCompas, estructura, finDeSeccion, INSTRUMENTAL, type Documento } from '@/lib/editorAcordes'
+import { acordeEnCompas, agregarPieza, cambiarObjetivo, cambiarPieza, dondeEsta, elegirAntes, elegirDespues, letrasDe, limpia, llevarA, llevarAntes, moverObjetivo, moverPiezaObjetivo, nombreHablado, orillas, palabraDe, palabrasDe, piezasDe, ponerYAvanzar, quitarObjetivo, quitarPieza, saltar, selTrasCambio, selValida, tocarPalabra, type Paso, type Rastro, type Sel } from '@/lib/editorAcordesMovil'
+import { confirmarAcorde } from '@/lib/editorLetraMovil'
 import { TEXTOS_EDITOR as T } from '@/lib/textos/editorAcordes'
 import { TEXTOS_NUEVA } from '@/lib/nuevaCancion'
 import LineaConAcordes from './LineaConAcordes'
 import BarraAcordes from './BarraAcordes'
 import LetrasGrandes from './LetrasGrandes'
+import MenuSeccion from './MenuSeccion'
 import ui from './editor-cancion-movil.module.css'
 
-type Props = { doc: Documento; tono: string; notacion?: 'american' | 'number'; onCambio: (d: Documento, aviso?: string) => void; usos?: number[] }      // `usos` (canción nueva): cuántas veces aparece cada parte en la estructura; con más de una se avisa que su letra se escribe una sola vez
+type Props = { doc: Documento; tono: string; notacion?: 'american' | 'number'; onCambio: (d: Documento, aviso?: string) => void; usos?: number[]; pedido?: { sel: Sel; n: number } | null; onSel?: (s: Sel) => void; rastro?: MutableRefObject<Rastro> }      // `pedido`: el lugar que se pide elegir (al volver del modo Letra o al ir a un acorde por revisar); `onSel` y `rastro` lo recuerdan mientras se está en Letra. `usos`: cuántas veces aparece cada parte en la estructura; con más de una se avisa que su letra se escribe una sola vez
 
 /** El trozo de palabra que se quiso tocar cuando el dedo cayó entre dos o en el margen: el más cercano, primero por fila. null = a la derecha del final de la línea. */
 function trozoCercano(linea: HTMLElement, x: number, y: number): number | null {
@@ -22,8 +24,8 @@ function trozoCercano(linea: HTMLElement, x: number, y: number): number | null {
   return cajas.reduce((a, b) => (lejos(b.r) < lejos(a.r) ? b : a)).at
 }
 
-export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio, usos }: Props) {
-  const [sel, setSel] = useState<Sel>(null)
+export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio, usos, pedido, onSel, rastro: rastroDeFuera }: Props) {
+  const [sel, setSel] = useState<Sel>(() => selValida(doc, pedido?.sel ?? null))
   const [letras, setLetras] = useState(false)                    // las letras grandes de la palabra elegida, en el sitio de la barra
   const [menu, setMenu] = useState<number | null>(null)          // la sección cuyo menú (cambiar tipo, renumerar, borrar) está abierto
   const raiz = useRef<HTMLDivElement>(null)
@@ -32,7 +34,9 @@ export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio
   const hayLetra = est.secciones.some(s => s.lineas.length)
 
   // Un paso de la barra cambia el documento Y el lugar elegido. El documento viaja por el historial del editor; el lugar se anota junto a él, y así Deshacer y Rehacer (que solo cambian el documento) devuelven los dos.
-  const rastro = useRef<Rastro>(new WeakMap()), previo = useRef(doc)
+  const rastroPropio = useRef<Rastro>(new WeakMap()), rastro = rastroDeFuera ?? rastroPropio, previo = useRef(doc), pedidoN = useRef(pedido?.n)
+  useEffect(() => { onSel?.(sel) }, [sel, onSel])
+  useEffect(() => { if (pedido && pedidoN.current !== pedido.n) { pedidoN.current = pedido.n; setLetras(false); setSel(selValida(doc, pedido.sel)) } }, [pedido, doc])
   const dar = (p: Paso | null) => {
     if (!p) return
     if (p.doc === doc) { setSel(p.sel); return }
@@ -85,9 +89,10 @@ export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio
         )
       }
       const aqui = sel.antes ? { en: 'antes' as const } : dondeEsta(doc, sel.at), lugar = aqui.en === 'palabra' ? T.acordePara(aqui.palabra) : aqui.en === 'antesDe' ? T.acordeAntesDe(aqui.palabra) : aqui.en === 'antes' ? T.acordeAntes : T.acordeDespues
-      const rotulo = objetivo ? [T.cambias(letra(objetivo), donde(sel.obj!)), sel.at !== sel.obj && p ? T.sigue(limpia(p.texto)) : ''].filter(Boolean).join(' · ') : lugar
+      const dudoso = !!objetivo && doc.anclas.some(a => a.at === sel.obj && a.rev), rotulo = objetivo && dudoso ? T.revisaLugar(letra(objetivo), donde(sel.obj!)) : objetivo ? [T.cambias(letra(objetivo), donde(sel.obj!)), sel.at !== sel.obj && p ? T.sigue(limpia(p.texto)) : ''].filter(Boolean).join(' · ') : lugar
       return <BarraAcordes {...base} rotulo={rotulo} puesto={sel.antes ? null : acordeEn(doc, sel.at)} objetivo={objetivo} onElegir={a => dar(ponerYAvanzar(doc, sel, a))} onVariante={a => dar(cambiarObjetivo(doc, sel, a))}
-        onMover={d => dar(d < 0 ? antes : despues)} puedeMover={{ antes: !!antes, despues: !!despues }} onQuitar={objetivo ? () => dar(quitarObjetivo(doc, sel)) : undefined} nombreQuitar={objetivo ? T.quitarNombre(nombreHablado(letra(objetivo))) : undefined} onSaltar={siguiente ? () => elegir(siguiente) : undefined} />
+        onMover={d => dar(d < 0 ? antes : despues)} puedeMover={{ antes: !!antes, despues: !!despues }} onQuitar={objetivo ? () => dar(quitarObjetivo(doc, sel)) : undefined} nombreQuitar={objetivo ? T.quitarNombre(nombreHablado(letra(objetivo))) : undefined} onSaltar={siguiente ? () => elegir(siguiente) : undefined}
+        confirmar={dudoso ? { nombre: T.estaBienNombre(nombreHablado(letra(objetivo!))), onClick: () => dar({ doc: confirmarAcorde(doc, sel.obj!), sel }) } : undefined} />
     }
     // ── una línea de acordes (interludio): acordes, barras «|» y espacios como piezas propias ──
     const lista = piezasDe(doc, sel), it = sel.obj === null ? undefined : lista[sel.obj], ancho = anchoDeEspacio(it), objetivo = it && 'acorde' in it ? it.acorde : null
@@ -134,18 +139,18 @@ export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio
               {sec.nombre && (usos?.[k] ?? 0) > 1 && <p className={ui.usos} role="note">{TEXTOS_NUEVA.usosDeLaLetra(usos![k])}</p>}
               {sec.lineas.map(i => {
                 const l = est.lineas[i]
-                if (l.txt.trim() === INSTRUMENTAL) return <div key={i}><p className={ui.fijo}>{T.letraInstrumental}</p>{fila(l.fin)}</div>
+                if (l.txt.trim() === INSTRUMENTAL) return <div key={i} data-linea={i}><p className={ui.fijo}>{T.letraInstrumental}</p>{fila(l.fin)}</div>
                 const anclas = doc.anclas.filter(a => a.at >= l.ini && a.at <= l.fin), palabras = palabrasDe(l), aqui = sel?.tipo === 'letra' && sel.at >= l.ini && sel.at <= l.fin ? sel : null
                 const lugar = aqui ? aqui.at : null, elegida = aqui && !aqui.antes ? palabras.find(p => p.desde <= aqui.at && aqui.at < p.hasta) ?? null : null
                 const cortes = Array.from(new Set([l.ini, ...anclas.map(a => a.at), ...(lugar !== null ? [lugar] : [])])).sort((a, b) => a - b)
-                const deAcorde = (at: number) => anclas.find(x => x.at === at)?.acorde
+                const deAcorde = (at: number) => anclas.find(x => x.at === at)?.acorde, dudoso = (at: number) => anclas.some(x => x.at === at && x.rev)
                 const trozos = cortes.map((desde, n) => ({ texto: l.txt.slice(desde - l.ini, (n + 1 < cortes.length ? cortes[n + 1] : l.fin) - l.ini), acorde: deAcorde(desde), marca: lugar === desde && !aqui?.antes }))
                 return (
-                  <div key={i}>
+                  <div key={i} data-linea={i}>
                     <LineaConAcordes
                       className={ui.linea} linea={{ 'data-fin': l.fin, role: 'group', onClick: (e: React.MouseEvent) => alTocar(e.currentTarget as HTMLElement, e.target as Element, e.clientX, e.clientY), onKeyDown: (e: React.KeyboardEvent) => { if ((e.key === 'Enter' || e.key === ' ') && (e.target as Element).getAttribute('role') === 'button') { e.preventDefault(); alTocar(e.currentTarget as HTMLElement, e.target as Element, 0, 0) } } }}
                       trozos={aqui?.antes ? [{ texto: '', marca: true }, ...trozos] : trozos}
-                      acorde={p => <button type="button" className={`${ui.ac} ${sel?.tipo === 'letra' && sel.obj === l.ini + p.ini ? ui.acSel : ''}`} data-ac={l.ini + p.ini} aria-label={`${nombreHablado(letra(p.acorde))} ${donde(l.ini + p.ini)}`}>{letra(p.acorde)}</button>}
+                      acorde={p => <button type="button" className={`${ui.ac} ${sel?.tipo === 'letra' && sel.obj === l.ini + p.ini ? ui.acSel : ''} ${dudoso(l.ini + p.ini) ? ui.acRev : ''}`} data-ac={l.ini + p.ini} aria-label={`${nombreHablado(letra(p.acorde))} ${donde(l.ini + p.ini)}${dudoso(l.ini + p.ini) ? `, ${T.acordeDudoso}` : ''}`}>{letra(p.acorde)}</button>}
                       pieza={p => {
                         const at = l.ini + p.ini, enElegida = !!elegida && p.texto !== '' && at >= elegida.desde && at < elegida.hasta
                         return { className: enElegida ? ui.palSel : p.marca && !elegida ? ui.caret : undefined, datos: { 'data-pz': at, ...(p.marca ? { 'data-sel': '1' } : {}) } }
@@ -165,24 +170,7 @@ export default function ModoAcordes({ doc, tono, notacion = 'american', onCambio
         })}
       </div>
       <p className={ui.ayuda}>{T.ayudaAcordes}</p>
-      {menu !== null && est.secciones[menu] && (() => {
-        const sec = est.secciones[menu], esVerso = tipoDeNombre(sec.nombre) === 'verso'
-        const cerrar = () => setMenu(null)
-        return (
-          <div className={ui.velo} role="presentation" onClick={cerrar}>
-            <div className={ui.hojaSec} role="dialog" aria-modal="true" aria-label={T.seccionDe(sec.nombre)} onClick={e => e.stopPropagation()}>
-              <h3>{sec.nombre}</h3>
-              <p className={ui.secEt}>{T.cambiarTipo}</p>
-              <div className={ui.tipos}>
-                {TIPOS_SECCION.map(tp => <button key={tp} type="button" aria-pressed={tipoDeNombre(sec.nombre) === tp} onClick={() => { const d = cambiarTipoSeccion(doc, menu, tp); if (d && d !== doc) onCambio(d); cerrar() }}>{T.tiposSeccion[tp]}</button>)}
-              </div>
-              {esVerso && <button type="button" className={ui.fila2} onClick={() => { const d = renumerarVersos(doc); if (d !== doc) onCambio(d); cerrar() }}>{T.renumerarVersos}</button>}
-              <button type="button" className={`${ui.fila2} ${ui.peligro}`} onClick={() => { const r = borrarSeccion(doc, menu); if (r) onCambio(r.doc, T.seccionBorrada(r.nombre, r.quitados.acordes, r.quitados.interludios)); elegir(null); cerrar() }}>{T.borrarSeccion}</button>
-              <button type="button" className={ui.fila2} onClick={cerrar}>{T.cerrar}</button>
-            </div>
-          </div>
-        )
-      })()}
+      {menu !== null && est.secciones[menu] && <MenuSeccion doc={doc} seccion={menu} onCambio={onCambio} onCerrar={() => setMenu(null)} />}
       <div aria-hidden="true" className={letras ? ui.huecoLetras : ui.huecoBarra} />
       {barra}
     </div>

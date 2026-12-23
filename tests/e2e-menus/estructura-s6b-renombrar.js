@@ -82,7 +82,7 @@ async function intento(ancho, tema) {
     await tocar('Crear y escribir la letra', btn(V, 'Crear y escribir')); await esperar(E, 'el editor de la canción nueva'); await esperar(`${E}.innerText.includes('Empieza por una parte')`, 'la tarjeta'); await sleep(300)
     await tocar('Verso 1', tipo(`${E}.querySelector('section')`, 'Verso 1')); await esperar(`${E}.querySelector('textarea')`, 'el cuadro de texto'); await send('Input.insertText', { text: lineas(10, 'del verso') }); await sleep(250)
     await agregarParte(E, 'Coro', lineas(10, 'del coro')); await agregarParte(E, 'Verso 2', lineas(10, 'del verso dos'))
-    const txt = () => ev(`${E}.querySelector('textarea')?${E}.querySelector('textarea').value:null`), forma = async () => (await circulos(E)).map(x => x.t + (x.rep ? '*' : '')).join(' ')
+    const txt = () => ev(require(R + 'letra.js').texto(E)), forma = async () => (await circulos(E)).map(x => x.t + (x.rep ? '*' : '')).join(' ')
     const CERRAR = `${MENU}.querySelector('button[aria-label="Cerrar"]')`, HOJA = `document.querySelector('[role=dialog][aria-label="Renombrar parte"]')`
     await abrirMenu(E, 1); await tocar('Repetir aquí', accion('Repetir aquí')); await sleep(250)
     await tocar('«+» de la tira', MAS(E)); await esperar(SHEET, 'la hoja'); await tocar('Verso 2 (volver a usar)', `[...${SHEET}.querySelectorAll('[role=group][aria-label="Volver a usar una parte"] button')].find(b=>b.lastElementChild.textContent.trim()==='Verso 2')`); await sleep(350)

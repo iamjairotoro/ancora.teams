@@ -109,12 +109,12 @@
   },
   {
     "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "a.setSelectionRange(p.ini, p.ini); a.scrollTop = desplazamientoHasta(a, p.ini)",
-    "reemplazar": "a.setSelectionRange(p.ini, p.ini)",
+    "buscar": "?.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' })",
+    "reemplazar": "",
     "pruebas": [
       "tests/portal/nueva-cancion-paso-c.test.js"
     ],
-    "nota": "en modo Texto, tocar una parte no desplaza el cuadro"
+    "nota": "tocar una parte no la lleva arriba"
   },
   {
     "archivo": "components/canciones/EditorCancionMovil.tsx",
@@ -127,8 +127,8 @@
   },
   {
     "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "setActivaSec(parteDeCaret(a.value, a.selectionStart ?? 0))",
-    "reemplazar": "setActivaSec(0)",
+    "buscar": "if (conCursor >= 0) { setActivaSec(conCursor); return }",
+    "reemplazar": "",
     "pruebas": [
       "tests/portal/nueva-cancion-paso-c.test.js"
     ],
@@ -180,15 +180,6 @@
     "nota": "el «+» no abre «Agregar parte»"
   },
   {
-    "archivo": "components/canciones/nueva/posicionTexto.ts",
-    "buscar": "white-space:pre-wrap",
-    "reemplazar": "white-space:pre",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-c.test.js"
-    ],
-    "nota": "el desplazamiento se mide sin partir las líneas largas"
-  },
-  {
     "archivo": "lib/nuevaCancion.ts",
     "buscar": "agregarParteBoton: 'Agregar una parte'",
     "reemplazar": "agregarParteBoton: 'Agregar'",
@@ -205,14 +196,5 @@
       "tests/portal/nueva-cancion-paso-c.test.js"
     ],
     "nota": "al pasar al modo Acordes la parte activa no se recalcula"
-  },
-  {
-    "archivo": "components/canciones/nueva/posicionTexto.ts",
-    "buscar": "return Math.max(0, alto - linea - respiro)",
-    "reemplazar": "return Math.max(0, (parseFloat(cs.paddingTop) || 0) + alto - linea - respiro)",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-c.test.js"
-    ],
-    "nota": "la primera parte queda desplazada unos píxeles del inicio"
   }
 ]

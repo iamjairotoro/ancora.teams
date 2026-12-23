@@ -1,4 +1,4 @@
-// Editor móvil v2 · E2 en un navegador REAL (Chrome por CDP): «✎ Texto» y «♪ Acordes», la fila deslizable «+ Verso … + Final» sobre el teclado (sin quitarle el foco al cuadro), la numeración automática, lo que no reconoce el lector se ve como letra,
+// Editor móvil v2 · E2 en un navegador REAL (Chrome por CDP): «✎ Letra» y «♪ Acordes», la fila deslizable «+ Verso … + Final» sobre el teclado (sin quitarle el foco al cuadro), la numeración automática, lo que no reconoce el lector se ve como letra,
 // el menú de una sección (cambiar tipo, borrar con aviso y Deshacer), Deshacer/Rehacer y UNA sola petición al guardar. A 390 y 360 px, claro y oscuro; guarda las capturas. El servidor se simula en el navegador.
 // Uso: construir.sh 3168  →  BASE=http://127.0.0.1:3168 node tests/e2e-menus/editor-v2-texto.js <carpeta-de-capturas>
 // Esperas con sondeo (15 s / 100 ms) y reintento del caso si se corta (AVISO, nunca un OK silencioso); una comprobación que falla no se reintenta.
@@ -39,9 +39,9 @@ async function intento(ancho, tema) {
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: r.x, y: r.y, button: 'left', clickCount: 1 }); await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: r.x, y: r.y, button: 'left', clickCount: 1 }); await sleep(150)
   }
   const chip = txt => `[...${BARRA}.querySelectorAll('button')].find(b=>b.textContent.trim()==='${txt}')`
-  const valor = () => ev(`${AREA}.value`)
+  const L = require(R + 'letra.js'), RAIZ = `document.querySelector('[role=dialog]')`, valor = () => ev(L.texto(RAIZ))
   const nombres = () => ev(`JSON.stringify([...document.querySelectorAll('[role=dialog] [class*="_secNombre__"]')].map(b=>b.textContent.replace('▾','').trim()))`).then(JSON.parse)
-  const ponerCursor = async frag => ev(`(()=>{const a=${AREA};a.focus();const i=a.value.indexOf(${JSON.stringify(frag)});a.setSelectionRange(i+2,i+2);return i})()`)
+  const ponerCursor = async frag => ev(L.cursor(RAIZ, frag, 2))
   try {
     paso = 'preparar el navegador'
     await send('Page.addScriptToEvaluateOnNewDocument', { source: M.MOCK }); await send('Page.addScriptToEvaluateOnNewDocument', { source: PARCHE }); await send('Network.enable'); await send('Network.setCookie', { name: 'sb-placeholder-auth-token', value: M.SESION(), url: B })
@@ -55,8 +55,8 @@ async function intento(ancho, tema) {
     ok((await nombres()).join() === 'VERSO 1,CORO', `${et}: los nombres de sección son botones: ${(await nombres()).join(', ')}`)
 
     // ── modo Texto ──
-    await tocar('✎ Texto', boton('✎ Texto')); await esperar(AREA, 'el cuadro de texto'); await esperar(BARRA, 'la fila de encabezados'); await sleep(200)
-    ok(await ev(`(${boton('♪ Acordes')}).textContent.trim()==='♪ Acordes'`), `${et}: «✎ Texto» pasa a «♪ Acordes» para volver`)
+    await tocar('✎ Letra', boton('✎ Letra')); await esperar(AREA, 'el cuadro de texto'); await esperar(BARRA, 'la fila de encabezados'); await sleep(200)
+    ok(await ev(`(${boton('♪ Acordes')}).textContent.trim()==='♪ Acordes'`), `${et}: «✎ Letra» pasa a «♪ Acordes» para volver`)
     const bs = JSON.parse(await ev(`JSON.stringify([...${BARRA}.querySelectorAll('[class*="_encabezados__"] button')].map(b=>b.textContent.trim()))`))
     ok(bs.join('|') === '+ Verso|+ Pre coro|+ Coro|+ Puente|+ Interludio|+ Instrumental|+ Tag|+ Final', `${et}: la fila trae «${bs.join(', ')}»`)
     const g = JSON.parse(await ev(`(()=>{const r=${BARRA}.getBoundingClientRect(),f=${BARRA}.querySelector('[class*="_encabezados__"]');return JSON.stringify({bot:r.bottom,H:innerHeight,desliza:f.scrollWidth>f.clientWidth||f.scrollWidth>=f.clientWidth,ancho:f.scrollWidth,vis:f.clientWidth,min:Math.min(...[...f.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height))})})()`))
@@ -69,12 +69,11 @@ async function intento(ancho, tema) {
     await tocar('+ Verso', chip('+ Verso'))
     const v1 = await valor()
     ok(v1.includes('Aquí va la primera línea\n\nVERSO 2:\nOtra línea del verso\n'), `${et}: «+ Verso» puso «VERSO 2:» (siguiente número) antes de la línea del cursor, con línea vacía`)
-    ok(await ev(`document.activeElement===${AREA}`), `${et}: el cuadro de texto conserva el foco (el teclado no se cierra)`)
-    const cur = await ev(`${AREA}.selectionStart`); ok(v1.slice(cur, cur + 5) === 'Otra ', `${et}: el cursor quedó debajo del encabezado`)
-    await ponerCursor('Otra del coro'); await tocar('+ Pre coro', chip('+ Pre coro')); await ponerCursor('CORO:'); await tocar('+ Puente', chip('+ Puente'))      // el segundo, con el cursor sobre un encabezado: le cambia el tipo
-    const v2 = await valor(); ok(v2.includes('PRE CORO:\nOtra del coro') && v2.includes('PUENTE:\nCoro que sigue') && !v2.includes('CORO:\n\nPUENTE') && !/\nCORO:\n/.test(v2.replace('PRE CORO:', '')), `${et}: «+ Pre coro» escribe «PRE CORO:» y «+ Puente» sobre «CORO:» le cambia el tipo a «PUENTE:» (no queda un «CORO:» huérfano)`)
+    ok(await ev(`document.activeElement.tagName==='TEXTAREA'&&document.activeElement.value==='Otra línea del verso'&&document.activeElement.selectionStart===2`), `${et}: la línea conserva el foco y el cursor (el teclado no se cierra)`)
+    await ponerCursor('Otra del coro'); await tocar('+ Pre coro', chip('+ Pre coro')); await tocar('nombre «CORO»', `[...document.querySelectorAll('[role=dialog] [class*="_secNombre__"]')].find(b=>b.textContent.replace('▾','').trim()==='CORO')`); await tocar('tipo Puente', `[...document.querySelectorAll('[role=dialog][aria-label="Sección CORO"] [class*="_tipos__"] button')].find(b=>b.textContent.trim()==='Puente')`); await esperar(`!document.querySelector('[role=dialog][aria-label^="Sección"]')`, 'el menú cerrado')      // el nombre de la parte abre su menú también en Letra
+    const v2 = await valor(); ok(v2.includes('PRE CORO:\nOtra del coro') && v2.includes('PUENTE:\nCoro que sigue') && !v2.includes('CORO:\n\nPUENTE') && !/\nCORO:\n/.test(v2.replace('PRE CORO:', '')), `${et}: «+ Pre coro» escribe «PRE CORO:» y el menú de «CORO» le cambia el tipo a «PUENTE:» (no queda un «CORO:» huérfano)`)
     // lo que el lector no reconoce se ve como letra
-    await ev(`${AREA}.focus();${AREA}.setSelectionRange(${AREA}.value.length,${AREA}.value.length)`); await send('Input.insertText', { text: '\n\nPre-coro:\nuna línea más' }); await sleep(200)
+    await ev(L.alFinal(RAIZ)); await send('Input.insertText', { text: '\n\nPre-coro:\nuna línea más' }); await sleep(200)
     ok((await valor()).endsWith('Pre-coro:\nuna línea más'), `${et}: se escribió a mano «Pre-coro:» (no calza con el lector)`)
     await foto('texto-encabezados')
     // ── de vuelta a Acordes ──
@@ -119,7 +118,7 @@ async function intento(ancho, tema) {
     await clic('Guardar', boton('Guardar')); await esperar(`window.__posts>=1`, 'la petición de guardado'); await sleep(300)
     ok((await ev(`window.__posts`)) === 1, `${et}: Guardar envió UNA sola petición`)
     const b = JSON.parse(await ev(`JSON.stringify(window.__bodies[0])`))
-    ok(b.secciones.map(s => s.nombre).join() === 'VERSO 1,VERSO 2,PUENTE,CORO,', `${et}: el cuerpo trae las secciones en orden (${b.secciones.map(s => s.nombre).join(', ')}); la de «Pre-coro:» sin nombre`.replace(/,\)/, ')'))
+    ok(b.secciones.map(s => s.nombre).join() === 'VERSO 1,VERSO 2,PUENTE,CORO', `${et}: el cuerpo trae las secciones en orden (${b.secciones.map(s => s.nombre).join(', ')}); «Pre-coro:» es letra`)
     ok(b.secciones[1].lineas[0].segments.some(s => s.acorde && s.acorde.g === 1), `${et}: el acorde G viaja en la línea de VERSO 2`)
     ok(b.letra.includes('VERSO 2:\nOtra línea del verso') && b.letra.includes('PUENTE:\nCoro que sigue') && b.letra.includes('CORO:\nOtra del coro') && b.tono === 'G', `${et}: la letra guardada trae los encabezados nuevos`)
   } finally { await c.cerrar() }
@@ -127,7 +126,7 @@ async function intento(ancho, tema) {
 
 ;(async () => {
   for (const ancho of [390, 360]) for (const tema of ['light', 'dark']) {
-    const et = `${ancho} ${tema}`
+    const et = `${ancho} ${tema}`; if (process.env.SOLO && process.env.SOLO !== et) continue
     for (let n = 0; n <= REINTENTOS; n++) {
       const [lo, lf] = [out.length, fallas]
       try { await intento(ancho, tema); break }

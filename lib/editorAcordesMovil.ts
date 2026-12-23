@@ -73,6 +73,8 @@ export function elegirAntes(doc: Documento, at: number): SelLetra | null {
 }
 export function elegirDespues(doc: Documento, at: number): SelLetra | null { const l = lineaDe(doc, at); return l ? elegir(doc, l.fin) : null }
 
+/** El lugar elegido al llegar desde fuera (el cursor del modo Letra, un acorde por revisar): el acorde que hay justo ahí, o la palabra de ese sitio. */
+export function elegirLugar(doc: Documento, at: number): Sel { return acordeEn(doc, at) ? elegir(doc, at) : tocarPalabra(doc, null, !palabraDe(doc, at) && palabraDe(doc, at - 1) ? at - 1 : at)?.sel ?? null }
 /** Tocar una palabra. `trozo` = dónde empieza el pedazo tocado (una palabra con un acorde a mitad se dibuja en dos). Elige el acorde de ese pedazo; si no tiene, el primero de la palabra; si no hay ninguno, el inicio.
  *  `otraVez`: la palabra ya era la elegida → se abren las letras grandes. */
 export function tocarPalabra(doc: Documento, sel: Sel, trozo: number): { sel: SelLetra; otraVez: boolean } | null {
@@ -90,7 +92,7 @@ const lugarDe = (doc: Documento, inicio: number): number => { const p = palabraD
 const avanzar = (doc: Documento, desde: number): number => { const n = siguientePalabra(doc, desde); return n === null ? desde : lugarDe(doc, n) }
 export function ponerYAvanzar(doc: Documento, sel: SelLetra, a: Acorde): Paso | null {
   const base = sel.antes ? aplicarEdicion(doc, { s: sel.at, e: sel.at, t: SANGRIA }).doc : doc
-  const d = mismoAcorde(acordeEn(base, sel.at), a) ? base : ponerAcorde(base, sel.at, a)      // volver a poner el mismo solo avanza: no gasta un «Deshacer»
+  const d = mismoAcorde(acordeEn(base, sel.at), a) && !base.anclas.some(x => x.at === sel.at && x.rev) ? base : ponerAcorde(base, sel.at, a)      // volver a poner el mismo solo avanza: no gasta un «Deshacer» (si estaba por revisar, lo confirma)
   return d ? { doc: d, sel: { tipo: 'letra', at: avanzar(d, sel.at), obj: sel.at } } : null
 }
 /** Saltar palabra: avanza sin poner nada. null si ya es la última. */
@@ -101,8 +103,8 @@ export function saltar(doc: Documento, sel: SelLetra): SelLetra | null {
 /** Cambia el acorde `obj` (variante, bajo): el lugar elegido no se mueve. */
 export function cambiarObjetivo(doc: Documento, sel: SelLetra, a: Acorde): Paso | null {
   if (sel.obj === null || !acordeEn(doc, sel.obj)) return null
-  const d = ponerAcorde(doc, sel.obj, a)
-  return d ? { doc: d, sel } : null
+  const d = ponerAcorde(doc, sel.obj, a), dudoso = doc.anclas.some(x => x.at === sel.obj && x.rev)      // cambiar cuál es el acorde no dice nada de su lugar: si estaba por revisar, sigue
+  return d ? { doc: dudoso ? { ...d, anclas: d.anclas.map(x => (x.at === sel.obj ? { ...x, rev: true as const } : x)) } : d, sel } : null
 }
 
 /* ───────── quitar y mover ───────── */

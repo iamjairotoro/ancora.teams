@@ -73,7 +73,8 @@ correr(async () => {
       const funcion = t => { const a = t.indexOf('export function lineaValida'), b = t.indexOf('export type DatosGuardado'); return t.slice(a, b).split('\n') }
       const viejaFn = funcion(cp.spawnSync('git', ['show', BASE + ':lib/admin/guardarAcordes.ts'], { cwd: RAIZ, encoding: 'utf8' }).stdout), nuevaFn = funcion(leer('lib/admin/guardarAcordes.ts'))
       assert.equal(viejaFn.length, nuevaFn.length, 'misma cantidad de líneas en `lineaValida`'); const dif = nuevaFn.map((l, i) => [viejaFn[i], l]).filter(([a, b]) => a !== b)
-      assert.equal(dif.length, 1, 'en el guardado cambia UNA línea (la de las piezas de texto de una línea de acordes)'); assert.ok(dif[0][1].includes('/^ {1,8}$/') && !dif[0][0].includes('/^ {1,8}$/'))
+      assert.equal(dif.length, 2, 'en el guardado cambian DOS líneas: la de las piezas de texto de una línea de acordes y la de la marca «por revisar» de un acorde'); assert.ok(dif[1][1].includes('/^ {1,8}$/') && !dif[1][0].includes('/^ {1,8}$/'))
+      assert.equal(dif[0][1].replace(", 'revisar']", ']').replace(' && (s.revisar === undefined || (s.revisar === true && s.acorde !== undefined))', ''), dif[0][0], 'de la letra solo se acepta de más `revisar: true` junto a un acorde')
     }
     assert.ok(!/migrat|alter table|create table/i.test(leer('lib/admin/guardarAcordes.ts') + css), 'sin migración')
   })

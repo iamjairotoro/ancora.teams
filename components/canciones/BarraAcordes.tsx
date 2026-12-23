@@ -24,13 +24,14 @@ type Props = {
   onQuitar?: () => void
   nombreQuitar?: string
   onSaltar?: () => void
+  confirmar?: { nombre: string; onClick: () => void }      // el acorde está «por revisar»: decir que ya está bien donde está
   sinSaltar?: boolean                          // en una línea de acordes no hay palabras que saltar
   piezas?: ReactNode                           // en una línea de acordes: espacio, barra de compás y ancho
 }
 
 const corto = (t: string) => t.replace('dim', '°')      // «G♯dim» no cabe en una tecla de 44 px
 
-export default function BarraAcordes({ tono, notacion, rotulo, activa, puesto, objetivo, onElegir, onVariante, onMover, puedeMover, nombresMover, onQuitar, nombreQuitar, onSaltar, sinSaltar, piezas }: Props) {
+export default function BarraAcordes({ tono, notacion, rotulo, activa, puesto, objetivo, onElegir, onVariante, onMover, puedeMover, nombresMover, onQuitar, nombreQuitar, onSaltar, sinSaltar, piezas, confirmar }: Props) {
   const [vista, setVista] = useState<'escala' | 'otro' | 'bajo'>('escala')
   const raiz = useRef<HTMLDivElement>(null), previa = useRef(vista)
   const ver = (a: Acorde) => mostrarAcorde(a, tono, notacion)
@@ -50,6 +51,7 @@ export default function BarraAcordes({ tono, notacion, rotulo, activa, puesto, o
           </div>
           <div className={ui.abajo}>
             <div className={ui.variantes} role="group" aria-label={T.variantes}>
+              {confirmar && <button type="button" className={ui.confirmar} aria-label={confirmar.nombre} onClick={confirmar.onClick}>{T.estaBien}</button>}
               {piezas}
               {(!piezas || objetivo) && <>
                 {MODIFICADORES.map(m => (

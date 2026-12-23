@@ -81,7 +81,7 @@ async function intento(ancho, tema) {
     await tocar('«+» (vacío)', MAS(E)); await esperar(SHEET, 'la hoja'); ok(await ev(`${SHEET}.innerText.includes('Parte nueva')&&!${SHEET}.innerText.includes('Volver a usar')`), `${et}: con el documento vacío la hoja solo trae «Parte nueva»`); await tocar('Cerrar', `${SHEET}.querySelector('button[aria-label="Cerrar"]')`); await sleep(250)
     await tocar('Verso 1', tipo(`${E}.querySelector('section')`, 'Verso 1')); await esperar(`${E}.querySelector('textarea')`, 'el cuadro de texto'); await send('Input.insertText', { text: lineas(10, 'del verso') }); await sleep(250)
     await agregarParte(E, 'Coro', lineas(10, 'del coro')); await agregarParte(E, 'Verso 2', lineas(10, 'del verso dos'))
-    const texto0 = await ev(`${E}.querySelector('textarea').value`)
+    const texto0 = await ev(require(R + 'letra.js').texto(E))
 
     // ═════ la hoja ═════
     await tocar('«+» de la tira', MAS(E)); await esperar(SHEET, 'la hoja «Agregar a la estructura»'); await sleep(250)
@@ -102,7 +102,7 @@ async function intento(ancho, tema) {
     await foto('estructura-coro-reusado')
     // el texto NO cambió y no hay otra sección CORO
     if (!(await ev(`!!${E}.querySelector('textarea')`))) { await tocar('Texto', `[...${E}.querySelectorAll('button')].find(b=>b.className.includes('modoTexto'))`); await sleep(300) }
-    const txt = await ev(`${E}.querySelector('textarea').value`); ok(txt === texto0 && txt.split('CORO:').length === 2, `${et}: volver a usar NO escribe nada en el texto ni crea otra sección «CORO»`)
+    const txt = await ev(require(R + 'letra.js').texto(E)); ok(txt === texto0 && txt.split('CORO:').length === 2, `${et}: volver a usar NO escribe nada en el texto ni crea otra sección «CORO»`)
     if (await ev(`!!${E}.querySelector('textarea')`)) await tocar('volver a Acordes', `[...${E}.querySelectorAll('button')].find(b=>/Acordes/.test(b.textContent)&&b.className.includes('modoTexto'))`); await esperar(`${E}.querySelectorAll('section[class*="_sec__"]').length===3`, 'las 3 secciones'); await sleep(300)
     const notas = await ev(`JSON.stringify([...${E}.querySelectorAll('section[class*="_sec__"]')].map(s=>(s.querySelector('[role=note]')||{}).textContent||null))`).then(JSON.parse)
     ok(notas[1] === 'Esta letra se usa 2 veces en la estructura. Se escribe una sola vez.' && notas[0] === null && notas[2] === null, `${et}: la nota «${notas[1]}» sale solo bajo el CORO`)
