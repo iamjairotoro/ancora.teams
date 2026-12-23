@@ -48,19 +48,22 @@ export function lineaValida(l: unknown): l is LineaF2 {
   return false
 }
 
-export type DatosGuardado = { songId: string; tono: string; letra: string; secciones: (SeccionChart & { id?: string })[]; quitadas?: string[]; base: string; confirmarArreglo?: boolean; conservarBorrador?: boolean; importar?: boolean; arreglo?: EntradaArreglo[]; estructura?: EntradaArreglo[]; baseOrden?: string }
+export type DatosGuardado = { songId: string; tono: string; letra: string; secciones: (SeccionChart & { id?: string })[]; quitadas?: string[]; base: string; confirmarArreglo?: boolean; conservarBorrador?: boolean; importar?: boolean; arreglo?: EntradaArreglo[]; estructura?: EntradaArreglo[]; baseOrden?: string; reemplazar?: true }
 // `arreglo` (opcional, paso D): las repeticiones de cada sección ({ indice en `secciones`, repeat 1–9 }, un índice por sección). Solo se escribe si la canción NO tiene un arreglo propio (ver `armarArreglo`).
 // `estructura` (opcional, estructura S2): la estructura de la canción, en orden: entradas { indice en `secciones`, repeat 1–9 } donde el MISMO índice puede aparecer varias veces (también no seguidas). Toda sección aparece al menos una vez; a lo sumo MAX_PASOS pasos
 // (la suma de los `repeat`). Si llegan las dos, MANDA `estructura` (`arreglo` queda para clientes viejos). Igual que `arreglo`, solo se escribe si la canción NO tiene un arreglo propio.
 // `baseOrden` (opcional, etapa 6): la huella del orden que la pantalla MOSTRABA (`ordenHuella`). Quien la manda enseña el orden entero y lo deja cambiar, así que su `estructura` MANDA también sobre un orden propio, y una sección puede quedar fuera de él. Sin ella (pestañas de antes, escritorio) nada cambia.
+// `reemplazar` (opcional, «Reemplazar letra»): todas las partes son nuevas; las que había quedan desactivadas y en respaldo, sin emparejar nada. Exige `baseOrden` y `estructura`; no admite `importar`, `quitadas` ni `arreglo`.
 export type Validado = { ok: true; datos: DatosGuardado } | { ok: false; campo: 'cuerpo' | 'songId' | 'tono' | 'letra' | 'secciones' | 'base' | 'arreglo' | 'estructura' }
 
 /** Valida el cuerpo del POST. Llaves de más, tipos o valores raros → { ok:false, campo } (solo el campo, nunca el detalle). Aquí `tono` puede venir vacío: la ruta lo exige aparte para dar su mensaje. */
 export function validarCuerpo(body: unknown): Validado {
-  if (!soloLlaves(body, ['songId', 'tono', 'letra', 'secciones', 'base', 'confirmarArreglo', 'conservarBorrador', 'importar', 'arreglo', 'estructura', 'quitadas', 'baseOrden'])) return { ok: false, campo: 'cuerpo' }
+  if (!soloLlaves(body, ['songId', 'tono', 'letra', 'secciones', 'base', 'confirmarArreglo', 'conservarBorrador', 'importar', 'arreglo', 'estructura', 'quitadas', 'baseOrden', 'reemplazar'])) return { ok: false, campo: 'cuerpo' }
   if (body.confirmarArreglo !== undefined && typeof body.confirmarArreglo !== 'boolean') return { ok: false, campo: 'cuerpo' }
   if (body.conservarBorrador !== undefined && typeof body.conservarBorrador !== 'boolean') return { ok: false, campo: 'cuerpo' }
   if (body.importar !== undefined && typeof body.importar !== 'boolean') return { ok: false, campo: 'cuerpo' }
+  // «Reemplazar letra»: cambia TODAS las partes de una vez, así que no habla de partes guardadas, y tiene que decir qué orden vio y cuál deja
+  if (body.reemplazar !== undefined && (body.reemplazar !== true || body.importar !== undefined || body.quitadas !== undefined || body.arreglo !== undefined || body.baseOrden === undefined || !Array.isArray(body.secciones) || !body.secciones.length)) return { ok: false, campo: 'cuerpo' }
   let tam = 0; try { tam = JSON.stringify(body).length } catch { return { ok: false, campo: 'cuerpo' } }
   if (tam > LIMITES.cuerpo) return { ok: false, campo: 'cuerpo' }
   if (typeof body.songId !== 'string' || !UUID.test(body.songId)) return { ok: false, campo: 'songId' }
@@ -250,6 +253,17 @@ export const SOLO_LO_QUE_CAMBIO = true
 
 export { mismasLineas }
 
+/** «Reemplazar letra» ya quedó así (el guardado llegó y su respuesta se perdió): repetirlo no hace falta. */
+export function yaReemplazada(e: Estado, d: DatosGuardado): boolean {
+  const act = activas(e), ids = act.map(s => s.id)
+  return (e.song.letra ?? '').replace(/\r/g, '') === d.letra && (e.song.tono_original ?? '') === d.tono && act.length === d.secciones.length
+    && act.every((s, i) => { const v = elegirVariante(s.variantes), x = d.secciones[i]; return s.name === x.nombre && !!v && !esPendiente(v.label) && v.formato === 2 && mismasLineas(v.lines, x.lineas) })
+    && ordenNuevo(e, d, ids, act.map(s => s.code)) === undefined
+}
+/** Con qué volver a la versión que «Reemplazar letra» deja en respaldo: qué partes estaban activas, en qué orden, el orden propio de la canción y la marca que llevan sus respaldos. Viaja en `song_text_backups.motivo` (texto libre): sin migración. */
+export const MOTIVO_REEMPLAZO = 'reemplazar-letra '
+const motivoDeReemplazo = (e: Estado, intento: string): string => MOTIVO_REEMPLAZO + JSON.stringify({ intento, partes: activas(e).map(s => s.id), orden: e.song.default_arrangement ?? null })
+
 export type Pareja = { ok: true; ids: (string | null)[] } | { ok: false; motivo: 'desconocida' | 'falta' | 'desfasada' }
 /**
  * Qué fila guardada es cada sección del cuerpo (null = parte nueva). Las filas activas que nadie reclama se dan de baja (con respaldo). Solo lectura.
@@ -258,7 +272,8 @@ export type Pareja = { ok: true; ids: (string | null)[] } | { ok: false; motivo:
  *    noviembre de 2026 → 'desfasada': se rechaza y, al recargar, el editor nuevo ya manda la identidad.
  *  · Importar: solo llega sobre una canción sin partes, o para terminar este mismo guardado a medias (`sePuedeImportar`), con las filas en el mismo orden en que él mismo las creó.
  */
-export function emparejar(e: Estado, d: Pick<DatosGuardado, 'secciones' | 'quitadas' | 'importar'>): Pareja {
+export function emparejar(e: Estado, d: Pick<DatosGuardado, 'secciones' | 'quitadas' | 'importar' | 'reemplazar'>): Pareja {
+  if (d.reemplazar) return { ok: true, ids: d.secciones.map(() => null) }      // ninguna parte guardada sigue: todas son nuevas y las de antes quedan en respaldo. Por eso sirve aunque la letra y las partes guardadas no se correspondan
   const act = activas(e)
   if (d.quitadas) {
     const quedan = new Set(act.map(s => s.id))
@@ -271,7 +286,7 @@ export function emparejar(e: Estado, d: Pick<DatosGuardado, 'secciones' | 'quita
   if (hayContenido && !(c.secciones && desdeSecciones(c.letra, c.secciones))) return { ok: false, motivo: 'desfasada' }
   return { ok: true, ids: emparejarPorContenido(act.map((s, i) => ({ id: s.id, nombre: s.name, lineas: c.secciones ? c.secciones[i] : null })), d.secciones) }
 }
-const idsDe = (e: Estado, d: Pick<DatosGuardado, 'secciones' | 'quitadas' | 'importar'>): (string | null)[] => { const p = emparejar(e, d); if (!p.ok) throw new Error(`partes: ${p.motivo}`); return p.ids }
+const idsDe = (e: Estado, d: Pick<DatosGuardado, 'secciones' | 'quitadas' | 'importar' | 'reemplazar'>): (string | null)[] => { const p = emparejar(e, d); if (!p.ok) throw new Error(`partes: ${p.motivo}`); return p.ids }
 /** La fila de cada sección del cuerpo, y el código que llevará de verdad. */
 const filasDe = (e: Estado, d: { secciones: { codigo: string; nombre?: string }[] }, ids: (string | null)[]) => {
   const act = activas(e), filas = ids.map(id => act.find(s => s.id === id) ?? null)
@@ -332,8 +347,8 @@ export function planificar(e: Estado, d: DatosGuardado, ahora: Date, nuevoId: ()
   const ops: Operacion[] = []
   // 0 — respaldo de la letra y el tono que este guardado va a pisar. VA PRIMERO: si no se puede escribir (por ejemplo, la tabla aún no existe), el guardado se detiene aquí y no se toca nada más. Solo si hay algo que perder y algo que cambia.
   const letraAntes = e.song.letra ?? '', tonoAntes = e.song.tono_original ?? ''
-  if ((letraAntes.trim() || tonoAntes) && (letraAntes !== (d.letra || '') || tonoAntes !== (d.tono || ''))) {
-    ops.push({ paso: 0, tipo: 'insert', tabla: 'song_text_backups', valores: { id: nuevoId(), song_id: e.song.id, organization_id: e.song.organization_id, letra: e.song.letra, tono_original: e.song.tono_original, motivo: 'editor-acordes' } })
+  if (d.reemplazar ? !!(letraAntes.trim() || act.length) : (letraAntes.trim() || tonoAntes) && (letraAntes !== (d.letra || '') || tonoAntes !== (d.tono || ''))) {
+    ops.push({ paso: 0, tipo: 'insert', tabla: 'song_text_backups', valores: { id: nuevoId(), song_id: e.song.id, organization_id: e.song.organization_id, letra: e.song.letra, tono_original: e.song.tono_original, motivo: d.reemplazar ? motivoDeReemplazo(e, intento) : 'editor-acordes' } })
   }
   const secIds: string[] = []
   const { filas, codigos } = filasDe(e, d, idsDe(e, d))      // cada sección con SU fila

@@ -134,7 +134,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
 
   const [editing, setEditing] = useState<Draft|null>(null)
   const [nuevaAbierta, setNuevaAbierta] = useState(false)             // «Nueva canción» en teléfono (paso A): ventana Datos / Más datos
-  const [empezar, setEmpezar] = useState<{ cancion: Song|null }|null>(null)   // teléfono: «Elegir PDF» o «Escribir», para una canción nueva (null) o una sin letra
+  const [empezar, setEmpezar] = useState<{ cancion: Song|null; reemplazar?: boolean }|null>(null)   // teléfono: «Elegir PDF» o «Escribir», para una canción nueva (null) o una sin letra
   const [publicando, setPublicando] = useState(false), [errPublicar, setErrPublicar] = useState<string|null>(null)
   const [editorAcordes, setEditorAcordes] = useState<Song|null>(null)   // editor de acordes (solo teléfono, etapa C2)
   const [editorEsc, setEditorEsc] = useState<{ id: string; recienCreada: boolean }|null>(null)   // editor de escritorio abierto (solo administración); `recienCreada`: el borrador se creó en esta sesión
@@ -513,6 +513,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
 
       <Presente abierta={!!(telefono && view==='chart' && selectedSong && showDetailMenu)} valor={selectedSong}>{song => song && (
         <FichaMenuHoja nombre={song.nombre} onCerrar={()=>setShowDetailMenu(false)}
+          onReemplazar={isAdmin && ficha.listo && (!!ficha.hojaFicha?.hoja || !!(song.letra||'').trim()) ? ()=>{setShowDetailMenu(false);setEmpezar({cancion:song,reemplazar:true})} : undefined}
           onArchivar={async()=>{setShowDetailMenu(false);if(await archiveSong(song.id))setView('list')}}
           onEliminar={async()=>{setShowDetailMenu(false);if(await deleteSong(song.id))setView('list')}} />
       )}</Presente>
@@ -550,7 +551,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
           canción"/"Editar" abren esto directo; la letra se escribe acá
           mismo, en el textarea de más abajo, con vista previa en vivo
           (punto 3). */}
-      {empezar && <ImportarCancion cancion={empezar.cancion} borrador={!empezar.cancion || esBorrador(empezar.cancion)} memberId={memberId} onCerrar={()=>{ setEmpezar(null); onRefreshSongs() }} onGuardada={()=>{ onRefreshSongs(); setFichaVersion(v=>v+1) }}
+      {empezar && <ImportarCancion cancion={empezar.cancion} reemplazar={empezar.reemplazar} borrador={!empezar.cancion || esBorrador(empezar.cancion)} memberId={memberId} onCerrar={()=>{ setEmpezar(null); onRefreshSongs() }} onGuardada={()=>{ onRefreshSongs(); setFichaVersion(v=>v+1) }}
         onEscribir={()=>{ const c = empezar.cancion; setEmpezar(null); if (c) editar(c); else setNuevaAbierta(true) }} />}
       {nuevaAbierta && <NuevaCancionMovil onCerrar={()=>setNuevaAbierta(false)} onCreada={(c, accion)=>{ setNuevaAbierta(false); onRefreshSongs(); if (accion === 'escribir') { setEditorAcordes(c); setEditorNueva(true) } }} />}
       {editorAcordes && <EditorCancionMovil songId={editorAcordes.id} titulo={editorAcordes.nombre} borrador={esBorrador(editorAcordes)} onCerrar={cerrarEditorAcordes} onGuardado={()=>{cerrarEditorAcordes();onRefreshSongs();setFichaVersion(v=>v+1)}}

@@ -75,12 +75,12 @@ async function intento(ancho, tema) {
     ok(m.hojaR[2] === m.vw && Math.abs(m.hojaR[1] + m.hojaR[3] - m.vh) <= 1 && parseFloat(m.radio) >= 20, `${et}: la hoja ocupa el ancho y está pegada abajo (borde inferior ${m.hojaR[1] + m.hojaR[3]} de ${m.vh}), con las esquinas de arriba redondeadas (${m.radio})`)
     ok(m.cerrarR[2] >= 44 && m.cerrarR[3] >= 44 && m.cerrarEtq === 'Cerrar' && m.cerrarR[0] < m.hojaR[0] + 40, `${et}: la ✕ mide ${m.cerrarR[2]}×${m.cerrarR[3]}, tiene nombre y va a la izquierda`)
     ok(Math.abs(m.tituloR[0] + m.tituloR[2] / 2 - m.vw / 2) <= 6, `${et}: el nombre de la canción va centrado`)
-    ok(JSON.stringify(m.filas.map(f => f.t)) === JSON.stringify(['Archivar', 'Eliminar canción']) && m.filas.every(f => f.r[3] >= 44 && f.r[2] >= m.hojaR[2] - 60), `${et}: dos filas a todo lo ancho y de ${Math.min(...m.filas.map(f => f.r[3]))} px o más: ${m.filas.map(f => f.t).join(' · ')}`)
-    ok(m.filas[1].color !== m.filas[0].color, `${et}: solo «Eliminar canción» va en otro color (${m.filas[1].color} contra ${m.filas[0].color})`)
+    ok(JSON.stringify(m.filas.map(f => f.t)) === JSON.stringify(['Reemplazar letra', 'Archivar', 'Eliminar canción']) && m.filas.every(f => f.r[3] >= 44 && f.r[2] >= m.hojaR[2] - 60), `${et}: tres filas a todo lo ancho y de ${Math.min(...m.filas.map(f => f.r[3]))} px o más: ${m.filas.map(f => f.t).join(' · ')}`)
+    ok(m.filas[2].color !== m.filas[0].color && m.filas[1].color === m.filas[0].color, `${et}: solo «Eliminar canción» va en otro color (${m.filas[2].color} contra ${m.filas[0].color})`)
     ok(m.foco && m.overflow === 'hidden' && m.ancho <= ancho, `${et}: el foco entra en la ✕, la página de atrás no se desplaza y no hay desplazamiento lateral (${m.ancho} ≤ ${ancho})`)
     await foto('ficha-menu')
-    // Tab no sale de la hoja: con 3 botones, tres Tab vuelven a la ✕
-    for (let k = 0; k < 3; k++) await tecla('Tab', 'Tab', 9); ok(await ev(`document.activeElement===(${HOJA}).querySelector('button')`), `${et}: Tab recorre los tres controles y vuelve a la ✕ (no sale de la hoja)`)
+    // Tab no sale de la hoja: con 4 botones, cuatro Tab vuelven a la ✕
+    for (let k = 0; k < 4; k++) await tecla('Tab', 'Tab', 9); ok(await ev(`document.activeElement===(${HOJA}).querySelector('button')`), `${et}: Tab recorre los cuatro controles y vuelve a la ✕ (no sale de la hoja)`)
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: 8 }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: 8 }); await sleep(250)
     ok(await ev(`document.activeElement===[...(${HOJA}).querySelectorAll('button')].pop()`), `${et}: Mayús+Tab desde la ✕ salta a la última fila`)
 

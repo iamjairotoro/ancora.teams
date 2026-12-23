@@ -2553,3 +2553,13 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 - «Transición» (Tr, morado) e «Intro» están en las listas del teléfono. El escritorio no cambia sus botones.
 - **Arrastrar no se hizo:** Subir y Bajar cubren todo.
 - Pruebas: `tests/portal/orden-partes.test.js`, `tests/portal/partes-pantalla.test.js`, mutaciones `orden-partes.json`. Se retiraron las de la estructura anterior (S3 a S6b), que describían un menú que ya no existe.
+
+## Canciones en el teléfono — «Reemplazar letra» (rama `canciones-movil`, diciembre 2026)
+- En ⋯ de la ficha, solo teléfono y solo si la canción ya tiene letra o partes. Desde PDF o Pegar, con la misma revisión por partes.
+- Todas las partes son nuevas (`reemplazar: true` en la ruta de acordes): no se empareja nada, así que sirve aunque la letra y las partes guardadas no se correspondan. Las de antes quedan desactivadas, con sus acordes en «Respaldo · …».
+- **Qué queda en respaldo:** la letra y el tono en `song_text_backups`; en su `motivo` (`reemplazar-letra {…}`), qué partes estaban activas, en qué orden y la marca de sus respaldos. Sin migración.
+- **Volver a la versión anterior:** todo está guardado, pero no hay botón; hoy se hace con SQL. Falta decidir «Volver a la versión anterior».
+- Título, tono, tempo y los demás datos solo cambian si se eligen; aquí lo vacío tampoco se completa solo. El tono viaja con los acordes nuevos.
+- Se guarda contra lo que la persona vio al empezar: si alguien cambió la canción, avisa y no escribe; confirmar otra vez la reemplaza.
+- Si se deja el tono de la canción y el archivo está en otro, los acordes suenan como en el archivo (misma regla de la etapa 7A).
+- Pruebas: `tests/auth/reemplazar-letra.test.js`, mutaciones `reemplazar-letra.json`.

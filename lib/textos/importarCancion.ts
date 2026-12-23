@@ -31,6 +31,21 @@ export const TEXTOS_IMPORTAR = {
   adjuntoPregunta: '¿Guardas también el PDF como adjunto de la canción?', adjuntoSi: 'Guardar el PDF', adjuntoNo: 'No, gracias', adjuntoListo: 'El PDF quedó en los adjuntos.', listo: 'Listo',
 } as const
 
+/** «Reemplazar letra»: la misma revisión, en una canción que ya tenía letra. */
+export const TEXTOS_REEMPLAZAR = {
+  menu: 'Reemplazar letra', titulo: 'Reemplazar letra', pregunta: '¿De dónde sale la letra nueva?',
+  explica: (partes: number, lineas: number) => `Se cambian la letra, los acordes y el orden de las partes. Ahora hay ${contar(partes, 'parte', 'partes')} y ${contar(lineas, 'línea de letra', 'líneas de letra')}.`,
+  noCambia: 'El título, el tono, el tempo, los adjuntos y los setlists se quedan como están, salvo lo que elijas cambiar.',
+  nadaAun: 'Nada cambia hasta que lo revises y confirmes.', cargando: 'Abriendo la canción…',
+  dejarVacio: 'Dejar vacío',
+  confirmarTitulo: '¿Reemplazar la letra?', confirmarSale: (partes: number, lineas: number) => `Sale: ${contar(partes, 'parte', 'partes')} y ${contar(lineas, 'línea de letra', 'líneas de letra')}, con sus acordes y su orden.`,
+  confirmarEntra: (partes: number, lineas: number) => `Entra: ${contar(partes, 'parte', 'partes')} y ${contar(lineas, 'línea de letra', 'líneas de letra')}.`,
+  confirmarDatos: (campos: string[]) => (campos.length ? `También cambia: ${campos.join(', ')}. Lo demás se queda como está.` : 'El título, el tono, el tempo, los adjuntos y los setlists no cambian.'),
+  respaldo: 'La versión anterior queda en respaldo.', seguir: 'Seguir revisando', confirmar: 'Reemplazar',
+  huboCambios: 'Alguien cambió esta canción mientras revisabas, y no reemplazamos nada. Sal y mira cómo quedó: lo que revisaste se guarda en este teléfono. Si aun así quieres reemplazarla, toca «Guardar» otra vez.',
+  listo: 'La letra quedó reemplazada', listoRespaldo: 'La versión anterior quedó en respaldo.',
+} as const
+
 /** Lo mismo, cuando la canción viene de un texto pegado (etapa 7B). */
 export const TEXTOS_PEGAR = {
   titulo: 'Pegar', campo: 'La canción', campoAyuda: 'Mantén presionado el recuadro y toca «Pegar». Sirve con acordes encima, con Do, Re, Mi o solo la letra.', leer: 'Leer lo que pegué',

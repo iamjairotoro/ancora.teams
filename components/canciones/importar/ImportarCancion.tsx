@@ -1,7 +1,7 @@
 'use client'
-// «Nueva canción» y «Agregar letra» en teléfono (canciones, etapas 7A y 7B): empezar por un PDF, pegar o escribir. Pasos: elegir → lo que leímos (datos) → revisar (el editor de siempre, con la línea del PDF encima) → guardada.
+// «Nueva canción», «Agregar letra» y «Reemplazar letra» en teléfono (canciones, etapas 7A, 7B y 6B): empezar por un PDF, pegar o escribir. Pasos: elegir → lo que leímos (datos) → revisar (el editor de siempre, con la línea del PDF encima) → guardada.
 // Nada toca el servidor hasta «Publicar», «Guardar borrador» o «Guardar». Mientras tanto la importación vive en el teléfono (lib/importar/borradorImportar.ts) y se recupera si la app se cierra. El PDF se lee aquí mismo y solo se sube si, al final, la persona lo pide.
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ClipboardPaste, FileText, Pencil, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import type { Song } from '@/lib/types'
@@ -13,14 +13,15 @@ import { antesDe } from '@/lib/datosCancionCliente'
 import { DEFAULT_ORGANIZATION_ID } from '@/lib/constants'
 import { datosDesdeCancion, datosVacios, validarNueva, type DatosNueva, type ErroresNueva } from '@/lib/nuevaCancion'
 import { mensajeDeGuardado } from '@/lib/textos/editorAcordes'
-import { ERROR_PDF, ERROR_PEGAR, ETIQUETA_CAMPO, TEXTOS_IMPORTAR as T, TEXTOS_PEGAR as TP, type MotivoPegado } from '@/lib/textos/importarCancion'
+import { ERROR_PDF, ERROR_PEGAR, ETIQUETA_CAMPO, TEXTOS_IMPORTAR as T, TEXTOS_PEGAR as TP, TEXTOS_REEMPLAZAR as TR, type MotivoPegado } from '@/lib/textos/importarCancion'
 import type { Documento } from '@/lib/editorAcordes'
 import { aDocumento, contarLeida, interpretar, soloTitulos, type CancionLeida, type Duda } from '@/lib/importar/cancionPdf'
 import { fragmento, lineasDelPortapapeles } from '@/lib/importar/htmlPegado'
 import { cabe, hayCancion, interpretarPegado, MAX_PEGADO } from '@/lib/importar/pegado'
 import { borrarImportacion, guardarImportacion, leerImportacion, lugarDe, type Importacion, type Revision } from '@/lib/importar/borradorImportar'
 import { CAMPOS_PDF, compararDatos, datosDelPdf, mezclarDatos, type CampoPdf } from '@/lib/importar/datosPdf'
-import { guardarImportada, type Puertas } from '@/lib/importar/guardarImportada'
+import { datosElegidos, distintosDe, guardarReemplazo, vistoDe, type Visto } from '@/lib/importar/reemplazar'
+import { guardarImportada, type Puertas, type Resultado } from '@/lib/importar/guardarImportada'
 import EditorCancionMovil from '../EditorCancionMovil'
 import { PanelSubida, useSubidaAdjuntos } from '../SubidaAdjuntos'
 import nc from '../nueva-cancion-movil.module.css'
@@ -28,7 +29,8 @@ import ui from './importar-cancion.module.css'
 
 const COMPASES = ['4/4', '3/4', '6/8', '12/8', '2/4', '5/4', '7/8']
 type Paso = 'inicio' | 'pegar' | 'leyendo' | 'datos' | 'revisar' | 'lista'
-type Props = { cancion: Song | null; borrador: boolean; memberId: string | null; onCerrar: () => void; onEscribir: () => void; onGuardada: () => void }
+// `reemplazar`: la canción ya tiene letra o partes y lo que se lea ocupa su lugar (solo PDF o Pegar; escribir ya lo hace el editor).
+type Props = { cancion: Song | null; reemplazar?: boolean; borrador: boolean; memberId: string | null; onCerrar: () => void; onEscribir: () => void; onGuardada: () => void }
 
 /** Un id nuevo para la canción, decidido en el teléfono: reintentar o tocar dos veces guarda siempre la misma. */
 function nuevoId(): string {
@@ -44,7 +46,7 @@ const pedir: Puertas['pedir'] = async (ruta, cuerpo) => {
   try { const r = await fetch(ruta, cuerpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) } : { cache: 'no-store' }); return { status: r.status, cuerpo: await r.json().catch(() => null) } } catch { return { status: 0, cuerpo: null } }
 }
 
-export default function ImportarCancion({ cancion, borrador, memberId, onCerrar, onEscribir, onGuardada }: Props) {
+export default function ImportarCancion({ cancion, reemplazar = false, borrador, memberId, onCerrar, onEscribir, onGuardada }: Props) {
   const uid = useUsuarioId(), songId = cancion?.id ?? null
   const [paso, setPaso] = useState<Paso>('inicio')
   const [x, setX] = useState<Importacion | null>(null)
@@ -53,11 +55,18 @@ export default function ImportarCancion({ cancion, borrador, memberId, onCerrar,
   const [pegado, setPegado] = useState(''), htmls = useRef('')      // lo pegado; del HTML solo se mira dónde iba cada acorde, y nunca se muestra ni se guarda
   const [errores, setErrores] = useState<ErroresNueva>({}), [mas, setMas] = useState(false)
   const [publicada, setPublicada] = useState(false), [adjuntar, setAdjuntar] = useState<'pregunta' | 'subiendo' | 'hecho'>('pregunta')
+  const [visto, setVisto] = useState<Visto | 'cargando' | 'error'>('cargando')      // «Reemplazar letra»: lo que la canción tiene ahora
   const archivo = useRef<File | null>(null), turno = useRef(0), vivo = useRef<Importacion | null>(null)
   const elegir = useRef<HTMLInputElement>(null), pegadoRef = useRef<HTMLTextAreaElement>(null), falloRef = useRef<HTMLDivElement>(null), tituloRef = useRef<HTMLHeadingElement>(null), nombreRef = useRef<HTMLInputElement>(null), tonoRef = useRef<HTMLSelectElement>(null), bpmRef = useRef<HTMLInputElement>(null)
   const subida = useSubidaAdjuntos({ songId: x?.id ?? '', memberId, organizationId: DEFAULT_ORGANIZATION_ID, cliente: supabase as any, headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! }, alTerminarUno: () => { setAdjuntar('hecho'); onGuardada() } })
 
-  useEffect(() => { setPendiente(leerImportacion(almacenLocal(), uid, songId)) }, [uid, songId])
+  useEffect(() => { setPendiente(leerImportacion(almacenLocal(), uid, songId, reemplazar)) }, [uid, songId, reemplazar])
+  const mirar = useCallback(async () => {
+    if (!reemplazar || !songId) return
+    setVisto('cargando'); const r = await pedir(`/api/admin/canciones/acordes?id=${encodeURIComponent(songId)}`); setVisto((r.status === 200 && vistoDe(r.cuerpo?.cancion)) || 'error')
+  }, [reemplazar, songId])
+  useEffect(() => { void mirar() }, [mirar])
+  const listo = !reemplazar || typeof visto === 'object'
   useEffect(() => { if (paso !== 'revisar') (fallo || malPegado ? falloRef : paso === 'pegar' ? pegadoRef : tituloRef).current?.focus() }, [paso, fallo, malPegado])      // el lector de pantalla empieza por el aviso, si lo hay; si no, por el título del paso
   useEffect(() => () => { turno.current++ }, [])
 
@@ -67,6 +76,7 @@ export default function ImportarCancion({ cancion, borrador, memberId, onCerrar,
   /** En una canción que ya existe, sus datos de ahora con lo que se eligió del PDF. */
   const datosDe = (i: Importacion, usar = i.usar): DatosNueva => {
     if (!cancion || i.nueva) return i.datos
+    if (i.visto) { const m = datosElegidos(datosDesdeCancion(cancion), i.leida, usar); if (!m.tono) m.tono = i.datos.tono || i.leida.tonoSugerido || ''; return m }
     const m = mezclarDatos(datosDesdeCancion(cancion), i.leida, usar); if (!cancion.tono_original && !i.leida.datos.tono) m.tono = i.datos.tono || m.tono
     return m
   }
@@ -74,7 +84,7 @@ export default function ImportarCancion({ cancion, borrador, memberId, onCerrar,
   /** Con la canción ya leída (de un PDF o de un texto pegado) empieza una importación nueva. */
   const comenzar = (leida: CancionLeida, extra: Partial<Importacion> = {}) => {
     setPendiente(null); setErrores({})
-    const base: Importacion = { v: 1, id: songId ?? nuevoId(), nueva: !cancion, creada: false, leida, datos: datosDelPdf(leida), usar: [], agregadas: [], sinRepetir: [], revision: null, intento: null, en: 0, ...extra }
+    const base: Importacion = { v: 1, id: songId ?? nuevoId(), nueva: !cancion, creada: false, leida, datos: datosDelPdf(leida), usar: [], agregadas: [], sinRepetir: [], revision: null, intento: null, en: 0, ...(reemplazar && typeof visto === 'object' ? { visto } : {}), ...extra }
     poner({ ...base, datos: datosDe(base) }); setMas(!!(leida.datos.autor || leida.datos.traductor || leida.datos.original_title || leida.datos.ccli || leida.datos.copyright)); setPaso('datos')
   }
   const leerPegado = () => {
@@ -120,12 +130,21 @@ export default function ImportarCancion({ cancion, borrador, memberId, onCerrar,
   const guardar = async (c: Pick<Revision, 'doc' | 'propia' | 'revisadas'>, publicar: boolean): Promise<string | null> => {
     const i = vivo.current; if (!i?.revision) return T.errorCrear
     const revision = { ...i.revision, ...c }; cambiar({ revision })
+    if (i.visto && cancion) {
+      const r = await guardarReemplazo({ ...i, revision }, revision, publicar, antesDe(cancion), { pedir, anotar: cambiar })
+      if (r.ok) return terminar(i, publicar)
+      if (r.paso === 'acordes' && r.status === 409 && r.cuerpo?.campo === 'base') return TR.huboCambios
+      return falloDe(r)
+    }
     const r = await guardarImportada({ ...i, revision }, revision, publicar, cancion ? antesDe(cancion) : null, {
       pedir, anotar: cambiar,
       insertar: async fila => { try { const { error } = await supabase.from('songs').insert(fila); return !error ? 'ok' : error.code === '23505' ? 'existe' : 'error' } catch { return 'error' } },
       actualizar: async (id, fila) => { try { const { data, error } = await supabase.from('songs').update(fila).eq('id', id).select('id'); return !error && data?.length === 1 } catch { return false } },
     })
-    if (r.ok) { vivo.current = null; borrarImportacion(almacenLocal(), uid, lugarDe(i)); setPublicada(publicar); setPaso('lista'); onGuardada(); return null }
+    return r.ok ? terminar(i, publicar) : falloDe(r)
+  }
+  const terminar = (i: Importacion, publicar: boolean) => { vivo.current = null; borrarImportacion(almacenLocal(), uid, lugarDe(i)); setPublicada(publicar); setPaso('lista'); onGuardada(); return null }
+  const falloDe = (r: Exclude<Resultado, { ok: true }>): string => {
     if (r.paso === 'crear') return T.errorCrear
     if (r.paso === 'datos') return r.status === 409 && r.cuerpo?.campo === 'datos' ? T.datosCambiaron : r.status === 0 ? mensajeDeGuardado(0, null).texto : T.errorDatos
     return mensajeDeGuardado(r.status, r.cuerpo).texto
@@ -134,10 +153,10 @@ export default function ImportarCancion({ cancion, borrador, memberId, onCerrar,
   if (paso === 'revisar' && x?.revision) return (
     <EditorCancionMovil songId={x.id} titulo={x.datos.nombre} borrador={borrador} onCerrar={() => setPaso('datos')} onGuardado={() => {}}
       nueva={{ bpm: Number(x.datos.bpm) || null, tono: x.datos.tono, onDatos: () => setPaso('datos') }}
-      importado={{ inicial: x.revision, onCambio: c => { const i = vivo.current; if (i?.revision) cambiar({ revision: { ...i.revision, ...c } }) }, onGuardar: guardar }} />
+      importado={{ inicial: x.revision, reemplaza: x.visto && cancion ? { ...x.visto, campos: x.usar.filter(k => !!x.leida.datos[k as CampoPdf]).map(k => ETIQUETA_CAMPO[k as CampoPdf]) } : undefined, onCambio: c => { const i = vivo.current; if (i?.revision) cambiar({ revision: { ...i.revision, ...c } }) }, onGuardar: guardar }} />
   )
 
-  const d = x?.datos ?? datosVacios(), P = x?.origen === 'texto' ? { ...T, ...TP } : T, titulo = paso === 'datos' ? T.tituloDatos : paso === 'pegar' ? TP.titulo : cancion ? T.tituloLetra : T.tituloNueva
+  const d = x?.datos ?? datosVacios(), P = x?.origen === 'texto' ? { ...T, ...TP } : T, titulo = paso === 'datos' ? T.tituloDatos : paso === 'pegar' ? TP.titulo : reemplazar ? TR.titulo : cancion ? T.tituloLetra : T.tituloNueva
   const set = (k: keyof DatosNueva) => (v: string) => { cambiar({ datos: { ...d, [k]: v } }); setErrores(e => ({ ...e, [k]: undefined })) }
   const campo = (k: CampoPdf, extra: { ref?: React.Ref<HTMLInputElement>; modo?: 'decimal' } = {}) => (
     <label className={nc.campo}>{ETIQUETA_CAMPO[k]}<input ref={extra.ref} className={nc.input} inputMode={extra.modo} value={d[k]} onChange={e => set(k)(e.target.value)} aria-invalid={!!(errores as Record<string, string | undefined>)[k]} /></label>
@@ -151,7 +170,7 @@ export default function ImportarCancion({ cancion, borrador, memberId, onCerrar,
 
   const cuerpoDatos = () => {
     if (!x) return null
-    const n = contarLeida(x.leida), solos = soloTitulos(x.leida), actual = cancion && !x.nueva ? datosDesdeCancion(cancion) : null, comp = actual ? compararDatos(actual, x.leida) : null
+    const n = contarLeida(x.leida), solos = soloTitulos(x.leida), actual = cancion && !x.nueva ? datosDesdeCancion(cancion) : null, comp0 = actual ? compararDatos(actual, x.leida) : null, comp = comp0 && x.visto ? { completa: [], distinto: distintosDe(comp0.completa, comp0.distinto) } : comp0
     return (
       <>
         <p className={ui.resumen}>{T.resumen(n.partes, n.lineas, n.acordes, n.dudosos)}</p>
@@ -176,7 +195,7 @@ export default function ImportarCancion({ cancion, borrador, memberId, onCerrar,
                   const usa = x.usar.indexOf(k) >= 0, poner1 = (si: boolean) => { const usar = x.usar.filter(y => y !== k).concat(si ? [k] : []); cambiar({ usar, datos: datosDe(x, usar) }) }
                   return (
                     <fieldset key={k} className={ui.elige}><legend>{ETIQUETA_CAMPO[k]}</legend>
-                      <label><input type="radio" name={`pdf-${k}`} checked={!usa} onChange={() => poner1(false)} /><span>{T.dejar(actual[k])}</span></label>
+                      <label><input type="radio" name={`pdf-${k}`} checked={!usa} onChange={() => poner1(false)} /><span>{actual[k].trim() ? T.dejar(actual[k]) : TR.dejarVacio}</span></label>
                       <label><input type="radio" name={`pdf-${k}`} checked={usa} onChange={() => poner1(true)} /><span>{P.usar(x.leida.datos[k]!)}</span></label>
                       {k === 'tono' && n.acordes > 0 && <p className={ui.nota}>{P.tonoCambia}</p>}
                     </fieldset>
@@ -236,11 +255,14 @@ export default function ImportarCancion({ cancion, borrador, memberId, onCerrar,
                     : <><button type="button" className={`${ui.boton} ${ui.fuerte}`} onClick={continuar}>{T.continuar}</button><button type="button" className={ui.boton} onClick={() => setDescartando(true)}>{T.descartar}</button></>}</div>
                 </div>
               )}
-              <p className={ui.pregunta}>{T.pregunta}</p>
-              <button type="button" className={ui.opcion} disabled={!!pendiente} onClick={() => elegir.current?.click()}><FileText size={26} aria-hidden /><span><b>{T.elegirPdf}</b><small>{T.elegirPdfAyuda}</small></span></button>
+              {reemplazar && <div className={ui.caja} data-caja="reemplaza">{typeof visto === 'object'
+                ? <><p>{TR.explica(visto.partes, visto.lineas)}</p><p>{TR.noCambia}</p><p>{TR.respaldo} {TR.nadaAun}</p></>
+                : visto === 'error' ? <><p role="alert">{T.errorAbrir}</p><div className={ui.acciones}><button type="button" className={ui.boton} onClick={() => void mirar()}>{T.reintentar}</button></div></> : <p role="status">{TR.cargando}</p>}</div>}
+              <p className={ui.pregunta}>{reemplazar ? TR.pregunta : T.pregunta}</p>
+              <button type="button" className={ui.opcion} disabled={!!pendiente || !listo} onClick={() => elegir.current?.click()}><FileText size={26} aria-hidden /><span><b>{T.elegirPdf}</b><small>{T.elegirPdfAyuda}</small></span></button>
               <input ref={elegir} className={ui.oculto} type="file" accept="application/pdf,.pdf" tabIndex={-1} aria-hidden="true" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void leer(f) }} />
-              <button type="button" className={ui.opcion} disabled={!!pendiente} onClick={() => { setFallo(null); setPaso('pegar') }}><ClipboardPaste size={26} aria-hidden /><span><b>{T.pegar}</b><small>{T.pegarAyuda}</small></span></button>
-              <button type="button" className={ui.opcion} onClick={onEscribir}><Pencil size={26} aria-hidden /><span><b>{T.escribir}</b><small>{T.escribirAyuda}</small></span></button>
+              <button type="button" className={ui.opcion} disabled={!!pendiente || !listo} onClick={() => { setFallo(null); setPaso('pegar') }}><ClipboardPaste size={26} aria-hidden /><span><b>{T.pegar}</b><small>{T.pegarAyuda}</small></span></button>
+              {!reemplazar && <button type="button" className={ui.opcion} onClick={onEscribir}><Pencil size={26} aria-hidden /><span><b>{T.escribir}</b><small>{T.escribirAyuda}</small></span></button>}
               <p className={ui.nota}>{T.notaPdf}</p>
             </>
           )}
@@ -256,7 +278,7 @@ export default function ImportarCancion({ cancion, borrador, memberId, onCerrar,
           {paso === 'datos' && cuerpoDatos()}
           {paso === 'lista' && (
             <div className={ui.centro}>
-              <h3 role="status">{T.listoTitulo}</h3><p>{publicada ? T.listoPublicada : T.listoBorrador}</p>
+              <h3 role="status">{reemplazar ? TR.listo : T.listoTitulo}</h3><p>{publicada ? T.listoPublicada : T.listoBorrador}{reemplazar ? ` ${TR.listoRespaldo}` : ''}</p>
               {archivo.current && <p>{adjuntar === 'hecho' ? T.adjuntoListo : T.adjuntoPregunta}</p>}
               {adjuntar === 'subiendo' && <PanelSubida items={subida.items} onCancelar={id => { subida.cancelar(id); setAdjuntar('pregunta') }} onReintentar={subida.reintentar} onDescartar={id => { subida.descartar(id); setAdjuntar('pregunta') }} />}
             </div>

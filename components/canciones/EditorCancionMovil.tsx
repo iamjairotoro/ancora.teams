@@ -12,11 +12,12 @@ import { resumenDeCambios, type ActualGuardado, type Resumen } from '@/lib/resum
 import { TEXTOS_EDITOR as T, mensajeDeGuardado } from '@/lib/textos/editorAcordes'
 import { TEXTOS_NUEVA, subtituloEditor } from '@/lib/nuevaCancion'
 import { parteDe } from '@/lib/partesCancion'
-import { estructura, parteDeCaret } from '@/lib/editorAcordes'
+import { estructura, parteDeCaret, partesDeDocumento } from '@/lib/editorAcordes'
 import { aClaves, aEntradasDeLugares, agregar, conGuardado, desdeClaves, duplicar, heredarOrden, lugaresDe, mostrarParte, mover, nombrar, nombresDe, quitarLugar, quitarParte, repetir, sinVacias, type Movida } from '@/lib/ordenPartes'
 import { claveDeParte } from '@/lib/arregloCancion'
 import { MAX_PASOS } from '@/lib/estructuraCancion'
 import { lineaActiva, toqueDeTira } from '@/lib/parteActiva'
+import { TEXTOS_REEMPLAZAR as TR } from '@/lib/textos/importarCancion'
 import { TEXTOS_PARTES as TP } from '@/lib/textos/partesCancion'
 import HojaNombreParte from './nueva/HojaNombreParte'
 import { etiquetaDeParte, HojaAgregarParte, TarjetaEmpieza, type ParteReusable } from './nueva/SelectorParte'
@@ -40,7 +41,7 @@ type Props = { songId: string; titulo: string; onCerrar: () => void; onGuardado:
   /** La canción todavía es un borrador (o aún no existe): al guardar se elige «Publicar» o «Guardar borrador». */
   borrador?: boolean
   /** Revisar una importación (PDF): el editor no lee ni escribe en el servidor; recibe lo leído, avisa cada cambio y guarda con `onGuardar` (null = guardada; si no, el mensaje de error). El tono se cambia en «Datos». */
-  importado?: { inicial: Revision; onCambio: (c: Contenido) => void; onGuardar: (c: Contenido, publicar: boolean) => Promise<string | null> } }
+  importado?: { inicial: Revision; reemplaza?: { partes: number; lineas: number; campos: string[] }; onCambio: (c: Contenido) => void; onGuardar: (c: Contenido, publicar: boolean) => Promise<string | null> } }
 type Contenido = Pick<Revision, 'doc' | 'propia' | 'revisadas'>
 
 /** Sobre qué se editó: la letra y los acordes guardados, y el orden. */
@@ -60,7 +61,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   const [conflicto, setConflicto] = useState(false)
   const [modo, setModo] = useState<'texto' | 'acordes'>('acordes')            // un solo modo a la vez: Acordes (carril y panel) o Texto (teclado y encabezados)
   const [notacion, setNotacion] = useState<'american' | 'number'>('american')   // solo cómo se ven los acordes (ABC o 123); no se guarda
-  const [dialogo, setDialogo] = useState<null | { tipo: 'salir' } | { tipo: 'eliminar'; k: number; nombre: string } | { tipo: 'repetida'; lugar: number; k: number; n: number } | { tipo: 'tono'; a: string } | { tipo: 'guardar'; resumen: Resumen } | { tipo: 'revisar'; n: number } | { tipo: 'salida'; n: number }>(null)
+  const [dialogo, setDialogo] = useState<null | { tipo: 'salir' } | { tipo: 'eliminar'; k: number; nombre: string } | { tipo: 'repetida'; lugar: number; k: number; n: number } | { tipo: 'tono'; a: string } | { tipo: 'guardar'; resumen: Resumen } | { tipo: 'revisar'; n: number } | { tipo: 'salida'; n: number } | { tipo: 'reemplazar'; partes: number; lineas: number }>(null)
   const [quitados, setQuitados] = useState<string | null>(null)
   const [guardadasCargadas, setGuardadasCargadas] = useState(false)
   // Las partes (etapa 6): el orden vive en el documento (`doc.orden`), así que cada acción es UN paso de Deshacer con su letra, sus acordes y su lugar.
@@ -282,6 +283,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
   // Con letra o secciones ya guardadas se muestra, antes de escribir nada, qué va a cambiar; se confirma una vez por apertura del editor.
   const pedirGuardar = () => {
     if (!carga || guardando) return
+    if (importado?.reemplaza) { const d = limpio(), partesNuevas = partesDeDocumento(d.texto).length; setDialogo({ tipo: 'reemplazar', partes: partesNuevas, lineas: d.texto.split('\n').filter(l => l.trim()).length - partesNuevas }); return }      // siempre se confirma, también al reintentar
     if (importado) { preguntar(); return }
     if (!sucio && carga.origen !== 'pendiente') { cerrado.current = true; onCerrar(); return }      // nada cambió: se cierra sin enviar nada. Un guardado anterior a medias ('pendiente') sí se envía: es lo que lo termina
     if (!tono) { setError(T.faltaTono); selectRef.current?.focus(); return }
@@ -416,6 +418,21 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
                 <div className={ui.botones}>
                   <button type="button" onClick={() => setDialogo(null)}>{T.seguirEditando}</button>
                   <button type="button" className={ui.principal} onClick={() => { setDialogo(null); setConfirmado(true); preguntar(true) }}>{T.resumenGuardar}</button>
+                </div>
+              </>
+            ) : dialogo.tipo === 'reemplazar' ? (
+              <>
+                <h3 id="ed-dlg-t">{TR.confirmarTitulo}</h3>
+                <ul>
+                  <li>{TR.confirmarSale(importado!.reemplaza!.partes, importado!.reemplaza!.lineas)}</li>
+                  <li>{TR.confirmarEntra(dialogo.partes, dialogo.lineas)}</li>
+                  {porRevisar(doc) > 0 && <li>{T.revisarTitulo(porRevisar(doc))}. {T.revisarCuerpo}</li>}
+                  <li>{TR.confirmarDatos(importado!.reemplaza!.campos)}</li>
+                </ul>
+                <p>{TR.respaldo}</p>
+                <div className={ui.botones}>
+                  <button type="button" onClick={() => setDialogo(null)}>{TR.seguir}</button>
+                  <button type="button" className={ui.principal} onClick={() => { setDialogo(null); preguntar(true) }}>{TR.confirmar}</button>
                 </div>
               </>
             ) : dialogo.tipo === 'revisar' ? (

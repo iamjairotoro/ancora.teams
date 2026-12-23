@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { createAdminSupabase } from '@/lib/supabase/admin'
 import { autorizarCancion as autorizar } from '@/lib/admin/autorizarCancion'
-import { construirCarga, emparejar, escribir, huellaDelOrden, leerEstado, planificar, seccionesDelArregloAfectadas, sePuedeImportar, textosCoinciden, validarCuerpo } from '@/lib/admin/guardarAcordes'
+import { construirCarga, emparejar, escribir, huellaDelOrden, leerEstado, planificar, seccionesDelArregloAfectadas, sePuedeImportar, textosCoinciden, validarCuerpo, yaReemplazada } from '@/lib/admin/guardarAcordes'
 import { armarHojaFicha } from '@/lib/admin/hojaFicha'
 import { esTonoValido } from '@/lib/tonos'
 import { TEXTOS_EDITOR } from '@/lib/textos/editorAcordes'
@@ -39,6 +39,7 @@ export async function POST(req: NextRequest) {
   if (!d.tono || !esTonoValido(d.tono)) return respuesta({ error: TEXTOS_EDITOR.faltaTono, campo: 'tono' }, 400)
   if (!textosCoinciden(d.letra, d.secciones)) return respuesta({ error: `${MSG.valorNoValido} en secciones` }, 400)
   if (d.importar && !sePuedeImportar(a.estado, d)) return respuesta({ error: TEXTOS_EDITOR.yaTieneLetra, campo: 'importar' }, 409)      // importar nunca pisa una canción que ya tiene letra o partes
+  if (d.reemplazar && yaReemplazada(a.estado, d)) return respuesta({ ok: true, huella: construirCarga(a.estado).huella }, 200)      // un reintento de lo que ya quedó: nada que escribir
   if (construirCarga(a.estado).huella !== d.base || (d.baseOrden !== undefined && d.baseOrden !== huellaDelOrden(a.estado))) return respuesta({ error: TEXTOS_EDITOR.huboCambios, campo: 'base' }, 409)
   // De quién es cada parte: si el cuerpo trae una identidad que no existe o es de otra canción, o si no se puede saber sin adivinar, se rechaza TODO y no se escribe nada. Recargar lo arregla (el editor vuelve a cargar cada parte con su identidad).
   if (!emparejar(a.estado, d).ok) return respuesta({ error: TEXTOS_EDITOR.huboCambios, campo: 'partes' }, 409)

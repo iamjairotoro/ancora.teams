@@ -30,7 +30,7 @@ correr(async () => {
 
   await prueba('ficha: en teléfono el «⋯» abre la hoja y cada fila hace lo de SIEMPRE (archivar: archiveSong y volver a la lista; eliminar: deleteSong —que pregunta— y volver a la lista); todas cierran la hoja', () => {
     const p = leer('components/canciones/CancionesPanel.tsx')
-    assert.match(p, /<Presente abierta=\{!!\(telefono && view==='chart' && selectedSong && showDetailMenu\)\} valor=\{selectedSong\}>\{song => song && \(\s*<FichaMenuHoja nombre=\{song\.nombre\} onCerrar=\{\(\)=>setShowDetailMenu\(false\)\}\s*onArchivar=\{async\(\)=>\{setShowDetailMenu\(false\);if\(await archiveSong\(song\.id\)\)setView\('list'\)\}\}\s*onEliminar=\{async\(\)=>\{setShowDetailMenu\(false\);if\(await deleteSong\(song\.id\)\)setView\('list'\)\}\} \/>/)
+    assert.match(p, /<Presente abierta=\{!!\(telefono && view==='chart' && selectedSong && showDetailMenu\)\} valor=\{selectedSong\}>\{song => song && \(\s*<FichaMenuHoja nombre=\{song\.nombre\} onCerrar=\{\(\)=>setShowDetailMenu\(false\)\}\s*onReemplazar=\{isAdmin && ficha\.listo && \(!!ficha\.hojaFicha\?\.hoja \|\| !!\(song\.letra\|\|''\)\.trim\(\)\) \? \(\)=>\{setShowDetailMenu\(false\);setEmpezar\(\{cancion:song,reemplazar:true\}\)\} : undefined\}\s*onArchivar=\{async\(\)=>\{setShowDetailMenu\(false\);if\(await archiveSong\(song\.id\)\)setView\('list'\)\}\}\s*onEliminar=\{async\(\)=>\{setShowDetailMenu\(false\);if\(await deleteSong\(song\.id\)\)setView\('list'\)\}\} \/>/)
     assert.ok(p.includes("import FichaMenuHoja from './FichaMenuHoja'")); assert.equal((p.match(/<FichaMenuHoja/g) || []).length, 1) })
 
   await prueba('escritorio: sigue el menú flotante de siempre (Editar, Archivar, Eliminar, con el mismo código) y la acción de «Archivar» y «Eliminar» es la misma que la de la hoja', () => {
@@ -49,5 +49,9 @@ correr(async () => {
     if (cp.spawnSync('git', ['cat-file', '-e', 'dd4bec3^{commit}'], { cwd: RAIZ }).status !== 0) return
     for (const f of ['components/canciones/LyricSheet.tsx', 'components/canciones/HojaAcordes.tsx', 'components/canciones/FichaConAcordes.tsx', 'components/menuFlotante.module.css']/* MenuFlotante.tsx salió de esta lista en M3: ahora marca el origen desde el que crece (data-crece, --origen) */) assert.equal(cp.spawnSync('git', ['diff', '--quiet', 'dd4bec3', '--', f], { cwd: RAIZ }).status, 0, f)
     assert.ok(leer('components/canciones/CancionesPanel.tsx').includes('<MenuFlotante titulo={`Acciones para ${s.nombre}`} onCerrar={()=>setMenuForId(null)} capa={50} puntoDeClic={menuPos}>'), 'el menú de la fila de la lista no cambia') })
+  await prueba('«Reemplazar letra» va primero y solo existe si la pantalla la ofrece (canción con letra o partes)', () => {
+    const { createElement } = require('react'), { renderToStaticMarkup } = require('react-dom/server'), nada = () => {}, m = renderToStaticMarkup(createElement(Hoja, { nombre: 'X', onCerrar: nada, onReemplazar: nada, onArchivar: nada, onEliminar: nada }))
+    assert.deepEqual([...m.matchAll(/class="fila[^"]*">[\s\S]*?<\/span>([^<]+)<\/button>/g)].map(x => x[1]), ['Reemplazar letra', 'Archivar', 'Eliminar canción']); assert.match(leer('components/canciones/FichaMenuHoja.tsx'), /onClick=\{onReemplazar\}/)
+  })
   terminar()
 })
