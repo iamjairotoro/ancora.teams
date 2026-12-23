@@ -16,14 +16,20 @@ prueba('14 maneras de pegar la misma canción, y 60 canciones al azar en cada un
   for (const [k, f] of Object.entries(M.FORMATOS)) { const una = F.base(), o = M.medir(una, f(una)); tabla[k] = { ...o }; for (let i = 1; i <= 60; i++) { const c = F.azar(i, [0, 0.35, 0.7][i % 3]); M.sumar(o, M.medir(c, f(c))) } assert.deepEqual([o.mal, o.falta, o.letra], [0, 0, 0], `${k}: ${JSON.stringify(o)}`) }
   if (process.env.CONTAR) console.table(tabla)
   for (const k of ['acordes encima, letra de ancho fijo', 'lo mismo con Do, Re, Mi']) assert.ok(tabla[k].bien >= 27, `${k}: ${tabla[k].bien}`)
-  for (const k of ['acordes entre corchetes', 'página con <pre>', 'página con cada acorde marcado', 'documento en Arial']) assert.ok(tabla[k].bien >= 29, `${k}: ${tabla[k].bien}`)
+  for (const k of ['acordes entre corchetes', 'corchetes con Do, Re, Mi', 'página con cada acorde marcado']) assert.deepEqual([tabla[k].bien, tabla[k].revisar], [42, 0], k)
+  for (const k of ['página con <pre>', 'documento en Arial']) assert.ok(tabla[k].bien >= 29, `${k}: ${tabla[k].bien}`)
   assert.equal(tabla['espacios perdidos'].bien, 0); assert.equal(tabla['sin los espacios del comienzo'].bien, 0)
 })
 prueba('si se perdieron los espacios, los acordes quedan juntos en su línea, por revisar, sin repartirlos', () => { const x = de('CORO\nG D Em C\nuna luz en la noche larga\nG D\nque nunca se apaga'); assert.equal(ac(x.partes[0].lineas[0]), 'G@29? D@33? Em@37? C@41?'); assert.equal(x.partes[0].lineas[0].texto.trim(), 'una luz en la noche larga') })
 prueba('acordes entre corchetes: cada uno en su lugar y la persona nunca ve un corchete', () => {
   const t = '[Coro]\n[G]Cuán [D]gran[Em]de es [Todos] él [C]\n[Sol]dos [Rem7]tres\n[G] [D] [Em]\n[D/F#] luz', x = de(t), L = lineas(x)
-  assert.equal(L[0].texto.trimEnd(), 'Cuán grande es (Todos) él'); assert.equal(ac(L[0]), 'G@0 D@5 Em@9? C@26'); assert.equal(ac(L[1]), 'G@0 Dm7@4'); assert.deepEqual(L[2].compases, ['G', 'D', 'Em']); assert.equal(ac(L[3]), 'D/F#@0')
+  assert.equal(L[0].texto.trimEnd(), 'Cuán grande es (Todos) él'); assert.equal(ac(L[0]), 'G@0 D@5 Em@9 C@26'); assert.equal(ac(L[1]), 'G@0 Dm7@4'); assert.deepEqual(L[2].compases, ['G', 'D', 'Em']); assert.equal(ac(L[3]), 'D/F#@0')
   assert.ok(!/[\[\]]/.test(JSON.stringify(x.partes.map(p => [p.nombre, p.orig ? p.orig.filas.flat().map(f => f.t).join(' ') : '', ...p.lineas.map(l => [l.texto, l.orig.filas.flat().map(f => f.t).join(' ')].join(' '))].join(' '))).slice(1, -1)), 'ni en el resultado ni en lo que se muestra como pegado'); guardable(x)
+})
+prueba('entre corchetes, dentro de una palabra: lugar exacto, sin nada que revisar; encima o en un PDF, la misma palabra sí se revisa', () => {
+  assert.equal(ac(lineas(de('[Coro]\nsan[G]to es tu nom[Re/Fa#]bre'))[0]), 'G@3 D/F#@15'); assert.equal(lineas(de('[Coro]\nsan[G]to es tu nom[Re/Fa#]bre'))[0].texto, 'santo es tu nombre')
+  assert.ok(/G@\d+\?/.test(ac(lineas(de('CORO\n   G             D\nsanto es tu nombre hoy'))[0])), 'encima: por revisar')
+  assert.ok(/\?/.test(ac(lineas(de('[Coro]\nsan[G][D]to'))[0])), 'dos en el mismo punto de una palabra: hay que separarlos, se revisa'); assert.equal(ac(lineas(de('[Coro]\n[(G)]santo'))[0]), 'G@0?')
 })
 prueba('nombres de parte: en español, en inglés, con número, entre corchetes y con dos puntos', () => {
   const pares = [['Verso', 'VERSO'], ['VERSO 1', 'VERSO 1'], ['[Verse 2]', 'VERSO 2'], ['Estrofa 3:', 'ESTROFA 3'], ['Pre coro', 'PRE CORO'], ['Pre-Chorus:', 'PRE CORO'], ['Coro', 'CORO'], ['[CHORUS]', 'CORO'], ['Estribillo', 'ESTRIBILLO'], ['Puente 1', 'PUENTE 1'], ['Bridge', 'PUENTE'], ['Transición', 'TRANSICIÓN'], ['Intro', 'INTRO'], ['Interlude', 'INTERLUDIO'], ['Interludio 2', 'INTERLUDIO 2'], ['Final', 'FINAL'], ['Outro', 'FINAL'], ['Ending', 'FINAL'], ['(Coro)', 'CORO'], ['— CORO —', 'CORO'], ['CORO 🎵', 'CORO'], ['1er Verso', 'VERSO 1'], ['Verse II', 'VERSO 2']]

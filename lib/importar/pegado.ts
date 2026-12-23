@@ -95,7 +95,7 @@ const tieneCorchetes = (t: string): boolean => { let m: RegExpExecArray | null; 
 /** La persona nunca ve corchetes: «[Todos]» queda como «(Todos)». */
 const sinCajas = (t: string) => t.replace(/\[([^\[\]]*)\]/g, '($1)')
 const ES_LETRA = /[A-Za-zÀ-ÿ\u0100-\u024F]/
-/** «[G]Cuán [D]grande» → la letra limpia y cada acorde en su lugar. Dentro de una palabra queda por revisar, como en un PDF. */
+/** «[G]Cuán [D]grande» → la letra limpia y cada acorde en su lugar EXACTO, también dentro de una palabra («san[G]to»): no hay nada que revisar. Siguen por revisar dos casos en que el resultado no es igual a lo pegado: dos acordes en el mismo punto (hay que separarlos) y uno entre paréntesis. */
 export function quitarCorchetes(t: string): { texto: string; acordes: NonNullable<Pegado['fijos']> } {
   let texto = '', q = 0; const acordes: NonNullable<Pegado['fijos']> = []; let m: RegExpExecArray | null; const re = new RegExp(CORCHETE.source, 'g')
   const sumar = (s: string) => { for (const c of s) { if (c === ' ' && (texto === '' || texto.endsWith(' ')) && !acordes.some(a => a.at === texto.length - 1 || (texto === '' && a.at === 0))) continue; texto += c } }
@@ -104,10 +104,10 @@ export function quitarCorchetes(t: string): { texto: string; acordes: NonNullabl
     sumar(sinCajas(t.slice(q, m.index))); q = m.index + m[0].length
     const sigue = /^ (?=[^\s\[])/.test(t.slice(q)); if (sigue && (texto === '' || texto.endsWith(' '))) q++        // «[G] Santo»: el acorde es de la palabra que sigue
     as.forEach(({ a: a0, o }, k) => {
-      const a = a0.replace(/^\((.*)\)$/, '$1'), dentro = ES_LETRA.test(texto[texto.length - 1] ?? '') && ES_LETRA.test(t[q] ?? '')
+      const a = a0.replace(/^\((.*)\)$/, '$1')
       const previo = acordes[acordes.length - 1]; let junto = false
       if (previo && previo.at >= texto.length) { junto = ES_LETRA.test(texto[texto.length - 1] ?? '') && ES_LETRA.test(t[q] ?? ''); texto += '  ' }
-      acordes.push({ a, o, at: texto.length, dudoso: dentro || junto || a !== a0 || (k > 0 && as.length > 1) })
+      acordes.push({ a, o, at: texto.length, dudoso: junto || a !== a0 || (k > 0 && as.length > 1) })
     })
   }
   sumar(sinCajas(t.slice(q))); return { texto: texto.replace(/\s+$/, m => (acordes.some(a => a.at > texto.length - m.length) ? m : '')), acordes }

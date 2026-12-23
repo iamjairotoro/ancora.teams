@@ -28,12 +28,12 @@
  },
  {
   "archivo": "lib/importar/pegado.ts",
-  "buscar": "dudoso: dentro || junto",
-  "reemplazar": "dudoso: junto",
+  "buscar": "dudoso: junto || a !== a0",
+  "reemplazar": "dudoso: a !== a0",
   "pruebas": [
    "tests/portal/pegar-cancion.test.js"
   ],
-  "nota": "pegar: corchete dentro de palabra sin aviso"
+  "nota": "pegar: dos corchetes juntos dentro de una palabra sin aviso"
  },
  {
   "archivo": "lib/importar/pegado.ts",
