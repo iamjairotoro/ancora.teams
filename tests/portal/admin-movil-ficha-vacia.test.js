@@ -44,7 +44,7 @@ correr(async () => {
 
   await prueba('ficha: el estado vacío del teléfono sale cuando no hay hoja con acordes ni letra y la ruta ya respondió; «Agregar letra» = la acción de siempre (abrir la edición) y «Subir archivos» = la pantalla de Adjuntos (la misma del botón «Adjuntos»)', () => {
     const p = leer('components/canciones/CancionesPanel.tsx')
-    assert.match(p, /telefono && !\(selectedSong\.letra\|\|''\)\.trim\(\) \? \(\s*<FichaVacia puedeEditar=\{!!isAdmin\} onAgregarLetra=\{\(\)=>setEditing\(\{\.\.\.selectedSong\}\)\} onSubirArchivos=\{\(\)=>setAttachmentsFor\(selectedSong\)\} \/>/)
+    assert.match(p, /telefono && !\(selectedSong\.letra\|\|''\)\.trim\(\) \? \(\s*<FichaVacia puedeEditar=\{!!isAdmin\} onAgregarLetra=\{\(\)=>editar\(selectedSong\)\} onSubirArchivos=\{\(\)=>setAttachmentsFor\(selectedSong\)\} \/>/)
     assert.ok(p.includes('isAdmin={isAdmin} onAddLyrics={()=>editar(selectedSong)}'), 'LyricSheet: «Agregar letra» abre la edición (en escritorio con administración, el editor nuevo; si no, la de siempre)'); assert.ok(p.includes('onClick={()=>setAttachmentsFor(selectedSong)}'), 'el botón «Adjuntos» sigue abriendo la misma pantalla')
     assert.ok(p.includes("import FichaVacia from './FichaVacia'") && p.includes("import FichaBorrador from './FichaBorrador'")) })
 
@@ -53,7 +53,7 @@ correr(async () => {
     for (const k of ['.anc-fichaBorr{', '.anc-fichaBorr__publicar{', '.anc-fichaBorr__error{', '.anc-fichaVacia{', '.anc-fichaVacia__letra{', '.anc-fichaVacia__archivos{', '.anc-panel:has(> .anc-fichaVacia)']) { const i = m.indexOf(k); assert.ok(i > ini && i < fin, `${k} dentro de la consulta de teléfono`) }
     const nuevo = m.slice(m.indexOf('Borrador y estado vacío de la ficha (paso 3')); assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(nuevo), 'sin colores sueltos'); assert.ok(/var\(--anc-campo-foco\)/.test(nuevo) && /var\(--anc-on-accent\)/.test(nuevo))
     assert.match(m, /\.anc-fichaBorr__publicar\{[^}]*min-height:max\(44px, calc\(38px \* var\(--esc, 1\)\)\)/); assert.match(m, /\.anc-fichaVacia__letra\{[^}]*min-height:max\(44px, calc\(52px \* var\(--esc, 1\)\)\)/); assert.match(m, /\.anc-fichaVacia__archivos\{[^}]*min-height:max\(44px, calc\(48px \* var\(--esc, 1\)\)\)/)
-    assert.match(m, /\.anc-fichaCab__editar\{[^}]*border-radius:999px; background:var\(--anc-sunk\)/); assert.match(m, /\.anc-fichaCab__der \.anc-rowMore\{[^}]*border-radius:50%; background:var\(--anc-sunk\)/)
+    assert.match(m, /\.anc-fichaCaps\{[^}]*border-radius:999px; background:var\(--anc-sunk\)/)
     assert.ok(!/anc-ficha(Borr|Vacia)/.test(leer('app/songs.css')), 'el CSS general no los conoce') })
 
   await prueba('lo que no cambia: LyricSheet, HojaAcordes y FichaConAcordes siguen como en el paso 2 (y por tanto la lectura del músico)', () => {

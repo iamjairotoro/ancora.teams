@@ -1,5 +1,5 @@
-// Admin móvil, paso 2: la cabecera de la ficha de la canción del administrador en teléfono («‹ Canciones», «✎ Editar», portada, título, artista y pastillas), según los tableros «Canción · Móvil · Detalle» y «Ficha admin · Borrador y estado vacío» (los medidas del segundo mandan: portada de 76, título 22/800, pastillas debajo), SIN «Agregar a servicio»,
-// «Transponer» ni «Usada N veces» (no son funciones que existan). Datos inventados; sin red. Correr: `node tests/portal/admin-movil-ficha-cabecera.test.js`
+// La cabecera de la ficha de la canción del administrador en teléfono (maqueta «La mezcla»): «‹ Canciones» y la cápsula (Adjuntos, Aa Lectura, ⋯ Más), el título, UNA línea de datos que se toca y un solo «Editar» flotante. SIN «Agregar a servicio», «Transponer» ni «Usada N veces» (no existen).
+// Datos inventados; sin red. Correr: `node tests/portal/admin-movil-ficha-cabecera.test.js`
 const { assert, prueba, terminar, correr, RAIZ } = require('./_banco')
 const Module = require('module'), path = require('path'), fs = require('fs'), cp = require('child_process'), ts = require(path.join(RAIZ, 'node_modules/typescript'))
 Module._extensions['.tsx'] = (mod, file) => mod._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: 'commonjs', target: 'es2022', esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX } }).outputText, file)
@@ -11,62 +11,41 @@ const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8')
 const Cabecera = require(path.join(RAIZ, 'components/canciones/FichaCabeceraMovil.tsx')).default
 const T = require(path.join(RAIZ, 'lib/textos/cancionesAdmin.ts')).TEXTOS_CANCIONES_ADMIN
 const CANCION = { id: 's1', nombre: 'Canción de prueba', artista: 'Grupo inventado', tono_original: 'G', bpm: 72, compas: '4/4' }
-const ver = (c, hijos) => R(h(Cabecera, { cancion: c, onVolver() {}, onEditar() {} }, hijos))
+const D = require(path.join(RAIZ, 'lib/textos/datosCancion.ts'))
+const nada = () => {}, ver = (c, o = {}) => R(h(Cabecera, { cancion: c, onVolver: nada, onDatos: nada, onAdjuntos: nada, onLectura: nada, onMas: nada, ...o }))
 
 correr(async () => {
-  await prueba('cabecera: «‹ Canciones» y «✎ Editar» como botones de verdad, con los iconos ocultos para los lectores de pantalla', () => {
-    const m = ver(CANCION)
-    assert.match(m, /<button type="button" class="anc-fichaCab__volver"><svg[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>Canciones<\/button>/)
-    assert.match(m, /<button type="button" class="anc-fichaCab__editar"><svg[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>Editar<\/button>/)
-    assert.equal(T.fichaVolver, 'Canciones'); assert.equal(T.fichaEditar, 'Editar'); assert.equal(T.fichaSeccionLetra, 'Letra y acordes') })
-
-  await prueba('bloque de título: el título es el h1 (uno solo), el artista, y las pastillas «Tono G», «72 bpm» y «4/4» en ese orden', () => {
-    const m = ver(CANCION)
-    assert.equal((m.match(/<h1/g) || []).length, 1); assert.ok(m.includes('<h1 class="anc-fichaTit__titulo">Canción de prueba</h1>') && m.includes('<p class="anc-fichaTit__artista">Grupo inventado</p>'))
-    assert.ok(m.includes('<ul class="anc-fichaTit__pastillas"><li>Tono G</li><li>72 bpm</li><li>4/4</li></ul>')); assert.equal(T.fichaTono('Dm'), 'Tono Dm'); assert.equal(T.fichaBpm(68.5), '68.5 bpm') })
-
-  await prueba('lo que la canción no tiene no se muestra: sin artista, sin tono, sin bpm y sin compás no hay párrafo ni pastillas vacías', () => {
-    const m = ver({ id: 's2', nombre: 'Solo título' })
-    assert.ok(m.includes('Solo título') && !m.includes('anc-fichaTit__artista') && !m.includes('anc-fichaTit__pastillas') && !m.includes('<li>'))
-    const parcial = ver({ id: 's3', nombre: 'Con tono', tono_original: 'A' }); assert.ok(parcial.includes('<li>Tono A</li>') && !parcial.includes('bpm') && (parcial.match(/<li>/g) || []).length === 1) })
-
-  await prueba('portada: con carátula, la imagen (alt vacío: es decoración); sin ella, un cuadro neutro con la nota musical oculta; nunca se inventa una imagen', () => {
-    const con = ver({ ...CANCION, caratula_url: 'https://ejemplo.test/portada.jpg' }); assert.ok(con.includes('<img class="anc-fichaTit__portada" src="https://ejemplo.test/portada.jpg" alt=""/>') && !con.includes('portada--vacia'))
-    const sin = ver(CANCION); assert.ok(sin.includes('anc-fichaTit__portada--vacia') && sin.includes('aria-hidden="true"') && !sin.includes('<img')) })
-
-  await prueba('el menú «⋯» llega como hijo, dentro del grupo de la derecha junto a «Editar»; sin hijo, no hay nada más', () => {
-    const m = ver(CANCION, h('i', { id: 'menu-prueba' }, 'x'))
-    assert.match(m, /<div class="anc-fichaCab__der"><button type="button" class="anc-fichaCab__editar">[\s\S]*?Editar<\/button><i id="menu-prueba">x<\/i><\/div>/)
-    assert.equal((m.match(/menu-prueba/g) || []).length, 1, 'el menú se dibuja una sola vez'); assert.ok(!ver(CANCION).includes('<i ')) })
-
-  await prueba('solo dibuja y reenvía: sin fetch, sin supabase ni almacenamiento; «volver» y «Editar» son los manejadores que recibe', () => {
-    const c = leer('components/canciones/FichaCabeceraMovil.tsx'); assert.ok(!/fetch\(|supabase|localStorage|sessionStorage/.test(c.replace(/\/\/.*$/gm, '')))
-    assert.match(c, /className="anc-fichaCab__volver" onClick=\{onVolver\}/); assert.match(c, /className="anc-fichaCab__editar" onClick=\{onEditar\}/) })
-
-  await prueba('ficha: en teléfono usa la cabecera nueva con las MISMAS acciones (volver a la lista, abrir «Editar»); en escritorio, la cabecera de siempre; el botón «⋯» (paso 5: en teléfono abre la hoja de abajo) y el menú flotante de escritorio', () => {
+  await prueba('arriba: «‹ Canciones» y la cápsula con Adjuntos, Lectura y Más, en ese orden, cada uno con su nombre y los íconos ocultos para los lectores de pantalla', () => {
+    const m = ver(CANCION); assert.match(m, /<button type="button" class="anc-fichaCab__volver"><svg[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>Canciones<\/button>/)
+    const caps = m.slice(m.indexOf('<div class="anc-fichaCaps" role="group" aria-label="Acciones de la canción">'), m.indexOf('data-ficha="titulo"'))
+    assert.deepEqual([...caps.matchAll(/<button type="button" aria-label="([^"]+)"/g)].map(x => x[1]), ['Adjuntos', 'Lectura', 'Más acciones de la canción']); assert.equal((caps.match(/<svg/g) || []).length, (caps.match(/<svg[^>]*aria-hidden="true"/g) || []).length)
+    assert.ok(!m.includes('Editar</button>'), 'la cabecera ya no trae «Editar»: es el botón flotante') })
+  await prueba('los adjuntos que hay se cuentan en la cápsula y en su nombre; sin adjuntos no hay número', () => {
+    const m = ver(CANCION, { adjuntos: 2 }); assert.ok(m.includes('aria-label="Adjuntos · 2"') && m.includes('<span class="anc-fichaCaps__n" aria-hidden="true">2</span>')); assert.ok(!ver(CANCION).includes('anc-fichaCaps__n')); assert.ok(ver(CANCION, { adjuntos: 120 }).includes('>99+<')) })
+  await prueba('título (un solo h1) y UNA línea «artista, tono, bpm, compás» que es un botón de fila completa; lo que falta no se muestra; sin nada invita a agregarlos', () => {
+    const m = ver(CANCION); assert.equal((m.match(/<h1/g) || []).length, 1); assert.ok(m.includes('<h1 class="anc-fichaTit__titulo">Canción de prueba</h1>')); assert.equal((m.match(/anc-fichaTit__datos/g) || []).length, 1)
+    assert.match(m, /<button type="button" class="anc-fichaTit__datos" aria-haspopup="dialog" aria-label="Editar datos: Grupo inventado, tono G, 72 bpm, 4\/4"><span>Grupo inventado, tono G, 72 bpm, 4\/4<\/span><svg/)
+    assert.equal(D.lineaDeDatos({ tono_original: 'A' }), 'tono A'); assert.equal(D.lineaDeDatos({ artista: '  ', bpm: 68.5, compas: '6/8' }), '68.5 bpm, 6/8'); assert.equal(D.lineaDeDatos({}), '')
+    assert.ok(ver({ id: 's2', nombre: 'Solo título' }).includes('<span>Agregar artista, tono y bpm</span>')) })
+  await prueba('quien no administra: la línea es texto (no un botón) y la cápsula no trae «Más»; sin datos no hay línea', () => {
+    const o = { onDatos: undefined, onMas: undefined }, m = ver(CANCION, o); assert.ok(m.includes('<p class="anc-fichaTit__datos"><span>') && !m.includes('Más acciones') && m.includes('aria-label="Adjuntos"')); assert.ok(!ver({ id: 's2', nombre: 'Solo título' }, o).includes('anc-fichaTit__datos')) })
+  await prueba('solo dibuja y reenvía: sin fetch, sin supabase ni almacenamiento', () => {
+    const c = leer('components/canciones/FichaCabeceraMovil.tsx'); assert.ok(!/fetch\(|supabase|localStorage|sessionStorage/.test(c.replace(/\/\/.*$/gm, ''))); for (const k of ['onVolver', 'onAdjuntos', 'onLectura', 'onMas', 'onDatos']) assert.ok(c.includes(`onClick={${k}}`), k) })
+  await prueba('la ficha en teléfono: cada parte de la cápsula hace lo de siempre, la barra de botones queda solo en escritorio y hay UN solo «Editar», que abre el editor de acordes y letra', () => {
     const p = leer('components/canciones/CancionesPanel.tsx')
-    assert.match(p, /\{telefono \? \(\s*<FichaCabeceraMovil cancion=\{selectedSong\} onVolver=\{\(\)=>setView\('list'\)\} onEditar=\{\(\)=>setEditing\(\{\.\.\.selectedSong\}\)\} actualizando=\{ficha\.actualizando\}>\s*\{botonMas\}\s*<\/FichaCabeceraMovil>\s*\) : \(\s*<div style=\{\{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14\}\}>\s*<button className="anc-btn anc-btn--quiet" onClick=\{\(\)=>setView\('list'\)\}>← Canciones<\/button>\s*\{menuDetalle\}\s*<\/div>\s*\)\}/)
-    assert.equal((p.match(/const menuDetalle = /g) || []).length, 1, 'un solo menú «⋯»'); assert.ok(p.includes('const menuDetalle = selectedSong && ('), 'el menú existe en teléfono y en escritorio (sin condición de pantalla)'); assert.equal((p.match(/<MenuFlotante titulo=\{`Acciones para \$\{selectedSong\.nombre\}`\}/g) || []).length, 1)
-    assert.ok(p.includes("import FichaCabeceraMovil from './FichaCabeceraMovil'")) })
-
-  await prueba('barra de botones: «Editar» sale de ella SOLO en teléfono (ya está en la cabecera); Tipografía, «Editar con acordes» y Adjuntos siguen donde estaban', () => {
+    assert.match(p, /\{telefono \? \(\s*<FichaCabeceraMovil cancion=\{selectedSong\} onVolver=\{\(\)=>setView\('list'\)\}[^\n]*\n\s*onDatos=\{isAdmin \? \(\)=>setDatosHoja\(true\) : undefined\} onAdjuntos=\{\(\)=>setAttachmentsFor\(selectedSong\)\} onLectura=\{\(\)=>setShowPrefs\(true\)\} onMas=\{isAdmin \? \(\)=>setShowDetailMenu\(true\) : undefined\} \/>\s*\) : \(\s*<div style=/)
+    assert.match(p, /\{!telefono && <div style=\{\{display:'flex',gap:8,marginBottom:16,flexWrap:'wrap'\}\}>[\s\S]*?<b>Aa<\/b>&nbsp;Tipografía[\s\S]*?\{editar\(selectedSong\)\}\}>Editar<\/button>[\s\S]*?TEXTOS_ADJUNTOS\.boton\}\s*<\/button>\s*<\/div>\}/)
+    assert.equal((p.match(/className="anc-fichaEditar"/g) || []).length, 1); assert.match(p, /\{telefono && isAdmin && ficha\.listo && \(!!ficha\.hojaFicha\?\.hoja \|\| !!\(selectedSong\.letra\|\|''\)\.trim\(\)\) && \(\s*<button type="button" className="anc-fichaEditar" onClick=\{\(\)=>editar\(selectedSong\)\}>/)
+    assert.equal((p.match(/const menuDetalle = /g) || []).length, 1); assert.ok(p.includes("<div className={`anc-panel${telefono ? ' anc-fichaHoja' : ''}`} style={{marginBottom:16}}>")) })
+  await prueba('el formulario viejo no se abre en el teléfono: ni desde «Editar», ni la lista, ni «Agregar letra», ni «Nueva canción»; y aunque quede abierto al girar, no se dibuja', () => {
     const p = leer('components/canciones/CancionesPanel.tsx')
-    assert.match(p, /\{!telefono && <button className="anc-btn anc-btn--quiet" onClick=\{\(\)=>\{editar\(selectedSong\)\}\}>Editar<\/button>\}\n/); assert.ok(!/<\/button>\}\s+\{\/\*/.test(p), 'sin comentarios JSX en la misma línea (crearían nodos de texto y cambiarían el HTML del escritorio)')
-    assert.ok(p.includes('<b>Aa</b>&nbsp;Tipografía') && p.includes('{TEXTOS_EDITOR.entrada}') && p.includes('TEXTOS_ADJUNTOS.botonConConteo(attachmentsCount)')) })
-
-  await prueba('«Letra y acordes»: el título de la sección aparece solo en teléfono y solo si hay hoja con acordes o letra; la hoja no repite el título (se oculta por CSS) y LyricSheet y HojaAcordes no cambian', () => {
-    const p = leer('components/canciones/CancionesPanel.tsx')
-    assert.match(p, /\{telefono && \(!!ficha\.hojaFicha\?\.hoja \|\| !!\(selectedSong\.letra\|\|''\)\.trim\(\)\) && <h2 className="anc-fichaSeccion">\{TEXTOS_CANCIONES_ADMIN\.fichaSeccionLetra\}<\/h2>\}/)
-    assert.ok(p.includes("<div className={`anc-panel${telefono ? ' anc-fichaHoja' : ''}`} style={{marginBottom:16}}>"))
-    let hayRango = cp.spawnSync('git', ['cat-file', '-e', 'cf09fde^{commit}'], { cwd: RAIZ }).status === 0
-    if (hayRango) for (const f of ['components/canciones/LyricSheet.tsx', 'components/canciones/HojaAcordes.tsx', 'components/canciones/FichaConAcordes.tsx']) assert.equal(cp.spawnSync('git', ['diff', '--quiet', 'cf09fde', '--', f], { cwd: RAIZ }).status, 0, f + ' queda igual que en el paso 1') })
-
-  await prueba('estilos: las reglas de la cabecera y del título viven DENTRO de la consulta de teléfono (el escritorio no cambia), con zona táctil de 44 y tokens --anc-*; el CSS general no las conoce', () => {
+    assert.ok(p.includes("else if (telefono) { if (isAdmin) abrirEditorAcordes(c) } else setEditing({ ...c }) }")); assert.ok(p.includes('{editing && !telefono && (')); assert.ok(p.includes('if (telefono) setNuevaAbierta(true)'))
+    assert.equal((p.match(/setEditing\(\{ ?\.\.\.(selectedSong|song|s|c) ?\}\)/g) || []).length, 1, 'el único camino al formulario pasa por `editar`') })
+  await prueba('estilos: todo dentro de la consulta de teléfono, zona táctil de 44, solo tokens, y «Editar» sobre la barra de abajo sin tapar la última línea; el CSS general no los conoce', () => {
     const m = leer('app/songs-movil.css'), fin = m.lastIndexOf('}'), ini = m.indexOf('@media (max-width:768px){')
-    for (const k of ['.anc-fichaCab{', '.anc-fichaCab__volver', '.anc-fichaCab__editar{', '.anc-fichaTit{', '.anc-fichaTit__portada{', '.anc-fichaTit__titulo{', '.anc-fichaTit__pastillas li{', '.anc-fichaHoja .anc-sTitle{ display:none; }', '.anc-fichaSeccion{']) { const i = m.indexOf(k); assert.ok(i > ini && i < fin, `${k} dentro de la consulta de teléfono`) }
-    assert.match(m, /\.anc-fichaCab__volver, \.anc \.anc-fichaCab__editar\{[^}]*min-height:max\(44px, calc\(46px \* var\(--esc, 1\)\)\)/); assert.match(m, /\.anc-fichaTit__titulo\{[^}]*font-size:calc\(22px \* var\(--esc, 1\)\); font-weight:800/)
-    assert.match(m, /\.anc-fichaTit__portada\{[^}]*width:calc\(76px \* var\(--esc, 1\)\); height:calc\(76px \* var\(--esc, 1\)\); border-radius:calc\(18px \* var\(--esc, 1\)\)/)
-    const ficha = m.slice(m.indexOf('Ficha de la canción del administrador (paso 2')); assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(ficha), 'solo tokens, sin colores sueltos'); assert.ok(!/anc-ficha(Cab|Tit|Hoja|Seccion)/.test(leer('app/songs.css'))) })
+    for (const k of ['.anc-fichaCab{', '.anc-fichaCab__volver{', '.anc-fichaCaps{', '.anc-fichaTit__titulo{', '.anc-fichaTit__datos{', '.anc-fichaEditar{', '.anc-fichaHoja .anc-sTitle{ display:none; }']) { const i = m.indexOf(k); assert.ok(i > ini && i < fin, `${k} dentro de la consulta de teléfono`) }
+    assert.match(m, /\.anc-fichaCab__volver\{[^}]*min-height:max\(44px/); assert.match(m, /\.anc-fichaCaps button\{[^}]*width:48px; height:44px/); assert.match(m, /\.anc-fichaTit__datos\{[^}]*width:100%; min-height:44px/); assert.match(m, /\.anc-fichaEditar\{[^}]*position:fixed; z-index:var\(--z-captura-menu\)[^}]*bottom:calc\(var\(--portal-nav-total, 84px\) \+ 14px\)[^}]*height:50px/); assert.match(m, /\.anc-panel\.anc-fichaHoja\{ margin-bottom:84px !important; \}/)
+    const ficha = m.slice(m.indexOf('Ficha de la canción del administrador (paso 2')); assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(ficha), 'solo tokens'); assert.ok(!/anc-ficha(Cab|Caps|Tit|Hoja|Editar)/.test(leer('app/songs.css'))) })
 
   await prueba('sin lo que no existe: ni «Agregar a servicio», ni «Transponer», ni «Usada … veces» en la ficha (están anotados como ideas futuras en PENDIENTES)', () => {
     const todo = leer('components/canciones/FichaCabeceraMovil.tsx') + leer('components/canciones/CancionesPanel.tsx') + leer('lib/textos/cancionesAdmin.ts')

@@ -67,10 +67,10 @@ correr(async () => {
 
   await prueba('CancionesPanel: UNA delegación mínima; solo en escritorio con administración; el teléfono y los demás roles siguen igual', () => {
     const p = leer('components/canciones/CancionesPanel.tsx')
-    assert.ok(p.includes("const enEditor = !telefono && !!isAdmin && !!editorEsc") && p.includes("if (!telefono && isAdmin) setEditorEsc({ id: c.id, recienCreada: false }); else setEditing({ ...c })"))
+    assert.ok(p.includes("const enEditor = !telefono && !!isAdmin && !!editorEsc") && p.includes("if (!telefono && isAdmin) setEditorEsc({ id: c.id, recienCreada: false }); else if (telefono) { if (isAdmin) abrirEditorAcordes(c) } else setEditing({ ...c }) }"))
     assert.ok(p.includes("else if (isAdmin) void crearBorradorEscritorio(); else setEditing(newEmpty())"), '«Nueva canción»: teléfono → su flujo; escritorio con admin → borrador; resto → formulario de siempre')
-    assert.ok(p.includes('onEditar={()=>{setEditing({...song});setShowDetailMenu(false)}}'), 'la hoja del teléfono no cambia')
-    if (cp.spawnSync('git', ['cat-file', '-e', 'main:components/canciones/CancionesPanel.tsx'], { cwd: RAIZ }).status === 0) { const m = cp.spawnSync('git', ['show', 'main:components/canciones/CancionesPanel.tsx'], { cwd: RAIZ, encoding: 'utf8' }).stdout; const d = p.split('\n').length - m.split('\n').length; assert.ok(d >= 0 && d < 30, 'el cambio en el panel es pequeño: ' + d + ' líneas') } })
+    assert.ok(!p.includes('onEditar={'), 'la hoja «⋯» del teléfono ya no trae «Editar»: hay un solo «Editar»')
+    if (cp.spawnSync('git', ['cat-file', '-e', 'main:components/canciones/CancionesPanel.tsx'], { cwd: RAIZ }).status === 0) { const m = cp.spawnSync('git', ['show', 'main:components/canciones/CancionesPanel.tsx'], { cwd: RAIZ, encoding: 'utf8' }).stdout; const d = p.split('\n').length - m.split('\n').length; assert.ok(d > -30 && d < 40, 'el cambio en el panel es pequeño: ' + d + ' líneas') } })
   await prueba('CSS: todo dentro de @media (min-width:769px); solo tokens (sin colores sueltos), sin opacity para apagar y con reduced-motion; tamaños en rem', () => {
     assert.ok(css.replace(/\/\*[\s\S]*?\*\//g, '').trim().startsWith('@media (min-width:769px){')); const c = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/rgba\(0,0,0,\.42\)/, '')
     assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(c), 'sin hex'); assert.ok(!/rgb\(|hsl\(/.test(c)); assert.ok(!/opacity\s*:\s*0?\.\d/.test(c.replace(/opacity:\s*0\s*[;}]/g, '').replace(/from\{[^}]*\}/g, '')), 'sin opacity de apagado')

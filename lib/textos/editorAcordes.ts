@@ -73,7 +73,6 @@ export const TEXTOS_EDITOR = {
   borrarSeccion: 'Borrar sección',
   cerrar: 'Cerrar',
   seccionBorrada: (nombre: string, acordes: number, lineas: number) => [`Se borró la sección ${nombre ? `«${nombre}»` : 'sin nombre'}`, acordes ? (acordes === 1 ? 'Se quitó 1 acorde' : `Se quitaron ${acordes} acordes`) : '', lineas ? (lineas === 1 ? 'Se quitó 1 línea de acordes' : `Se quitaron ${lineas} líneas de acordes`) : ''].filter(Boolean).join(' · '),
-  entrada: 'Editar con acordes',
   sinLetra: 'Primero escribe la letra en el modo Texto.',
   avisoAcordesAntiguos: 'Esta canción tiene acordes guardados que no coinciden con la letra. Se muestran sin acordes y los anteriores se conservan como respaldo.',
   avisoSinConvertir: 'Esta canción tiene acordes que no se pudieron leer. Se muestra sin acordes y los anteriores se conservan como respaldo.',

@@ -16,7 +16,7 @@ const ESPERANDO: DatosFicha = { cancion: null, hojaFicha: null, listo: false }
 type Respuesta = { cancion?: unknown; hojaFicha?: HojaFicha | null }
 const deRespuesta = (j: Respuesta, actualizando = false): DatosFicha => ({ cancion: j.cancion ?? null, hojaFicha: j.hojaFicha ?? null, listo: true, actualizando })
 
-export function useFichaAcordes(songId: string | null, activa: boolean): DatosFicha {
+export function useFichaAcordes(songId: string | null, activa: boolean, version = 0): DatosFicha {
   const [datos, setDatos] = useState<{ id: string; d: DatosFicha } | null>(null)
   const telefono = useTelefonoYa(), claveDe = useClaveDeMemoria(), clave = telefono && songId ? claveDe(`ficha-${recursoCancion(songId)}`) : null
   useEffect(() => {
@@ -28,7 +28,7 @@ export function useFichaAcordes(songId: string | null, activa: boolean): DatosFi
       if (vivo) setDatos({ id: songId, d: r.tipo === 'ok' ? deRespuesta(r.datos) : r.tipo === 'fallo' && recordada ? deRespuesta(recordada) : VACIO })
     })
     return () => { vivo = false }
-  }, [songId, activa, clave])
+  }, [songId, activa, clave, version])      // `version` sube al guardar: la ficha abierta se vuelve a leer
   if (!activa || !songId) return VACIO
   if (datos?.id === songId) return datos.d         // una respuesta de otra canción nunca se pinta en esta
   const recordada = leerCache<Respuesta>(clave)

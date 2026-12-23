@@ -59,7 +59,7 @@ async function intento(ancho, tema) {
     ok(fichaTxt.includes('arreglo de 8 entradas') && fichaTxt.includes('formato antiguo') && fichaTxt.includes('verás un resumen'), `${et}: la ficha avisa «${fichaTxt.slice(0, 70)}…»`)
     ok(await ev(`document.querySelector('.anc-aviso-arreglo').getBoundingClientRect().right<=innerWidth`), `${et}: el aviso cabe en el ancho (sin desbordar)`)
     await foto('ficha-aviso')
-    await clic('Editar con acordes', boton('Editar con acordes'))
+    await clic('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`)
     await esperar(`document.querySelector('[role=dialog][aria-modal=true]')`, 'el editor'); await esperar(`document.fonts.status==='loaded'`, 'fuentes'); await sleep(300)
 
     // ── 1: cargar desde las secciones guardadas ──
@@ -122,7 +122,7 @@ async function intento2(ancho, tema) {
     paso = 'abrir /portal/t65'; await send('Page.navigate', { url: B + '/portal/t65' }); await sleep(600)
     paso = 'abrir /admin?tab=canciones'; await ev(`localStorage.clear();sessionStorage.clear();localStorage.setItem('__rol','admin')`); await send('Page.navigate', { url: B + '/admin?tab=canciones' })
     await clic('canción «Cuán grande es Él»', `[...document.querySelectorAll('*')].find(e=>e.childElementCount===0&&e.textContent.trim()==='Cuán grande es Él')`)
-    await clic('Editar con acordes', boton('Editar con acordes')); await esperar(`document.querySelector('[role=dialog][aria-modal=true]')`, 'el editor')
+    await clic('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`); await esperar(`document.querySelector('[role=dialog][aria-modal=true]')`, 'el editor')
     await clic('Cargar desde las secciones guardadas', boton('Cargar desde las secciones guardadas')); await esperar(`document.querySelectorAll('[role=dialog] [data-fin]').length>=7`, 'las líneas cargadas'); await sleep(250)
 
     // ── 3b: el servidor responde 409 de arreglo aunque la pantalla no lo previó ──
@@ -156,7 +156,7 @@ async function intento3(ancho, tema) {
     paso = 'abrir /portal/t65'; await send('Page.navigate', { url: B + '/portal/t65' }); await sleep(600)
     paso = 'abrir /admin?tab=canciones'; await ev(`localStorage.clear();sessionStorage.clear();localStorage.setItem('__rol','admin')`); await send('Page.navigate', { url: B + '/admin?tab=canciones' })
     await clic('canción «Cuán grande es Él»', `[...document.querySelectorAll('*')].find(e=>e.childElementCount===0&&e.textContent.trim()==='Cuán grande es Él')`)
-    await clic('Editar con acordes', boton('Editar con acordes')); await esperar(`document.querySelector('[role=dialog][aria-modal=true]')`, 'el editor')
+    await clic('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`); await esperar(`document.querySelector('[role=dialog][aria-modal=true]')`, 'el editor')
     await clic('Cargar desde las secciones guardadas', boton('Cargar desde las secciones guardadas')); await esperar(`document.querySelectorAll('[role=dialog] [data-fin]').length>=7`, 'las líneas cargadas'); await sleep(250)
 
     // ── 4: el respaldo no se pudo escribir (la migración 055 todavía no está) ──

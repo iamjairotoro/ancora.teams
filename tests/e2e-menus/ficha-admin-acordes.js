@@ -49,7 +49,7 @@ async function intento(ancho, tema) {
     await esperar(`document.querySelector('.anc-sheet')`, 'la ficha'); await esperar(`document.fonts.status==='loaded'`, 'fuentes'); await sleep(700)
   }
   const botones = () => ev(`JSON.stringify([...document.querySelectorAll('button')].map(b=>b.textContent.replace(/\\s+/g,' ').trim()).filter(t=>/^(Aa )?Tipografía$|^Editar$|^Editar con acordes$|^Adjuntos/.test(t)))`).then(JSON.parse)
-  const barraHtml = () => ev(`[...document.querySelectorAll('button')].find(b=>/Tipografía/.test(b.textContent)).parentElement.outerHTML`)
+  const barraHtml = () => ev(`(e=>e?e.outerHTML:'')(document.querySelector('.anc-fichaCaps')||([...document.querySelectorAll('button')].find(b=>/Tipografía/.test(b.textContent))||{}).parentElement)`)
   const panelHtml = () => ev(`document.querySelector('.anc-sheet').closest('.anc-panel').outerHTML`)
   const golden = (nombre, html) => {
     const f = `${R}golden/${nombre}__${ancho}.html`
@@ -65,7 +65,7 @@ async function intento(ancho, tema) {
     await abrirFicha('sinhoja')
     const sin = { panel: await panelHtml(), barra: await barraHtml(), botones: await botones() }
     ok(!(await ev(`!!document.querySelector('.anc-sheet [data-a]')`)) && /Esplendor|esplendor/.test(sin.panel), `${et}: sin hoja se ve la letra de siempre`)
-    ok(golden('panel-sin-acordes', sin.panel) && golden('barra-botones', sin.barra), BASELINE ? `${et}: copia de main guardada` : `${et}: el HTML del panel y de la barra de botones es IDÉNTICO al de main (comparado con la copia tomada de main)`)
+    ok(golden('panel-sin-acordes', sin.panel) && (telefono || golden('barra-botones', sin.barra)), BASELINE ? `${et}: copia de main guardada` : `${et}: el HTML del panel y de la barra de botones es IDÉNTICO al de main (comparado con la copia tomada de main)`)
     await foto('sin-hoja')
 
     // ── la ruta falla: también la letra de siempre ──
@@ -79,7 +79,7 @@ async function intento(ancho, tema) {
     ok(con.acordes.length >= 5 && con.acordes.slice(0, 4).join(' ') === 'G D C D' && con.compas && con.secciones === 3, `${et}: con hoja se ven los acordes (${con.acordes.slice(0, 6).join(' ')}), el interludio con solo acordes y 3 secciones`)
     ok(/Cuán grande/.test(con.h1) && !con.letraVieja, `${et}: el título es el de la canción y ya no se ve la hoja de letra`)
     const bs = await botones(); ok(JSON.stringify(bs) === JSON.stringify(sin.botones), `${et}: los botones son los mismos que sin hoja (${bs.join(' · ')})`)
-    ok(telefono ? bs.includes('Editar con acordes') : !bs.includes('Editar con acordes'), `${et}: «Editar con acordes» ${telefono ? 'está (teléfono)' : 'no está (escritorio), como siempre'}`)
+    ok(bs.filter(b => /^Editar/.test(b)).join() === 'Editar', `${et}: un solo «Editar» y ningún «Editar con acordes» (${bs.join(' · ')})`)
     ok(con.lecturas === 1, `${et}: UNA sola lectura de la ruta para la ficha (${con.lecturas}), compartida con el aviso del arreglo`); ok(con.notas === 0, `${et}: sin avisos cuando no hay nada que avisar`)
     ok(con.ancho <= ancho, `${et}: la pantalla no se desliza de lado (${con.ancho} ≤ ${ancho})`)
     await foto('con-hoja')

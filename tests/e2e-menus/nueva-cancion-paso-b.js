@@ -54,10 +54,10 @@ async function intento(ancho, tema) {
     await send('Emulation.setDeviceMetricsOverride', { width: ancho, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: tema }, { name: 'prefers-reduced-motion', value: 'reduce' }] })
     paso = 'abrir /portal/t65'; await send('Page.navigate', { url: B + '/portal/t65' }); await sleep(600)
     paso = 'abrir /admin?tab=canciones'; await ev(`localStorage.clear();sessionStorage.clear();localStorage.setItem('__rol','admin')`); await send('Page.navigate', { url: B + '/admin?tab=canciones' })
-    await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`, 'la lista de canciones'); await esperar(`document.fonts.status==='loaded'`, 'fuentes'); await sleep(300)
+    await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`, 'la lista de canciones'); await esperar(`document.fonts.status==='loaded'`, 'fuentes'); await sleep(300)
 
     // ═════ crear y escribir ═════
-    await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`); await esperar(V, 'la ventana «Nueva canción»'); await sleep(200)
+    await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`); await esperar(V, 'la ventana «Nueva canción»'); await sleep(200)
     await escribir(campo(V, 'Título'), 'ZZ Prueba editor'); await elegir(campo(V, 'Tonalidad original', 'select'), 'F'); await escribir(campo(V, 'BPM'), '72')
     await tocar('Crear y escribir la letra', btn(V, 'Crear y escribir')); await esperar(ED('ZZ Prueba editor'), 'el editor de la canción nueva'); await esperar(`${ED('ZZ Prueba editor')}.innerText.includes('Empieza por una parte')`, 'la tarjeta «Empieza por una parte»'); await sleep(300)
     const E = ED('ZZ Prueba editor')
@@ -105,7 +105,7 @@ async function intento(ancho, tema) {
 
     // ═════ «‹ Datos» de un borrador ═════
     await tocar('canción «ZZ Borrador de prueba»', `[...document.querySelectorAll('.anc-songRow')].find(r=>r.textContent.includes('ZZ Borrador de prueba'))`)
-    await tocar('Editar con acordes', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Editar con acordes')`); await esperar(`${ED('ZZ Borrador de prueba')}&&${ED('ZZ Borrador de prueba')}.innerText.includes('Empieza por una parte')`, 'el editor del borrador'); await sleep(300)
+    await tocar('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`); await esperar(`${ED('ZZ Borrador de prueba')}&&${ED('ZZ Borrador de prueba')}.innerText.includes('Empieza por una parte')`, 'el editor del borrador'); await sleep(300)
     const E2 = ED('ZZ Borrador de prueba')
     ok(await ev(`${E2}.querySelector('h2').nextElementSibling.textContent==='Tono D · 70 bpm · Editar datos'`), `${et}: un borrador sin letra abre el editor en su versión «nueva» (Tono D · 70 bpm)`)
     // con cambios sin guardar: pregunta

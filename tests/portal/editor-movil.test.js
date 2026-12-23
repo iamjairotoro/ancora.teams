@@ -36,9 +36,9 @@ correr(async () => {
   await prueba('el selector de tono ofrece «Sin tono» y los tonos de lib/tonos.ts (mayores y menores); los encabezados se insertan en la línea del cursor sin tocar los acordes de antes (la regla de posición de siempre)', () => {
     assert.ok(fuente.includes("import { TONOS } from '@/lib/tonos'") && fuente.includes('{TONOS.map(t => <option key={t} value={t}>{t}</option>)}') && fuente.includes('{T.sinTono}'))
     assert.ok(/insertarEncabezado\(doc, area\?\.selectionStart \?\? doc\.texto\.length, tipo\)/.test(fuente) && !/agregarSeccionInstrumental|aplicarEdicion/.test(fuente)) })
-  await prueba('la entrada «Editar con acordes» solo aparece en teléfono y para administración; el escritorio y la tableta quedan como estaban', () => {
+  await prueba('la entrada del editor («Editar») solo aparece en teléfono y para administración; el escritorio y la tableta quedan como estaban', () => {
     const p = leer('components/canciones/CancionesPanel.tsx')
-    assert.ok(p.includes('{telefono && isAdmin && <button className="anc-btn anc-btn--quiet" onClick={()=>abrirEditorAcordes(selectedSong)}>{TEXTOS_EDITOR.entrada}</button>}'), 'la entrada abre el editor con abrirEditorAcordes (una canción nueva sin letra lo abre en su versión «nueva»)')
+    assert.ok(p.includes('{telefono && isAdmin && ficha.listo && ') && p.includes('className="anc-fichaEditar" onClick={()=>editar(selectedSong)}') && p.includes('else if (telefono) { if (isAdmin) abrirEditorAcordes(c) }'), 'la entrada abre el editor con abrirEditorAcordes (una canción nueva sin letra lo abre en su versión «nueva»)')
     assert.equal((p.match(/setEditorAcordes\(/g) || []).length, 4, 'abrir (dentro de abrirEditorAcordes), cerrar (dentro de cerrarEditorAcordes), abrir tras «Crear y escribir la letra» y tras «Guardar y escribir la letra» (datos)'); assert.ok(p.includes('<EditorCancionMovil songId={editorAcordes.id}'))
     assert.ok(p.includes("const telefono = useTelefonoYa()")) })
 

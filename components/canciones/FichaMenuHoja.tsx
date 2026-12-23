@@ -1,16 +1,16 @@
 'use client'
-// El menú «⋯» de la ficha del administrador en teléfono, como hoja desde abajo (tablero «Ficha admin · Menú ⋯ como hoja»): la ✕ a la izquierda, el nombre de la canción al centro y tres filas: «Editar datos», «Archivar» y «Eliminar canción» (en rojo).
-// Solo dibuja y reenvía: cada fila llama a lo que recibe (la pantalla hace lo de siempre: abrir la edición, archivar, eliminar —que pregunta antes—). Escape, tocar el fondo y la ✕ la cierran; el foco entra en la ✕, Tab no sale de la hoja y al cerrar el foco vuelve al botón «⋯».
+// El menú «⋯» de la ficha del administrador en teléfono, como hoja desde abajo (tablero «Ficha admin · Menú ⋯ como hoja»): la ✕ a la izquierda, el nombre de la canción al centro y dos filas: «Archivar» y «Eliminar canción» (en rojo).
+// Solo dibuja y reenvía: cada fila llama a lo que recibe (la pantalla hace lo de siempre: archivar, eliminar —que pregunta antes—). Escape, tocar el fondo y la ✕ la cierran; el foco entra en la ✕, Tab no sale de la hoja y al cerrar el foco vuelve al botón «⋯».
 // El escritorio no la usa: conserva el menú flotante de siempre.
 import { useEffect, useRef } from 'react'
-import { Archive, Pencil, Trash2, X } from 'lucide-react'
+import { Archive, Trash2, X } from 'lucide-react'
 import { TEXTOS_CANCIONES_ADMIN as T } from '@/lib/textos/cancionesAdmin'
 import { atributosHoja } from '@/lib/usePresencia'
 import { usePresenciaActual } from '../Presente'
 import ui from './ficha-menu-hoja.module.css'
 import Presente from '@/components/Presente'
 
-export default function FichaMenuHoja({ nombre, onCerrar, onEditar, onArchivar, onEliminar }: { nombre: string; onCerrar: () => void; onEditar: () => void; onArchivar: () => void; onEliminar: () => void }) {
+export default function FichaMenuHoja({ nombre, onCerrar, onArchivar, onEliminar }: { nombre: string; onCerrar: () => void; onArchivar: () => void; onEliminar: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const p = usePresenciaActual(), abierta = p ? !p.saliendo : true      // dentro de <Presente>: sube y baja animada en teléfono (M3)
   useEffect(() => {
@@ -35,7 +35,6 @@ export default function FichaMenuHoja({ nombre, onCerrar, onEditar, onArchivar, 
           <button type="button" className={ui.cerrar} onClick={onCerrar} aria-label={T.fichaMenuCerrar}><X size={18} aria-hidden="true" /></button>
           <h2 className={ui.titulo}>{nombre}</h2>
         </div>
-        <button type="button" className={ui.fila} onClick={onEditar}><span className={ui.icono} aria-hidden="true"><Pencil size={20} /></span>{T.fichaMenuEditar}</button>
         <button type="button" className={ui.fila} onClick={onArchivar}><span className={ui.icono} aria-hidden="true"><Archive size={20} /></span>{T.fichaMenuArchivar}</button>
         <button type="button" className={`${ui.fila} ${ui.peligro}`} onClick={onEliminar}><span className={ui.icono} aria-hidden="true"><Trash2 size={20} /></span>{T.fichaMenuEliminar}</button>
       </div>

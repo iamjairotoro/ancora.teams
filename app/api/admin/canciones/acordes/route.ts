@@ -5,7 +5,7 @@ import { MSG } from '@/lib/textos/mensajes'
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { createAdminSupabase } from '@/lib/supabase/admin'
-import { requireOrgAdmin, requireOrgAdminDeLaSesion } from '@/lib/auth/authorize'
+import { autorizarCancion as autorizar } from '@/lib/admin/autorizarCancion'
 import { construirCarga, ejecutar, leerEstado, planificar, seccionesDelArregloAfectadas, textosCoinciden, validarCuerpo } from '@/lib/admin/guardarAcordes'
 import { armarHojaFicha } from '@/lib/admin/hojaFicha'
 import { esTonoValido } from '@/lib/tonos'
@@ -15,19 +15,6 @@ export const dynamic = 'force-dynamic'
 const NO_STORE = { 'Cache-Control': 'no-store' }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const respuesta = (cuerpo: unknown, status: number) => NextResponse.json(cuerpo, { status, headers: NO_STORE })
-const prohibido = () => respuesta({ error: MSG.noAutorizado }, 403)
-
-/** Autoriza sobre la canción: lee la canción con la llave de servicio, saca SU organización y exige administrador de ella. Devuelve el estado leído o la respuesta de error. */
-async function autorizar(admin: ReturnType<typeof createAdminSupabase>, songId: string) {
-  let estado
-  try { estado = await leerEstado(admin, songId) } catch { return { ok: false as const, response: respuesta({ error: MSG.noSePudoLeer }, 500) } }
-  if (!estado || !estado.song.organization_id) {
-    const s = await requireOrgAdminDeLaSesion()          // sin sesión → 401; con sesión, la misma respuesta que «otra organización»
-    return { ok: false as const, response: s.ok ? prohibido() : s.response }
-  }
-  const a = await requireOrgAdmin(estado.song.organization_id)
-  return a.ok ? { ok: true as const, estado } : { ok: false as const, response: a.response }
-}
 
 export async function GET(req: NextRequest) {
   const id = new URL(req.url).searchParams.get('id') || ''

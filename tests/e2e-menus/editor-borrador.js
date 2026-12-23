@@ -27,7 +27,7 @@ async function intento(ancho, tema) {
   const borradores = () => ev(`JSON.stringify(Object.keys(localStorage).filter(k=>k.startsWith('${CLAVE}')))`).then(JSON.parse)
   const abrirEditor = async () => {
     await clic('canción «Cuán grande es Él»', `[...document.querySelectorAll('*')].find(e=>e.childElementCount===0&&e.textContent.trim()==='Cuán grande es Él')`)
-    await clic('Editar con acordes', boton('Editar con acordes')); await esperar(`document.querySelectorAll('[role=dialog] [data-fin]').length>=3`, 'las líneas del editor'); await sleep(250)
+    await clic('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`); await esperar(`document.querySelectorAll('[role=dialog] [data-fin]').length>=3`, 'las líneas del editor'); await sleep(250)
   }
   const abrirAdmin = async () => { await send('Page.navigate', { url: B + '/admin?tab=canciones' }); await sleep(400); await abrirEditor() }
   const alTexto = async () => { await clic('✎ Texto', boton('✎ Texto')); await esperar(AREA, 'el cuadro de texto') }

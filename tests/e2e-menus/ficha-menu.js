@@ -1,6 +1,6 @@
 // Ficha de la canción del administrador (Admin móvil, paso 5): el menú «⋯» como hoja desde abajo, según el tablero «Ficha admin · Menú ⋯ como hoja», en un navegador REAL (Chrome por CDP): 390 y 360 px en claro y oscuro, y 1280 px (escritorio, que NO debe cambiar).
-// Corrección posterior: «Archivar» y «Eliminar» ya no salen a la lista antes de terminar (se prueban con escritura lenta y con escritura que falla). Servidor simulado en la página; datos INVENTADOS. Qué comprueba (teléfono): el «⋯» (44 px o más) abre un diálogo «Acciones para <canción>» pegado abajo, con velo, la ✕ a la izquierda, el nombre al centro y tres filas de 44 px o más («Editar datos», «Archivar»,
-// «Eliminar canción» en rojo); el foco entra en la ✕, Tab no sale y Escape, la ✕ y tocar el fondo la cierran y el foco vuelve al «⋯»; cada fila hace lo de siempre: «Editar datos» abre la edición de ESA canción, «Archivar» solo escribe `archived_at` y vuelve a la lista,
+// Corrección posterior: «Archivar» y «Eliminar» ya no salen a la lista antes de terminar (se prueban con escritura lenta y con escritura que falla). Servidor simulado en la página; datos INVENTADOS. Qué comprueba (teléfono): el «⋯» (44 px o más) abre un diálogo «Acciones para <canción>» pegado abajo, con velo, la ✕ a la izquierda, el nombre al centro y dos filas de 44 px o más («Archivar»,
+// «Eliminar canción» en rojo); el foco entra en la ✕, Tab no sale y Escape, la ✕ y tocar el fondo la cierran y el foco vuelve al «⋯»; cada fila hace lo de siempre: «Archivar» solo escribe `archived_at` y vuelve a la lista,
 // «Eliminar canción» pregunta antes (cancelar no borra nada; confirmar borra solo esa canción); sin desplazamiento lateral. Escritorio: el menú flotante de siempre (Editar, Archivar, Eliminar) y nada de la hoja.
 // Uso: construir.sh 3168  →  BASE=http://127.0.0.1:3168 tests/e2e-menus/correr-ficha-menu.sh <carpeta-de-capturas>      (usa SOLO="<ancho> <tema>"; 390, 360 o 1280)
 const R = __dirname + '/', { lanzar, sleep } = require(R + 'cdp.js'), fs = require('fs'), M = require(R + 'inv5-letra-mock.js')
@@ -75,12 +75,12 @@ async function intento(ancho, tema) {
     ok(m.hojaR[2] === m.vw && Math.abs(m.hojaR[1] + m.hojaR[3] - m.vh) <= 1 && parseFloat(m.radio) >= 20, `${et}: la hoja ocupa el ancho y está pegada abajo (borde inferior ${m.hojaR[1] + m.hojaR[3]} de ${m.vh}), con las esquinas de arriba redondeadas (${m.radio})`)
     ok(m.cerrarR[2] >= 44 && m.cerrarR[3] >= 44 && m.cerrarEtq === 'Cerrar' && m.cerrarR[0] < m.hojaR[0] + 40, `${et}: la ✕ mide ${m.cerrarR[2]}×${m.cerrarR[3]}, tiene nombre y va a la izquierda`)
     ok(Math.abs(m.tituloR[0] + m.tituloR[2] / 2 - m.vw / 2) <= 6, `${et}: el nombre de la canción va centrado`)
-    ok(JSON.stringify(m.filas.map(f => f.t)) === JSON.stringify(['Editar datos', 'Archivar', 'Eliminar canción']) && m.filas.every(f => f.r[3] >= 44 && f.r[2] >= m.hojaR[2] - 60), `${et}: tres filas a todo lo ancho y de ${Math.min(...m.filas.map(f => f.r[3]))} px o más: ${m.filas.map(f => f.t).join(' · ')}`)
-    ok(m.filas[2].color !== m.filas[0].color && m.filas[0].color === m.filas[1].color, `${et}: solo «Eliminar canción» va en otro color (${m.filas[2].color} contra ${m.filas[0].color})`)
+    ok(JSON.stringify(m.filas.map(f => f.t)) === JSON.stringify(['Archivar', 'Eliminar canción']) && m.filas.every(f => f.r[3] >= 44 && f.r[2] >= m.hojaR[2] - 60), `${et}: dos filas a todo lo ancho y de ${Math.min(...m.filas.map(f => f.r[3]))} px o más: ${m.filas.map(f => f.t).join(' · ')}`)
+    ok(m.filas[1].color !== m.filas[0].color, `${et}: solo «Eliminar canción» va en otro color (${m.filas[1].color} contra ${m.filas[0].color})`)
     ok(m.foco && m.overflow === 'hidden' && m.ancho <= ancho, `${et}: el foco entra en la ✕, la página de atrás no se desplaza y no hay desplazamiento lateral (${m.ancho} ≤ ${ancho})`)
     await foto('ficha-menu')
-    // Tab no sale de la hoja: con 4 botones, cinco Tab vuelven a la ✕
-    for (let k = 0; k < 4; k++) await tecla('Tab', 'Tab', 9); ok(await ev(`document.activeElement===(${HOJA}).querySelector('button')`), `${et}: Tab recorre los cuatro controles y vuelve a la ✕ (no sale de la hoja)`)
+    // Tab no sale de la hoja: con 3 botones, tres Tab vuelven a la ✕
+    for (let k = 0; k < 3; k++) await tecla('Tab', 'Tab', 9); ok(await ev(`document.activeElement===(${HOJA}).querySelector('button')`), `${et}: Tab recorre los tres controles y vuelve a la ✕ (no sale de la hoja)`)
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: 8 }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: 8 }); await sleep(250)
     ok(await ev(`document.activeElement===[...(${HOJA}).querySelectorAll('button')].pop()`), `${et}: Mayús+Tab desde la ✕ salta a la última fila`)
 
@@ -93,16 +93,11 @@ async function intento(ancho, tema) {
     ok(await ev(`!!(${HOJA})`), `${et}: tocar dentro de la hoja (fuera de los botones) no la cierra`)
     ok((await ev(`JSON.stringify([window.__escrituras,window.__otras])`)) === '[[],[]]', `${et}: abrir y cerrar la hoja no escribe nada`)
 
-    // ── «Editar datos» ──
-    await tocar(`[...(${HOJA}).querySelectorAll('button')].find(b=>b.textContent.trim()==='Editar datos')`, '«Editar datos»'); await esperar(`document.querySelector('.anc-edicion')`, 'la edición')
-    ok(!(await ev(`!!(${HOJA})`)) && /Editar canción/.test(await ev(`document.querySelector('.anc-edicion').innerText`)) && (await ev(`document.querySelector('.anc-edicion input.anc-input').value`)) === 'Cuán grande es Él', `${et}: «Editar datos» cierra la hoja y abre la edición de ESTA canción (la acción de siempre)`)
-    await tocar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Cancelar')`, 'Cancelar'); await sleep(300)
-
     // ── «Archivar» ──
-    await tocar(MAS, '⋯'); await esperar(HOJA, 'la hoja'); await tocar(`[...(${HOJA}).querySelectorAll('button')].find(b=>b.textContent.trim()==='Archivar')`, '«Archivar»'); await sleep(600)
+    await tocar(`(${HOJA}).querySelector('button')`, '✕'); await tocar(MAS, '⋯'); await esperar(HOJA, 'la hoja'); await tocar(`[...(${HOJA}).querySelectorAll('button')].find(b=>b.textContent.trim()==='Archivar')`, '«Archivar»'); await sleep(600)
     const ar = JSON.parse(await ev(`JSON.stringify([window.__escrituras,window.__otras])`))
     ok(ar[0].length === 1 && ar[0][0].m === 'PATCH' && Object.keys(ar[0][0].b).join() === 'archived_at' && /id=eq\./.test(ar[0][0].q) && ar[1].length === 0, `${et}: «Archivar» escribe SOLO archived_at de esa canción (${JSON.stringify(ar[0].map(x => Object.keys(x.b)))}) y nada más`)
-    ok(!(await ev(`!!(${HOJA})`)) && (await ev(`!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`)), `${et}: «Archivar» cierra la hoja y vuelve a la lista`)
+    ok(!(await ev(`!!(${HOJA})`)) && (await ev(`!!document.querySelector('.anc-songTitle')`)), `${et}: «Archivar» cierra la hoja y vuelve a la lista`)
 
     // ── «Eliminar canción»: pregunta antes ──
     await abrirFicha('Cuán grande es Él'); await tocar(MAS, '⋯'); await esperar(HOJA, 'la hoja'); await tocar(`[...(${HOJA}).querySelectorAll('button')].find(b=>b.textContent.trim()==='Eliminar canción')`, '«Eliminar canción»')
@@ -110,19 +105,19 @@ async function intento(ancho, tema) {
     ok(/¿Eliminar esta canción\? Esta acción no se puede deshacer\./.test(pre), `${et}: «Eliminar canción» pregunta antes («${pre.slice(0, 70)}…»)`)
     await tocar(`[...document.querySelectorAll('[role=alertdialog] button')].find(b=>b.textContent.trim()==='Cancelar')`, 'Cancelar'); await sleep(500)
     ok((await ev(`JSON.stringify([window.__escrituras,window.__otras])`)) === '[[],[]]', `${et}: cancelar la pregunta no borra nada`)
-    ok(await ev(`!!document.querySelector('[data-ficha=titulo]')&&!document.querySelector('[role=alertdialog]')&&![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`), `${et}: cancelar «Eliminar» DEJA la ficha abierta (no sale a la lista)`)
+    ok(await ev(`!!document.querySelector('[data-ficha=titulo]')&&!document.querySelector('[role=alertdialog]')&&!document.querySelector('.anc-songTitle')`), `${et}: cancelar «Eliminar» DEJA la ficha abierta (no sale a la lista)`)
     await abrirFicha('Cuán grande es Él'); await tocar(MAS, '⋯'); await esperar(HOJA, 'la hoja'); await tocar(`[...(${HOJA}).querySelectorAll('button')].find(b=>b.textContent.trim()==='Eliminar canción')`, '«Eliminar canción»')
     await esperar(`document.querySelector('[role=alertdialog]')`, 'la pregunta'); await tocar(`[...document.querySelectorAll('[role=alertdialog] button')].find(b=>b.textContent.trim()==='Eliminar')`, 'Eliminar'); await sleep(600)
     const el = JSON.parse(await ev(`JSON.stringify([window.__escrituras,window.__otras])`))
-    ok(await ev(`!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`), `${et}: al confirmar, vuelve a la lista`)
+    ok(await ev(`!!document.querySelector('.anc-songTitle')`), `${et}: al confirmar, vuelve a la lista`)
     ok(el[0].length === 1 && el[0][0].m === 'DELETE' && /id=eq\./.test(el[0][0].q) && el[1].length === 0, `${et}: confirmar borra SOLO esa canción (${el[0].map(x => x.m + ' ' + x.q)})`)
     // ── no sale a la lista antes de terminar: con la escritura lenta, «Archivar» sigue en la ficha hasta que responde ──
     await abrirFicha('Cuán grande es Él', { __lento: 1 }); await tocar(MAS, '⋯'); await esperar(HOJA, 'la hoja'); await tocar(`[...(${HOJA}).querySelectorAll('button')].find(b=>b.textContent.trim()==='Archivar')`, '«Archivar» (lento)'); await sleep(300)
-    ok(await ev(`!!document.querySelector('[data-ficha=titulo]')&&!![...document.querySelectorAll('[data-ficha=titulo]')].length&&![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`) && (await ev(`window.__escrituras.length`)) === 1, `${et}: «Archivar» con escritura lenta: a los 0,3 s la escritura ya salió y SIGUE en la ficha`)
-    await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`, 'la lista tras archivar'); ok(true, `${et}: al terminar la escritura, vuelve a la lista`)
+    ok(await ev(`!!document.querySelector('[data-ficha=titulo]')&&!![...document.querySelectorAll('[data-ficha=titulo]')].length&&!document.querySelector('.anc-songTitle')`) && (await ev(`window.__escrituras.length`)) === 1, `${et}: «Archivar» con escritura lenta: a los 0,3 s la escritura ya salió y SIGUE en la ficha`)
+    await esperar(`document.querySelector('.anc-songTitle')`, 'la lista tras archivar'); ok(true, `${et}: al terminar la escritura, vuelve a la lista`)
     // ── si la escritura falla, se queda en la ficha ──
     await abrirFicha('Cuán grande es Él', { __falla: 1 }); await tocar(MAS, '⋯'); await esperar(HOJA, 'la hoja'); await tocar(`[...(${HOJA}).querySelectorAll('button')].find(b=>b.textContent.trim()==='Archivar')`, '«Archivar» (falla)'); await sleep(900)
-    ok(await ev(`!!document.querySelector('[data-ficha=titulo]')&&![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`), `${et}: si «Archivar» falla se queda en la ficha`)
+    ok(await ev(`!!document.querySelector('[data-ficha=titulo]')&&!document.querySelector('.anc-songTitle')`), `${et}: si «Archivar» falla se queda en la ficha`)
   } finally { await c.cerrar() }
 }
 

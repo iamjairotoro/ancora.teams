@@ -2483,3 +2483,10 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 - **Quitar la compatibilidad con pestañas antiguas** (`MARCA_VERSION`, `v=2`, `lib/portal/versionPortal.ts`): cuando el código lleve unas semanas en main.
 - **Con la 065, un líder todavía puede leer todas las columnas de su propia gente** (dirección, estado civil): la política filtra personas, no columnas.
 - Siguen en pie: topes de fotos, tablas de lectura pública, funciones de rol, listado público de archivos y rutas por organización (entre ellas, el portal lista servicios de otra organización).
+
+## Canciones en el teléfono — etapa 2 «Ver» (23 dic 2026, rama `canciones-movil`)
+
+- **Hecho:** un solo «Editar» (flotante, letra y acordes), cápsula Adjuntos · Aa · ⋯, una línea de datos que abre la hoja «Datos» (sin letra) y «⋯» con Archivar y Eliminar. El formulario de siempre ya no se abre en el teléfono; en escritorio nada cambió.
+- **La hoja «Datos» guarda por `/api/admin/canciones/datos`:** solo lo que cambió, avisa si otra persona guardó antes y, si cambia el tono de una canción con acordes, pregunta: *transportar* (solo cambia el tono; los acordes son grados) o *solo corregir el tono escrito* (cada grado se vuelve a medir contra el tono nuevo, `lib/regrado.ts`, para que suene igual).
+- **Propuesta, sin construir — guardar «todo o nada»:** hoy, si un guardado de acordes se corta a la mitad, el servidor deshace lo escrito; si se corta la conexión con la base justo entonces, puede quedar a medias (la app lo dice y hay respaldo). Que sea imposible exige una función en la base que haga todos los pasos en una transacción.
+- **Etapa 7 (PDF):** el tamaño de letra no distingue un título de parte de un crédito (en un PDF real los títulos van MÁS CHICOS que la letra): primero se reconoce el título, después el crédito. Los créditos se repiten en cada página: se cuentan una vez.

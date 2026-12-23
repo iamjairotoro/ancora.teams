@@ -60,18 +60,18 @@ async function intento(ancho, tema) {
     await send('Emulation.setDeviceMetricsOverride', { width: ancho, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: tema }, { name: 'prefers-reduced-motion', value: 'reduce' }] })
     paso = 'abrir /portal/t65'; await send('Page.navigate', { url: B + '/portal/t65' }); await sleep(600)
     paso = 'abrir /admin?tab=canciones'; await ev(`localStorage.clear();sessionStorage.clear();localStorage.setItem('__rol','admin')`); await send('Page.navigate', { url: B + '/admin?tab=canciones' })
-    await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`, 'la lista de canciones'); await esperar(`document.fonts.status==='loaded'`, 'fuentes'); await sleep(300)
+    await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`, 'la lista de canciones'); await esperar(`document.fonts.status==='loaded'`, 'fuentes'); await sleep(300)
 
     // ── un editor de una canción que YA existe: sin tira ──
     await tocar('canción «Cuán grande es Él»', `[...document.querySelectorAll('*')].find(e=>e.childElementCount===0&&e.textContent.trim()==='Cuán grande es Él')`)
-    await tocar('Editar con acordes', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Editar con acordes')`); await esperar(ED('Cuán grande es Él'), 'el editor de una canción que ya existe'); await sleep(500)
+    await tocar('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`); await esperar(ED('Cuán grande es Él'), 'el editor de una canción que ya existe'); await sleep(500)
     ok(await ev(`!${ED('Cuán grande es Él')}.querySelector('ul[aria-label="Partes de la canción"]')&&!${ED('Cuán grande es Él')}.querySelector('button[aria-label="Agregar una parte"]')&&${ED('Cuán grande es Él')}.innerText.includes('Cancelar')`), `${et}: el editor de una canción que ya existe NO tiene tira ni «+» (y sigue con «Cancelar»)`)
     await tocar('Cancelar', btn(ED('Cuán grande es Él'), '‹ Cancelar')); await esperar(`!${ED('Cuán grande es Él')}`, 'que se cierre ese editor')
     await tocar('‹ Canciones', `document.querySelector('button[aria-label="Canciones"], .anc-back, [class*="back"]')||[...document.querySelectorAll('button')].find(b=>/Canciones/.test(b.textContent)&&b.textContent.length<20)`).catch(() => {})
-    await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`, 'volver a la lista')
+    await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`, 'volver a la lista')
 
     // ── crear la canción de prueba ──
-    await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`); await esperar(V, 'la ventana «Nueva canción»'); await sleep(200)
+    await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`); await esperar(V, 'la ventana «Nueva canción»'); await sleep(200)
     await escribir(campo(V, 'Título'), T); await elegir(campo(V, 'Tonalidad original', 'select'), 'F')
     await tocar('Crear y escribir la letra', btn(V, 'Crear y escribir')); await esperar(E, 'el editor de la canción nueva'); await esperar(`${E}.innerText.includes('Empieza por una parte')`, 'la tarjeta'); await sleep(300)
 

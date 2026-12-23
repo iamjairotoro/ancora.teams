@@ -45,12 +45,12 @@ async function intento(ancho, tema) {
     await esperar(`document.querySelector('.anc-sheet')||document.querySelector('.anc-lyrEmpty')||document.querySelector('[data-ficha=vacia]')`, 'la ficha'); await sleep(700)
   }
   const medir = () => ev(`(()=>{const d=document,esc=parseFloat(getComputedStyle(d.documentElement).getPropertyValue('--esc'))||1,q=s=>d.querySelector(s),r=e=>{const b=e.getBoundingClientRect();return[Math.round(b.width),Math.round(b.height),Math.round(b.top)]},txt=e=>e?e.textContent.replace(/\\s+/g,' ').trim():null
-    const barra=[...d.querySelectorAll('button')].find(b=>/Tipografía/.test(b.textContent)).parentElement
+    const barra=[...d.querySelectorAll('button')].find(b=>/Tipografía/.test(b.textContent))
     return JSON.stringify({esc,vacia:!!q('[data-ficha=vacia]'),vaciaTitulo:txt(q('.anc-fichaVacia__titulo')),vaciaAyuda:txt(q('.anc-fichaVacia__ayuda')),letra:q('.anc-fichaVacia__letra')?r(q('.anc-fichaVacia__letra')):null,archivos:q('.anc-fichaVacia__archivos')?r(q('.anc-fichaVacia__archivos')):null,
       viejoVacio:!!q('.anc-lyrEmpty'),viejoVacioTxt:txt(q('.anc-lyrEmpty')),viejoAgregar:!![...d.querySelectorAll('.anc-lyrEmpty button')].find(b=>b.textContent.trim()==='Agregar letra'),
       borr:!!q('[data-ficha=borrador]'),borrTxt:txt(q('[data-ficha=borrador]')),publicar:q('.anc-fichaBorr__publicar')?r(q('.anc-fichaBorr__publicar')):null,borrTop:q('[data-ficha=borrador]')?r(q('[data-ficha=borrador]'))[2]:null,
-      titTop:q('[data-ficha=titulo]')?r(q('[data-ficha=titulo]'))[2]:null,barraTop:r(barra)[2],viejoBorr:!![...d.querySelectorAll('.anc-panel')].find(p=>/Borrador: los músicos/.test(p.textContent)),
-      seccion:txt(q('.anc-fichaSeccion')),ancho:d.documentElement.scrollWidth,alerta:txt(q('.anc-fichaBorr__error')),editarLetra:txt(q('.anc-fichaCab__editar'))})})()`).then(JSON.parse)
+      titTop:q('[data-ficha=titulo]')?r(q('[data-ficha=titulo]'))[2]:null,barraTop:barra?r(barra.parentElement)[2]:q('[data-ficha=vacia]')?r(q('[data-ficha=vacia]'))[2]:null,viejoBorr:!![...d.querySelectorAll('.anc-panel')].find(p=>/Borrador: los músicos/.test(p.textContent)),
+      seccion:txt(q('.anc-fichaSeccion')),ancho:d.documentElement.scrollWidth,alerta:txt(q('.anc-fichaBorr__error')),editarLetra:txt(q('.anc-fichaEditar'))})})()`).then(JSON.parse)
   try {
     paso = 'preparar el navegador'
     await send('Page.addScriptToEvaluateOnNewDocument', { source: M.MOCK }); await send('Page.addScriptToEvaluateOnNewDocument', { source: PARCHE }); await send('Network.enable'); await send('Network.setCookie', { name: 'sb-placeholder-auth-token', value: M.SESION(), url: B })
@@ -65,9 +65,9 @@ async function intento(ancho, tema) {
       await foto('ficha-vacia')
       await tocar(boton('Subir archivos'), '«Subir archivos»'); await esperar(`document.querySelector('[role=dialog][aria-label="Adjuntos – Santo"]')`, 'la pantalla de Adjuntos')
       ok(true, `${et}: «Subir archivos» abre la pantalla «Adjuntos – Santo»`); await tocar(`document.querySelector('[role=dialog][aria-label="Adjuntos – Santo"] button[aria-label="Volver"]')`, 'volver de Adjuntos'); await sleep(300)
-      await tocar(boton('Agregar letra'), '«Agregar letra»'); await esperar(`document.querySelector('.anc-edicion')`, 'la edición')
-      ok(/Editar canción/.test(await ev(`document.querySelector('.anc-edicion').innerText`)) && (await ev(`document.querySelector('.anc-edicion input.anc-input').value`)) === 'Santo', `${et}: «Agregar letra» abre la edición de ESTA canción (la acción de siempre)`)
-      await tocar(boton('Cancelar'), 'Cancelar'); await sleep(300)
+      await tocar(boton('Agregar letra'), '«Agregar letra»'); await esperar(`document.querySelector('[role=dialog][aria-modal=true]')`, 'el editor')
+      ok(await ev(`!document.querySelector('.anc-edicion')&&document.querySelector('[role=dialog][aria-modal=true]').innerText.includes('Santo')`), `${et}: «Agregar letra» abre el editor de letra y acordes de ESTA canción`); await sleep(400)
+      await tocar(`[...document.querySelectorAll('[role=dialog] button')].find(b=>/Cancelar/.test(b.textContent))`, 'Cancelar'); await sleep(300)
       ok((await ev(`JSON.stringify([window.__escrituras,window.__otras])`)) === '[[],[]]', `${et}: nada se escribió al abrir Adjuntos ni la edición`)
     } else {
       ok(!v.vacia && v.viejoVacio && v.viejoAgregar && /todavía no tiene letra/.test(v.viejoVacioTxt), `${et}: escritorio: el vacío de siempre («${v.viejoVacioTxt}») con su «Agregar letra»`)
@@ -78,7 +78,7 @@ async function intento(ancho, tema) {
     await abrirFicha('Santo', { __borrador: 1 }); const b = await medir()
     if (telefono) {
       ok(b.borr && /^Borrador\s*Los músicos aún no la ven\.\s*Publicar$/.test(b.borrTxt) && !b.viejoBorr, `${et}: aviso «${b.borrTxt}» y NO el aviso largo de escritorio`)
-      ok(b.borrTop > b.titTop && b.borrTop < b.barraTop, `${et}: el aviso va bajo el título (${b.titTop} < ${b.borrTop}) y antes de la barra de botones (${b.barraTop})`)
+      ok(b.borrTop > b.titTop && b.borrTop < b.barraTop, `${et}: el aviso va bajo el título (${b.titTop} < ${b.borrTop}) y antes del contenido (${b.barraTop})`)
       ok(b.publicar[1] >= 44 && b.publicar[0] >= 44, `${et}: «Publicar» mide ${b.publicar[0]}×${b.publicar[1]} (44 o más)`); ok(b.vacia, `${et}: en borrador sin letra también está el estado vacío`)
       await foto('ficha-borrador')
       await tocar(boton('Publicar'), '«Publicar»'); await sleep(500)

@@ -56,6 +56,7 @@ correr(async () => {
       'components/canciones/CancionesPanel.tsx',            // navegador, sesión de administrador (/admin)
       'components/canciones/NuevaCancionMovil.tsx',         // navegador, sesión de administrador (/admin)
       'components/canciones/escritorio/EditorCancionEscritorio.tsx', // navegador, sesión de administrador (/admin)
+      'lib/admin/datosCancion.ts',                          // servidor, llave de servicio, requireOrgAdmin (autorizarCancion)
       'lib/admin/guardarAcordes.ts',                        // servidor, llave de servicio, requireOrgAdmin
       'lib/subirAdjunto.ts',                                // navegador, sesión de administrador (CancionesPanel)
     ].sort(), 'un escritor nuevo debe revisarse contra la 063 (¿con qué credencial escribe?) y agregarse aquí')
@@ -67,8 +68,9 @@ correr(async () => {
     const importadores = (modulo) => ['app', 'components', 'lib'].flatMap(d => archivos(d)).filter(f => !f.startsWith('components/canciones/') && new RegExp(`from ['"][^'"]*${modulo}['"]`).test(leer(f)))
     assert.deepEqual(importadores('CancionesPanel').filter(f => f.startsWith('app/')), ['app/admin/page.tsx'])
     assert.deepEqual(importadores('NuevaCancionMovil'), []); assert.deepEqual(importadores('EditorCancionEscritorio'), [])
-    assert.deepEqual(importadores('guardarAcordes').filter(f => f.startsWith('app/')), ['app/api/admin/canciones/acordes/route.ts'])
-    assert.ok(/requireOrgAdmin/.test(leer('app/api/admin/canciones/acordes/route.ts')))
+    assert.deepEqual(importadores('guardarAcordes').filter(f => f.startsWith('app/')), ['app/api/admin/canciones/acordes/route.ts', 'app/api/admin/canciones/datos/route.ts'])
+    assert.ok(/await requireOrgAdmin\(estado\.song\.organization_id\)/.test(leer('lib/admin/autorizarCancion.ts')))
+    for (const r of ['acordes', 'datos']) { const t = leer(`app/api/admin/canciones/${r}/route.ts`), i = t.indexOf('await autorizar', t.indexOf('export async function POST')); assert.ok(i > 0 && i < t.indexOf('await ejecutar('), r + ': autoriza antes de escribir') }
     assert.ok(/is_org_admin|isOrgAdmin/.test(leer('app/admin/page.tsx')))
     assert.ok(!archivos('app/api').some(f => /\/api\/(portal|lider|all-songs|reminder)/.test('/' + f) && new RegExp(`from\\(['"](${TABLAS.join('|')})['"]\\)[\\s\\S]{0,220}?\\.(insert|update|upsert|delete)\\(`).test(leer(f))), 'ni el portal, ni /api/lider, ni all-songs, ni el cron escriben aquí')
   })

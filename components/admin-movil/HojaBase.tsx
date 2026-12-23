@@ -15,17 +15,20 @@ import { useTecladoHoja } from '../useTecladoHoja'
 
 const MARCA = 'ancHoja'
 
-export default function HojaBase({ idTitulo, cabeza, onCerrar, columna = false, children }: {
+export default function HojaBase({ idTitulo, cabeza, onCerrar, columna = false, puedeCerrar, children }: {
   idTitulo: string
   /** El contenido de la cabecera (junto a la ✕). Debe llevar el elemento con id `idTitulo`. */
   cabeza: ReactNode
   onCerrar: () => void
   /** Teléfono: la hoja pasa a columna (cabecera fija, cuerpo que se desplaza, pie fijo). Quien la pide dibuja el cuerpo y el pie. Sin esto la hoja es la de siempre. */
   columna?: boolean
+  /** Opcional: si devuelve false, la hoja NO se cierra (✕, fondo, Escape o «atrás»); quien la usa muestra por qué (p. ej. cambios sin guardar). */
+  puedeCerrar?: () => boolean
   children: (cerrar: (despues?: () => void) => void) => ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const pendiente = useRef<(() => void) | null>(null)
+  const guardia = useRef(puedeCerrar); guardia.current = puedeCerrar
   const p = usePresenciaActual(), abierta = p ? !p.saliendo : true
   useTecladoHoja(ref)      // con el teclado abierto, la hoja queda encima del teclado y con scroll interno (la hoja ya tiene overflow-y:auto)
 
@@ -34,13 +37,14 @@ export default function HojaBase({ idTitulo, cabeza, onCerrar, columna = false, 
     const previo = document.body.style.overflow; document.body.style.overflow = 'hidden'
     ref.current?.focus({ preventScroll: true })
     history.pushState({ [MARCA]: true }, '')
-    const alAtras = () => { onCerrar(); const a = pendiente.current; pendiente.current = null; if (a) a() }
+    const alAtras = () => { if (guardia.current && !guardia.current()) { history.pushState({ [MARCA]: true }, ''); return } onCerrar(); const a = pendiente.current; pendiente.current = null; if (a) a() }
     window.addEventListener('popstate', alAtras)
     return () => { window.removeEventListener('popstate', alAtras); document.body.style.overflow = previo }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierta])
 
   function cerrar(despues?: () => void) {
+    if (guardia.current && !guardia.current()) return
     pendiente.current = despues ?? null
     if ((history.state as Record<string, unknown> | null)?.[MARCA]) history.back()      // dispara popstate → onCerrar + la acción pendiente
     else { onCerrar(); pendiente.current = null; despues?.() }

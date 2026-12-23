@@ -1,0 +1,167 @@
+[
+ {
+  "archivo": "lib/admin/autorizarCancion.ts",
+  "buscar": "return a.ok ? { ok: true as const, estado }",
+  "reemplazar": "return true ? { ok: true as const, estado }",
+  "pruebas": [
+   "tests/auth/datos-cancion-ruta.test.js"
+  ],
+  "nota": "cualquiera guarda"
+ },
+ {
+  "archivo": "app/api/admin/canciones/datos/route.ts",
+  "buscar": "if (!siguenIguales(fila, d.antes)) return",
+  "reemplazar": "if (false) return",
+  "pruebas": [
+   "tests/auth/datos-cancion-ruta.test.js"
+  ],
+  "nota": "pisa lo que guardó otra persona"
+ },
+ {
+  "archivo": "app/api/admin/canciones/datos/route.ts",
+  "buscar": "if (Object.keys(d.cambios).length && yaGuardado(fila, d))",
+  "reemplazar": "if (false)",
+  "pruebas": [
+   "tests/auth/datos-cancion-ruta.test.js"
+  ],
+  "nota": "reintentar parece un conflicto"
+ },
+ {
+  "archivo": "app/api/admin/canciones/datos/route.ts",
+  "buscar": "await revertir(admin, a.estado, fila, plan.ops, r.fallo)",
+  "reemplazar": "true",
+  "pruebas": [
+   "tests/auth/datos-cancion-ruta.test.js"
+  ],
+  "nota": "un fallo a mitad no se deshace"
+ },
+ {
+  "archivo": "app/api/admin/canciones/datos/route.ts",
+  "buscar": "parcial: !limpio",
+  "reemplazar": "parcial: false",
+  "pruebas": [
+   "tests/auth/datos-cancion-ruta.test.js"
+  ],
+  "nota": "dice que nada cambió cuando quedó a medias"
+ },
+ {
+  "archivo": "lib/admin/datosCancion.ts",
+  "buscar": "if (!d.acordes) return { ok: false, motivo: 'elegir' }",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/datos-cancion-ruta.test.js"
+  ],
+  "nota": "cambia el tono sin preguntar"
+ },
+ {
+  "archivo": "lib/admin/datosCancion.ts",
+  "buscar": "if (d.acordes === 'transportar') return",
+  "reemplazar": "if (true) return",
+  "pruebas": [
+   "tests/auth/datos-cancion-ruta.test.js"
+  ],
+  "nota": "corregir transporta"
+ },
+ {
+  "archivo": "lib/admin/datosCancion.ts",
+  "buscar": "if (acordes && !nuevo) return { ok: false, motivo: 'faltaTono' }",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/datos-cancion-ruta.test.js"
+  ],
+  "nota": "acordes sin tono"
+ },
+ {
+  "archivo": "lib/admin/datosCancion.ts",
+  "buscar": "v.formato === 2 && Array.isArray(v.lines)",
+  "reemplazar": "Array.isArray(v.lines)",
+  "pruebas": [
+   "tests/auth/datos-cancion-ruta.test.js"
+  ],
+  "nota": "traduce el formato antiguo"
+ },
+ {
+  "archivo": "lib/admin/datosCancion.ts",
+  "buscar": "act[i].variantes.filter(x => esViva(x.label)).length === 1",
+  "reemplazar": "true",
+  "pruebas": [
+   "tests/auth/datos-cancion-ruta.test.js"
+  ],
+  "nota": "ignora otra versión viva"
+ },
+ {
+  "archivo": "lib/admin/datosCancion.ts",
+  "buscar": "'original_title', 'ccli', 'copyright'] as const",
+  "reemplazar": "'original_title', 'ccli', 'copyright', 'letra'] as const",
+  "pruebas": [
+   "tests/auth/datos-cancion-ruta.test.js"
+  ],
+  "nota": "la ruta acepta la letra"
+ },
+ {
+  "archivo": "lib/admin/datosCancion.ts",
+  "buscar": "(o.paso === 4 ? guardar : o)",
+  "reemplazar": "o",
+  "pruebas": [
+   "tests/auth/datos-cancion-ruta.test.js"
+  ],
+  "nota": "corregir no guarda los demás datos"
+ },
+ {
+  "archivo": "lib/regrado.ts",
+  "buscar": "(alt === '#' ? 1 : alt === 'b' ? -1 : 0)",
+  "reemplazar": "0",
+  "pruebas": [
+   "tests/portal/ficha-datos-hoja.test.js"
+  ],
+  "nota": "pierde las alteraciones"
+ },
+ {
+  "archivo": "lib/regrado.ts",
+  "buscar": "...(a.bajo ? { bajo: mover(a.bajo.g, a.bajo.alt) } : {})",
+  "reemplazar": "...(a.bajo ? { bajo: a.bajo } : {})",
+  "pruebas": [
+   "tests/portal/ficha-datos-hoja.test.js"
+  ],
+  "nota": "el bajo no se mueve"
+ },
+ {
+  "archivo": "lib/datosCancionCliente.ts",
+  "buscar": ".filter(([k, v]) => v !== antes[k])",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/ficha-datos-hoja.test.js"
+  ],
+  "nota": "manda todo aunque no cambie"
+ },
+ {
+  "archivo": "components/canciones/FichaDatosHoja.tsx",
+  "buscar": "if (!Object.keys(cambios).length) {",
+  "reemplazar": "if (false) {",
+  "pruebas": [
+   "tests/portal/ficha-datos-hoja.test.js"
+  ],
+  "nota": "envía sin cambios"
+ },
+ {
+  "archivo": "components/admin-movil/HojaBase.tsx",
+  "buscar": "    if (guardia.current && !guardia.current()) return\n",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/ficha-datos-hoja.test.js"
+  ],
+  "nota": "la ✕ cierra y pierde lo escrito"
+ },
+ {
+  "archivo": "components/canciones/CancionesPanel.tsx",
+  "buscar": "if (isAdmin) abrirEditorAcordes(c)",
+  "reemplazar": "if (isAdmin) setEditing({ ...c })",
+  "pruebas": [
+   "tests/portal/editor-movil.test.js",
+   "tests/portal/ficha-admin-ui.test.js",
+   "tests/portal/admin-movil-ficha-cabecera.test.js",
+   "tests/portal/admin-movil-ficha-menu.test.js"
+  ],
+  "nota": "vuelve el formulario viejo en teléfono"
+ }
+]
