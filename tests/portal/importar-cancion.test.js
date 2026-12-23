@@ -102,6 +102,6 @@ correr(async () => {
     assert.equal(B.guardarImportacion(null, 'ana', x), false); req('lib/borradorCancion.ts').borrarBorradores(alm, 'beto'); assert.equal(mapa.size, 0, 'al cambiar de persona se va, como los demás borradores'); mapa.set('ancora-borrador-cancion:ana:importar:nueva', '{"v":1}'); assert.equal(B.leerImportacion(alm, 'ana', null), null) })
   await prueba('el lector se descarga solo al elegir un archivo, y el archivo nunca se sube solo', () => {
     const p = leer('components/canciones/importar/ImportarCancion.tsx'), c = leer('lib/importar/cargarLector.ts'); assert.ok(/await import\('@\/lib\/importar\/cargarLector'\)/.test(p) && !/^import .*(cargarLector|pdfjs)/m.test(p)); assert.ok(/await import\('pdfjs-dist/.test(c) && !/^import .*pdfjs/m.test(c)); assert.ok(!/fetch\(|supabase/.test(c))
-    assert.equal((p.match(/subida\.agregar\(/g) || []).length, 1); assert.ok(/onClick=\{\(\) => \{ setAdjuntar\('subiendo'\); subida\.agregar/.test(p)); assert.ok(!/Pegar/.test(p + leer('lib/textos/importarCancion.ts').replace(/^\/\/.*$/gm, '')), '«Pegar» es de la 7B: no hay botón') })
+    assert.equal((p.match(/subida\.agregar\(/g) || []).length, 1); assert.ok(/onClick=\{\(\) => \{ setAdjuntar\('subiendo'\); subida\.agregar/.test(p)); assert.equal((p.match(/archivo\.current = f;/g) || []).length, 1, 'solo un PDF elegido se ofrece como adjunto; lo pegado, no') })
   terminar()
 })

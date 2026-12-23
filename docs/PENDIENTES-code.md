@@ -2512,7 +2512,7 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 - **Escritura A♯ / B♭: tabla hecha (`docs/escritura-acordes.html`), sin aplicar.** La revisa una persona de Alabanza; la regla no se toca hasta que Claudia confirme. Quedan cuatro preguntas abiertas en la tabla (sobre todo el segundo grado bajado mayor).
 
 ## Canciones en el teléfono — etapa 7A «Importar un PDF» (rama `canciones-movil`, diciembre 2026)
-- «+ Agregar canción» y «Agregar letra» (solo teléfono) abren un inicio con «Elegir PDF» y «Escribir». «Pegar» es la 7B y no se muestra.
+- «+ Agregar canción» y «Agregar letra» (solo teléfono) abren un inicio con «Elegir PDF» y «Escribir». «Pegar» llegó en la 7B (abajo).
 - El PDF se lee en el teléfono (`lib/importar/`, pdf.js se descarga solo al elegir un archivo). Solo canciones nuevas o sin letra: el servidor responde 409 (`campo: 'importar'`) si ya tiene letra o partes.
 - Las indicaciones viajan como `{ texto, nota: true }` dentro de una línea de compases. Se ven donde se ven los acordes. **El código anterior muestra la nota, pero su servidor no deja guardar esa canción:** hasta que esto esté en main, una canción importada con nota desde la rama no se puede volver a guardar desde producción.
 - El portal en escritorio muestra solo la letra, igual que antes: ahí no hay acordes ni notas.
@@ -2520,3 +2520,11 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 - Si se cierra a mitad y se recupera, el archivo ya no está en memoria y al final no se ofrece guardarlo como adjunto (se puede subir desde «Adjuntos»).
 - El guardado sigue siendo en varios pasos: si se corta, se reintenta y termina igual (probado cortando en cada escritura). «Todo o nada» llega con la etapa 5.
 - Pruebas: `tests/portal/importar-cancion.test.js`, `tests/e2e-menus/importar-cancion.js`, mutaciones `canciones-movil-e7a.json`. Los PDF reales solo con `scripts/canciones/contar-pdf.js <carpeta>` (imprime conteos, nunca letra).
+
+## Canciones en el teléfono — etapa 7B «Pegar» (rama `canciones-movil`, diciembre 2026)
+- «Pegar» se suma a «Elegir PDF» y «Escribir», solo en teléfono y solo para canciones nuevas o sin letra. Usa la misma revisión por partes, el mismo borrador y el mismo guardado de la 7A.
+- `lib/importar/htmlPegado.ts` pasa el portapapeles a líneas: el texto simple manda y el HTML solo ayuda a ubicar acordes. Se lee como texto; nunca se convierte en página, no se ejecuta y no se guarda. `lib/importar/pegado.ts` decide qué es cada línea y la pasa a los renglones que ya entendía el importador de PDF.
+- Un acorde solo se da por seguro cuando se sabe dónde iba. Con espacios perdidos quedan juntos al final de su línea, por revisar. Si ninguna línea de acordes empieza con espacios, se supone que se perdieron y todo queda por revisar.
+- «La», «Si», «Sol», «Mi», «A» y «E» solos se preguntan en «¿Letra o acorde?». Lo que parece menú, publicidad o enlace se muestra aparte y se puede agregar.
+- No se probó con el portapapeles real del iPhone: el recorrido simula el aviso de pegar y escribe el texto. Es lo primero que hay que mirar en el teléfono.
+- Medición (letra inventada): `CONTAR=1 node tests/portal/pegar-cancion.test.js`. Recorrido: `tests/e2e-menus/pegar-cancion.js`. Mutaciones: `tests/mutaciones/canciones-movil-e7b.json`.

@@ -1,0 +1,191 @@
+[
+ {
+  "archivo": "lib/importar/pegado.ts",
+  "buscar": "|| (!(mono || medida) && !entraDespues)",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: sin los espacios del comienzo se da por seguro"
+ },
+ {
+  "archivo": "lib/importar/pegado.ts",
+  "buscar": "{ perdidos: true }); return }",
+  "reemplazar": "{}); return }",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: espacios perdidos: se reparten"
+ },
+ {
+  "archivo": "lib/importar/pegado.ts",
+  "buscar": "fiable ? {} : { dudar: 1 }",
+  "reemplazar": "{}",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: letra desconocida: todo seguro"
+ },
+ {
+  "archivo": "lib/importar/pegado.ts",
+  "buscar": "dudoso: dentro || junto",
+  "reemplazar": "dudoso: junto",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: corchete dentro de palabra sin aviso"
+ },
+ {
+  "archivo": "lib/importar/pegado.ts",
+  "buscar": "if (ya) ya.veces++; else dudas.push({ texto: l.duda, veces: 1, como })",
+  "reemplazar": "if (ya) ya.veces++",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: «La» se decide en silencio"
+ },
+ {
+  "archivo": "lib/importar/pegado.ts",
+  "buscar": "elegidas[l.duda] ?? ya?.como",
+  "reemplazar": "ya?.como",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: la respuesta no manda"
+ },
+ {
+  "archivo": "lib/importar/pegado.ts",
+  "buscar": "if (m[2] && /^[a-z]+$/.test(m[2])) return null",
+  "reemplazar": "if (false) return null",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: «solo a» como título"
+ },
+ {
+  "archivo": "lib/importar/pegado.ts",
+  "buscar": "{ hacer(l, t, columnas(t), 'una', { aparte: true }); return }",
+  "reemplazar": "{ return }",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: lo de la web se borra en silencio"
+ },
+ {
+  "archivo": "lib/importar/pegado.ts",
+  "buscar": "!(entreLetra && !ANUNCIO.test(s))",
+  "reemplazar": "true",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: «Volver» en la estrofa se va aparte"
+ },
+ {
+  "archivo": "lib/importar/pegado.ts",
+  "buscar": "t.replace(/\\[([^\\[\\]]*)\\]/g, '($1)')",
+  "reemplazar": "t",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: corchetes a la vista"
+ },
+ {
+  "archivo": "lib/importar/pegado.ts",
+  "buscar": "letra: 20000 }",
+  "reemplazar": "letra: 90000 }",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: tope distinto al del servidor"
+ },
+ {
+  "archivo": "lib/importar/pegado.ts",
+  "buscar": ".replace(/^M$/, '')",
+  "reemplazar": ".replace(/^M$/, 'm')",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: mayor latino como menor"
+ },
+ {
+  "archivo": "lib/importar/pegado.ts",
+  "buscar": "c.t.length > LARGO &&",
+  "reemplazar": "false &&",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: párrafo sin partir"
+ },
+ {
+  "archivo": "lib/importar/htmlPegado.ts",
+  "buscar": "if (saltar) { if (tag === saltar && cierra) saltar = ''; continue }",
+  "reemplazar": "if (saltar) { if (tag === saltar && cierra) saltar = '' }",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: el contenido de <script> pasa a la letra"
+ },
+ {
+  "archivo": "lib/importar/htmlPegado.ts",
+  "buscar": "if (claves[k] !== c) return l",
+  "reemplazar": "if (claves[k] !== c) return h[Math.min(j, h.length - 1)]",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: el HTML manda sobre el texto"
+ },
+ {
+  "archivo": "lib/importar/htmlPegado.ts",
+  "buscar": "s.replace(/\\r\\n?|[",
+  "reemplazar": "s.replace(/[",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: saltos de Windows"
+ },
+ {
+  "archivo": "lib/importar/htmlPegado.ts",
+  "buscar": "'\\t' ? ' '.repeat(8 - (out.length % 8))",
+  "reemplazar": "'\\t' ? ' '.repeat(1)",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: tabulaciones"
+ },
+ {
+  "archivo": "lib/importar/cancionPdf.ts",
+  "buscar": "dudoso: raro || angosta }",
+  "reemplazar": "dudoso: raro }",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: letra angosta sin aviso"
+ },
+ {
+  "archivo": "lib/importar/cancionPdf.ts",
+  "buscar": "if (r.pegado?.aparte) { suelta(t); continue }",
+  "reemplazar": "if (r.pegado?.aparte) continue",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: aparte sin mostrar"
+ },
+ {
+  "archivo": "components/canciones/importar/ImportarCancion.tsx",
+  "buscar": "archivo.current = null; setMalPegado(null);",
+  "reemplazar": "setMalPegado(null);",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: lo pegado ofrece un adjunto viejo"
+ },
+ {
+  "archivo": "components/canciones/importar/ImportarCancion.tsx",
+  "buscar": "if (!cabe(leida)) { mal('largo'); return }",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/pegar-cancion.test.js"
+  ],
+  "nota": "pegar: no avisa que es demasiado largo"
+ }
+]

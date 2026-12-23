@@ -3,11 +3,13 @@ import type { DatosNueva } from '@/lib/nuevaCancion'
 import type { Documento } from '@/lib/editorAcordes'
 import { claveBorrador, MAX_BORRADOR_CARACTERES, type Almacen } from '@/lib/borradorCancion'
 import type { CancionLeida, LineaOriginal } from './cancionPdf'
+import type { Cruda } from './htmlPegado'
+import type { Elegidas } from './pegado'
 
 /** Lo que se está revisando. `tono`: contra qué tono están medidos los acordes. `revisadas`: las partes aprobadas (por su clave). */
 export type Revision = { doc: Documento; tono: string; propia: string[] | null; originales: LineaOriginal[]; revisadas: string[] }
-/** `id`: el de la canción; en una nueva se decide aquí, así un reintento o un doble toque nunca crea dos. `creada`: su fila ya existe. `intento`: lo último que se mandó a guardar, para poder terminar un guardado a medias. */
-export type Importacion = { v: 1; id: string; nueva: boolean; creada: boolean; leida: CancionLeida; datos: DatosNueva; usar: string[]; agregadas: string[]; sinRepetir: number[]; revision: Revision | null; intento: string | null; en: number }
+/** `origen`: 'texto' = pegada (sin él, de un PDF). `crudas`: las líneas pegadas, solo mientras quede por decir si alguna es letra o acorde. `id`: el de la canción; en una nueva se decide aquí, así un reintento o un doble toque nunca crea dos. `creada`: su fila ya existe. `intento`: lo último que se mandó a guardar, para poder terminar un guardado a medias. */
+export type Importacion = { v: 1; id: string; nueva: boolean; creada: boolean; leida: CancionLeida; datos: DatosNueva; usar: string[]; agregadas: string[]; sinRepetir: number[]; revision: Revision | null; intento: string | null; en: number; origen?: 'texto'; crudas?: Cruda[]; elegidas?: Elegidas }
 
 const clave = (usuario: string, lugar: string) => claveBorrador(usuario, `importar:${lugar}`)
 export const LUGAR_NUEVA = 'nueva'
@@ -24,7 +26,7 @@ const lista = (x: unknown): boolean => Array.isArray(x)
 function leer(a: Almacen, usuario: string, lugar: string): Importacion | null {
   try {
     const x = JSON.parse(a.getItem(clave(usuario, lugar)) ?? 'null')
-    if (!x || x.v !== 1 || typeof x.id !== 'string' || !x.datos || !x.leida || !lista(x.leida.partes) || !lista(x.leida.sueltas) || !lista(x.usar) || !lista(x.agregadas) || !lista(x.sinRepetir) || !Number.isFinite(x.en)) return null
+    if (!x || x.v !== 1 || typeof x.id !== 'string' || !x.datos || !x.leida || !lista(x.leida.partes) || !lista(x.leida.sueltas) || !lista(x.usar) || !lista(x.agregadas) || !lista(x.sinRepetir) || !Number.isFinite(x.en) || (x.crudas !== undefined && !lista(x.crudas))) return null
     const r = x.revision; if (r && (!r.doc || typeof r.doc.texto !== 'string' || !lista(r.doc.anclas) || !lista(r.doc.interludios) || typeof r.tono !== 'string' || !lista(r.originales) || !lista(r.revisadas))) return null
     return x as Importacion
   } catch { return null }

@@ -12,7 +12,9 @@ type Letra = { c: string; x: number; w: number; y: number; h: number; negra: boo
 /** Un trozo de texto tal como está en el PDF: para mostrar la línea original junto al resultado. */
 export type Trozo = { t: string; x: number; w: number }
 /** `px[i]` = dónde empieza el carácter i de `t`; el último valor es donde termina la línea. `grupo`: cabecera, columna o pie (dos renglones de grupos distintos nunca se juntan). */
-export type Renglon = { t: string; px: number[]; y: number; h: number; negra: boolean; grupo: string; trozos: Trozo[] }
+export type Renglon = { t: string; px: number[]; y: number; h: number; negra: boolean; grupo: string; trozos: Trozo[]; pegado?: Pegado }
+/** Lo que ya se sabe de un renglón que viene de texto pegado (lib/importar/pegado.ts); un PDF no lo trae. `titulo`: es el nombre de una parte (el texto canónico). `letra`: es letra aunque parezca acorde. `aparte`: no es de la canción. `fijos`: los acordes ya vienen con su lugar en `t` (`o`: como estaba escrito). `dudar`: desde qué x los acordes quedan por revisar. `perdidos`: se perdieron los espacios. `unir`: los guiones que separan una sílaba para un acorde. `solo`: no lleva letra debajo. */
+export type Pegado = { titulo?: boolean; letra?: boolean; aparte?: boolean; fijos?: { a: string; at: number; dudoso: boolean; o: string }[]; dudar?: number; perdidos?: boolean; unir?: number[]; solo?: boolean; rotulo?: boolean }
 export type Pagina = { renglones: Renglon[]; h: number }
 
 const mediana = (xs: number[]): number => (xs.length ? [...xs].sort((a, b) => a - b)[xs.length >> 1] : 0)

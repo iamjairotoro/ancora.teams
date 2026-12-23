@@ -8,6 +8,7 @@ export const TEXTOS_IMPORTAR = {
   pregunta: '¿Cómo quieres empezar?',
   elegirPdf: 'Elegir PDF', elegirPdfAyuda: 'Leemos la letra y los acordes, y tú los revisas antes de guardar.',
   escribir: 'Escribir', escribirAyuda: 'Empieza en blanco y escribe parte por parte.',
+  pegar: 'Pegar', pegarAyuda: 'Copia la canción de un mensaje, un documento o una página y pégala aquí.',
   notaPdf: 'El PDF se lee en tu teléfono. No se sube a ningún lado. Hasta 10 MB y 10 páginas.',
   leyendo: 'Leyendo el PDF…',
   pendienteTitulo: 'Dejaste una importación sin terminar', pendienteDe: (nombre: string) => (nombre ? `«${nombre}». Sigue donde quedó.` : 'Sigue donde quedó.'), continuar: 'Continuar', descartar: 'Descartar',
@@ -29,6 +30,25 @@ export const TEXTOS_IMPORTAR = {
   listoTitulo: 'Canción guardada', listoPublicada: 'Los músicos ya la ven.', listoBorrador: 'Quedó como borrador. La publicas desde la canción.',
   adjuntoPregunta: '¿Guardas también el PDF como adjunto de la canción?', adjuntoSi: 'Guardar el PDF', adjuntoNo: 'No, gracias', adjuntoListo: 'El PDF quedó en los adjuntos.', listo: 'Listo',
 } as const
+
+/** Lo mismo, cuando la canción viene de un texto pegado (etapa 7B). */
+export const TEXTOS_PEGAR = {
+  titulo: 'Pegar', campo: 'La canción', campoAyuda: 'Mantén presionado el recuadro y toca «Pegar». Sirve con acordes encima, con Do, Re, Mi o solo la letra.', leer: 'Leer lo que pegué',
+  descartarCuerpo: 'Se pierde lo que habías revisado.',
+  completados: 'Estaban vacíos y se completan con lo que pegaste:', nadaNuevo: 'Lo que pegaste no trae datos distintos a los que ya tienes.',
+  distintoTitulo: 'Lo que pegaste dice otra cosa', usar: (v: string) => `Usar ${v}`,
+  tonoCambia: 'Los acordes suenan como en lo que pegaste con cualquiera de los dos tonos.',
+  tonoSugerido: (t: string) => `Lo que pegaste no dice el tono. Por los acordes parece ${t}: confírmalo.`, tonoFalta: 'Lo que pegaste no dice el tono. Elígelo para seguir.',
+  dudasTitulo: '¿Letra o acorde?', dudasAyuda: 'Estas líneas pueden ser las dos cosas. Dinos cuál es cada una.', esLetra: 'Es letra', esAcorde: 'Es acorde', dudaVeces: (t: string, n: number) => (n > 1 ? `${t} (${n} veces)` : t),
+  sueltasTitulo: (n: number) => (n === 1 ? '1 línea que no parece de la canción' : `${n} líneas que no parecen de la canción`), sueltasAyuda: 'Parecen menús, publicidad, enlaces o créditos, y no se guardan. Si alguna es parte de la letra, agrégala.',
+} as const
+
+export type MotivoPegado = 'vacio' | 'sinLetra' | 'largo'
+export const ERROR_PEGAR: Record<MotivoPegado, { titulo: string; cuerpo: string }> = {
+  vacio: { titulo: 'Todavía no hay nada pegado', cuerpo: 'Copia la canción donde la tengas, vuelve aquí y pégala en el recuadro.' },
+  sinLetra: { titulo: 'No encontramos letra ni acordes', cuerpo: 'Lo que pegaste parece el menú o la publicidad de una página. Copia solo la canción y pégala otra vez. No se creó nada.' },
+  largo: { titulo: 'Es demasiado largo para una canción', cuerpo: 'Deja solo una canción en el recuadro y vuelve a intentarlo. No se creó nada.' },
+}
 
 export const ETIQUETA_CAMPO: Record<CampoPdf, string> = { nombre: 'Título', tono: 'Tono', bpm: 'BPM', compas: 'Compás', artista: 'Artista', original_title: 'Título original', autor: 'Autor (letra y música)', traductor: 'Traductor', ccli: 'CCLI', copyright: 'Copyright' }
 
