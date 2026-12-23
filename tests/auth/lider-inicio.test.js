@@ -17,7 +17,7 @@ let sesion, log
 const filtrar = (filas, fs_) => fs_.reduce((acc, f) => acc.filter(f), filas)
 function crearDb(w) {
   const q = t => { const st = { t, cols: '', filtros: [], orden: null }
-    const api = { select: c => { st.cols = c; return api }, eq: (k, v) => { st.filtros.push(r => r[k] === v); return api }, is: (k, v) => { st.filtros.push(r => (r[k] ?? null) === v); return api }, in: (k, arr) => { st.filtros.push(r => arr.includes(r[k])); return api },
+    const api = { select: c => { st.cols = c; return api }, eq: (k, v) => { st.filtros.push(r => r[k] === v); return api }, limit: () => api, ilike: (k, v) => { st.filtros.push(r => String(r[k] || '').toLowerCase() === v.toLowerCase()); return api }, is: (k, v) => { st.filtros.push(r => (r[k] ?? null) === v); return api }, in: (k, arr) => { st.filtros.push(r => arr.includes(r[k])); return api },
       order: (k, o) => { st.orden = [k, !o || o.ascending !== false]; return api },
       then: (ok, ko) => { log.push({ t, cols: st.cols }); let filas = filtrar(w.tablas[t] || [], st.filtros); if (st.orden) { const [k, asc] = st.orden; filas = filas.slice().sort((a, b) => (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0) * (asc ? 1 : -1)) }
         const error = w.errores[t] ? { message: 'boom' } : null; return Promise.resolve(error ? { data: null, error } : { data: filas, error: null }).then(ok, ko) } }
@@ -43,7 +43,7 @@ const S = { id: n => U(100 + n) }, SV = [
 const mundo = (rol = 'admin') => {
   const admin = rol === 'admin', lider = rol === 'lider'
   return { rol, errores: {}, lanza: null, rpc: { is_org_admin: OK(admin), is_any_team_leader: OK(lider) }, tablas: {
-    members: [{ id: U(1), nombre: 'Ana' }, { id: U(2), nombre: 'Beto' }], teams: [{ id: U(10), organization_id: '00000000-0000-0000-0000-000000000001', name: 'Alabanza', archived_at: null, sort_order: 1 }],
+    members: [{ id: U(1), nombre: 'Ana', email: 'a@e.test' }, { id: U(2), nombre: 'Beto' }], teams: [{ id: U(10), organization_id: '00000000-0000-0000-0000-000000000001', name: 'Alabanza', archived_at: null, sort_order: 1 }],
     team_positions: [{ id: U(20), organization_id: '00000000-0000-0000-0000-000000000001', team_id: U(10), archived_at: null, sort_order: 1 }],
     team_members: [{ id: U(30), organization_id: '00000000-0000-0000-0000-000000000001', member_id: U(1), team_id: U(10), is_leader: true }], team_member_positions: [{ team_member_id: U(30), team_position_id: U(20) }],
     services: SV.map(s => ({ ...s })), bloqueos: [{ team_id: U(10), member_id: U(2), blocked_date: '2026-12-20' }],

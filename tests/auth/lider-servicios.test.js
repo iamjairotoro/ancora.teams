@@ -1,7 +1,7 @@
 // «Servicios» del LÍDER (etapa 1): las rutas GET /api/lider/servicios y /api/lider/servicio y el recorte de lib/lider/servicioLider.ts. Lo que se comprueba:
 //  · quién entra: líder y administrador sí; sin rol, 403; sin sesión, 401; un servicio que no existe, de otra organización o un id mal escrito responden EXACTAMENTE lo mismo que «sin rol» (no se averigua qué ids existen);
 //  · Cache-Control: no-store en TODAS las respuestas, también las de error;
-//  · el recorte: los equipos ajenos llevan solo nombre del equipo, de la posición, de la persona y «Confirmó»/«Sin responder» (nunca «Declinó»); las listas de campos de ESTE archivo son propias (si alguien agrega
+//  · el recorte: los equipos ajenos llevan solo nombre del equipo, de la posición, de la persona y «Confirmó»/«Sin confirmar» (nunca «Declinó»); las listas de campos de ESTE archivo son propias (si alguien agrega
 //    un campo a la respuesta sin actualizarlas, la prueba falla), y los valores «canario» sembrados en las filas (correo, teléfono, nacimiento, motivos, bloqueos…) no pueden aparecer en ningún lugar;
 //  · solo lectura: ninguna de las rutas escribe nada. Correr: `npm run test:auth`.
 const { assert, db, estado, prueba, terminar, correr, stubs, resolver, RAIZ, fijarReloj, soltarReloj } = require('../portal/_banco')
@@ -134,9 +134,9 @@ correr(async () => {
       consultas.length = 0; await ver('ana@canario-correo.test', S1)
       const b = consultas.filter(c => c.t === 'date_blocks'); assert.ok(b.length >= 2); for (const c of b) assert.equal(c.cols, 'member_id, team_id', 'sin motivo ni otras columnas')
     })
-    await prueba('de un equipo AJENO solo salen nombre, posición y «Confirmó» o «Sin responder»: el que declinó y el que no ha respondido se ven igual (nunca «Declinó»)', async () => {
+    await prueba('de un equipo AJENO solo salen nombre, posición y «Confirmó» o «Sin confirmar»: el que declinó y el que no ha respondido se ven igual (nunca «Declinó»)', async () => {
       const prod = rA.body.equipos.find(e => e.nombre === 'Producción')
-      assert.deepEqual(prod.personas, [{ nombre: 'Alba', apellido: 'Ajena', posicion: 'Sonido', estado: 'confirmo' }, { nombre: 'Aitana', apellido: 'Declinó', posicion: 'Luces', estado: 'sin-responder' }, { nombre: 'Aldo', apellido: 'Ajeno', posicion: 'Luces', estado: 'sin-responder' }])
+      assert.deepEqual(prod.personas, [{ nombre: 'Alba', apellido: 'Ajena', posicion: 'Sonido', estado: 'confirmo' }, { nombre: 'Aitana', apellido: 'Declinó', posicion: 'Luces', estado: 'sin-confirmar' }, { nombre: 'Aldo', apellido: 'Ajeno', posicion: 'Luces', estado: 'sin-confirmar' }])
       assert.ok(!rA.body.equipos.filter(e => !e.tuEquipo).some(e => e.personas.some(p => p.estado === 'declino')))
     })
     await prueba('el líder de Producción ve Producción como suyo y Alabanza como ajeno (cada quien ve lo suyo); su «Declinó» sí lo ve en su equipo y Alabanza no se lo muestra', async () => {

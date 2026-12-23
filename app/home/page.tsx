@@ -20,7 +20,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 import { pedirInicio } from '@/lib/lider/pedirInicio'
-import type { DatosInicio } from '@/lib/lider/inicio'
+import type { DatosInicio, PersonasDelServicio } from '@/lib/lider/inicio'
 import { urlServicioAdmin } from '@/lib/admin/urlServicio'
 import { textoDeFallaDeCarga } from '@/lib/admin/cargaConError'
 import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react'
@@ -161,10 +161,13 @@ function HomePageInner() {
   const [nextBanda, setNextBanda] = useState<BandaAssignment[]>([])
   const [nextSlots, setNextSlots] = useState<ServicePositionSlots[]>([])
   const [nextInv, setNextInv] = useState<Invitation[]>([])
+  // Los totales por persona: a un líder se los manda sumados el servidor (no recibe las filas de los demás equipos); el administrador los calcula aquí.
+  const [nextPersonas, setNextPersonas] = useState<PersonasDelServicio | undefined>()
+  const resumenProximo = useMemo(() => nextPersonas ?? resumenPorPersona(nextInv), [nextPersonas, nextInv])
   const [nextBlocks, setNextBlocks] = useState<ServiceBlock[]>([])
   const [songsWithChart, setSongsWithChart] = useState<Set<string>>(new Set())
 
-  const [secondUpcoming, setSecondUpcoming] = useState<{svc:Service; inv:Invitation[]; totalSlots:number; filled:number; banda:BandaAssignment[]; slots:ServicePositionSlots[]}|null>(null)
+  const [secondUpcoming, setSecondUpcoming] = useState<{svc:Service; inv:Invitation[]; totalSlots:number; filled:number; banda:BandaAssignment[]; slots:ServicePositionSlots[]; personas?:PersonasDelServicio}|null>(null)
 
   const [teamResponses, setTeamResponses] = useState<TeamResponse[]>([])
   const [volunteerLoad, setVolunteerLoad] = useState<VolunteerLoad[]>([])
@@ -253,10 +256,10 @@ function HomePageInner() {
   }, [soloServicios])
 
   useEffect(() => {
-    if (!nextService) { setNextBanda([]); setNextSlots([]); setNextInv([]); setNextBlocks([]); setSongsWithChart(new Set()); return }
+    if (!nextService) { setNextBanda([]); setNextSlots([]); setNextInv([]); setNextPersonas(undefined); setNextBlocks([]); setSongsWithChart(new Set()); return }
     const p = detalle?.proximo
     if (p && p.servicioId === nextService.id) {
-      setNextBanda(p.banda as BandaAssignment[]); setNextSlots(p.slots as ServicePositionSlots[]); setNextInv(p.invitaciones as Invitation[]); setNextBlocks(p.bloques as ServiceBlock[])
+      setNextBanda(p.banda as BandaAssignment[]); setNextSlots(p.slots as ServicePositionSlots[]); setNextInv(p.invitaciones as Invitation[]); setNextPersonas(p.personas); setNextBlocks(p.bloques as ServiceBlock[])
       setSongsWithChart(new Set(detalle?.conAcordes || []))      // canciones del próximo servicio con acordes cargados, para «Necesita atención»
       return
     }
@@ -273,7 +276,7 @@ function HomePageInner() {
     if (!sg || sg.servicioId !== svc.id) return      // el detalle de este servicio llega con la respuesta que corresponda (ver arriba)
     const sl = sg.slots as ServicePositionSlots[], inv = sg.invitaciones as Invitation[]
     const totalSlots = sl.reduce((a,s)=>a+s.slots_needed,0) || teamPositions.length
-    setSecondUpcoming({ svc, inv, totalSlots, filled: inv.length, banda: sg.banda as BandaAssignment[], slots: sl })
+    setSecondUpcoming({ svc, inv, totalSlots, filled: inv.length, banda: sg.banda as BandaAssignment[], slots: sl, personas: sg.personas })
   }, [nextService, soloServicios, teamPositions.length, detalle])
 
   // ── respuesta por equipo + carga de voluntarios, últimos 3 meses ──
@@ -321,7 +324,7 @@ function HomePageInner() {
       // menos una invitación con sent_at no nulo en la ventana (convocados
       // de verdad) — así "nunca convocado" no aparece igual que "convocado
       // y no sirvió".
-      const invitedMemberIds = new Set(invs.filter(i=>i.sent_at).map(i=>i.member_id))
+      const invitedMemberIds = new Set(detalle.ventana.convocados ?? invs.filter(i=>i.sent_at).map(i=>i.member_id))
       const confirmedKey = new Set(invs.filter(i=>i.status==='confirmado').map(i=>`${i.service_id}_${i.member_id}`))
       const servicesByMember = new Map<string, Set<string>>()
       for (const id of Array.from(invitedMemberIds)) servicesByMember.set(id, new Set())
@@ -458,7 +461,7 @@ function HomePageInner() {
       }
       const hoursToService = (new Date(nextService.fecha+'T'+(nextService.hora_inicio||'10:00')).getTime() - Date.now()) / 3600000
       if (hoursToService <= 24 && hoursToService >= 0) {
-        const pendingMembers = resumenPorPersona(nextInv).pendientesIds.map(id=>members.find(m=>m.id===id)).filter(Boolean) as Member[]
+        const pendingMembers = resumenProximo.pendientesIds.map(id=>members.find(m=>m.id===id)).filter(Boolean) as Member[]
         if (pendingMembers.length > 0) {
           const names = pendingMembers.slice(0,4).map(m=>m.nombre).join(', ') + (pendingMembers.length>4 ? ` y ${pendingMembers.length-4} más` : '')
           items.push({
@@ -477,12 +480,12 @@ function HomePageInner() {
       }
     }
     return items
-  }, [nextService, teamPositions, teams, nextBanda, getSlotsNeeded, getBanda, nextInv, nextBlocks, songsWithChart, members, router, viewerIsAdmin, viewerTeamId])
+  }, [nextService, teamPositions, teams, nextBanda, getSlotsNeeded, getBanda, nextInv, resumenProximo, nextBlocks, songsWithChart, members, router, viewerIsAdmin, viewerTeamId])
 
   const upcoming: UpcomingService[] = useMemo(() => {
     const out: UpcomingService[] = []
     if (nextService) {
-      const { confirmadas: confirmed, convocadas: called } = resumenPorPersona(nextInv)
+      const { confirmadas: confirmed, convocadas: called } = resumenProximo
       let uncovered = 0
       for (const pos of teamPositions) { const n=getSlotsNeeded(pos.id); let f=0; for(let s=1;s<=n;s++) if(getBanda(pos.id,s)?.member_id) f++; uncovered += Math.max(0,n-f) }
       out.push({
@@ -492,7 +495,7 @@ function HomePageInner() {
       })
     }
     if (secondUpcoming) {
-      const { confirmadas: confirmed, convocadas: called } = resumenPorPersona(secondUpcoming.inv)
+      const { confirmadas: confirmed, convocadas: called } = secondUpcoming.personas ?? resumenPorPersona(secondUpcoming.inv)
       out.push({
         id: secondUpcoming.svc.id, dayNumber: String(new Date(secondUpcoming.svc.fecha+'T12:00:00').getDate()), title: fechaCorta(secondUpcoming.svc.fecha),
         detail: called===0 ? 'Sin convocar todavía' : confirmadosDe(confirmed, called),
@@ -500,7 +503,7 @@ function HomePageInner() {
       })
     }
     return out
-  }, [nextService, nextInv, teamPositions, getSlotsNeeded, getBanda, secondUpcoming])
+  }, [nextService, resumenProximo, teamPositions, getSlotsNeeded, getBanda, secondUpcoming])
 
   // Equipos que lidera quien mira, y de ahí «quién mira»: el admin/owner ve todos los equipos; un líder, solo los que lidera (punto 60).
   const ledTeamIds = useMemo(
@@ -509,7 +512,7 @@ function HomePageInner() {
   )
   const viewer = useMemo<Viewer>(() => (viewerIsAdmin ? { kind: 'admin' } : { kind: 'leader', teamIds: ledTeamIds }), [viewerIsAdmin, ledTeamIds])
   // RECORTE POR ROL (teléfono y escritorio): un líder no recibe en pantalla la respuesta ni la carga de equipos ajenos ni los cumpleaños de personas de otros equipos. Para el administrador son las MISMAS listas.
-  // Es solo de pantalla: los datos siguen llegando completos al navegador hasta que esas lecturas pasen a una ruta del servidor (ver PENDIENTES, punto 50).
+  // Las convocatorias de los equipos ajenos ya llegan recortadas del servidor (lib/lider/recorteInicio.ts); los cumpleaños y la nómina se recortan solo aquí (ver PENDIENTES, punto 50).
   const personasDeMisEquipos = useMemo(() => personasDeEquipos(teamMembersFlat, ledTeamIds), [teamMembersFlat, ledTeamIds])
   const miembrosVisibles = useMemo(() => personasVisibles(members, viewer, personasDeMisEquipos), [members, viewer, personasDeMisEquipos])
   const personasPorEquipo = useMemo(() => { const r: Record<string, Set<string>> = {}; for (const tm of teamMembersFlat) (r[tm.team_id] ??= new Set()).add(tm.member_id); return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.size])) }, [teamMembersFlat])
@@ -669,11 +672,11 @@ function HomePageInner() {
       whenLabel: relativeServiceLabel(nextService.fecha).toUpperCase() + (nextService.hora_inicio ? ` · ${nextService.hora_inicio.slice(0,5)}` : ''),
       title: fechaCorta(nextService.fecha),
       meta: `${nextService.titulo} · ${contar(nextBlocks.length, 'ítem', 'ítems')}`,
-      calledCount: resumenPorPersona(nextInv).convocadas,
-      confirmedCount: resumenPorPersona(nextInv).confirmadas,
+      calledCount: resumenProximo.convocadas,
+      confirmedCount: resumenProximo.confirmadas,
       uncoveredCount: attention.find(a=>a.id==='uncovered')?.count || 0,
       songCount: nextBlocks.length,
-      pendingCount: resumenPorPersona(nextInv).pendientes,
+      pendingCount: resumenProximo.pendientes,
       onOpen: () => router.push(urlServicioAdmin(nextService.id)),
       onRemind: () => router.push(urlServicioAdmin(nextService.id)),
     } : null,

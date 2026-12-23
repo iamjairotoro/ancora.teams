@@ -26,7 +26,7 @@ import TiraDias from './TiraDias'
 import PanelDia, { type EventoDia } from './PanelDia'
 import ui from './home-admin-movil.module.css'
 
-const COLOR_SEGMENTO = { confirmados: ui.segConfirmados, porResponder: ui.segPorResponder, sinNotificar: ui.segSinNotificar, noVienen: ui.segNoVienen, vacios: ui.segVacios } as const
+const COLOR_SEGMENTO = { confirmados: ui.segConfirmados, sinConfirmar: ui.segSinNotificar, porResponder: ui.segPorResponder, sinNotificar: ui.segSinNotificar, noVienen: ui.segNoVienen, vacios: ui.segVacios } as const
 
 export interface HomeAdminMovilProps {
   /** La franja de «Activa los avisos» (o nada): debajo de la tira de días, antes del servicio de la semana. */

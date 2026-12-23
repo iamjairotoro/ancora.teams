@@ -1,6 +1,6 @@
 // Qué ve cada quien en el Home (teléfono y escritorio): el administrador ve todo; un LÍDER que no es administrador solo ve lo de SU(S) equipo(s) — nada de la respuesta ni de la carga de equipos ajenos, ni
 // los cumpleaños de personas de otros equipos. PURAS, sobre listas ya cargadas. Para el administrador devuelven la MISMA lista (sin copiarla): el Home de escritorio del administrador no cambia.
-// OJO: esto es solo de PANTALLA. Mientras el Home siga leyendo invitations y banda_assignments desde el navegador, un líder aún puede recibir esos datos por la API; se cierra moviéndolos a una ruta del servidor.
+// OJO: esto es solo de PANTALLA. /api/lider/inicio ya recorta las convocatorias de los equipos ajenos (lib/lider/recorteInicio.ts), pero las políticas de la base siguen dejando leer invitations con la sesión; eso se cierra en la base.
 import type { Viewer } from '@/lib/teamBlocks'
 
 /** Personas que están en alguno de los equipos dados. */

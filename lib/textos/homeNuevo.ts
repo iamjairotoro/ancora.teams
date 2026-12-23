@@ -41,6 +41,8 @@ export const confirmadosN = (n: number): string => `${n} ${plural(n, 'confirmado
 /** Los textos de la barra de un equipo: «2 confirmados», «2 por responder», «1 sin notificar», «1 no viene», «3 sin cubrir». Las mismas palabras que el estado de cada persona en la pantalla del equipo. */
 export const TEXTO_SEGMENTO = {
   confirmados: confirmadosN,
+  /** Un equipo que quien mira no lidera: solo se sabe quién confirmó. */
+  sinConfirmar: (n: number): string => `${n} sin confirmar`,
   porResponder: porResponderN,
   sinNotificar: (n: number): string => `${n} sin notificar`,
   noVienen: (n: number): string => `${n} ${plural(n, 'no viene', 'no vienen')}`,

@@ -36,6 +36,8 @@ correr(async () => {
   await prueba('el verde es SOLO para los confirmados; el cupo vacío va hueco; los segmentos van separados', () => {
     const css = leer('components/home/home-admin-movil.module.css'); assert.equal((css.match(/--anc-ok\b/g) || []).length, 1); assert.ok(regla(css, '.segConfirmados').includes('var(--anc-ok)'))
     assert.ok(regla(css, '.segVacios').includes('border:1px solid') && !regla(css, '.segVacios').includes('background')); assert.ok(/gap:/.test(regla(css, '.pista'))); assert.ok(!css.includes('.completo')); assert.ok(regla(css, '.cobTexto > span').includes('nowrap'), 'la línea se corta entre grupos, no dentro de uno') })
+  await prueba('un equipo que quien mira no lidera: «2 confirmados · 3 sin confirmar», con el segmento gris, para la barra y para el lector de pantalla', () => {
+    const h = dibujar([eq('t1', 'Alabanza', { confirmados: 2, sinConfirmar: 3 }, 0)]); assert.deepEqual(segs(h), [['segConfirmados', 2], ['segSinNotificar', 3]]); assert.equal(texto(h), '2 confirmados · 3 sin confirmar') })
   await prueba('un líder solo ve las cuentas de los equipos que lidera', () => {
     const h = dibujar([eq('t1', 'Alabanza', { confirmados: 1 }, 0), eq('t2', 'Producción', { noVienen: 5 }, 0)], { kind: 'leader', teamIds: new Set(['t1']) }); assert.ok(h.includes('1 confirmado') && !h.includes('no vienen') && !h.includes('Producción')) })
 
@@ -47,12 +49,12 @@ correr(async () => {
     const p = (nombre, estado, estadoTexto) => ({ clave: nombre, iniciales: 'A', nombre, estado, estadoTexto })
     assert.deepEqual(leidas(conPersonas([p('Ana', 'confirmado', 'Confirmado'), p('Beto', 'pendiente', 'Por responder'), p('Cami', 'sin-notificar', 'Sin notificar'), p('Dani', 'rechazo', 'No viene')])), [['Ana', 'puntoOk', 'Confirmado'], ['Beto', '', 'Por responder'], ['Cami', 'puntoOtro', 'Sin notificar'], ['Dani', 'puntoNo', 'No viene']])
     const S = real('lib/textos/homeNuevo').TEXTO_SEGMENTO, E = T.TEXTO_ESTADO_PERSONA; for (const [seg, est] of [['confirmados', 'confirmado'], ['porResponder', 'sin-responder'], ['sinNotificar', 'por-notificar'], ['noVienen', 'rechazo']]) assert.equal(S[seg](1), '1 ' + E[est].toLowerCase()) })
-  await prueba('el líder lee las mismas palabras en su equipo; de un equipo ajeno solo «Confirmado» o «Por responder» (nunca «No viene» ni «Sin notificar»)', () => {
+  await prueba('el líder lee las mismas palabras en su equipo; de un equipo ajeno solo «Confirmado» o «Sin confirmar», con punto gris (nunca «No viene» ni «Sin notificar»)', () => {
     const per = (nombre, estado, notificada) => ({ slot: 1, persona: { id: nombre, nombre, apellido: '', estado, notificada } })
     const v = D.posicionesVista({ id: 'a', nombre: 'A', color: null, tuEquipo: true, nuevos: 0, integrantes: [], herramientas: [], posiciones: [{ id: 'p', nombre: 'Voz', cupos: 4, slots: [per('a', 'confirmo', true), per('b', 'sin-responder', true), per('c', 'sin-responder', false), per('d', 'declino', true)] }] })
     assert.deepEqual(v[0].personas.map(x => [x.estado, x.estadoTexto]), [['confirmado', 'Confirmado'], ['pendiente', 'Por responder'], ['sin-notificar', 'Sin notificar'], ['rechazo', 'No viene']])
-    const aj = D.posicionesVista({ id: 'b', nombre: 'B', color: null, tuEquipo: false, herramientas: [], posiciones: [{ nombre: 'Luces', cupos: 2 }], personas: [{ nombre: 'x', apellido: '', posicion: 'Luces', estado: 'confirmo' }, { nombre: 'y', apellido: '', posicion: 'Luces', estado: 'sin-responder' }] })
-    assert.deepEqual(aj[0].personas.map(x => x.estadoTexto), ['Confirmado', 'Por responder']) })
+    const aj = D.posicionesVista({ id: 'b', nombre: 'B', color: null, tuEquipo: false, herramientas: [], posiciones: [{ nombre: 'Luces', cupos: 2 }], personas: [{ nombre: 'x', apellido: '', posicion: 'Luces', estado: 'confirmo' }, { nombre: 'y', apellido: '', posicion: 'Luces', estado: 'sin-confirmar' }] })
+    assert.deepEqual(leidas(conPersonas(aj[0].personas)), [['x', 'puntoOk', 'Confirmado'], ['y', 'puntoOtro', 'Sin confirmar']]) })
 
   console.log('16 · «Inicio» en todos los modos')
   await prueba('la primera pestaña y el título dicen «Inicio» para administrador, líder y usuario; el escritorio conserva su etiqueta', () => {

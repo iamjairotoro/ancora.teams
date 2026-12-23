@@ -17,7 +17,7 @@ const Ajeno = cargar('components/lider-movil/EquipoAjeno.tsx').default, Propio =
 const propio = (id, nombre) => ({ id, nombre, color: 'cobalto', tuEquipo: true, herramientas: [{ id: 'h1', tipo: 'checklist', nombre: 'Checklist' }], integrantes: [],
   posiciones: [{ id: 'p1', nombre: 'Voz', cupos: 2, slots: [{ slot: 1, persona: { id: 'm1', nombre: 'Paula', apellido: 'Prueba', estado: 'confirmo' } }, { slot: 2, persona: null }] }] })
 const ajeno = (id, nombre) => ({ id, nombre, color: 'rosa', tuEquipo: false, herramientas: ['checklist', 'notes'],
-  personas: [{ nombre: 'Alba', apellido: 'Ajena', posicion: 'Sonido', estado: 'confirmo' }, { nombre: 'Aldo', apellido: 'Ajeno', posicion: 'Luces', estado: 'sin-responder' }],
+  personas: [{ nombre: 'Alba', apellido: 'Ajena', posicion: 'Sonido', estado: 'confirmo' }, { nombre: 'Aldo', apellido: 'Ajeno', posicion: 'Luces', estado: 'sin-confirmar' }],
   posiciones: [{ nombre: 'Sonido', cupos: 1 }, { nombre: 'Luces', cupos: 3 }] })
 const SUB = 'sábado 14 de noviembre · 10:00 – 14:00'
 const CONTROLES = /posAbrir|fichaHerrAnadir|Añadir|Gestionar equipo|Asignar|Notificar/

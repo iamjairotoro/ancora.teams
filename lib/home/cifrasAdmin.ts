@@ -22,7 +22,7 @@ export type ClaveSegmento = keyof GruposDeEquipo | 'vacios'
 /** Los segmentos de la barra de un equipo, siempre en el mismo orden y solo los que existen: cuatro grupos de personas y, al final, los cupos sin nadie. El ancho de cada uno es su cantidad. */
 export function segmentosDe(c: Pick<Cobertura, 'grupos' | 'vacantes'>): { clave: ClaveSegmento; n: number }[] {
   const g = c.grupos, todos: { clave: ClaveSegmento; n: number }[] = [
-    { clave: 'confirmados', n: g.confirmados }, { clave: 'porResponder', n: g.porResponder }, { clave: 'sinNotificar', n: g.sinNotificar }, { clave: 'noVienen', n: g.noVienen }, { clave: 'vacios', n: c.vacantes }]
+    { clave: 'confirmados', n: g.confirmados }, { clave: 'sinConfirmar', n: g.sinConfirmar ?? 0 }, { clave: 'porResponder', n: g.porResponder }, { clave: 'sinNotificar', n: g.sinNotificar }, { clave: 'noVienen', n: g.noVienen }, { clave: 'vacios', n: c.vacantes }]
   return todos.filter(s => s.n > 0)
 }
 

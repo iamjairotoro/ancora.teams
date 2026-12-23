@@ -79,6 +79,8 @@ export const TEXTOS_SERVICIO = {
   anadirHerramientaTitulo: 'Añadir una herramienta',
   sinHerramientas: 'Este equipo no tiene ninguna herramienta todavía. Añade una con el botón «Añadir».',
   sinVoluntarios: 'Todavía no hay nadie asignado en este equipo.',
+  /** Una persona de un equipo que quien mira no lidera: todo lo que no es «Confirmado». */
+  sinConfirmar: 'Sin confirmar',
   // El estado de una persona: las mismas palabras que la barra del equipo en Inicio (lib/textos/homeNuevo.ts → TEXTO_SEGMENTO).
   sinNotificar: 'Sin notificar',
   confirmado: 'Confirmado',

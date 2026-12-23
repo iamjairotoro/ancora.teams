@@ -23,6 +23,10 @@ export function estadoConvocatoria(i: InvEstado | null | undefined): EstadoConvo
   return 'pendiente'
 }
 
+/** Lo ÚNICO que se dice de una persona a quien no lidera su equipo: confirmó (y sigue en pie) o está sin confirmar. Quien confirmó y luego cambió de posición tiene que volver a responder: sin confirmar. */
+export type ResultadoAjeno = 'confirmo' | 'sin-confirmar'
+export const resultadoAjeno = (i: (InvEstado & { needs_reassignment_confirm?: boolean | null }) | null | undefined): ResultadoAjeno => (i?.status === 'confirmado' && !i.needs_reassignment_confirm ? 'confirmo' : 'sin-confirmar')
+
 /** «Aceptó en Producción»; sin nombre (el enlace se perdió), «Aceptó en otro equipo». */
 export const textoAceptoEn = (equipo?: string | null): string => (equipo?.trim() ? `Aceptó en ${equipo.trim()}` : 'Aceptó en otro equipo')
 

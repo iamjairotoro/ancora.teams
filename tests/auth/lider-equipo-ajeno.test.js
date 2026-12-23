@@ -1,0 +1,95 @@
+// Qué ve cada quien del estado de las personas, con LOS MISMOS datos y un caso de cada estado en cada equipo: confirmó, pendiente, declinó con motivo, sin convocatoria, convocatoria sin enviar, confirmó y cambió de posición, y aceptó en otro equipo.
+//  · el administrador: el grupo exacto de cada persona; el líder en un equipo que NO lidera: solo «confirmó» o «sin confirmar».
+//  · se revisa la RESPUESTA del servidor (/api/lider/servicio y /api/lider/inicio), no solo la pantalla: cambiar la causa de quien no confirmó no puede cambiar ni un byte de sus filas, y el motivo no sale en ninguna parte.
+//  · el escritorio del líder cuenta igual que antes: los totales y la carga que manda el servidor son los que salían de las filas completas. Correr: `npm run test:auth`.
+const { assert, db, estado, prueba, terminar, correr, stubs, resolver, RAIZ, fijarReloj, soltarReloj } = require('../portal/_banco')
+const path = require('path')
+process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://placeholder.supabase.co'; process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'placeholder'
+stubs['next/server'].NextResponse.json = (b, init) => ({ status: (init && init.status) || 200, body: JSON.parse(JSON.stringify(b)), headers: (init && init.headers) || {} })
+const ORG = '00000000-0000-0000-0000-000000000001', lc = s => String(s || '').toLowerCase()
+let correo = null
+const persona = c => db.members.find(m => lc(m.email) === lc(c)) || {}
+const RPC = { is_org_admin: a => db.organization_members.some(o => o.person_id === persona(a.p_email).id && ['owner', 'admin'].includes(o.role)), is_any_team_leader: a => db.team_members.some(t => t.member_id === persona(a.p_email).id && t.is_leader), team_blocks_in_range_v2: () => [] }
+const servicioDb = stubs['@/lib/supabase/admin'].createAdminSupabase
+stubs['@/lib/supabase-server'] = { createServerSupabase: () => ({ auth: { getUser: async () => ({ data: { user: correo ? { id: 'u', email: correo } : null } }) }, rpc: async (fn, a) => ({ data: RPC[fn](a), error: null }), from: t => servicioDb().from(t) }) }
+const real = n => require(resolver(path.join(RAIZ, n)))
+const detalle = real('app/api/lider/servicio/route'), inicio = real('app/api/lider/inicio/route')
+const { resumenServicios } = real('lib/admin/resumenServicios'), { resumenPorPersona } = real('lib/resumenConvocatorias'), D = real('components/lider-movil/datosVista')
+const { segmentosDe } = real('lib/home/cifrasAdmin'), { TEXTO_SEGMENTO } = real('lib/textos/homeNuevo')
+
+const U = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, S1 = U(1), S2 = U(2), SP = U(3), MOTIVO = 'CANARIO-MOTIVO', ENVIO = '2031-07-07T07:07:07'
+// Un caso de cada estado; null = no hay convocatoria.
+const CASOS = {
+  Confirma: { status: 'confirmado', sent_at: ENVIO }, Pendiente: { status: 'pendiente', sent_at: ENVIO }, Declina: { status: 'declinado', sent_at: ENVIO, declined_reason: MOTIVO }, SinFila: null,
+  SinEnviar: { status: 'pendiente', sent_at: null }, Cambio: { status: 'confirmado', sent_at: ENVIO, needs_reassignment_confirm: true }, OtroEquipo: { status: 'declinado', sent_at: ENVIO, declined_reason: 'conflict' },
+}
+const NOMBRES = Object.keys(CASOS), id = (eq, n) => `${eq}-${n}`
+const mundo = () => {
+  estado.escrituras.length = 0; estado.fallan.clear()
+  const m = (i, nombre, email) => ({ id: i, nombre, apellido: '', email, organization_id: ORG })
+  db.members = [m('ana', 'Ana', 'ana@e.test'), m('beto', 'Beto', 'beto@e.test'), m('dani', 'Dani', 'dani@e.test'), ...['a', 'b'].flatMap(e => NOMBRES.map(n => m(id(e, n), n, `${e}${n}@e.test`)))]
+  db.organization_members = [{ person_id: 'dani', organization_id: ORG, role: 'admin' }]
+  db.teams = [{ id: 'a', name: 'Alabanza', color: 'cobalto', sort_order: 1, organization_id: ORG, archived_at: null }, { id: 'b', name: 'Producción', color: 'rosa', sort_order: 2, organization_id: ORG, archived_at: null }]
+  db.team_positions = [{ id: 'pa', name: 'Voz', team_id: 'a', sort_order: 1, organization_id: ORG, archived_at: null }, { id: 'pb', name: 'Luces', team_id: 'b', sort_order: 1, organization_id: ORG, archived_at: null }]
+  const tm = (member_id, team_id, is_leader = false) => ({ id: `tm-${member_id}-${team_id}`, member_id, team_id, organization_id: ORG, is_leader })
+  // «a-Confirma» también sirve en Producción (para la carga del escritorio)
+  db.team_members = [tm('ana', 'a', true), tm('beto', 'b', true), ...['a', 'b'].flatMap(e => NOMBRES.map(n => tm(id(e, n), e)))]
+  db.team_member_positions = []; db.team_tools = []; db.date_blocks = []; db.service_blocks = []; db.song_sections = []
+  db.services = [[SP, '2026-10-25'], [S1, '2026-11-01'], [S2, '2026-11-08']].map(([i, fecha]) => ({ id: i, fecha, titulo: 'Servicio', kind: 'service', tipo: 'servicio', hora_inicio: '10:00:00', hora_fin: '14:00:00', organization_id: ORG }))
+  db.service_position_slots = [S1, S2, SP].flatMap(s => ['pa', 'pb'].map(p => ({ id: s + p, service_id: s, team_position_id: p, slots_needed: 8 })))
+  db.banda_assignments = [S1, S2, SP].flatMap(s => ['a', 'b'].flatMap(e => NOMBRES.map((n, k) => ({ id: `${s}${e}${n}`, service_id: s, member_id: id(e, n), team_position_id: 'p' + e, slot_index: k + 1 }))))
+  db.invitations = [S1, S2, SP].flatMap(s => ['a', 'b'].flatMap(e => NOMBRES.filter(n => CASOS[n]).map(n => ({ id: `inv-${s}-${e}-${n}`, service_id: s, member_id: id(e, n), team_id: e, declined_reason: null, superseded_by: null, needs_reassignment_confirm: false, token: 'CANARIO-TOKEN', ...CASOS[n] }))))
+  // «a-OtroEquipo» aceptó en Producción (su convocatoria propia apunta a la otra) y «a-Pendiente» fue convocado y confirmó en Producción en el servicio pasado
+  for (const s of [S1, SP]) { db.invitations.push({ id: `inv-${s}-b-extra`, service_id: s, member_id: 'a-OtroEquipo', team_id: 'b', status: 'confirmado', sent_at: ENVIO, declined_reason: null, superseded_by: null }); db.invitations.find(i => i.id === `inv-${s}-a-OtroEquipo`).superseded_by = `inv-${s}-b-extra` }
+  db.invitations.push({ id: 'inv-pasado-b-pend', service_id: SP, member_id: 'a-Pendiente', team_id: 'b', status: 'confirmado', sent_at: ENVIO, declined_reason: null, superseded_by: null })
+}
+const verServicio = async c => { correo = c; const u = new URL(`http://x/?id=${S1}`); const r = await detalle.GET({ nextUrl: u, url: String(u) }); assert.equal(r.status, 200); return r.body }
+const verInicio = async (c, ahora = '2026-10-29T12:00:00') => { correo = c; const u = new URL('http://x/'); for (const [k, v] of Object.entries({ ahora, desde: '2026-07-29', hasta: '2026-10-29', bloqueosDesde: '2026-01-01', bloqueosHasta: '2027-01-01' })) u.searchParams.set(k, v); const r = await inicio.GET({ nextUrl: u }); assert.equal(r.status, 200); return r.body }
+const grupos = (b, teamId, sv = 'proximo') => resumenServicios({ services: b.services.filter(s => s.id === b[sv].servicioId), invitations: b[sv].invitaciones, assignments: b[sv].banda, positions: b.teamPositions, slots: b[sv].slots, teams: b.teams })[0].equipos.find(e => e.teamId === teamId)
+const texto = e => segmentosDe(e).map(s => TEXTO_SEGMENTO[s.clave](s.n)).join(' · ')
+const vista = (b, nombre) => Object.fromEntries(D.posicionesVista(b.equipos.find(e => e.nombre === nombre)).flatMap(p => p.personas.map(x => [x.nombre, x.estadoTexto])))
+const NO_CONFIRMAN = NOMBRES.filter(n => n !== 'Confirma')
+// Otra causa para cada persona sin confirmar (la siguiente de la lista).
+const rotarCausas = eq => { for (const s of [S1, S2]) { db.invitations = db.invitations.filter(i => !(i.service_id === s && i.team_id === eq && NO_CONFIRMAN.some(n => i.member_id === id(eq, n))))
+  NO_CONFIRMAN.forEach((n, k) => { const c = CASOS[NO_CONFIRMAN[(k + 1) % NO_CONFIRMAN.length]]; if (c) db.invitations.push({ id: `rot-${s}-${n}`, service_id: s, member_id: id(eq, n), team_id: eq, declined_reason: null, superseded_by: null, ...c }) }) } }
+
+correr(async () => {
+  fijarReloj('2026-10-29T15:00:00Z')
+  try {
+    console.log('administrador')
+    await prueba('cada caso cae en su grupo, en los dos equipos, y el texto lo dice', async () => { mundo()
+      const b = await verInicio('dani@e.test'); for (const t of ['a', 'b']) { const e = grupos(b, t); assert.deepEqual(e.grupos, { confirmados: 1, porResponder: 2, sinNotificar: 2, noVienen: 2 }, t); assert.equal(texto(e), '1 confirmado · 2 por responder · 2 sin notificar · 2 no vienen · 1 sin cubrir') }
+      assert.ok(!('personas' in b.proximo) && !('convocados' in b.ventana) && b.proximo.invitaciones.every(i => !('resultado' in i)), 'al administrador no se le recorta nada') })
+
+    console.log('líder, equipo que NO lidera')
+    await prueba('la pantalla: solo «Confirmado» o «Sin confirmar», con punto gris; en los dos sentidos', async () => { mundo()
+      for (const [c, ajeno] of [['ana@e.test', 'Producción'], ['beto@e.test', 'Alabanza']]) { const b = await verServicio(c), v = vista(b, ajeno); assert.equal(v.Confirma, 'Confirmado'); for (const n of NO_CONFIRMAN) assert.equal(v[n], 'Sin confirmar', n)
+        for (const p of D.posicionesVista(b.equipos.find(e => e.nombre === ajeno))) for (const x of p.personas) assert.equal(x.estado, x.nombre === 'Confirma' ? 'confirmado' : 'sin-confirmar') } })
+    await prueba('la barra y el texto de Inicio dicen «1 confirmado · 6 sin confirmar», en el próximo servicio y en el siguiente', async () => { mundo()
+      const b = await verInicio('ana@e.test'); for (const sv of ['proximo', 'segundo']) { b[sv].slots = db.service_position_slots.filter(s => s.service_id === b[sv].servicioId); assert.equal(texto(grupos(b, 'b', sv)), '1 confirmado · 6 sin confirmar · 1 sin cubrir') } })
+    await prueba('RESPUESTA de /api/lider/servicio: cambiar la causa de quien no confirmó no cambia ni un byte del equipo ajeno', async () => { mundo()
+      const antes = JSON.stringify((await verServicio('ana@e.test')).equipos.find(e => !e.tuEquipo)); rotarCausas('b'); assert.equal(JSON.stringify((await verServicio('ana@e.test')).equipos.find(e => !e.tuEquipo)), antes); assert.ok(!/reassignment|declin|sent_at|notificada|pendiente|conflict/.test(antes)) })
+    await prueba('RESPUESTA de /api/lider/inicio: las filas ajenas traen exactamente persona, equipo, servicio y resultado; cambiar la causa no cambia ni un byte; el motivo, la fecha de envío y el cambio de posición no salen', async () => { mundo()
+      const ajenas = b => ['proximo', 'segundo'].flatMap(k => b[k].invitaciones.filter(i => i.team_id !== 'a')), b = await verInicio('ana@e.test'), f = ajenas(b)
+      assert.equal(f.length, 15, 'una por persona asignada en cada servicio, más la convocatoria a la que apunta «aceptó en otro equipo»')
+      for (const i of f) assert.deepEqual(Object.keys(i).sort(), i.id ? ['id', 'member_id', 'resultado', 'service_id', 'team_id'] : ['member_id', 'resultado', 'service_id', 'team_id'])
+      assert.deepEqual(f.filter(i => i.id).map(i => i.id), [`inv-${S1}-b-extra`]); assert.deepEqual([...new Set(f.filter(i => i.resultado === 'confirmo').map(i => i.member_id))].sort(), ['a-OtroEquipo', 'b-Confirma'])
+      rotarCausas('b'); assert.equal(JSON.stringify(ajenas(await verInicio('ana@e.test'))), JSON.stringify(f))
+      mundo(); for (const i of db.invitations) if (i.team_id === 'a') i.declined_reason = null; const t = JSON.stringify(await verInicio('ana@e.test')); assert.ok(!t.includes(MOTIVO) && !t.includes('conflict'), 'ningún motivo de otro equipo, tampoco en la ventana de tres meses')
+      const v = (await verInicio('ana@e.test')).ventana.invitaciones.filter(i => i.team_id !== 'a'); assert.ok(v.length > 0); for (const i of v) { assert.deepEqual(Object.keys(i).sort(), ['member_id', 'service_id', 'status', 'team_id']); assert.equal(i.status, 'confirmado'); assert.ok(i.member_id.startsWith('a-')) } })
+    await prueba('los ids de quienes faltan (el aviso de escritorio «a menos de 24 horas») solo viajan cuando ese aviso puede salir', async () => { mundo()
+      assert.deepEqual((await verInicio('ana@e.test')).proximo.personas.pendientesIds, []); const cerca = await verInicio('ana@e.test', '2026-10-31T12:00:00'); assert.deepEqual(cerca.proximo.personas.pendientesIds, resumenPorPersona(db.invitations.filter(i => i.service_id === S1)).pendientesIds); assert.deepEqual(cerca.segundo.personas.pendientesIds, []) })
+    await prueba('quien es administrador Y líder ve todo; una persona repetida (dos fichas con el mismo correo) no sabe qué lidera: todo recortado', async () => { mundo()
+      db.organization_members.push({ person_id: 'ana', organization_id: ORG, role: 'admin' }); assert.ok((await verInicio('ana@e.test')).proximo.invitaciones.every(i => i.status))
+      mundo(); db.members.push({ id: 'ana2', nombre: 'Ana', email: 'ANA@e.test', organization_id: ORG }); assert.ok((await verInicio('ana@e.test')).proximo.invitaciones.every(i => i.resultado && !i.status)) })
+
+    console.log('el escritorio del líder cuenta lo mismo que antes')
+    await prueba('los totales por persona y la carga son los que salían de las filas completas', async () => { mundo()
+      const l = await verInicio('ana@e.test'), a = await verInicio('dani@e.test')
+      for (const k of ['proximo', 'segundo']) { const { pendientesIds, ...t } = resumenPorPersona(a[k].invitaciones), { pendientesIds: _, ...n } = l[k].personas; assert.deepEqual(n, t, k) }
+      const mias = new Set(l.teamMembers.filter(t => t.team_id === 'a').map(t => t.member_id)), claves = v => v.filter(i => i.status === 'confirmado' && mias.has(i.member_id)).map(i => `${i.service_id}_${i.member_id}`).sort()
+      assert.deepEqual(claves(l.ventana.invitaciones), claves(a.ventana.invitaciones)); assert.deepEqual(l.ventana.convocados, [...new Set(a.ventana.invitaciones.filter(i => i.sent_at && mias.has(i.member_id)).map(i => i.member_id))])
+      const propias = v => v.filter(i => i.team_id === 'a'); assert.deepEqual(propias(l.ventana.invitaciones), propias(a.ventana.invitaciones)) })
+  } finally { soltarReloj() }
+  terminar()
+})

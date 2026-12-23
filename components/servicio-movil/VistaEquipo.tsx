@@ -12,10 +12,10 @@ import { TeamMono, teamColorProps } from '../TeamColor'
 import { IconoHerramienta } from './iconos'
 import ui from './pantallas.module.css'
 
-export type EstadoPersonaVista = 'confirmado' | 'rechazo' | 'otro-equipo' | 'sin-notificar' | 'pendiente'
-const PUNTO: Record<EstadoPersonaVista, string> = { confirmado: ui.puntoOk, rechazo: ui.puntoNo, 'otro-equipo': ui.puntoOtro, 'sin-notificar': ui.puntoOtro, pendiente: '' }
+export type EstadoPersonaVista = 'confirmado' | 'rechazo' | 'otro-equipo' | 'sin-notificar' | 'sin-confirmar' | 'pendiente'
+const PUNTO: Record<EstadoPersonaVista, string> = { confirmado: ui.puntoOk, rechazo: ui.puntoNo, 'otro-equipo': ui.puntoOtro, 'sin-notificar': ui.puntoOtro, 'sin-confirmar': ui.puntoOtro, pendiente: '' }
 
-export interface PersonaVista { clave: string; iniciales: string; nombre: string; estado: EstadoPersonaVista; /** «Confirmado», «Por responder», «Sin notificar», «No viene» o «Aceptó en {equipo}»: se lee bajo el nombre, junto al punto de color. */ estadoTexto: string; bloqueo?: boolean; /** Lo que solo ve el administrador (p. ej. el aviso del correo). */ extra?: ReactNode }
+export interface PersonaVista { clave: string; iniciales: string; nombre: string; estado: EstadoPersonaVista; /** «Confirmado», «Por responder», «Sin notificar», «Sin confirmar», «No viene» o «Aceptó en {equipo}»: se lee bajo el nombre, junto al punto de color. */ estadoTexto: string; bloqueo?: boolean; /** Lo que solo ve el administrador (p. ej. el aviso del correo). */ extra?: ReactNode }
 export interface PosicionVista { id: string; nombre: string; asignadas: number; cupos: number; personas: PersonaVista[]; libres: number }
 export interface HerramientaVista { clave: string; tipo: ToolType; nombre: string }
 
