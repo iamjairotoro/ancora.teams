@@ -6,8 +6,9 @@ import { ChevronLeft, ClipboardPaste, FileText, Pencil, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { crearCancion } from '@/lib/bibliotecaCliente'
 import type { Song } from '@/lib/types'
-import { opcionesDeTono, tonoVisto } from '@/lib/tonos'
-import { regrado } from '@/lib/regrado'
+import OpcionesTono from '@/components/OpcionesTono'
+import { tonoVisto } from '@/lib/tonos'
+import { documentoEnOtroTono } from '@/lib/regrado'
 import { useUsuarioId } from '@/lib/AuthGateContext'
 import { almacenLocal } from '@/lib/borradorCancion'
 import { antesDe } from '@/lib/datosCancionCliente'
@@ -39,10 +40,6 @@ function nuevoId(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
   const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128
   const h = Array.from(b).map(x => x.toString(16).padStart(2, '0')).join(''); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
-}
-/** Cambiar el tono de lo ya revisado: cada acorde se vuelve a medir para que siga sonando como en el PDF. */
-function enOtroTono(d: Documento, de: string, a: string): Documento {
-  return { ...d, anclas: d.anclas.map(x => ({ ...x, acorde: regrado(x.acorde, de, a) ?? x.acorde })), interludios: d.interludios.map(l => ({ ...l, items: l.items.map(i => ('acorde' in i ? { acorde: regrado(i.acorde, de, a) ?? i.acorde } : i)) })) }
 }
 const pedir: Puertas['pedir'] = async (ruta, cuerpo) => {
   try { const r = await fetch(ruta, cuerpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) } : { cache: 'no-store' }); return { status: r.status, cuerpo: await r.json().catch(() => null) } } catch { return { status: 0, cuerpo: null } }
@@ -125,7 +122,7 @@ export default function ImportarCancion({ cancion, reemplazar = false, borrador,
     const e = validarNueva(i.datos, 'escribir'); setErrores(e)
     if (Object.keys(e).length) { setTimeout(() => (e.nombre ? nombreRef : e.tono ? tonoRef : bpmRef).current?.focus(), 0); return }
     const { tono } = i.datos, r = i.revision
-    if (!r) { const { doc, propia, originales } = aDocumento(i.leida, tono, i); poner({ ...i, crudas: undefined, revision: { doc, tono, propia, originales, revisadas: [] } }) } else if (r.tono !== tono) poner({ ...i, revision: { ...r, tono, doc: enOtroTono(r.doc, r.tono, tono) } })
+    if (!r) { const { doc, propia, originales } = aDocumento(i.leida, tono, i); poner({ ...i, crudas: undefined, revision: { doc, tono, propia, originales, revisadas: [] } }) } else if (r.tono !== tono) poner({ ...i, revision: { ...r, tono, doc: documentoEnOtroTono(r.doc, r.tono, tono) } })
     setPaso('revisar')
   }
 
@@ -165,7 +162,7 @@ export default function ImportarCancion({ cancion, reemplazar = false, borrador,
   )
   const selTono = (
     <label className={nc.campo}>{ETIQUETA_CAMPO.tono}
-      <select ref={tonoRef} className={nc.input} value={tonoVisto(d.tono)} onChange={e => set('tono')(e.target.value)} aria-invalid={!!errores.tono}><option value="">Elegir</option>{opcionesDeTono(d.tono, x?.leida.datos.tono, cancion?.tono_original).map(t => <option key={t} value={t}>{t}</option>)}</select>
+      <select ref={tonoRef} className={nc.input} value={tonoVisto(d.tono)} onChange={e => set('tono')(e.target.value)} aria-invalid={!!errores.tono}><option value="">Elegir</option><OpcionesTono tonos={[d.tono, x?.leida.datos.tono, cancion?.tono_original]} /></select>
     </label>
   )
   const avisoTono = x && !x.leida.datos.tono && <p className={ui.nota}>{x.leida.tonoSugerido ? P.tonoSugerido(x.leida.tonoSugerido) : P.tonoFalta}</p>

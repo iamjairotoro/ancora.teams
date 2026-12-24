@@ -60,7 +60,6 @@ async function intento(ancho, tema) {
   const cerrarX = async () => { await tocar('Cerrar', `${HOJA}.querySelector('button[aria-label="Cerrar"]')`); await esperar(`!${HOJA}`, 'la hoja cerrada'); await sleep(250) }
   const pildora = () => ev(`${PILDORA}.getAttribute('aria-label')`)
   const acordes = () => ev(`JSON.stringify([...document.querySelectorAll('section[id^="parte-"] [data-a]')].map(e=>e.textContent.trim()).filter(Boolean).slice(0,4))`).then(JSON.parse)
-  const alt = n => `${HOJA}.querySelector('button[aria-label="${n}"]')`      // solo en una canción menor
   const marcado = () => ev(`[...${HOJA}.querySelectorAll('[role=radio][aria-checked=true]')].map(b=>b.textContent.trim()).join()`)
   const irAInicio = async () => {      // al recargar, el portal vuelve a donde estaba (la lista de Canciones, un servicio…): se parte siempre de Inicio
     await send('Page.navigate', { url: B + '/portal/t65' }); await sleep(600)
@@ -137,10 +136,9 @@ async function intento(ancho, tema) {
     ok((await pildora()) === 'Tono Em', `${et}: una canción en Em: la píldora dice Em (${await pildora()})`)
     await abrir()
     const mn = JSON.parse(await ev(`JSON.stringify({l:[...${HOJA}.querySelectorAll('[role=radio]')].map(b=>b.textContent.trim()),txt:${HOJA}.textContent.replace(/\\s+/g,' ')})`))
-    ok(mn.l.join() === 'Cm,Dm,Em,Fm,Gm,Am,Bm' && /Original Em/.test(mn.txt), `${et}: las letras son menores (${mn.l.join(' ')}) y el original es Em`)
+    ok(mn.l.join() === 'Am,Bbm,Bm,Cm,C#m,Dm,Ebm,Em,Fm,F#m,Gm,G#m' && /Original Em/.test(mn.txt), `${et}: los doce son menores (${mn.l.join(' ')}) y el original es Em`)
     await tocar('letra Am', radio('Am')); ok((await pildora()) === 'Tono Am', `${et}: «Am» da Am`)
-    await tocar('♯', alt('Sostenido')); ok((await pildora()) === 'Tono A#m', `${et}: «♯» da A#m (nunca A#)`)
-    await tocar('♭ en B', radio('Bm')); await tocar('♭', alt('Bemol')); ok((await pildora()) === 'Tono Bbm', `${et}: Bbm`)
+    await tocar('Bbm', radio('Bbm')); ok((await pildora()) === 'Tono Bbm', `${et}: Bbm`)
     await foto('tonalidad-menor'); await cerrarX()
     ok((await ev(`window.__patches.length`)) === 0, `${et}: tampoco aquí se escribió nada`)
     ok((await ev(`document.documentElement.scrollWidth`)) <= ancho, `${et}: la pantalla no se desliza de lado`)

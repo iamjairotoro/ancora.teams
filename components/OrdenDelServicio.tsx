@@ -18,7 +18,8 @@ import { useTelefonoYa } from '@/lib/useTelefonoYa'
 import HojaBloqueOrden from './orden/HojaBloqueOrden'
 import OrdenTelefono from './orden/OrdenTelefono'
 import { HojaAnadirOrden, HojaMenuOrden } from './orden/HojasOrden'
-import { opcionesDeTono, tonoVisto } from '@/lib/tonos'
+import OpcionesTono from '@/components/OpcionesTono'
+import { tonoVisto } from '@/lib/tonos'
 import { TEXTOS_ORDEN_HERRAMIENTA as TOH, confirmarActualizarPlantilla } from '@/lib/textos/ordenHerramienta'
 import Presente from '@/components/Presente'
 
@@ -151,7 +152,7 @@ function EditPanel({ block, songs, members, vozMemberIds, songCounter, onClose, 
                   <select value={tono} onChange={e=>setTono(e.target.value)}
                     style={{width:'100%',background:'var(--crema)',border:'0.5px solid var(--card-border)',borderRadius:8,padding:'10px 12px',fontSize:13,fontWeight:500,color:C.txt,fontFamily:'inherit',outline:'none',appearance:'none',WebkitAppearance:'none' as any}}>
                     <option value="">—</option>
-                    {opcionesDeTono(tono,block.tono,selectedSong?.tono_original).map(n=><option key={n}>{n}</option>)}
+                    <OpcionesTono tonos={[tono,block.tono]} cancion={selectedSong?.tono_original}/>
                   </select>
                 </div>
                 <div style={{flex:1}}>
@@ -693,7 +694,7 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
                         <select style={{background:'transparent',border:'none',outline:'none',font:'inherit',color:'inherit',textAlign:'center',width:'100%',appearance:'none',WebkitAppearance:'none',MozAppearance:'none'}}
                           value={tonoVisto(block.tono)} onChange={e=>updateBlock(block.id,{tono:e.target.value||undefined})}>
                           <option value="">—</option>
-                          {opcionesDeTono(block.tono,(block.song as any)?.tono_original).map(n=><option key={n}>{n}</option>)}
+                          <OpcionesTono tonos={[block.tono]} cancion={(block.song as any)?.tono_original}/>
                         </select>
                       )}
                     </span>

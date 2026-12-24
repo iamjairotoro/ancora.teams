@@ -18,24 +18,6 @@
   "nota": "los nombres de antes no se traducen"
  },
  {
-  "archivo": "lib/tonos.ts",
-  "buscar": "vistos.some(esTonoMenor) ? TONOS.concat(TONOS_MENORES) : TONOS",
-  "reemplazar": "TONOS",
-  "pruebas": [
-   "tests/portal/tonos.test.js"
-  ],
-  "nota": "una canción en menor pierde sus tonos"
- },
- {
-  "archivo": "lib/tonos.ts",
-  "buscar": "return raros.length ? raros.concat(lista) : lista",
-  "reemplazar": "return lista",
-  "pruebas": [
-   "tests/portal/tonos.test.js"
-  ],
-  "nota": "el selector queda vacío con un tono fuera de la lista"
- },
- {
   "archivo": "lib/admin/guardarAcordes.ts",
   "buscar": "const tono = normalizarTono(e.song.tono_original) ?? ''\n  const act",
   "reemplazar": "const tono = tonoVisto(normalizarTono(e.song.tono_original))\n  const act",
@@ -90,12 +72,129 @@
   "nota": "el selector del setlist queda vacío"
  },
  {
+  "archivo": "lib/tonos.ts",
+  "buscar": "Abm: 'G#m'",
+  "reemplazar": "Abm: 'Am'",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "Abm se ve como otra nota"
+ },
+ {
+  "archivo": "lib/tonos.ts",
+  "buscar": "'Gm', 'G#m']",
+  "reemplazar": "'Gm']",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "falta un menor"
+ },
+ {
+  "archivo": "lib/tonos.ts",
+  "buscar": "raros: vistos.filter(",
+  "reemplazar": "raros: [].filter(",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "el selector queda vacío con un tono fuera de la lista"
+ },
+ {
+  "archivo": "lib/tonos.ts",
+  "buscar": "apagado: !!c && esTonoMenor(c)",
+  "reemplazar": "apagado: false",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "una canción menor deja elegir un tono mayor en el servicio"
+ },
+ {
+  "archivo": "lib/tonos.ts",
+  "buscar": "esTonoMenor(de) !== esTonoMenor(a)",
+  "reemplazar": "false",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "de mayor a menor se transporta"
+ },
+ {
+  "archivo": "components/OpcionesTono.tsx",
+  "buscar": "x.apagado && t !== suelto",
+  "reemplazar": "x.apagado",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "el tono que ya estaba puesto queda apagado"
+ },
+ {
+  "archivo": "lib/regrado.ts",
+  "buscar": "presente: documentoAlCambiarTono(h.presente, de, a)",
+  "reemplazar": "presente: h.presente",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "el editor cambia lo que suena"
+ },
+ {
+  "archivo": "lib/regrado.ts",
+  "buscar": "h.pasado.map(d => documentoAlCambiarTono(d, de, a))",
+  "reemplazar": "h.pasado",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "Deshacer suena en otro tono"
+ },
+ {
+  "archivo": "lib/regrado.ts",
+  "buscar": "interludios: d.interludios.map(l =>",
+  "reemplazar": "interludios: true ? d.interludios : d.interludios.map(l =>",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "los compases cambian de tono"
+ },
+ {
+  "archivo": "components/canciones/FichaDatosHoja.tsx",
+  "buscar": "{ acordes: 'corregir' }",
+  "reemplazar": "{ acordes: 'transportar' }",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "la hoja Datos transporta de mayor a menor"
+ },
+ {
+  "archivo": "components/canciones/NuevaCancionMovil.tsx",
+  "buscar": "? 'corregir' : 'transportar'",
+  "reemplazar": "? 'transportar' : 'transportar'",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "Nueva canción transporta de mayor a menor"
+ },
+ {
   "archivo": "app/portal/_components/lectura/HojaTonalidad.tsx",
-  "buscar": "{!menor && <div",
-  "reemplazar": "{<div",
+  "buscar": "tonosDelMismoModo(original).map",
+  "reemplazar": "tonosDelMismoModo(\"G\").map",
   "pruebas": [
    "tests/portal/lectura-c3d.test.js"
   ],
   "nota": "los doce mayores salen en una canción menor"
+ },
+ {
+  "archivo": "lib/admin/datosCancion.ts",
+  "buscar": "d.acordes === 'transportar' && cambiaDeModo(antes, nuevo)",
+  "reemplazar": "false",
+  "pruebas": [
+   "tests/auth/datos-cancion-ruta.test.js"
+  ],
+  "nota": "el servidor deja transportar de mayor a menor"
+ },
+ {
+  "archivo": "lib/importar/cancionPdf.ts",
+  "buscar": "b(?=\\s*(?:m|min|minor|menor)?(?![a-z]))|♭|bemol))?",
+  "reemplazar": "b\\b|♭|bemol))?",
+  "pruebas": [
+   "tests/portal/tonos.test.js"
+  ],
+  "nota": "«Bbm» se importa como B mayor"
  }
 ]

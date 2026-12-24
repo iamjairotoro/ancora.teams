@@ -7,7 +7,8 @@ import { crearCancion, subirCaratula as subirImagen } from '@/lib/bibliotecaClie
 import { antesDe, cambiosDe } from '@/lib/datosCancionCliente'
 import { TEXTOS_DATOS } from '@/lib/textos/datosCancion'
 import type { Song } from '@/lib/types'
-import { opcionesDeTono } from '@/lib/tonos'
+import OpcionesTono from '@/components/OpcionesTono'
+import { cambiaDeModo } from '@/lib/tonos'
 import { datosDesdeCancion, datosVacios, payloadDatos, validarNueva, TEXTOS_NUEVA as T, type AccionCrear, type DatosNueva, type ErroresNueva } from '@/lib/nuevaCancion'
 import ui from './nueva-cancion-movil.module.css'
 
@@ -40,12 +41,12 @@ export default function NuevaCancionMovil({ onCerrar, onCreada, cancion }: { onC
     if (!r.ok) { setError(r.error); setCreando(null); return }
     onCreada(r.cancion, accion)
   }
-  /** Los datos de una canción que ya existe: solo lo que cambió. Si otra persona los cambió mientras tanto no se pisa nada: se avisa, y volver a guardar deja lo de esta ventana sobre lo que hay ahora. Los acordes van por grados: al cambiar el tono, lo siguen. */
+  /** Los datos de una canción que ya existe: solo lo que cambió. Si otra persona los cambió mientras tanto no se pisa nada: se avisa, y volver a guardar deja lo de esta ventana sobre lo que hay ahora. Los acordes van por grados: al cambiar el tono, lo siguen (entre mayor y menor siguen sonando igual). */
   const guardarDatos = async (): Promise<{ ok: true; cancion: Song } | { ok: false; error: string }> => {
     const antes = base.current!, cambios = cambiosDe(payloadDatos(datosDesdeCancion(antes)), payloadDatos(d))
     if (!Object.keys(cambios).length) return { ok: true, cancion: antes }
     try {
-      const r = await fetch('/api/admin/canciones/datos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ songId: antes.id, antes: antesDe(antes), cambios, ...('tono_original' in cambios ? { acordes: 'transportar' } : {}) }) }), j = await r.json().catch(() => null)
+      const r = await fetch('/api/admin/canciones/datos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ songId: antes.id, antes: antesDe(antes), cambios, ...('tono_original' in cambios ? { acordes: cambiaDeModo(antes.tono_original, d.tono) ? 'corregir' : 'transportar' } : {}) }) }), j = await r.json().catch(() => null)
       if (r.ok && j?.ok) return { ok: true, cancion: { ...antes, ...cambios } as Song }
       if (r.status === 409 && j?.campo === 'datos' && j.actual) { base.current = { ...antes, ...j.actual }; return { ok: false, error: TEXTOS_DATOS.conflictoRepetir } }
       return { ok: false, error: r.status < 500 && typeof j?.error === 'string' ? j.error : T.errorActualizar }
@@ -86,7 +87,7 @@ export default function NuevaCancionMovil({ onCerrar, onCreada, cancion }: { onC
                 <label className={ui.campo}>{T.campoTono}
                   <select ref={tonoRef} className={ui.input} value={d.tono} onChange={e => set('tono')(e.target.value)} aria-invalid={!!errores.tono}>
                     <option value="">{T.sinElegir}</option>
-                    {opcionesDeTono(d.tono, cancion?.tono_original).map(n => <option key={n} value={n}>{n}</option>)}
+                    <OpcionesTono tonos={[d.tono, cancion?.tono_original]} />
                   </select>
                 </label>
                 {campo('bpm', T.campoBpm, { tipo: 'text', modo: 'decimal', ref: bpmRef })}

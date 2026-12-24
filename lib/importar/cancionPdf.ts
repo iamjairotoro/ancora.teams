@@ -96,9 +96,9 @@ export function calzar(acordes: Renglon, letra: Renglon, h: number): { texto: st
 
 /* ───────── datos ───────── */
 const LATINAS: Record<string, string> = { do: 'C', re: 'D', mi: 'E', fa: 'F', sol: 'G', la: 'A', si: 'B' }
-/** «E», «C#m», «Mi», «Fa# menor» → un tono de la app; null si no lo es. */
+/** «E», «C#m», «Mi», «Fa# menor», «Bbm», «F# minor», «E-» → un tono de la app; null si no lo es. En «E - 74 bpm» el guion separa: no es menor. */
 export function leerTono(t: string): string | null {
-  const m = /^\s*(do|re|mi|fa|sol|la|si|[a-g])\s*(#|♯|sostenido|b\b|♭|bemol)?\s*(m\b|min\b|menor\b|-)?/i.exec(t); if (!m) return null
+  const m = /^\s*(do|re|mi|fa|sol|la|si|[a-g])(?:\s*(#|♯|sostenido|b(?=\s*(?:m|min|minor|menor)?(?![a-z]))|♭|bemol))?(\s*(?:m|min|minor|menor)(?![a-záéíóú])|-(?=\s|$))?/i.exec(t); if (!m) return null
   const x = (LATINAS[m[1].toLowerCase()] ?? m[1].toUpperCase()) + (!m[2] ? '' : /^(#|♯|s)/i.test(m[2]) ? '#' : 'b') + (m[3] ? 'm' : '')
   return esTonoValido(x) ? tonoVisto(x) : null
 }
@@ -114,7 +114,7 @@ function leerRotulos(t: string, d: CancionLeida['datos']): boolean {
   return algo && !sobra
 }
 /** Lo que queda de un renglón pegado después de sacar los datos («Tono: G  Capo: 2» → «Capo: 2»): se muestra aparte, no se pierde. */
-const restoDe = (t: string): string => (/^(?:traducci|traductor|adaptaci|versi|artista|int[eé]rprete|artist|autor|compositor|letra y|m[uú]sica|words|written|escrita|por\b|by\b)/i.test(t) ? '' : t.replace(/(?:tono(?:\s+original)?|tonalidad|key)\s*[:=]\s*(?:do|re|mi|fa|sol|la|si|[a-g])\s*(?:#|♯|sostenido|b\b|♭|bemol)?\s*(?:mayor|major|menor|minor|min\b|m\b|-)?/i, ' ').replace(/(?:bpm|tempo)\s*[:=]?\s*\d{2,3}\b(?:\s*bpm)?|\b\d{2,3}\s*bpm/i, ' ').replace(/(?:comp[aá]s|time(?:\s+signature)?|m[eé]trica)\s*[:=]?\s*\d{1,2}\/\d{1,2}/i, ' ').replace(/^[\s|·,;\-–]+|[\s|·,;\-–]+$/g, ''))
+const restoDe = (t: string): string => (/^(?:traducci|traductor|adaptaci|versi|artista|int[eé]rprete|artist|autor|compositor|letra y|m[uú]sica|words|written|escrita|por\b|by\b)/i.test(t) ? '' : t.replace(/(?:tono(?:\s+original)?|tonalidad|key)\s*[:=]\s*(?:do|re|mi|fa|sol|la|si|[a-g])\s*(?:#|♯|sostenido|b(?=\s*(?:m|min|minor|menor)?(?![a-z]))|♭|bemol)?\s*(?:mayor|major|menor|minor|min\b|m\b|-)?/i, ' ').replace(/(?:bpm|tempo)\s*[:=]?\s*\d{2,3}\b(?:\s*bpm)?|\b\d{2,3}\s*bpm/i, ' ').replace(/(?:comp[aá]s|time(?:\s+signature)?|m[eé]trica)\s*[:=]?\s*\d{1,2}\/\d{1,2}/i, ' ').replace(/^[\s|·,;\-–]+|[\s|·,;\-–]+$/g, ''))
 const DIATONICOS = [[0, ''], [2, 'm'], [4, 'm'], [5, ''], [7, ''], [9, 'm']] as const
 /** El tono mayor en el que caben más acordes (con ventaja para el primero y el último). Es una sugerencia: siempre se confirma. */
 export function sugerirTono(acordes: string[]): string | null {

@@ -55,7 +55,8 @@ import { publicarCancion } from '@/lib/bibliotecaCliente'
 import { avisoDelEnlaceYoutube } from '@/lib/avisoYoutube'
 import { DEFAULT_ORGANIZATION_ID } from '@/lib/constants'
 import { ACCEPT_SUBIDA } from '@/lib/subidaArchivos'
-import { esTonoValido, opcionesDeTono, tonoVisto } from '@/lib/tonos'
+import OpcionesTono from '@/components/OpcionesTono'
+import { esTonoValido, tonoVisto } from '@/lib/tonos'
 import { TEXTOS_CANCIONES_ADMIN } from '@/lib/textos/cancionesAdmin'
 import { PanelSubida, useSubidaAdjuntos } from './SubidaAdjuntos'
 import PantallaAdjuntos, { AdjuntosVacio } from '../adjuntos/PantallaAdjuntos'
@@ -598,7 +599,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
               <Field label="Traductor"><input className="anc-input" value={editing.traductor||''} onChange={e=>setEditing({...editing,traductor:e.target.value})}/></Field>
               <Field label="Tonalidad">
                 <select className="anc-input" value={tonoVisto(editing.tono_original)} onChange={e=>{setEditing({...editing,tono_original:e.target.value});setErrorGuardar(null)}}>
-                  <option value="">—</option>{opcionesDeTono(editing.tono_original,songs.find(s=>s.id===editing.id)?.tono_original).map(n=><option key={n}>{n}</option>)}
+                  <option value="">—</option><OpcionesTono tonos={[editing.tono_original]}/>
                 </select>
               </Field>
               <Field label="BPM"><input className="anc-input" type="number" step="0.1" min="0" value={editing.bpm||''} onChange={e=>setEditing({...editing,bpm:parseFloat(e.target.value)||undefined})}/></Field>

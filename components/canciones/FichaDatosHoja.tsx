@@ -6,13 +6,14 @@ import HojaBase from '@/components/admin-movil/HojaBase'
 import hoja from '@/app/portal/_components/disponibilidad/hoja.module.css'
 import { subirCaratula as subirImagen } from '@/lib/bibliotecaCliente'
 import type { Song } from '@/lib/types'
-import { opcionesDeTono } from '@/lib/tonos'
+import OpcionesTono from '@/components/OpcionesTono'
+import { cambiaDeModo } from '@/lib/tonos'
 import { normalizarTono } from '@/lib/acordes'
 import { mismaTonica } from '@/lib/regrado'
 import { avisoDelEnlaceYoutube } from '@/lib/avisoYoutube'
 import { datosDesdeCancion, payloadDatos, validarNueva, TEXTOS_NUEVA as N, type DatosNueva, type ErroresNueva } from '@/lib/nuevaCancion'
 import { antesDe, cambiosDe, cargaTieneAcordes, type ModoTono } from '@/lib/datosCancionCliente'
-import { TEXTOS_DATOS as T } from '@/lib/textos/datosCancion'
+import { cambioDeModo, TEXTOS_DATOS as T } from '@/lib/textos/datosCancion'
 import form from './nueva-cancion-movil.module.css'
 import ui from './ficha-hojas.module.css'
 
@@ -28,7 +29,8 @@ export default function FichaDatosHoja({ cancion, cargada, onCerrar, onGuardado 
   const libre = useRef(false), enviando = useRef(false)
   const cambios = cambiosDe(payloadDatos(inicial), payloadDatos(d)), sucio = JSON.stringify(d) !== JSON.stringify(inicial)
   const de = normalizarTono(base.tono_original), a = normalizarTono(d.tono)
-  const pregunta = !!de && !!a && !mismaTonica(de, a) && (pideModo || cargaTieneAcordes(cargada))
+  const deModo = cambiaDeModo(de, a) && (pideModo || cargaTieneAcordes(cargada))      // de mayor a menor o al revés: no se transporta; los acordes siguen sonando igual y se explica
+  const pregunta = !!de && !!a && !deModo && !cambiaDeModo(de, a) && !mismaTonica(de, a) && (pideModo || cargaTieneAcordes(cargada))
   const set = (k: keyof DatosNueva) => (v: string) => { setD(x => ({ ...x, [k]: v })); setErrores(e => ({ ...e, [k]: undefined })); setError(null); if (k === 'tono') setModo(null); if (k === 'link_spotify') setYt(null) }
 
   async function guardar(cerrar: (despues?: () => void) => void, o: { yt?: boolean; antes?: Song } = {}) {
@@ -41,7 +43,7 @@ export default function FichaDatosHoja({ cancion, cargada, onCerrar, onGuardado 
     try {
       if (!o.yt && cambios.link_spotify) { const aviso = await avisoDelEnlaceYoutube(String(cambios.link_spotify)); if (aviso) { setYt(aviso); return } }
       setYt(null)
-      const r = await fetch('/api/admin/canciones/datos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ songId: cancion.id, antes: antesDe(antes), cambios, ...(pregunta && modo ? { acordes: modo } : {}) }) })
+      const r = await fetch('/api/admin/canciones/datos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ songId: cancion.id, antes: antesDe(antes), cambios, ...(cambiaDeModo(de, a) ? { acordes: 'corregir' } : pregunta && modo ? { acordes: modo } : {}) }) })
       const j = await r.json().catch(() => null)
       if (r.ok && j?.ok) { libre.current = true; cerrar(onGuardado); return }
       if (r.status === 409 && j?.campo === 'datos' && j.actual) { setConflicto({ ...cancion, ...j.actual }); return }
@@ -75,8 +77,9 @@ export default function FichaDatosHoja({ cancion, cargada, onCerrar, onGuardado 
       {cerrar => (
         <>
           <div className={ui.cuerpo} data-ficha="datos">
-            <div className={ui.trio}>{lista('tono', T.tono, opcionesDeTono(d.tono, inicial.tono))}{campo('bpm', T.bpm, { modo: 'decimal' })}{lista('compas', T.compas, COMPASES)}</div>
+            <div className={ui.trio}><label className={form.campo}>{T.tono}<select className={form.input} value={d.tono} onChange={e => set('tono')(e.target.value)}><option value="">—</option><OpcionesTono tonos={[d.tono, inicial.tono]} /></select></label>{campo('bpm', T.bpm, { modo: 'decimal' })}{lista('compas', T.compas, COMPASES)}</div>
             {err(errores.tono)}{err(errores.bpm)}
+            {deModo && <p className={ui.aviso} role="status">{cambioDeModo(de!, a!)}</p>}
             {pregunta && (
               <fieldset className={ui.pregunta}>
                 <legend>{T.tonoPregunta}</legend>

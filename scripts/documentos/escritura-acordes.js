@@ -5,7 +5,7 @@ require.extensions['.ts'] = (m, f) => m._compile(ts.transpileModule(fs.readFileS
 const A = require(RAIZ + '/lib/acordes.ts'), T = require(RAIZ + '/lib/tonos.ts'), C = require(RAIZ + '/lib/chords.ts')
 
 const LETRAS = 'CDEFGAB', BASE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, MAYOR = [0, 2, 4, 5, 7, 9, 11]
-const VALIDAS = new Set(T.TONOS_MENORES.map(t => t.slice(0, -1)))                                                 // los nombres que la app sabe leer: no hay E♯, B♯, C♭ ni F♭
+const VALIDAS = new Set(['A', 'A#', 'Bb', 'B', 'C', 'C#', 'Db', 'D', 'D#', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'G#', 'Ab'])                                                 // los nombres que la app sabe leer: no hay E♯, B♯, C♭ ni F♭
 // paso (0–11 desde la tónica mayor) → [grado guardado, alteración guardada] y el grado del que TOMA LA LETRA al escribirse
 const PASOS = [[1], [2, 'b'], [2], [3, 'b'], [3], [4], [5, 'b'], [5], [6, 'b'], [6], [7, 'b'], [7]]
 const BEMOL = [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7], SOSTENIDO = [1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6, 7]

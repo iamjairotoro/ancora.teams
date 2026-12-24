@@ -53,6 +53,11 @@ correr(async () => {
     const s = preparar({ publicada: false }), txt = v => JSON.stringify(v.map(x => x.lines.map(l => l.segments?.map(g => g.text)))), t0 = txt(vivas()), sec = JSON.stringify(db.song_sections)
     assert.equal((await post(cuerpo(s, { tono_original: 'D', compas: '6/8' }, { acordes: 'corregir' }))).status, 200); assert.deepEqual(suena('D'), ['G', 'D/F#', 'F', 'Em7']); assert.equal(txt(vivas()), t0); assert.equal(JSON.stringify(db.song_sections), sec)
     assert.equal(db.songs[0].letra, TEXTO); assert.equal(db.songs[0].publicada, false); assert.equal(db.songs[0].compas, '6/8'); assert.equal(db.song_section_variants.filter(v => /^Respaldo/.test(v.label)).length, 2); assert.ok(!estado.escrituras.some(e => e.op === 'delete')) })
+  await prueba('de mayor a menor: «transportar» se rechaza sin escribir; «corregir» deja sonando lo mismo; al relativo menor no se mueve nada', async () => {
+    let s = preparar(); const r = await post(cuerpo(s, { tono_original: 'Gm' }, { acordes: 'transportar' })); assert.equal(r.status, 400); assert.equal(r.body.error, T.noTransporta); sinEscribir()
+    s = preparar(); assert.equal((await post(cuerpo(s, { tono_original: 'Gm' }, { acordes: 'corregir' }))).status, 200); assert.deepEqual(suena('Gm'), ['G', 'D/Gb', 'F', 'Em7'], 'las mismas notas (F# se escribe Gb en un tono con bemoles)')
+    s = preparar(); const v = JSON.stringify(vivas()); assert.equal((await post(cuerpo(s, { tono_original: 'Em' }, { acordes: 'corregir' }))).status, 200); assert.equal(JSON.stringify(vivas()), v); assert.deepEqual(suena('Em'), ['G', 'D/F#', 'F', 'Em7'])
+  })
   await prueba('corregir con acordes que no se pueden traducir con seguridad (formato antiguo, dos versiones vivas o un guardado a medias): 400 y no escribe', async () => {
     for (const f of [v => { v.formato = 1 }, v => db.song_section_variants.push({ ...v, id: 'otra', label: 'Traducción', is_default: false }), v => { v.label = 'Nuevo · x'; v.is_default = false }]) { const s = preparar(); f(db.song_section_variants[0]); const r = await post(cuerpo(s, { tono_original: 'D' }, { acordes: 'corregir' })); assert.equal(r.status, 400); assert.equal(r.body.error, T.noLegibles); sinEscribir() } })
   await prueba('si «corregir» falla en CUALQUIER paso, lo escrito se deshace: la canción queda como estaba, lo dice, y reintentar funciona', async () => {

@@ -64,7 +64,7 @@ export const TEXTOS_EDITOR = {
   quitadosInterludios: (n: number) => (n === 1 ? 'Se quitó 1 línea de acordes' : `Se quitaron ${n} líneas de acordes`),
   cambiarTonoTitulo: '¿Cambiar el tono?',
   cambiarTonoCuerpo: (de: string, a: string) => `Los acordes conservan su grado: al pasar de ${de} a ${a} se transponen.`,
-  cambiarTonoSi: 'Cambiar y transponer',
+  cambiarTonoSi: 'Cambiar y transponer', cambiarModoSi: 'Cambiar el tono',
   agregarLineaAcordes: '+ Línea de acordes',
   quitarLineaAcordes: 'Quitar línea',
   separador: '| Barra',

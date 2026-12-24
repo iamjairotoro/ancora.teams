@@ -3,6 +3,7 @@
 // · El tono: los acordes se guardan como GRADOS, así que cambiar solo el tono los transporta. «Corregir» el tono escrito vuelve a medir cada acorde contra el tono nuevo (regradarLinea), para que suene igual; reemplaza las variantes como el editor (con respaldo; nada se borra).
 // · Si «corregir» falla a mitad, `revertir` deshace lo escrito. «Todo o nada» de verdad exigiría una función en la base.
 import { normalizarTono, type LineaF2 } from '@/lib/acordes'
+import { cambiaDeModo } from '@/lib/tonos'
 import { mismaTonica, regradarLinea } from '@/lib/regrado'
 import { esTonoValido } from '@/lib/tonos'
 import { elegirVariante, esViva } from '@/lib/variantesAcordes'
@@ -51,8 +52,8 @@ const conAcorde = (lines: unknown): boolean => Array.isArray(lines) && lines.som
 /** ¿La canción tiene algún acorde puesto (variantes de sus secciones activas)? */
 export const tieneAcordes = (e: Estado): boolean => activas(e).some(s => s.variantes.some(v => conAcorde(v.lines)))
 
-export type PlanDatos = { ok: true; ops: Operacion[] } | { ok: false; motivo: 'faltaTono' | 'elegir' | 'noLegibles' }
-/** El plan de escrituras. `elegir` = hay que preguntar qué hacer con los acordes; `noLegibles` = hay acordes que no se pueden traducir con seguridad (formato antiguo, varias versiones o un guardado a medias). */
+export type PlanDatos = { ok: true; ops: Operacion[] } | { ok: false; motivo: 'faltaTono' | 'elegir' | 'modo' | 'noLegibles' }
+/** El plan de escrituras. `elegir` = hay que preguntar qué hacer con los acordes; `modo` = se pidió transportar entre mayor y menor, que no es una transposición; `noLegibles` = hay acordes que no se pueden traducir con seguridad (formato antiguo, varias versiones o un guardado a medias). */
 export function planificarDatos(e: Estado, d: CuerpoDatos, ahora: Date, nuevoId: () => string, por?: string | null): PlanDatos {
   const cambios: FilaDatos = { ...d.cambios }
   if (!Object.keys(cambios).length) return { ok: true, ops: [] }
@@ -63,6 +64,7 @@ export function planificarDatos(e: Estado, d: CuerpoDatos, ahora: Date, nuevoId:
   const respaldo: Operacion[] = e.song.tono_original ? [respaldoDe(e, 'datos-cancion', nuevoId().slice(0, 8), nuevoId, por)] : []
   if (!acordes || !nuevo || !antes || mismaTonica(antes, nuevo)) return { ok: true, ops: [...respaldo, guardar] }
   if (!d.acordes) return { ok: false, motivo: 'elegir' }
+  if (d.acordes === 'transportar' && cambiaDeModo(antes, nuevo)) return { ok: false, motivo: 'modo' }
   const act = activas(e), vivas = act.map(s => elegirVariante(s.variantes))
   if (!vivas.every((v, i) => !!v && v.formato === 2 && Array.isArray(v.lines) && act[i].variantes.filter(x => esViva(x.label)).length === 1)) return { ok: false, motivo: 'noLegibles' }
   if (d.acordes === 'transportar') return { ok: true, ops: [...respaldo, guardar] }

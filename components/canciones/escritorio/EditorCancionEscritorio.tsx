@@ -14,7 +14,10 @@ import { cambiarTexto, conPartes, deshacer, desdeSecciones, docVacio, nuevoHisto
 import { contarDocumento, cuerpoDeGuardado, documentoDeCarga, filasDeSecciones, hayErrorDeCodigos, limpiarCodigo, podarCodigos, renombrarSeccionTexto, conCodigoAlRenombrar, seccionesParaGuardar, textoParaCopiar, type CodigosPropios } from '@/lib/editorEscritorio'
 import { conIdentidad } from '@/lib/identidadPartes'
 import { resumenDeCambios, type Afectada, type Resumen } from '@/lib/resumenGuardado'
-import { opcionesDeTono, tonoVisto } from '@/lib/tonos'
+import OpcionesTono from '@/components/OpcionesTono'
+import { cambiaDeModo, tonoVisto } from '@/lib/tonos'
+import { historialAlCambiarTono } from '@/lib/regrado'
+import { cambioDeModo } from '@/lib/textos/datosCancion'
 import { datosDesdeCancion, payloadDatos, validarNueva, type DatosNueva, type ErroresNueva } from '@/lib/nuevaCancion'
 import { esBorrador } from '@/lib/publicada'
 import { TEXTOS_EDITOR as TE, mensajeDeGuardado } from '@/lib/textos/editorAcordes'
@@ -343,7 +346,7 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
               <label className={`${ui.campo}`}><span>{T.campoTono}</span>
                 <select ref={tonoRef} className={`anc-input ${ui.input}`} value={tono} onChange={e => { pedirTono(e.target.value); setErrores(x => ({ ...x, tono: undefined })) }} aria-invalid={!!errores.tono}>
                   <option value="">{T.sinTono}</option>
-                  {opcionesDeTono(tono, inicial?.tono).map(n => <option key={n} value={n}>{n}</option>)}
+                  <OpcionesTono tonos={[tono, inicial?.tono]} />
                 </select>
               </label>
               <label className={`${ui.campo}`}><span>{T.campoBpm}</span>
@@ -424,11 +427,11 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
             : dialogo.tipo === 'salir'
             ? [{ texto: T.seguir, onClick: () => setDialogo(null) }, { texto: T.salirSi, principal: true, onClick: () => { setDialogo(null); void salir() } }]
             : dialogo.tipo === 'tono'
-              ? [{ texto: TE.cancelar, onClick: () => setDialogo(null) }, { texto: TE.cambiarTonoSi, principal: true, onClick: () => { setTono(dialogo.a); setDialogo(null); setError(null); setGuardadoOk(false) } }]
+              ? [{ texto: TE.cancelar, onClick: () => setDialogo(null) }, { texto: cambiaDeModo(tono, dialogo.a) ? TE.cambiarModoSi : TE.cambiarTonoSi, principal: true, onClick: () => { setHist(h => historialAlCambiarTono(h, tono, dialogo.a)); setTono(dialogo.a); setDialogo(null); setError(null); setGuardadoOk(false) } }]
               : [{ texto: TE.cancelar, onClick: () => setDialogo(null) }, { texto: dialogo.resumen.afectadas.length ? TE.arregloConfirmar : TE.resumenGuardar, principal: true, onClick: () => { const r = dialogo.resumen, conArreglo = r.afectadas.length > 0; setDialogo(null); setConfirmado(true); if (conArreglo) setArregloOk(firma(r.afectadas)); void guardar(conArreglo) } }]}>
           {dialogo.tipo === 'publicar' && <p>{T.publicarCuerpo(d.nombre.trim() || cancion.nombre)}</p>}
           {dialogo.tipo === 'salir' && <p>{T.salirCuerpo}</p>}
-          {dialogo.tipo === 'tono' && <p>{TE.cambiarTonoCuerpo(tono, dialogo.a)}</p>}
+          {dialogo.tipo === 'tono' && <p>{cambiaDeModo(tono, dialogo.a) ? cambioDeModo(tono, dialogo.a) : TE.cambiarTonoCuerpo(tono, dialogo.a)}</p>}
           {dialogo.tipo === 'guardar' && (
             <>
               <ul>

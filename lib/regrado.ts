@@ -1,6 +1,8 @@
 // Corregir el tono ESCRITO de una canción sin que cambie lo que suena. Los acordes se guardan como grados medidos contra la tónica mayor (lib/acordes.ts): si el tono estaba mal anotado, cada grado se vuelve a medir contra el tono nuevo. Funciones puras.
 import { tonicaMayor, type Acorde, type Alteracion, type Grado, type LineaF2 } from './acordes'
 import { indexOf } from './chords'
+import { cambiaDeModo } from './tonos'
+import type { Documento, Historial } from './editorAcordes'
 
 const SEMITONOS = [0, 2, 4, 5, 7, 9, 11]
 const PASOS: ReadonlyArray<readonly [Grado, Alteracion?]> = [[1], [2, 'b'], [2], [3, 'b'], [3], [4], [5, 'b'], [5], [6, 'b'], [6], [7, 'b'], [7]]
@@ -23,3 +25,12 @@ export function regradarLinea(l: LineaF2, de: string, nuevo: string): LineaF2 | 
   const out: LineaF2 = l.kind === 'bars' ? { ...l, items: l.items.map(i => ('acorde' in i ? { acorde: r(i.acorde) } : i)) } : { ...l, segments: l.segments.map(s => (s.acorde ? { ...s, acorde: r(s.acorde) } : s)) }
   return mal ? null : out
 }
+/** El documento del editor con sus acordes medidos contra otro tono: suena igual. */
+export function documentoEnOtroTono(d: Documento, de: string, a: string): Documento {
+  if (mismaTonica(de, a)) return d
+  return { ...d, anclas: d.anclas.map(x => ({ ...x, acorde: regrado(x.acorde, de, a) ?? x.acorde })), interludios: d.interludios.map(l => ({ ...l, items: l.items.map(i => ('acorde' in i ? { acorde: regrado(i.acorde, de, a) ?? i.acorde } : i)) })) }
+}
+/** Al cambiar el tono en un editor: entre tonos del mismo modo los acordes conservan su grado (se transportan) y el documento no se toca; de mayor a menor, o al revés, conservan lo que suena. */
+export const documentoAlCambiarTono = (d: Documento, de: string, a: string): Documento => (cambiaDeModo(de, a) ? documentoEnOtroTono(d, de, a) : d)
+/** Lo mismo con todo el historial, para que Deshacer y Rehacer sigan sonando bien en el tono nuevo. */
+export const historialAlCambiarTono = (h: Historial, de: string, a: string): Historial => (cambiaDeModo(de, a) ? { ...h, pasado: h.pasado.map(d => documentoAlCambiarTono(d, de, a)), presente: documentoAlCambiarTono(h.presente, de, a), futuro: h.futuro.map(d => documentoAlCambiarTono(d, de, a)) } : h)

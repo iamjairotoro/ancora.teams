@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   if (Object.keys(d.cambios).length && yaGuardado(fila, d)) return activas(a.estado).every(s => !s.variantes.length || elegirVariante(s.variantes)) ? respuesta({ ok: true }, 200) : respuesta({ error: T.errorAMedias, parcial: true }, 500)
   if (!siguenIguales(fila, d.antes)) return respuesta({ error: T.conflicto, campo: 'datos', actual: fila }, 409)
   const plan = planificarDatos(a.estado, d, new Date(), randomUUID, 'tono_original' in d.cambios ? await quienGuarda(admin, a.email) : null)
-  if (!plan.ok) return plan.motivo === 'elegir' ? respuesta({ error: T.elegirAcordes, campo: 'acordes' }, 409) : respuesta({ error: plan.motivo === 'faltaTono' ? T.faltaTono : T.noLegibles, campo: 'tono_original' }, 400)
+  if (!plan.ok) return plan.motivo === 'elegir' ? respuesta({ error: T.elegirAcordes, campo: 'acordes' }, 409) : respuesta({ error: plan.motivo === 'faltaTono' ? T.faltaTono : plan.motivo === 'modo' ? T.noTransporta : T.noLegibles, campo: 'tono_original' }, 400)
   const r = await escribir(admin, a.estado, plan.ops, fila)
   if (r.ok) return respuesta({ ok: true }, 200)
   if (r.motivo === 'cambio') {      // alguien guardó entre la lectura y este momento: se muestra lo que hay AHORA

@@ -6,7 +6,10 @@ import { Redo2, Undo2 } from 'lucide-react'
 import { aSecciones, conPartes, deshacer, desdeSecciones, docVacio, nuevoHistorial, puedeDeshacer, puedeRehacer, registrar, rehacer, renumerarVersos, tipoDeNombre, TIPOS_MOVIL, type Documento, type Historial, type TipoSeccion } from '@/lib/editorAcordes'
 import { elegirLugar, type Rastro, type Sel } from '@/lib/editorAcordesMovil'
 import { encabezadoSolo, porRevisar, registrarLinea, siguientePorRevisar } from '@/lib/editorLetraMovil'
-import { opcionesDeTono } from '@/lib/tonos'
+import OpcionesTono from '@/components/OpcionesTono'
+import { cambiaDeModo } from '@/lib/tonos'
+import { cambioDeModo } from '@/lib/textos/datosCancion'
+import { documentoAlCambiarTono, historialAlCambiarTono } from '@/lib/regrado'
 import { conIdentidad } from '@/lib/identidadPartes'
 import { resumenDeCambios, type ActualGuardado, type Resumen } from '@/lib/resumenGuardado'
 import { TEXTOS_EDITOR as T, mensajeDeGuardado } from '@/lib/textos/editorAcordes'
@@ -132,7 +135,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
       setCarga(c); setHist(nuevoHistorial(doc0)); setTono(c.tono); setInicial({ doc: doc0, tono: c.tono }); setModo(c.letra.trim() ? 'acordes' : 'texto'); setQuitados(null); setGuardadasCargadas(false); setConfirmado(false); setLugar(0); setMenu(null); setNombrando(null)
       const crudo = leerBorrador(almacenLocal(), uid.current, songId), b = crudo && !crudo.o ? { ...crudo, doc: crudo.propia ? desdeClaves(crudo.doc, crudo.propia) : heredarOrden(crudo.doc, doc0) } : crudo, dec = decidirBorrador(b, { doc: doc0, tono: c.tono, huella: crudo && !crudo.o ? c.huella ?? null : baseDe(c) })
       if (dec === 'ninguno') borrarBorrador(almacenLocal(), uid.current, songId)
-      else if (dec === 'restaurar' && b) { setHist(registrar(nuevoHistorial(doc0), b.doc)); setTono(b.tono); setModo(b.doc.texto.trim() ? 'acordes' : 'texto'); setRecuperado(true) }      // Deshacer vuelve a lo guardado
+      else if (dec === 'restaurar' && b) { setHist(registrar(nuevoHistorial(documentoAlCambiarTono(doc0, c.tono, b.tono)), b.doc)); setTono(b.tono); setModo(b.doc.texto.trim() ? 'acordes' : 'texto'); setRecuperado(true) }      // Deshacer vuelve a lo guardado
       else if (dec === 'conflicto') setBorradorAjeno(b)
       setAviso(c.sinConvertir > 0 ? T.avisoSinConvertir : c.secciones && !d ? T.avisoAcordesAntiguos : c.origen === 'pendiente' && d ? T.avisoPendiente : null)
       setEstado('listo')
@@ -164,7 +167,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
     return () => { document.removeEventListener('visibilitychange', oculta); window.removeEventListener('pagehide', flush); flush() }      // y al desmontarse sin haber guardado ni descartado
   }, [flush])
   const descartarBorrador = () => { borrarBorrador(almacenLocal(), uid.current, songId); setRecuperado(false); if (inicial) { setHist(nuevoHistorial(inicial.doc)); setTono(inicial.tono) } }
-  const usarBorrador = () => { const b = borradorAjeno; if (!b) return; setHist(registrar(nuevoHistorial(inicial?.doc ?? docVacio()), b.doc)); setTono(b.tono); setBorradorAjeno(null); setRecuperado(true) }
+  const usarBorrador = () => { const b = borradorAjeno; if (!b) return; setHist(registrar(nuevoHistorial(documentoAlCambiarTono(inicial?.doc ?? docVacio(), inicial?.tono ?? '', b.tono)), b.doc)); setTono(b.tono); setBorradorAjeno(null); setRecuperado(true) }
   const usarGuardado = () => { borrarBorrador(almacenLocal(), uid.current, songId); setBorradorAjeno(null) }
   useEffect(() => {
     if (!sucio || imp.current) return      // una importación ya está guardada en el teléfono
@@ -356,7 +359,7 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
           {!importado && <label className={`${ui.tono} ${!tono ? ui.sinTono : ''}`}>{T.tono}
             <select ref={selectRef} value={tono} onChange={e => pedirTono(e.target.value)} aria-label={T.tono}>
               <option value="">{T.sinTono}</option>
-              {opcionesDeTono(tono, inicial?.tono).map(t => <option key={t} value={t}>{t}</option>)}
+              <OpcionesTono tonos={[tono, inicial?.tono]} />
             </select>
           </label>}
           <div className={ui.notacion} role="group" aria-label={T.notacion}>
@@ -486,10 +489,10 @@ export default function EditorCancionMovil({ songId, titulo, onCerrar, onGuardad
             ) : (
               <>
                 <h3 id="ed-dlg-t">{T.cambiarTonoTitulo}</h3>
-                <p>{T.cambiarTonoCuerpo(tono, dialogo.a)}</p>
+                <p>{cambiaDeModo(tono, dialogo.a) ? cambioDeModo(tono, dialogo.a) : T.cambiarTonoCuerpo(tono, dialogo.a)}</p>
                 <div className={ui.botones}>
                   <button type="button" onClick={() => setDialogo(null)}>{T.cancelar}</button>
-                  <button type="button" className={ui.principal} onClick={() => { setTono(dialogo.a); setDialogo(null); setError(null) }}>{T.cambiarTonoSi}</button>
+                  <button type="button" className={ui.principal} onClick={() => { setHist(h => historialAlCambiarTono(h, tono, dialogo.a)); setTono(dialogo.a); setDialogo(null); setError(null) }}>{cambiaDeModo(tono, dialogo.a) ? T.cambiarModoSi : T.cambiarTonoSi}</button>
                 </div>
               </>
             )}

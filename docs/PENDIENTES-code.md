@@ -2567,8 +2567,12 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 ## Canciones — doce tonos con un solo nombre (rama `canciones-movil`, diciembre 2026)
 - **Lista única** (`TONOS`, `lib/tonos.ts`), en este orden: A, Bb, B, C, Db, D, Eb, E, F, Gb, G, Ab. La usan todos los selectores, en teléfono y en **escritorio** (excepción aprobada): ficha y datos, canción nueva, importar, editor, Orden del servicio y portal.
 - Un tono guardado como A#, C#, D#, F# o G# se muestra con su equivalente (`tonoVisto`) en pantallas y correos. **La base no se cambia:** el nombre nuevo se escribe solo si la persona guarda la letra, los acordes, el bloque o el formulario. Guardar otro dato desde la hoja «Datos» no toca el tono. La huella no cambia: abrir no es editar.
-- **Menores:** antes los selectores ofrecían 17. Ahora solo aparecen si la canción ya está en un tono menor; ahí todo sigue como estaba.
-- En la hoja «Previsualizar tonalidad» del músico, los doce van en una cuadrícula. En una canción menor siguen las letras con ♭ y ♯.
+- **Menores:** cada selector muestra dos grupos, «Mayores» y «Menores» (`components/OpcionesTono.tsx`), de doce tonos cada uno: Am, Bbm, Bm, Cm, C#m, Dm, Ebm, Em, Fm, F#m, Gm y G#m. A#m, Dbm, D#m, Gbm y Abm se ven con su nombre de la lista, sin tocar la base.
+- **Grados en menor (no cambió):** el 1 es la tónica del relativo MAYOR; la tónica menor es el 6. En Am, C es 1 y Am es 6m.
+- **De menor a menor** se transporta como entre mayores. **De mayor a menor, o al revés, NO:** los acordes siguen sonando igual (se vuelven a medir contra el tono nuevo) y la pantalla lo explica antes de guardar. El servidor rechaza «transportar» en ese caso (`planificarDatos`, motivo `modo`).
+- **Tono de un servicio:** el grupo del otro modo sale apagado, porque el músico leería la canción en su tono original (regla de `tonoDeLectura`, no cambió).
+- **Importar:** «Bbm», «Ebm», «F# minor» y «E - 74 bpm» se leían mal (B, E, Gb y Em); ya no. Si el archivo no dice el tono, se sugiere siempre un tono mayor: la persona lo confirma o elige el menor.
+- En la hoja «Previsualizar tonalidad» del músico van los doce de su modo en una cuadrícula.
 - El cuarto grado de Gb se escribe B, como hoy (en teoría, C♭). Está en la tabla `docs/escritura-acordes.html` para que lo decida el músico. La regla de los acordes de fuera del tono sigue sin aplicarse.
 - Respaldo del 23-dic-2026: 0 de 22 canciones cambian de nombre de tono y ninguna está en menor.
 - Pruebas: `tests/portal/tonos.test.js`, `tests/portal/lectura-c3d.test.js`, mutaciones `doce-tonos.json`.
