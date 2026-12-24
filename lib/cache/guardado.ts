@@ -16,6 +16,7 @@ export const esTelefonoParaGuardar = (): boolean => typeof window !== 'undefined
 let dueno: string | null = null
 /** La puerta de sesión dice de quién es la pantalla: los ganchos de datos guardan y leen sin tener que conocerla. */
 export function fijarDueno(usuario: string | null): void { dueno = usuario }
+export const duenoActual = (): string | null => dueno
 
 export function guardar(recurso: Recurso, quien: string | null | undefined, datos: unknown, ahora = Date.now()): void {
   const a = almacen(), usuario = quien ?? dueno

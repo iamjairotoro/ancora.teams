@@ -1,4 +1,7 @@
 'use client'
+import { generacionActual, guardarCache, leerCache } from '@/lib/cache/datosMovil'
+import PantallaDeSalida from '@/components/movil/PantallaDeSalida'
+import { usePrecarga, useSalidaInmediata } from '@/lib/salidaInmediata'
 import SoloLectura from '@/components/SoloLectura'
 import { guardar, leer } from '@/lib/cache/guardado'
 import Fundido from '@/components/movil/Fundido'
@@ -39,7 +42,7 @@ import { DEFAULT_ORGANIZATION_ID, ADMIN_MENU_ITEMS } from '@/lib/constants'
 import { applyScheduleTemplate, applyChecklistTemplate, applyOrderTemplate } from '@/lib/toolTemplates'
 import { useAuthGate } from '@/lib/AuthGateContext'
 import { COLUMNAS_INVITACION_ADMIN } from '@/lib/admin/columnasInvitacion'
-import { useMemoriaMovil } from '@/lib/cache/memoriaMovil'
+import { useClaveDeMemoria, useMemoriaMovil } from '@/lib/cache/memoriaMovil'
 import { etiquetaDeModo } from '@/lib/modo'
 import MenuAdminMovil from '@/components/admin-movil/MenuAdminMovil'
 import PantallaAdmin from '@/components/admin-movil/PantallaAdmin'
@@ -455,16 +458,22 @@ function AdminPageInner() {
   const [dataLoading, setDataLoading] = useState(true)
   const [dataError, setDataError] = useState<string|null>(null)
   const [deGuardado, setDeGuardado] = useState(false)
+  const claveDe = useClaveDeMemoria(), claveDeRef = useRef(claveDe); claveDeRef.current = claveDe
+  const { saliendo, salir: irAInicio } = useSalidaInmediata()
+  usePrecarga(telefono === true && !dataLoading ? ['/home'] : [])      // volver a Inicio no espera la ruta
   const usuarioId = gate.status === 'ready' ? gate.userId : null
   const loadAllData = useCallback(async () => {
     // Teléfono, listas (sin un detalle pedido en la URL): lo último visto se pinta ya, en solo lectura, mientras llega lo nuevo.
-    const previo = Array.from(new URLSearchParams(window.location.search).keys()).every(k => k === 'tab') ? leer<any>('admin', usuarioId) : null
+    const soloListas = Array.from(new URLSearchParams(window.location.search).keys()).every(k => k === 'tab')
+    // En la misma apertura, lo recordado en memoria (completo); al abrir de cero, lo guardado en el teléfono, en solo lectura.
+    const enMemoria = soloListas ? leerCache<any>(claveDeRef.current('admin-listas')) : null
+    const previo = enMemoria ?? (soloListas ? leer<any>('admin', usuarioId) : null)
     setDataError(null)
     if (previo) {
       setServices(previo.services || []); setMembers(previo.members || []); setSongs(previo.songs || [])
       applyTeamsAndMemberships({ teams: previo.teams || [], sections: previo.sections || [], positions: previo.positions || [], tm: previo.teamMembers || [], tmp: previo.teamMemberPositions || [], tools: previo.tools || [] } as any)
       setRoleByMember(new Map((previo.roles || []).map((r: any) => [r.person_id, r.role])))
-      setDeGuardado(true); setDataLoading(false)
+      setDeGuardado(!enMemoria); setDataLoading(false)
     } else setDataLoading(true)
     try {
       await Promise.all([loadServices(true), loadMembers(true), loadSongs(true), loadTeamsAndMemberships(true), fetchRoles().then(r => { if (r) setRoleByMember(r) })])
@@ -479,8 +488,9 @@ function AdminPageInner() {
   // Lo cargado del servidor (nunca lo leído del teléfono) queda como «último visto», recortado a la lista blanca (lib/cache/listaBlanca.ts).
   useEffect(() => {
     if (!isOrgAdmin || dataLoading || dataError || deGuardado) return
-    guardar('admin', usuarioId, { services, members, songs, teams, sections: teamSections, positions: teamPositions, teamMembers: teamMembersFlat, teamMemberPositions, tools: teamTools,
-      roles: roleByMember ? Array.from(roleByMember, ([person_id, role]) => ({ person_id, role })) : [] })
+    const listas = { services, members, songs, teams, sections: teamSections, positions: teamPositions, teamMembers: teamMembersFlat, teamMemberPositions, tools: teamTools,
+      roles: roleByMember ? Array.from(roleByMember, ([person_id, role]) => ({ person_id, role })) : [] }
+    guardar('admin', usuarioId, listas); guardarCache(claveDeRef.current('admin-listas'), listas, generacionActual())
   }, [isOrgAdmin, usuarioId, dataLoading, dataError, deGuardado, services, members, songs, teams, teamSections, teamPositions, teamMembersFlat, teamMemberPositions, teamTools, roleByMember])
 
   // ?edit=<id> (desde Home) abre el pop-up de edición — solo si la persona
@@ -882,12 +892,14 @@ function AdminPageInner() {
         themePref={themePref}
         onThemePref={setThemePref}
         etiquetaModo={etiquetaDeModo(true)}      // /admin solo admite administradores y owners
-        menuMovil={<MenuAdminMovil activo={activoDelMenu(tab)} onSelect={k=>{ if(k==='home') router.push('/home'); else if(k==='setlist' && tab==='setlist' && urlSrv.servicio) irServicio(VISTA_VACIA); else setTab(k) }} navegaPorRuta={k=>k==='home'} />}
+        menuMovil={<MenuAdminMovil activo={activoDelMenu(tab)} onSelect={k=>{ if(k==='home') irAInicio('Inicio','/home'); else if(k==='setlist' && tab==='setlist' && urlSrv.servicio) irServicio(VISTA_VACIA); else setTab(k) }} navegaPorRuta={k=>k==='home'} />}
         onSignOut={async()=>{ await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href='/login' }}
         loadPerson={loadPerson}
         onEditPerson={onEditPerson}
       >
         <SoloLectura activo={telefono===true && ((deGuardado && tab!=='setlist' && tab!=='admin') || (listaMovil && resumenServicios.deGuardado))}>
+        {saliendo ? <PantallaDeSalida titulo={saliendo} /> : null}
+        <div style={{display: saliendo ? 'none' : 'contents'}}>
         <EntradaPestana clave={tab==='admins' ? 'personas' : tab}>
         {tab==='setlist' && (<>
           {createServiceMsg && telefono===false && (
@@ -928,6 +940,7 @@ function AdminPageInner() {
         {tab==='admin'            && <PantallaAdmin nombreOrg="Iglesia Áncora" esOwner={isOrgOwner} themePref={themePref} onThemePref={setThemePref}
           onIr={d=>{ if ('tab' in d) setTab(d.tab); else router.push(d.url) }} onSignOut={async()=>{ await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href='/login' }} />}
         </EntradaPestana>
+        </div>
         </SoloLectura>
       </AppShell>
       {editPersonId && members.find(m=>m.id===editPersonId) && (

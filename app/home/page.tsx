@@ -19,6 +19,7 @@
    para no agrandar esta pasada.
    ════════════════════════════════════════════════════════════════════════ */
 
+import { generacionActual, guardarCache, leerCache } from '@/lib/cache/datosMovil'
 import { pedirInicio } from '@/lib/lider/pedirInicio'
 import type { DatosInicio, PersonasDelServicio } from '@/lib/lider/inicio'
 import { urlServicioAdmin } from '@/lib/admin/urlServicio'
@@ -35,7 +36,7 @@ import TexBg from '@/components/TexBg'
 import { useDarkMode } from '@/lib/useDarkMode'
 import { DEFAULT_ORGANIZATION_ID, ADMIN_MENU_ITEMS } from '@/lib/constants'
 import { useAuthGate } from '@/lib/AuthGateContext'
-import { useMemoriaMovil } from '@/lib/cache/memoriaMovil'
+import { useClaveDeMemoria, useMemoriaMovil } from '@/lib/cache/memoriaMovil'
 import { etiquetaDeModo } from '@/lib/modo'
 import MenuAdminMovil from '@/components/admin-movil/MenuAdminMovil'
 import MenuLiderMovil from '@/components/lider-movil/MenuLiderMovil'
@@ -185,6 +186,7 @@ function HomePageInner() {
   const [baseLoaded, setBaseLoaded] = useState(false)
   const [baseError, setBaseError] = useState<string|null>(null)
   const [deGuardado, setDeGuardado] = useState(false)      // lo que se ve viene del teléfono y todavía no llegó lo del servidor
+  const claveDe = useClaveDeMemoria(), claveDeRef = useRef(claveDe); claveDeRef.current = claveDe
   const loadBase = useCallback(async () => {
     setBaseError(null)
     try {
@@ -204,10 +206,12 @@ function HomePageInner() {
       setBaseLoaded(true)
       }
       // Teléfono: lo último visto se pinta ya (solo lectura) mientras llega lo nuevo.
-      const previo = leer<DatosInicio>('inicio', usuarioRef.current)
-      if (previo) { setDeGuardado(true); aplicar(previo) }
+      // Dentro de la misma apertura manda lo recordado en memoria (completo y sin cambios desde que se pidió); al abrir de cero, lo guardado en el teléfono, en solo lectura.
+      const clave = claveDeRef.current('inicio'), enMemoria = leerCache<DatosInicio>(clave), desde = generacionActual()
+      const previo = enMemoria ?? leer<DatosInicio>('inicio', usuarioRef.current)
+      if (previo) { setDeGuardado(!enMemoria); aplicar(previo) }
       const nuevo = await tomarInicio(usuarioRef.current) ?? await pedirInicio()
-      aplicar(nuevo); setDeGuardado(false); guardar('inicio', usuarioRef.current, nuevo)
+      aplicar(nuevo); setDeGuardado(false); guardar('inicio', usuarioRef.current, nuevo); guardarCache(clave, nuevo, desde)
     } catch (e:any) {
       setDeGuardado(false)
       setBaseError(textoDeFallaDeCarga(e, 'home'))
