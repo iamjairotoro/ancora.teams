@@ -23,6 +23,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { cargarSupabase } from './supabaseBajoDemanda'
 import { almacenLocal, borrarBorradores } from './borradorCancion'
+import { borrarGuardado, fijarDueno, guardar, leer } from './cache/guardado'
 
 export type AuthGateState =
   | { status: 'idle' }
@@ -73,12 +74,21 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
       // Sin sesión de verdad (vencida, inválida o cerrada): pantalla de siempre y se van los borradores. Sin señal (fallo de red al renovar) NO es sesión perdida: en silencio se conserva todo.
       if (silenciosa && errSesion?.name === 'AuthRetryableFetchError') return
       if (!errSesion || errSesion.name !== 'AuthRetryableFetchError') borrarBorradores(almacenLocal())
-      usuarioRef.current = null; setState({ status: 'denied' }); return
+      usuarioRef.current = null; fijarDueno(null); if (!errSesion || errSesion.name !== 'AuthRetryableFetchError') borrarGuardado(); setState({ status: 'denied' }); return
     }
     const userId = session.user.id
+    fijarDueno(userId)
     // Otra cuenta (otro id) tras una revisión silenciosa: lo de la persona anterior se descarta y se pasa por «Verificando acceso…» como en un ingreso nuevo, sin dejar nada suyo montado.
     if (silenciosa && usuarioRef.current && usuarioRef.current !== userId) { borrarBorradores(almacenLocal(), userId); usuarioRef.current = null; return resolve(false) }
     borrarBorradores(almacenLocal(), userId)      // y los borradores de letra que no sean de esta cuenta
+
+    // Teléfono: con lo guardado de ESTA cuenta (sin correo) la pantalla se abre al instante; la revisión de abajo sigue igual y manda. Cada pantalla deja lo guardado en solo lectura hasta tener lo nuevo.
+    const previo = silenciosa ? null : leer<{ memberId: string | null; isOrgAdmin: boolean; isOrgOwner: boolean; isAnyTeamLeader: boolean }>('sesion', userId)
+    if (previo) {
+      usuarioRef.current = userId
+      setState({ status: 'ready', email: session.user.email, userId, memberId: previo.memberId || null, isOrgAdmin: previo.isOrgAdmin === true, isOrgOwner: previo.isOrgOwner === true, isAnyTeamLeader: previo.isAnyTeamLeader === true })
+      silenciosa = true
+    }
 
     // Los hechos (persona y roles) los entrega UNA llamada al servidor, /api/sesion, que hace las cuatro consultas juntas con la sesión de la persona (antes salían del navegador: 4 consultas a Supabase, cada una con su verificación previa).
     // Ninguna falla puede CONCEDER nada:
@@ -89,6 +99,7 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
     try {
       const r = await fetch('/api/sesion', { cache: 'no-store', credentials: 'same-origin' })
       if (r.ok) datos = await r.json()
+      else if (previo && (r.status === 401 || r.status === 403)) { borrarGuardado(); usuarioRef.current = null; setState({ status: 'denied' }); return }      // el servidor manda: lo guardado no sostiene una sesión rechazada
     } catch { datos = null }
     if (!datos || typeof datos !== 'object' || datos.userId !== userId || typeof datos.email !== 'string' || !datos.email) { fallar(); return }
     const incompleto = datos.incompleto !== false
@@ -102,6 +113,7 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
       isOrgAdmin, isOrgOwner, isAnyTeamLeader,
     }
     usuarioRef.current = userId
+    if (!incompleto) { if (isOrgAdmin || isAnyTeamLeader) guardar('sesion', userId, listo); else borrarGuardado() }
     setState(prev => silenciosa && prev.status === 'ready' && JSON.stringify(prev) === JSON.stringify(listo) ? prev : listo)
   }, [])
 
@@ -122,7 +134,7 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
     cargarSupabase().then(supabase => {
       if (cancelado) return
       suscripcion = supabase.auth.onAuthStateChange((event) => {
-        if (event === 'SIGNED_OUT') { borrarBorradores(almacenLocal()); resolve() }
+        if (event === 'SIGNED_OUT') { borrarBorradores(almacenLocal()); borrarGuardado(); resolve() }
         else if (event === 'SIGNED_IN') resolve(estadoRef.current.status === 'ready')
       }).data.subscription
     }).catch(() => {})

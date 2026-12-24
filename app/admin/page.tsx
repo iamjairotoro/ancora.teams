@@ -1,4 +1,6 @@
 'use client'
+import SoloLectura from '@/components/SoloLectura'
+import { guardar, leer } from '@/lib/cache/guardado'
 import Fundido from '@/components/movil/Fundido'
 import Deslizar from '@/components/movil/Deslizar'
 import EntradaPestana from '@/components/movil/EntradaPestana'
@@ -452,17 +454,34 @@ function AdminPageInner() {
   // mostrarse antes de tiempo porque no había ningún flag de carga.
   const [dataLoading, setDataLoading] = useState(true)
   const [dataError, setDataError] = useState<string|null>(null)
+  const [deGuardado, setDeGuardado] = useState(false)
+  const usuarioId = gate.status === 'ready' ? gate.userId : null
   const loadAllData = useCallback(async () => {
-    setDataLoading(true); setDataError(null)
+    // Teléfono, listas (sin un detalle pedido en la URL): lo último visto se pinta ya, en solo lectura, mientras llega lo nuevo.
+    const previo = Array.from(new URLSearchParams(window.location.search).keys()).every(k => k === 'tab') ? leer<any>('admin', usuarioId) : null
+    setDataError(null)
+    if (previo) {
+      setServices(previo.services || []); setMembers(previo.members || []); setSongs(previo.songs || [])
+      applyTeamsAndMemberships({ teams: previo.teams || [], sections: previo.sections || [], positions: previo.positions || [], tm: previo.teamMembers || [], tmp: previo.teamMemberPositions || [], tools: previo.tools || [] } as any)
+      setRoleByMember(new Map((previo.roles || []).map((r: any) => [r.person_id, r.role])))
+      setDeGuardado(true); setDataLoading(false)
+    } else setDataLoading(true)
     try {
       await Promise.all([loadServices(true), loadMembers(true), loadSongs(true), loadTeamsAndMemberships(true), fetchRoles().then(r => { if (r) setRoleByMember(r) })])
-      setDataLoading(false)
+      setDataLoading(false); setDeGuardado(false)
     } catch (e:any) {
+      setDeGuardado(false)
       setDataError(textoDeFallaDeCarga(e, 'admin'))
     }
-  }, [loadServices, loadMembers, loadSongs, loadTeamsAndMemberships])
+  }, [loadServices, loadMembers, loadSongs, loadTeamsAndMemberships, usuarioId])
 
   useEffect(()=>{ if(isOrgAdmin) loadAllData() },[isOrgAdmin])
+  // Lo cargado del servidor (nunca lo leído del teléfono) queda como «último visto», recortado a la lista blanca (lib/cache/listaBlanca.ts).
+  useEffect(() => {
+    if (!isOrgAdmin || dataLoading || dataError || deGuardado) return
+    guardar('admin', usuarioId, { services, members, songs, teams, sections: teamSections, positions: teamPositions, teamMembers: teamMembersFlat, teamMemberPositions, tools: teamTools,
+      roles: roleByMember ? Array.from(roleByMember, ([person_id, role]) => ({ person_id, role })) : [] })
+  }, [isOrgAdmin, usuarioId, dataLoading, dataError, deGuardado, services, members, songs, teams, teamSections, teamPositions, teamMembersFlat, teamMemberPositions, teamTools, roleByMember])
 
   // ?edit=<id> (desde Home) abre el pop-up de edición — solo si la persona
   // existe y quien mira es admin — y SIEMPRE quita el parámetro de la URL
@@ -868,6 +887,7 @@ function AdminPageInner() {
         loadPerson={loadPerson}
         onEditPerson={onEditPerson}
       >
+        <SoloLectura activo={telefono===true && ((deGuardado && tab!=='setlist' && tab!=='admin') || (listaMovil && resumenServicios.deGuardado))}>
         <EntradaPestana clave={tab==='admins' ? 'personas' : tab}>
         {tab==='setlist' && (<>
           {createServiceMsg && telefono===false && (
@@ -908,6 +928,7 @@ function AdminPageInner() {
         {tab==='admin'            && <PantallaAdmin nombreOrg="Iglesia Áncora" esOwner={isOrgOwner} themePref={themePref} onThemePref={setThemePref}
           onIr={d=>{ if ('tab' in d) setTab(d.tab); else router.push(d.url) }} onSignOut={async()=>{ await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href='/login' }} />}
         </EntradaPestana>
+        </SoloLectura>
       </AppShell>
       {editPersonId && members.find(m=>m.id===editPersonId) && (
         <AddPersonDialog

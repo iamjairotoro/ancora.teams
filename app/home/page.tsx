@@ -48,6 +48,8 @@ import HomeAdminMovil from '@/components/home/HomeAdminMovil'
 import { fechasConBloqueoVisible, quienBloqueo } from '@/lib/home/tira'
 import { puedeAbrirAdministracion } from '@/lib/home/cifrasAdmin'
 import { useResumenServicios } from '@/components/home/useResumenServicios'
+import SoloLectura from '@/components/SoloLectura'
+import { guardar, leer } from '@/lib/cache/guardado'
 import { adelantarHome, descartarAdelanto, tomarInicio, tomarResumen } from '@/lib/home/adelanto'
 import PantallaDeSalida from '@/components/movil/PantallaDeSalida'
 import EntradaPestana from '@/components/movil/EntradaPestana'
@@ -182,11 +184,12 @@ function HomePageInner() {
   // cargando para siempre.
   const [baseLoaded, setBaseLoaded] = useState(false)
   const [baseError, setBaseError] = useState<string|null>(null)
+  const [deGuardado, setDeGuardado] = useState(false)      // lo que se ve viene del teléfono y todavía no llegó lo del servidor
   const loadBase = useCallback(async () => {
     setBaseError(null)
     try {
       // Todo lo de la pantalla llega en UNA llamada al servidor (/api/lider/inicio), con la sesión de la persona: lo mismo que antes pedía el navegador con ~20 consultas. Si falla una lectura esencial, «Reintentar».
-      const d = await tomarInicio(usuarioRef.current) ?? await pedirInicio()
+      const aplicar = (d: DatosInicio) => {
       setMembers(d.members as Member[])
       setTeams(d.teams as Team[])
       setTeamPositions(d.teamPositions as TeamPosition[])
@@ -199,7 +202,14 @@ function HomePageInner() {
       // activeTeamId se fija más abajo (punto 14: admin ve el primer equipo,
       // un líder queda fijo en el suyo — ver el useEffect de viewerTeamId).
       setBaseLoaded(true)
+      }
+      // Teléfono: lo último visto se pinta ya (solo lectura) mientras llega lo nuevo.
+      const previo = leer<DatosInicio>('inicio', usuarioRef.current)
+      if (previo) { setDeGuardado(true); aplicar(previo) }
+      const nuevo = await tomarInicio(usuarioRef.current) ?? await pedirInicio()
+      aplicar(nuevo); setDeGuardado(false); guardar('inicio', usuarioRef.current, nuevo)
     } catch (e:any) {
+      setDeGuardado(false)
       setBaseError(textoDeFallaDeCarga(e, 'home'))
     }
   }, [])
@@ -741,7 +751,7 @@ function HomePageInner() {
           onSignOut={async()=>{ await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href='/login' }}
           loadPerson={loadPerson} onEditPerson={onEditPerson}
         >
-          {telefono === null ? <div aria-hidden="true" style={{minHeight:'60vh'}} /> : telefono ? homeMovil : <Home {...homeProps} />}
+          {telefono === null ? <div aria-hidden="true" style={{minHeight:'60vh'}} /> : telefono ? <SoloLectura activo={deGuardado || resumenAdmin.deGuardado}>{homeMovil}</SoloLectura> : <Home {...homeProps} />}
         </AppShell>
       </div>
     </div>

@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Bell, ChevronRight, LogOut } from 'lucide-react'
 import { cargarSupabase, precargarEnReposo, precargarSupabase } from '@/lib/supabaseBajoDemanda'
 import { portalFetch } from '@/lib/portal/portalFetch'
+import { borrarGuardado } from '@/lib/cache/guardado'
 import { avisar } from '@/lib/ventanas/ventanas'
 import type { ThemePref } from '@/lib/useDarkMode'
 import AparienciaControl from '../AparienciaControl'
@@ -72,6 +73,7 @@ export default function Perfil({ token, esSesion, persona, equipos, themePref, o
     // Primero se quita la suscripción de avisos de ESTE dispositivo (necesita la sesión todavía abierta); no se espera más de 4 s ni se frena el cierre si falla.
     await conLimite(quitarSuscripcionDeEsteDispositivo(token), 4000)
     // Cierra la sesión del enlace de acceso (cookie + fila) y también la de Google.
+    borrarGuardado()
     await portalFetch(token, '/api/portal/salir', { method: 'POST' }).catch(() => {})
     try { await (await cargarSupabase()).auth.signOut() }
     catch { await avisar('No se pudo cerrar la sesión. Revisa tu conexión e intenta de nuevo.'); return }      // sin conexión el cliente no se pudo bajar: se queda aquí, sin dejar la sesión de Google a medias

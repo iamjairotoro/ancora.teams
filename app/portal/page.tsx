@@ -20,7 +20,7 @@ export default async function PortalPage({ searchParams }: { searchParams: { enl
   let identity = null
   let unavailable = false
   try { identity = await resolvePortalIdentity() } catch { unavailable = true }
-  if (identity) return <PortalApp token={null} />
+  if (identity) return <PortalApp token={null} persona={identity.memberId} />
 
   let notice: string | null = null
   if (unavailable) {

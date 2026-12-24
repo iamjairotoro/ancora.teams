@@ -58,7 +58,7 @@ correr(async () => {
   await prueba('Home.tsx (el Home de ESCRITORIO) no cambió: el archivo tiene el mismo contenido de siempre', async () => {
     const h = crypto.createHash('sha256').update(fs.readFileSync(path.join(RAIZ, 'components/home/Home.tsx'))).digest('hex'); assert.equal(h, '76917e3c4c705949ea2715d6e09bfe4fbb3edacb35d4c8a846d81043a01a0c33', 'si cambia a propósito (rediseño de escritorio), se actualiza este valor') })
   await prueba('el teléfono usa el Home nuevo (HomeAdminMovil) y el escritorio el Home de siempre, según el ancho (con un hueco mientras se mide para no pintar el equivocado)', async () => {
-    const p = leer('app/home/page.tsx'); assert.ok(/telefono === null \? <div aria-hidden="true"[^>]*\/> : telefono \? homeMovil : <Home \{\.\.\.homeProps\} \/>/.test(p)) })
+    const p = leer('app/home/page.tsx'); assert.ok(/telefono === null \? <div aria-hidden="true"[^>]*\/> : telefono \? <SoloLectura activo=\{deGuardado \|\| resumenAdmin\.deGuardado\}>\{homeMovil\}<\/SoloLectura> : <Home \{\.\.\.homeProps\} \/>/.test(p)) })
   soltarReloj()
   terminar()
 })

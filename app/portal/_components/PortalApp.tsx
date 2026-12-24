@@ -10,6 +10,8 @@ import { Home, Music, ClipboardList, MessageCircle, User } from 'lucide-react'
 import { useDarkMode } from '@/lib/useDarkMode'
 import { MARCA_VERSION } from '@/lib/portal/versionPortal'
 import { portalFetch } from '@/lib/portal/portalFetch'
+import SoloLectura from '@/components/SoloLectura'
+import { borrarGuardado, guardar, leer } from '@/lib/cache/guardado'
 import PortalStatusFade from './PortalStatusFade'
 import PortalBarraSuperior from './PortalBarraSuperior'
 import ui from './portal.module.css'
@@ -58,7 +60,8 @@ type Tab = 'home'|'canciones'|'servicios'|'chats'|'perfil'
 
 // token = token de invitación (/portal/<token>, enlace del correo) o null = identidad resuelta
 // en el servidor (/portal: sesión de Google o enlace de acceso personal, punto 48).
-export default function PortalApp({ token }: { token: string | null }) {
+/** `persona`: a quién reconoció el servidor (solo en /portal); con su id se recuerda lo último visto en el teléfono. */
+export default function PortalApp({ token, persona }: { token: string | null; persona?: string }) {
   const router = useRouter()
   const isMe = token === null
   const base = isMe ? '/portal' : `/portal/${token}`
@@ -202,13 +205,13 @@ export default function PortalApp({ token }: { token: string | null }) {
     // Sesión caída (enlace revocado o vencido): /portal vuelve a decidir qué mostrar.
     if(isMe && portalRes.status===401){
       // Sesión caída (revocada o vencida): se recarga UNA vez para que /portal decida; sin bucles.
-      try{ const last=Number(sessionStorage.getItem('ancora-portal-401')||0); if(Date.now()-last>10000){ sessionStorage.setItem('ancora-portal-401',String(Date.now())); window.location.reload(); return } }catch{}
+      try{ borrarGuardado(); const last=Number(sessionStorage.getItem('ancora-portal-401')||0); if(Date.now()-last>10000){ sessionStorage.setItem('ancora-portal-401',String(Date.now())); window.location.reload(); return } }catch{}
       setLoading(false); return
     }
     const data = await portalRes.json()
     // Si no cargó la agenda se dice («Reintentar»): antes se veía el mensaje de «no tienes nada» como si no hubiera servicios.
     if(!portalRes.ok||data.error){ console.error('[portal] no se pudo cargar la agenda: respondió',portalRes.status); if(esRecarga&&hayDatos.current){ avisar(true); return } setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false); return }
-    setMember(data.member)
+    setMember(data.member); setDeGuardado(false)
     const merged = [...(data.services||[]), ...(data.ensayos||[])].sort((a:any,b:any)=>a.service.fecha.localeCompare(b.service.fecha))
     setServices(merged)
     setEquipos(Array.isArray(data.equipos)?data.equipos:[])
@@ -250,7 +253,21 @@ export default function PortalApp({ token }: { token: string | null }) {
     }catch(e:any){ console.error('[portal] no se pudo cargar:',e?.message||e); if(esRecarga&&hayDatos.current){ avisar(true); return } setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false) }
     finally{ if(!esRecarga) setCancionesCargando(false) }
   },[token,isMe,cargarBloqueos])
+  const [deGuardado, setDeGuardado] = useState(false)
+  // Teléfono, /portal: lo último visto se pinta ya, en solo lectura, mientras `cargar` trae lo nuevo (la lectura va ANTES del efecto que pide). Lo guardado deja de ser «solo lectura» únicamente cuando llega
+  // la agenda del servidor (dentro de `cargar`): si falla, no se puede tocar. Los enlaces por invitación (con token) no guardan nada.
+  useEffect(()=>{
+    const previo = token===null ? leer<any>('portal', persona) : null
+    if(!previo?.member) return
+    setMember(previo.member); setServices(previo.services||[]); setEquipos(previo.equipos||[]); setAdministracion(previo.administracion||null); setCumpleanos(previo.cumpleanos||[])
+    setLibraryAccess(previo.libraryAccess===true); setAllServices(previo.allServices||[]); setAllSongs(previo.songs||[]); setFavoriteIds(new Set<string>(previo.favoritos||[]))
+    hayDatos.current=true; setDeGuardado(true); setLoading(false)
+  },[token,persona])
   const loadData = useCallback(()=>cargar(false),[cargar])
+  useEffect(()=>{
+    if(token!==null||deGuardado||loading||errorCarga||avisoRecarga||cancionesCargando||!member) return
+    guardar('portal', persona, { member, services, equipos, administracion, cumpleanos, libraryAccess, allServices, songs: allSongs, favoritos: Array.from(favoriteIds) })
+  },[token,persona,deGuardado,loading,errorCarga,avisoRecarga,cancionesCargando,member,services,equipos,administracion,cumpleanos,libraryAccess,allServices,allSongs,favoriteIds])
   const recargarAlVolver = useCallback(()=>cargar(true),[cargar])
   const recargarAgenda = useCallback(()=>cargar(true,true),[cargar])      // tras responder una convocatoria: solo la agenda; sin cambiar de pestaña si falla (como al volver a la app)
 
@@ -545,6 +562,7 @@ export default function PortalApp({ token }: { token: string | null }) {
 
       {/* Sin barra superior en el teléfono (punto 54, commit 7): cada pantalla lleva su título grande, el saludo vive en Inicio y el perfil es una pestaña del menú; el margen de la muesca lo pone `.contenido`. En escritorio la marca y el perfil son piezas del menú. */}
       <div className={`portal-content-wrap ${ui.contenido}`}>
+      <SoloLectura activo={deGuardado&&telefonoYa}>
 
       {/* ── INICIO (punto 54, commit 7): componente suelto, ver ./inicio ── */}
       {tabC==='home'&&(errorCarga==='agenda'?bloqueError('No se pudo cargar tu agenda. '+TEXTOS.revisaConexion):(
@@ -602,6 +620,7 @@ export default function PortalApp({ token }: { token: string | null }) {
           push={push} onGuardado={c=>setMember((prev:any)=>prev?{...prev,...c}:prev)} onFoto={url=>setMember((prev:any)=>prev?{...prev,avatar_url:url}:prev)}/>
       )}
 
+      </SoloLectura>
       </div>
 
       {/* ── MENÚ (punto 53): uno solo, montado una vez; teléfono = píldora inferior, escritorio = píldora superior ── */}

@@ -5,11 +5,15 @@ import { NOMBRE_MARCA, NOMBRE_ORG } from '@/lib/organizacion'
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { borrarGuardado } from '@/lib/cache/guardado'
 
 function LoginContent() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const searchParams = useSearchParams()
+
+  // En la pantalla de ingreso no hay nadie: lo «último visto» guardado en el teléfono se borra.
+  useEffect(() => { borrarGuardado() }, [])
 
   useEffect(() => {
     if (searchParams.get('error') === 'not-member') {

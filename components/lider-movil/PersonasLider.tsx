@@ -10,6 +10,7 @@ import BarraSuperior from '../servicio-movil/BarraSuperior'
 import pantallas from '../servicio-movil/pantallas.module.css'
 import GestionarEquipoLider from './GestionarEquipoLider'
 import PersonasEquipoPropio from './PersonasEquipoPropio'
+import SoloLectura from '@/components/SoloLectura'
 import { useCarga } from './useCarga'
 import type { EquipoPersonas } from '@/lib/lider/personasLider'
 import { TEXTOS_LIDER as T, TEXTOS_PERSONAS_LIDER as TP } from '@/lib/textos/servicioLider'
@@ -18,7 +19,7 @@ import ui from './lider-movil.module.css'
 const sinTildes = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 export default function PersonasLider() {
-  const [c, recargar] = useCarga<{ equipos: EquipoPersonas[] }>('/api/lider/personas')
+  const [c, recargar, deGuardado] = useCarga<{ equipos: EquipoPersonas[] }>('/api/lider/personas', 'liderPersonas')
   const [q, setQ] = useState('')
   const [gestionando, setGestionando] = useState<EquipoPersonas | null>(null), alto = useRef(0)
   const filtro = sinTildes(q.trim())
@@ -34,6 +35,7 @@ export default function PersonasLider() {
     </div>
   )
   return (
+    <SoloLectura activo={deGuardado}>
     <div className={ui.pagina}>
       <h1 className={ui.titulo}>{TP.titulo}</h1>
       <p className={ui.ayuda}>{TP.ayuda}</p>
@@ -45,5 +47,6 @@ export default function PersonasLider() {
           ? <PersonasEquipoPropio key={e.id} equipo={e} onCambio={recargar} onGestionar={() => abrir(e)} personasVisibles={e.personas.filter(p => coincide(p.nombre, p.apellido, p.posiciones.map(x => x.nombre)))} />
           : (!filtro || e.personas.some(p => coincide(p.nombre, p.apellido, p.posiciones))) && <PersonasEquipoAjeno key={e.id} abierto={!!filtro} equipo={filtro ? { ...e, personas: e.personas.filter(p => coincide(p.nombre, p.apellido, p.posiciones)) } : e} />)}
     </div>
+    </SoloLectura>
   )
 }
