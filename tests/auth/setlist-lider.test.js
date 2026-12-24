@@ -15,7 +15,7 @@ stubs['@/lib/supabase/admin'] = { createAdminSupabase: () => ({ from: t => { con
   for (const op of ['update', 'delete']) { const f = q[op]; q[op] = v => { const x = f(v), then = x.then.bind(x); x.then = (a, b) => { const g = alEscribir; const r = g && g(op, v); return r === 'perdida' ? then(() => a({ data: null, error: { message: 'se perdió' } }), b) : r === 'falla' ? Promise.resolve({ data: null, error: { message: 'falló' } }).then(a, b) : then(a, b) }; return x } }
   q.insert = v => { if (db.service_blocks.some(f => f.id === v.id)) return Promise.resolve({ data: null, error: { code: '23505', message: 'dup' } }); db.service_blocks.push({ ...v }); estado.escrituras.push({ tabla: t, op: 'insert', valor: v }); return Promise.resolve({ data: null, error: null }) }
   return q } }) }
-stubs['@/lib/supabase-server'] = { createServerSupabase: () => ({ auth: { getUser: async () => ({ data: { user: sesion ? { email: sesion } : null } }) }, rpc: async (_f, a) => ({ data: db.organization_members.some(o => o.organization_id === a.p_organization_id && ['owner', 'admin'].includes(o.role) && (db.members.find(m => m.id === o.person_id) || {}).email === a.p_email) }) }) }
+stubs['@/lib/supabase-server'] = { createServerSupabase: () => ({ auth: { getUser: async () => ({ data: { user: sesion ? { email: sesion } : null } }) }, rpc: async (f, a) => ({ data: f === 'is_any_team_leader' ? db.team_members.some(t => t.is_leader && t.organization_id === a.p_organization_id && (db.members.find(m => m.id === t.member_id) || {}).email === a.p_email) : db.organization_members.some(o => o.organization_id === a.p_organization_id && ['owner', 'admin'].includes(o.role) && (db.members.find(m => m.id === o.person_id) || {}).email === a.p_email) }) }) }
 const Ruta = real('app/api/lider/setlist/route'); console.info = () => {}
 const blk = (id, sv, orden, tipo, titulo, song, x = {}) => ({ id, service_id: sv, orden, tipo, titulo, song_id: song, tono: null, lead_id: null, notas: null, duracion_min: 300, ...x })
 const M = k => U({ alabanza: 1001, otro: 1002, archivado: 1003, voluntario: 1004, admin: 1005, ajeno: 1006 }[k])
@@ -104,6 +104,7 @@ correr(async () => {
   })
   await prueba('repetir el mismo pedido no duplica la canción', async () => {
     preparar(); const c = { servicio: FUT, accion: 'agregar', bloque: NUEVO, datos: D(C2, 'B') }; const r = await Promise.all([pedir('alabanza', c), pedir('alabanza', c)]); assert.deepEqual(r.map(x => x.status), [200, 200]); assert.equal((await pedir('alabanza', c)).status, 200); assert.equal(db.service_blocks.filter(b => b.id === NUEVO).length, 1)
+    assert.equal((await pedir('alabanza', { ...c, datos: D(C1) })).status, 409, 'el mismo id con otra canción: se vuelve a leer'); assert.equal(de(NUEVO).song_id, C2)
     assert.equal((await pedir('alabanza', { ...c, bloque: BA })).status, 500, 'un id de otro servicio no cuenta como agregado'); assert.equal(de(BA).service_id, FAJ)
   })
   await prueba('campos de más, valores raros y acciones que no existen: 400 y nada cambia', async () => {
@@ -113,6 +114,14 @@ correr(async () => {
   })
   await prueba('si no se puede leer la base, se cierra y no se escribe', async () => {
     for (const t of ['teams', 'service_blocks', 'songs', 'banda_assignments', 'members', 'services']) { preparar(); estado.fallan.add(t); const h = foto(), r = await ver('alabanza'); assert.ok([403, 500, 503].includes(r.status), t); if (['service_blocks', 'songs'].includes(t)) assert.ok((await pedir('alabanza', { servicio: FUT, ...TODO()[0] })).status >= 500, t); assert.equal(foto(), h) }
+  })
+  await prueba('el botón «Orden del servicio»: el servidor lo da solo a quien lidera Alabanza y si el servicio tiene esa herramienta', async () => {
+    const Sv = real('app/api/lider/servicio/route'), marca = async q => { sesion = QUIEN[q]; const r = await Sv.GET({ nextUrl: new URL('https://x.test/?id=' + FUT) }); assert.ok(!JSON.stringify(r.body).includes('library_access')); return r.status === 200 ? r.body.setlist : r.status }
+    preparar(); db.team_tools = [{ id: U(980), team_id: ID.TT, tool_type: 'setlist', sort_order: 0 }]; assert.equal(await marca('alabanza'), true); assert.equal(await marca('otro'), false); assert.equal(await marca('voluntario'), 403); assert.equal(await marca('ajeno'), 403)
+    db.team_tools = []; assert.equal(await marca('alabanza'), false)
+  })
+  await prueba('la pantalla: guarda lo que ve, no escribe si no cambió nada y conserva a quien ya dirige', async () => {
+    const t = leer('components/lider-movil/SetlistLider.tsx'); for (const x of ["(nuevos.tono || '') === tonoVisto(antes.tono)) return", 'if (!r.ok && !r.actual) return r.error', 'datos.dirigen.filter(d => d.id === b.lead_id', 'onMover={cerrado ? undefined', 'onEditar={cerrado ? undefined', 'onAnadir={cerrado ? undefined', 'soloCanciones ocupado']) assert.ok(t.includes(x), x); assert.ok(!/supabase|service-blocks/.test(t))
   })
   await prueba('el código no envía avisos ni correos', async () => { for (const f of ['lib/lider/setlist.ts', 'app/api/lider/setlist/route.ts']) assert.ok(!/fetch\(|push|sendMail|resend|notify|correo'/i.test(leer(f).replace(/\/\/[^\n]*/g, '')), f) })
   terminar()

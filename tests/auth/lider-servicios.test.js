@@ -56,7 +56,7 @@ const ver = (email, id) => GET(detalle, email, `http://x/api/lider/servicio?id=$
 const sinCache = r => assert.equal((r.headers || {})['Cache-Control'], 'no-store', `falta no-store (estado ${r.status})`)
 // Listas de campos PROPIAS de esta prueba: agregar un campo a la respuesta exige actualizarlas aquí, a propósito.
 const CAMPOS = {
-  raiz: ['cerrado', 'equipos', 'servicio'], servicio: ['fecha', 'horas', 'id', 'kind', 'titulo'], equipoAjeno: ['color', 'herramientas', 'id', 'nombre', 'personas', 'posiciones', 'tuEquipo'], posicionAjena: ['cupos', 'nombre'], personaAjena: ['apellido', 'estado', 'nombre', 'posicion'],
+  raiz: ['cerrado', 'equipos', 'servicio', 'setlist'], servicio: ['fecha', 'horas', 'id', 'kind', 'titulo'], equipoAjeno: ['color', 'herramientas', 'id', 'nombre', 'personas', 'posiciones', 'tuEquipo'], posicionAjena: ['cupos', 'nombre'], personaAjena: ['apellido', 'estado', 'nombre', 'posicion'],
   equipoPropio: ['color', 'herramientas', 'id', 'integrantes', 'nombre', 'nuevos', 'posiciones', 'tuEquipo'], posicion: ['cupos', 'id', 'nombre', 'slots'], slot: ['persona', 'slot'], personaDeSlot: ['apellido', 'estado', 'id', 'nombre', 'notificada'],
   integrante: ['apellido', 'asignadaEn', 'bloqueo', 'id', 'nombre', 'posiciones'], asignadaEn: ['nombre', 'posicion'], herramienta: ['id', 'nombre', 'tipo'],
 }

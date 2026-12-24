@@ -2611,3 +2611,11 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 3. Cuando esté estable, `canciones-movil` se actualiza con `main`, se vuelve a probar y sube aparte.
 4. El SQL 069 y la propuesta 070 van después, cada uno con su OK.
 
+
+## Setlist del líder de Alabanza y ordenar en el teléfono (23 dic 2026, rama canciones-movil)
+- **Quién:** administrador, o líder de un equipo activo con biblioteca (`requireLibraryEditor`). En el respaldo del 23-dic solo Alabanza tiene biblioteca. Si algún día otro equipo la tiene, sus líderes también podrán cambiar el setlist.
+- **Qué puede:** agregar, cambiar (canción, tono, quién dirige, observación), quitar y mover canciones, en servicios que no han pasado. Los demás bloques no se tocan. Todo por `/api/lider/setlist`, sin avisos.
+- **Quién dirige:** el líder elige entre las personas de Alabanza asignadas a ese servicio. El administrador, como antes, entre las asignadas en una sección «voces». Quien ya estaba se conserva aunque no esté en la lista.
+- **Dos personas a la vez:** el líder nunca pisa un cambio ajeno (409 y se vuelve a leer). Las ediciones del administrador siguen por `/api/service-blocks`, sin esa comprobación: gana la última.
+- **Error anterior, sin corregir:** en la hoja del ADMINISTRADOR (teléfono y escritorio), elegir «—» en el tono o «Sin asignar» en quién dirige no se guarda: `undefined` no viaja en el pedido. Al recargar vuelve lo de antes. En la pantalla del líder sí se guarda.
+- **Marcador «Canciones» de las plantillas:** cuando el administrador agrega la primera canción, la canción ocupa ese lugar. Cuando la agrega el líder, el marcador se queda (es un bloque) y la canción va al final.

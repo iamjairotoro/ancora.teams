@@ -36,7 +36,7 @@ function Inner() {
   const esAdmin = gate.status === 'ready' && gate.isOrgAdmin
   const permitido = gate.status === 'ready' && (gate.isOrgAdmin || gate.isAnyTeamLeader)
   const servicioId = params.get('servicio')
-  const VISTAS: readonly string[] = ['checklist', 'horario', 'notas', 'equipo']
+  const VISTAS: readonly string[] = ['checklist', 'horario', 'notas', 'equipo', 'orden']
   const vistaParam = servicioId ? params.get('vista') : null
   const vista = vistaParam && VISTAS.includes(vistaParam) ? (vistaParam as Vista) : null
   const refId = vista ? params.get('ref') : null

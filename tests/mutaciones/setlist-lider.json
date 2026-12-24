@@ -214,5 +214,50 @@
    "tests/auth/setlist-lider.test.js"
   ],
   "nota": "sirve en otra organización"
+ },
+ {
+  "archivo": "app/api/lider/servicio/route.ts",
+  "buscar": "x.library_access === true && ",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "botón para cualquier líder"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "=== d[k]) ? bien({ id: b.bloque }) : conflicto()",
+  "reemplazar": "=== d[k]) ? bien({ id: b.bloque }) : bien({ id: b.bloque })",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "reintento con otra canción"
+ },
+ {
+  "archivo": "components/lider-movil/SetlistLider.tsx",
+  "buscar": "if (!r.ok && !r.actual) return r.error",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "un fallo cierra la hoja"
+ },
+ {
+  "archivo": "lib/lider/setlistCliente.ts",
+  "buscar": "actual: !!(d?.conflicto || d?.cerrado)",
+  "reemplazar": "actual: false",
+  "pruebas": [
+   "tests/portal/orden-mover-telefono.test.js"
+  ],
+  "nota": "el conflicto no vuelve a leer"
+ },
+ {
+  "archivo": "components/orden/OrdenTelefono.tsx",
+  "buscar": "const suyo = esCancion || !soloCanciones",
+  "reemplazar": "const suyo = true",
+  "pruebas": [
+   "tests/portal/orden-mover-telefono.test.js"
+  ],
+  "nota": "el líder abre otros bloques"
  }
 ]

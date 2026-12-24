@@ -62,6 +62,7 @@ export async function verSetlist(c: CtxSetlist): Promise<RespuestaSetlist> {
 
 interface Datos { cancion: string | null; tono: string | null; lidera: string | null; nota: string | null }
 const LLAVES = ['cancion', 'tono', 'lidera', 'nota'] as const
+const COLUMNA = { cancion: 'song_id', tono: 'tono', lidera: 'lead_id', nota: 'notas' } as const
 function leerDatos(v: unknown, estricto: boolean): Datos | null {
   if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).some(k => !(LLAVES as readonly string[]).includes(k))) return null
   const d = v as Record<string, unknown>, o = (x: unknown) => (x === undefined ? null : x)
@@ -96,14 +97,14 @@ async function agregar(c: CtxSetlist, b: Record<string, unknown>): Promise<Respu
   const orden = filas.reduce((n, f) => Math.max(n, f.orden), 0) + 1
   const w = await c.admin.from('service_blocks').insert({ id: b.bloque, service_id: c.servicio.id, orden, tipo: 'cancion', titulo: v.titulo, duracion_min: DURACION_NUEVA, song_id: d.cancion, tono: d.tono, lead_id: d.lidera, notas: d.nota })
   if (w.error) {      // el mismo pedido otra vez (un reintento o dos toques): vale si el que quedó es de este servicio
-    if ((w.error as { code?: string }).code === '23505' && (await filasDe(c))?.some(f => f.id === b.bloque)) return bien({ id: b.bloque })
-    return falla()
+    const ya = (w.error as { code?: string }).code === '23505' ? (await filasDe(c))?.find(f => f.id === b.bloque) : undefined
+    if (!ya) return falla()
+    return LLAVES.every(k => (ya[COLUMNA[k]] ?? null) === d[k]) ? bien({ id: b.bloque }) : conflicto()      // quedó guardada con otros datos: que se vea lo que hay
   }
   return bien({ id: b.bloque })
 }
 
 /** Aplica «la fila sigue como la persona la veía» a una escritura: columna por columna, con nulos. */
-const COLUMNA = { cancion: 'song_id', tono: 'tono', lidera: 'lead_id', nota: 'notas' } as const
 function comoEstaba<Q extends { eq: (c: string, v: string) => Q; is: (c: string, v: null) => Q }>(q: Q, antes: Datos): Q {
   return LLAVES.reduce((x, k) => { const v = antes[k]; return v === null ? x.is(COLUMNA[k], null) : x.eq(COLUMNA[k], v) }, q)
 }
