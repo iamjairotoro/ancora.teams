@@ -31,15 +31,16 @@ async function filasDe(c: CtxSetlist): Promise<Fila[] | null> {
   return r.error ? null : ordenar((r.data || []) as unknown as Fila[])
 }
 
-/** Las personas asignadas en ESTE servicio en posiciones de los equipos activos con biblioteca (Alabanza). null si no se pudo leer. */
+/** Las personas asignadas en ESTE servicio en posiciones de los equipos activos con biblioteca (Alabanza), sin quienes declinaron esa convocatoria. null si no se pudo leer. */
 export async function personasDeAlabanza(c: CtxSetlist): Promise<string[] | null> {
   const t = await c.admin.from('teams').select('id').eq('organization_id', c.organizationId).eq('library_access', true).is('archived_at', null)
   if (t.error) return null
   const equipos = (t.data || []).map((x: { id: string }) => x.id); if (!equipos.length) return []
-  const [p, a] = await Promise.all([c.admin.from('team_positions').select('id').in('team_id', equipos), c.admin.from('banda_assignments').select('member_id, team_position_id').eq('service_id', c.servicio.id)])
-  if (p.error || a.error) return null
+  const [p, a, i] = await Promise.all([c.admin.from('team_positions').select('id').in('team_id', equipos), c.admin.from('banda_assignments').select('member_id, team_position_id').eq('service_id', c.servicio.id), c.admin.from('invitations').select('member_id').eq('service_id', c.servicio.id).eq('status', 'declinado').in('team_id', equipos)])
+  if (p.error || a.error || i.error) return null
+  const declinaron = new Set((i.data || []).map((x: { member_id: string }) => x.member_id))
   const suyas = new Set((p.data || []).map((x: { id: string }) => x.id))
-  return Array.from(new Set((a.data || []).filter((x: { member_id: string | null; team_position_id: string | null }) => x.member_id && x.team_position_id && suyas.has(x.team_position_id)).map((x: { member_id: string | null }) => x.member_id as string)))
+  return Array.from(new Set((a.data || []).filter((x: { member_id: string | null; team_position_id: string | null }) => x.member_id && x.team_position_id && suyas.has(x.team_position_id) && !declinaron.has(x.member_id)).map((x: { member_id: string | null }) => x.member_id as string)))
 }
 
 export async function verSetlist(c: CtxSetlist): Promise<RespuestaSetlist> {

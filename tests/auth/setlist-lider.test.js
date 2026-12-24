@@ -75,6 +75,7 @@ correr(async () => {
     for (const m of [M('otro'), M('admin'), M('ajeno'), U(999)]) { r = await pedir('alabanza', { servicio: FUT, accion: 'editar', bloque: B4, antes: D(C2), datos: D(C2, null, m) }); assert.equal(r.status, 409, m); assert.equal(de(B4).lead_id, null); assert.equal((await pedir('alabanza', { servicio: FUT, accion: 'agregar', bloque: NUEVO, datos: D(C2, null, m) })).status, 409) }
     assert.equal((await pedir('alabanza', { servicio: FUT, accion: 'editar', bloque: B4, antes: D(C2), datos: D(C2, null, M('voluntario'), 'entra suave') })).status, 200); assert.deepEqual([de(B4).lead_id, de(B4).notas], [M('voluntario'), 'entra suave'])
     assert.equal((await pedir('alabanza', { servicio: FUT, accion: 'editar', bloque: B4, antes: D(C2, null, M('voluntario'), 'entra suave'), datos: D(C2) })).status, 200); assert.deepEqual([de(B4).lead_id, de(B4).notas], [null, null], 'se puede dejar sin asignar')
+    const inv = (team, status) => db.invitations.push({ id: 'x' + team, service_id: FUT, member_id: M('voluntario'), team_id: team, status }); inv(ID.TT, 'declinado'); assert.ok((await ver('alabanza')).body.personas.some(p => p.id === M('voluntario')), 'declinó en otro equipo'); inv(ID.TA, 'declinado'); assert.ok(!(await ver('alabanza')).body.personas.some(p => p.id === M('voluntario')), 'quien declinó en Alabanza no se ofrece')
   })
   await prueba('canciones: de la organización, publicadas y activas; cambiarla cambia el título; una lista sin borradores ni archivadas', async () => {
     preparar(); const ids = (await ver('alabanza')).body.canciones.map(c => c.id); assert.ok(ids.includes(C1) && ids.includes(CMEN) && ![BORR, ARCHC, CAJ].some(x => ids.includes(x)))
@@ -113,7 +114,7 @@ correr(async () => {
     assert.equal((await pedir('alabanza', null)).status, 403)
   })
   await prueba('si no se puede leer la base, se cierra y no se escribe', async () => {
-    for (const t of ['teams', 'service_blocks', 'songs', 'banda_assignments', 'members', 'services']) { preparar(); estado.fallan.add(t); const h = foto(), r = await ver('alabanza'); assert.ok([403, 500, 503].includes(r.status), t); if (['service_blocks', 'songs'].includes(t)) assert.ok((await pedir('alabanza', { servicio: FUT, ...TODO()[0] })).status >= 500, t); assert.equal(foto(), h) }
+    for (const t of ['teams', 'invitations', 'service_blocks', 'songs', 'banda_assignments', 'members', 'services']) { preparar(); estado.fallan.add(t); const h = foto(), r = await ver('alabanza'); assert.ok([403, 500, 503].includes(r.status), t); if (['service_blocks', 'songs'].includes(t)) assert.ok((await pedir('alabanza', { servicio: FUT, ...TODO()[0] })).status >= 500, t); assert.equal(foto(), h) }
   })
   await prueba('el botón «Orden del servicio»: el servidor lo da solo a quien lidera Alabanza y si el servicio tiene esa herramienta', async () => {
     const Sv = real('app/api/lider/servicio/route'), marca = async q => { sesion = QUIEN[q]; const r = await Sv.GET({ nextUrl: new URL('https://x.test/?id=' + FUT) }); assert.ok(!JSON.stringify(r.body).includes('library_access')); return r.status === 200 ? r.body.setlist : r.status }
