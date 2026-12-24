@@ -1,4 +1,5 @@
 'use client'
+import { useAperturaLista } from '@/lib/apertura/useAperturaLista'
 import Fundido from '@/components/movil/Fundido'
 import PantallaArranque from '@/components/arranque/PantallaArranque'
 import { fichasFavoritas } from '@/lib/home/favoritos'
@@ -74,6 +75,7 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
     return 'home'
   })
   const [loading, setLoading] = useState(true)
+  useAperturaLista(!loading)
   const [avisoRecarga, setAvisoRecarga] = useState(false)      // la recarga en segundo plano (foco/visibilidad) falló y ya hay datos en pantalla: aviso discreto, no el bloque de error. Se apaga solo al recargar con éxito.
   const secuencia = useRef(0)                                 // una respuesta vieja (que llega después de otra recarga más nueva) no enciende ni apaga el aviso
   const hayDatos = useRef(false)                              // ya hubo una carga completa: desde ahí una recarga fallida avisa en vez de reemplazar la pantalla

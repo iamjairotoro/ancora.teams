@@ -1,4 +1,5 @@
 'use client'
+import { useAperturaLista } from '@/lib/apertura/useAperturaLista'
 import { generacionActual, guardarCache, leerCache } from '@/lib/cache/datosMovil'
 import PantallaDeSalida from '@/components/movil/PantallaDeSalida'
 import { usePrecarga, useSalidaInmediata } from '@/lib/salidaInmediata'
@@ -771,6 +772,7 @@ function AdminPageInner() {
   // resolvió (idle/loading). Si ya resolvió y esta persona no es admin,
   // no está "verificando" nada — está por redirigir — así que ahí el
   // esqueleto queda vacío, sin ese texto.
+  useAperturaLista(gate.status === 'ready' && (!isOrgAdmin || !dataLoading))
   if (!isOrgAdmin) {
     const verifying = gate.status === 'idle' || gate.status === 'loading'
     const noAccess = gate.status === 'ready' && !isOrgAdmin

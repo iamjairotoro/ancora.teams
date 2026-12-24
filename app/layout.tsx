@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from 'next'
+import Apertura from '@/components/arranque/Apertura'
+import { IMAGENES_DE_INICIO } from '@/lib/apertura/splash'
 import { Plus_Jakarta_Sans } from 'next/font/google'
 import { cookies } from 'next/headers'
 import { AuthGateProvider } from '@/lib/AuthGateContext'
@@ -32,7 +34,7 @@ export const metadata: Metadata = {
   description: 'Gestión de setlist y confirmaciones',
   manifest: '/manifest.json',
   icons: { icon: '/icon-192.png?v=2', apple: '/icon-192.png?v=2' },
-  appleWebApp: { capable: true, statusBarStyle: 'default', title: NOMBRE_MARCA },
+  appleWebApp: { capable: true, statusBarStyle: 'default', startupImage: IMAGENES_DE_INICIO, title: NOMBRE_MARCA },
 }
 
 // Punto 42: el fondo del tema oscuro (#1E1E1E), no negro puro.
@@ -53,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es" className={jakarta.variable} data-theme={theme} suppressHydrationWarning>
       <body className="min-h-screen" suppressHydrationWarning>
+        <Apertura />
         <RespuestaAlToque />
         <DiagnosticoViewport />
         <AuthGateProvider><VentanasProvider>{children}</VentanasProvider></AuthGateProvider>

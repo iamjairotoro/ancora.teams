@@ -1,4 +1,5 @@
 'use client'
+import { useAperturaLista } from '@/lib/apertura/useAperturaLista'
 import ui from './login.module.css'
 import acceso from '@/app/portal/_components/acceso/acceso.module.css'
 import { NOMBRE_MARCA, NOMBRE_ORG } from '@/lib/organizacion'
@@ -14,6 +15,7 @@ function LoginContent() {
 
   // En la pantalla de ingreso no hay nadie: lo «último visto» guardado en el teléfono se borra.
   useEffect(() => { borrarGuardado() }, [])
+  useAperturaLista(true)
 
   useEffect(() => {
     if (searchParams.get('error') === 'not-member') {

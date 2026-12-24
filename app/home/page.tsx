@@ -19,6 +19,7 @@
    para no agrandar esta pasada.
    ════════════════════════════════════════════════════════════════════════ */
 
+import { useAperturaLista } from '@/lib/apertura/useAperturaLista'
 import { generacionActual, guardarCache, leerCache } from '@/lib/cache/datosMovil'
 import { pedirInicio } from '@/lib/lider/pedirInicio'
 import type { DatosInicio, PersonasDelServicio } from '@/lib/lider/inicio'
@@ -639,6 +640,7 @@ function HomePageInner() {
   // resolvió (idle/loading). Si ya resolvió y no está permitido, no está
   // "verificando" nada — está por redirigir — así que ahí el esqueleto
   // queda vacío, sin ese texto.
+  useAperturaLista(gate.status === 'ready' && (!allowed || !!baseError || (baseLoaded && !(viewerIsAdmin && resumenAdmin.cargando))))
   if (gate.status !== 'ready' || !allowed) {
     const verifying = gate.status === 'idle' || gate.status === 'loading'
     const noAccess = gate.status === 'ready' && !allowed
