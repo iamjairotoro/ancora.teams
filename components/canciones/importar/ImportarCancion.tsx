@@ -1,6 +1,7 @@
 'use client'
 // «Nueva canción», «Agregar letra» y «Reemplazar letra» en teléfono (canciones, etapas 7A, 7B y 6B): empezar por un PDF, pegar o escribir. Pasos: elegir → lo que leímos (datos) → revisar (el editor de siempre, con la línea del PDF encima) → guardada.
 // Nada toca el servidor hasta «Publicar», «Guardar borrador» o «Guardar». Mientras tanto la importación vive en el teléfono (lib/importar/borradorImportar.ts) y se recupera si la app se cierra. El PDF se lee aquí mismo y solo se sube si, al final, la persona lo pide.
+import { nuevoId } from '@/lib/nuevoId'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ClipboardPaste, FileText, Pencil, X } from 'lucide-react'
 import { crearCancion } from '@/lib/bibliotecaCliente'
@@ -33,12 +34,6 @@ type Paso = 'inicio' | 'pegar' | 'leyendo' | 'datos' | 'revisar' | 'lista'
 // `reemplazar`: la canción ya tiene letra o partes y lo que se lea ocupa su lugar (solo PDF o Pegar; escribir ya lo hace el editor).
 type Props = { cancion: Song | null; reemplazar?: boolean; borrador: boolean; memberId: string | null; onCerrar: () => void; onEscribir: () => void; onGuardada: () => void }
 
-/** Un id nuevo para la canción, decidido en el teléfono: reintentar o tocar dos veces guarda siempre la misma. */
-function nuevoId(): string {
-  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
-  const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128
-  const h = Array.from(b).map(x => x.toString(16).padStart(2, '0')).join(''); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
-}
 const pedir: Puertas['pedir'] = async (ruta, cuerpo) => {
   try { const r = await fetch(ruta, cuerpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) } : { cache: 'no-store' }); return { status: r.status, cuerpo: await r.json().catch(() => null) } } catch { return { status: 0, cuerpo: null } }
 }
