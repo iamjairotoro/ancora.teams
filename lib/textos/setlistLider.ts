@@ -5,9 +5,8 @@ export const TEXTOS_SETLIST_LIDER = {
   mantenParaMover: 'Mantén apretada una canción para moverla.',
   mantenParaMoverTodo: 'Mantén apretado un elemento para moverlo.',
   servicioPasado: 'Este servicio ya pasó: el orden no se puede cambiar.',
-  elegirPrimero: 'Elige una canción.',
-  subir: 'Subir en el orden',
-  bajar: 'Bajar en el orden',
+  subir: 'Subir',
+  bajar: 'Bajar',
 } as const
 
 export const ERRORES_SETLIST = {
@@ -19,3 +18,5 @@ export const ERRORES_SETLIST = {
   personaNoSirve: 'Esa persona ya no está asignada en este servicio. Elige otra.',
   soloCanciones: 'Solo puedes cambiar las canciones.',
 } as const
+
+export const lugarEnElOrden = (n: number, total: number) => `Lugar ${n} de ${total} en el orden`

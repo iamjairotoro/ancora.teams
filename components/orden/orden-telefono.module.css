@@ -7,6 +7,9 @@
 .anadir{ flex:1; min-width:0; }      /* el botón es `anc-bt anc-bt--s` (app/ancora-boton.css); aquí solo ocupa lo que deja el «⋯» */
 .mas:focus-visible, .fila:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }
 .mas{ flex:none; display:grid; place-items:center; width:max(44px, calc(52px * var(--esc, 1))); height:max(44px, calc(52px * var(--esc, 1))); border:0; border-radius:50%; background:var(--anc-panel); box-shadow:var(--anc-e1); color:var(--anc-ink); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.ayuda{ margin:calc(4px * var(--esc, 1)) 0 0; font-size:var(--fs-max-11px-calc-13px-esc); line-height:1.4; color:var(--anc-ink-3); }
+.movible{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }      /* mantener apretado levanta la fila: sin seleccionar texto */
+.fija{ cursor:default; }
 .tarjeta{ border-radius:calc(22px * var(--esc, 1)); background:var(--anc-panel); box-shadow:var(--anc-e1); overflow:hidden; }
 .lista{ margin:0; padding:0; list-style:none; }
 .lista > li + li{ border-top:1px solid var(--anc-rule); }

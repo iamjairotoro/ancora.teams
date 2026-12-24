@@ -2,7 +2,7 @@
 // La «Orden del servicio» (fase 3 · B1): antes vivía dentro de AdminServiceView; se sacó SIN cambiar lo que hace ni lo que dibuja (movimiento de código) para que la use también la pantalla de teléfono.
 // Es del SERVICIO (service_blocks), no de un equipo: la herramienta «Setlist» de cualquier equipo la muestra. Lo que sigue en AdminServiceView es solo el estado del menú «⋯» de la herramienta
 // (compartido con las demás herramientas del equipo), «Quitar esta herramienta» y el «⋯» del encabezado del servicio, que se avisan con las propiedades de abajo.
-import { confirmar } from '@/lib/ventanas/ventanas'
+import { avisar, confirmar } from '@/lib/ventanas/ventanas'
 import MenuFlotante from '@/components/MenuFlotante'
 import { useState, useEffect, useCallback } from 'react'
 import { FileText, Headphones, MoreHorizontal, Plus, Trash2, User, X } from 'lucide-react'
@@ -22,6 +22,9 @@ import OpcionesTono from '@/components/OpcionesTono'
 import { tonoVisto } from '@/lib/tonos'
 import { TEXTOS_ORDEN_HERRAMIENTA as TOH, confirmarActualizarPlantilla } from '@/lib/textos/ordenHerramienta'
 import Presente from '@/components/Presente'
+import { enOrden, ordenarSetlist } from '@/lib/lider/setlistCliente'
+import { moverA } from '@/lib/checklist/orden'
+import { TEXTOS_SETLIST_LIDER as TSL } from '@/lib/textos/setlistLider'
 
 const BLOQUES_PRESET = [
   {titulo:'Preroll',duracion_min:180},
@@ -321,6 +324,17 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
     setBlocks(prev=>prev.map(b=>b.id===id?{...b,...updates}:b))
     await fetch('/api/service-blocks',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,...updates})})
   }
+  // Ordenar en TELÉFONO (el escritorio sigue con su arrastre de siempre): se ve al instante y va en un solo pedido, con el orden que se veía; si otra persona lo cambió mientras tanto no se guarda y se vuelve a leer.
+  const [moviendo,setMoviendo] = useState(false)
+  async function moverBloques(ids:string[]) {
+    if (!service || moviendo) return
+    const base = blocks.map(b=>b.id)
+    const poner = (orden:string[]) => setBlocks(prev=>enOrden(prev,orden).map((b,i)=>({...b,orden:i+1})))
+    setMoviendo(true); poner(ids)
+    const r = await ordenarSetlist(service.id, base, ids)
+    if (!r.ok) { poner(base); await avisar(r.error); if (r.actual) onBlocksChange() }
+    setMoviendo(false)
+  }
   async function deleteBlock(id:string) {
     setBlocks(prev=>prev.filter(b=>b.id!==id))
     await fetch('/api/service-blocks',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})})
@@ -528,7 +542,8 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
       {/* RIGHT — Order of service. Orden de columnas: Nº · Título ·
                Observaciones · Links · Tono · Lead · Min (regla v3). */}
       {telefono ? (
-        <OrdenTelefono blocks={blocks} members={members} totalSecs={totalSecs} paneles={paneles} onAnadir={()=>setShowPresets(true)} onMenu={()=>onAlternarMenu()} onEditar={(b,n)=>{ setEditingBlock(b); setEditingBlockNum(n) }}/>
+        <OrdenTelefono blocks={blocks} members={members} totalSecs={totalSecs} paneles={paneles} onAnadir={()=>setShowPresets(true)} onMenu={()=>onAlternarMenu()} onEditar={(b,n)=>{ setEditingBlock(b); setEditingBlockNum(n) }}
+          ocupado={moviendo} onMover={ids=>{ void moverBloques(ids) }} ayuda={blocks.length>1?TSL.mantenParaMoverTodo:undefined}/>
       ) : (
       <div className={`${styles.panel} am-h`}>
             <div className={styles.panelHead} style={{alignItems:'center'}}>
@@ -831,6 +846,8 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
           block={bloque!}
           songs={songs}
           vocalistas={members.filter(m => vozMemberIds.has(m.id)).map(m => ({ id: m.id, nombre: m.nombre }))}
+          lugar={{ i: blocks.findIndex(b=>b.id===bloque!.id), total: blocks.length, ocupado: moviendo }}
+          onMover={d=>{ const ids=blocks.map(b=>b.id); void moverBloques(moverA(ids, bloque!.id, ids.indexOf(bloque!.id)+d)) }}
           onCerrar={()=>setEditingBlock(null)}
           onGuardar={async updates=>{ await updateBlock(bloque!.id, updates) }}
           onQuitar={async ()=>{ await deleteBlock(bloque!.id) }}

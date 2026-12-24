@@ -9,7 +9,7 @@ const boton = (cl, icono, texto) => new RegExp(`<button[^>]*${cl}[\\s\\S]*?><${i
 
 t('Añadir (Orden del servicio): botón primario (negro) con Plus; el CSS del botón antiguo (píldora negra de 44 px) se fue y queda solo lo que ocupa junto al «⋯»', () => {
   const x = plano(leer('components/orden/OrdenTelefono.tsx')), c = plano(leer('components/orden/orden-telefono.module.css'))
-  assert.match(x, /className=\{`\$\{ui\.anadir\} anc-bt anc-bt--p`\} onClick=\{onAnadir\}><Plus className="anc-bt__ico" aria-hidden="true" \/><span className="anc-bt__txt">\{T\.anadir\}<\/span>/)
+  assert.match(x, /className=\{`\$\{ui\.anadir\} anc-bt anc-bt--p`\} onClick=\{onAnadir\}><Plus className="anc-bt__ico" aria-hidden="true" \/><span className="anc-bt__txt">\{textoAnadir \?\? T\.anadir\}<\/span>/)
   assert.ok(c.includes('.anadir{ flex:1; min-width:0; }') && !/\.anadir:focus-visible/.test(c)) })
 t('Checklist del líder: «Añadir ítem» es la última fila de la caja de ítems de cada bloque (mockup «Checklist mejorado»: Plus + texto, fila de 44 px o más con línea superior); «Nuevo bloque en …» es un botón de borde punteado con Plus (mockup)', () => {
   const x = plano(leer('components/servicio-movil/ChecklistLider.tsx')), c = plano(leer('components/servicio-movil/checklist-lider.module.css'))
