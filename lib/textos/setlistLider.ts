@@ -5,7 +5,6 @@ export const TEXTOS_SETLIST_LIDER = {
   mantenParaMover: 'Mantén apretada una canción para moverla.',
   mantenParaMoverTodo: 'Mantén apretado un elemento para moverlo.',
   servicioPasado: 'Este servicio ya pasó: el orden no se puede cambiar.',
-  agregadaAlFinal: 'La canción se agregó al final: no se pudo poner después de «Canciones». Puedes moverla desde la lista.',
   subir: 'Subir',
   bajar: 'Bajar',
 } as const

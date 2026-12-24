@@ -24,7 +24,6 @@ import { TEXTOS_ORDEN_HERRAMIENTA as TOH, confirmarActualizarPlantilla } from '@
 import Presente from '@/components/Presente'
 import { enOrden, ordenarSetlist } from '@/lib/lider/setlistCliente'
 import { moverA } from '@/lib/checklist/orden'
-import { esBloqueCanciones, lugarDeCancionNueva } from '@/lib/orden/lugarCancion'
 import { TEXTOS_SETLIST_LIDER as TSL } from '@/lib/textos/setlistLider'
 
 const BLOQUES_PRESET = [
@@ -305,7 +304,6 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
     // marcándola, es la versión mínima (ver README).
     if (tipo==='cancion') {
       const marcador = blocks.find(b=>b.tipo==='bloque' && b.titulo==='Canciones')
-      if (marcador && telefono) return agregarTrasCanciones()
       if (marcador) {
         setShowPresets(false)
         await updateBlock(marcador.id, { tipo:'cancion', titulo:'Nueva canción', song_id:undefined } as any)
@@ -337,22 +335,6 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
     if (!r.ok) { poner(base); await avisar(r.error); if (r.actual) onBlocksChange() }
     setMoviendo(false)
   }
-  // Teléfono, con el bloque «Canciones» en el orden: el bloque se queda y la canción entra después de él (o de las que ya lo siguen). Se agrega al final y se mueve con la misma ruta de ordenar; si eso falla, queda al final y se dice.
-  async function agregarTrasCanciones() {
-    if (!service || moviendo) return
-    const base = blocks.map(b=>b.id), lugar = lugarDeCancionNueva(blocks)
-    setShowPresets(false); setMoviendo(true)
-    try {
-      const res = await fetch('/api/service-blocks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service_id:service.id,orden:blocks.reduce((n,b)=>Math.max(n,b.orden),0)+1,tipo:'cancion',titulo:'Nueva canción',duracion_min:300})})
-      const { block } = await res.json()
-      if (!block) return
-      const ids = [...base.slice(0,lugar), block.id, ...base.slice(lugar)]
-      setBlocks(prev=>enOrden([...prev,block],ids).map((b,i)=>({...b,orden:i+1})))
-      if (lugar === base.length) return
-      const r = await ordenarSetlist(service.id, [...base,block.id], ids)
-      if (!r.ok) { await avisar(TSL.agregadaAlFinal); onBlocksChange() }
-    } finally { setMoviendo(false) }
-  }
   async function deleteBlock(id:string) {
     setBlocks(prev=>prev.filter(b=>b.id!==id))
     await fetch('/api/service-blocks',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})})
@@ -372,9 +354,7 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
     const content: ToolTemplateOrderItem[] = []
     for (const b of sorted) {
       if (b.tipo==='cancion') {
-        const previo = content[content.length-1]
-        if (telefono && previo?.tipo==='bloque' && esBloqueCanciones(previo)) continue      // en el teléfono el bloque «Canciones» se queda: ya marca el lugar, otro marcador lo duplicaría al aplicar la plantilla
-        if (previo?.tipo !== 'cancion_marker') content.push({ tipo:'cancion_marker' })
+        if (content[content.length-1]?.tipo !== 'cancion_marker') content.push({ tipo:'cancion_marker' })
       } else {
         content.push({ tipo:'bloque', titulo: b.titulo||'', duracion_min: b.duracion_min ?? undefined })
       }

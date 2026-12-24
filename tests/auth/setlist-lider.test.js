@@ -103,21 +103,15 @@ correr(async () => {
   await prueba('dos elementos con el mismo número (existe en la base): se puede ordenar y quedan numerados', async () => {
     preparar(); de(B3).orden = 2; for (const b of [[B1, B2, B3, B4], [B1, B3, B2, B4]]) { de(B1).orden = 1; de(B2).orden = 2; de(B3).orden = 2; de(B4).orden = 4; const r = await pedir('alabanza', { servicio: FUT, accion: 'ordenar', base: b, ids: [B4, ...b.slice(0, 3)] }); assert.equal(r.status, 200); assert.deepEqual(orden(), [B4, ...b.slice(0, 3)]) }
   })
-  // ── una canción nueva y el bloque «Canciones» de las plantillas ──
-  const conBloque = (xs) => { preparar(); db.service_blocks = [...xs.map((x, i) => blk(x[0], FUT, x[2] ?? i + 1, x[1] === 'c' ? 'cancion' : 'bloque', x[1] === 'c' ? 'Inventada uno' : x[1], x[1] === 'c' ? C1 : null)), blk(BP, PAS, 3, 'cancion', 'x', C1)] }, X = n => U(860 + n)
-  const nueva = { servicio: FUT, accion: 'agregar', bloque: NUEVO, datos: D(C2) }, uno = () => new Set(db.service_blocks.filter(b => b.service_id === FUT).map(b => b.orden)).size === orden().length
-  await prueba('una canción nueva entra justo después de «Canciones» o de la última que ya lo sigue; el bloque se queda igual', async () => {
-    for (const [caso, xs, lugar] of [['recién aplicada', [[X(1), 'MC'], [X(2), 'Canciones'], [X(3), 'Prédica'], [X(4), 'Cierre']], 2], ['ya hay dos', [[X(1), 'Canciones'], [X(2), 'c'], [X(3), 'c'], [X(4), 'Prédica'], [X(5), 'c']], 3], ['es el último', [[X(1), 'MC'], [X(2), 'Canciones']], 2],
-      ['dos bloques «Canciones»: el primero', [[X(1), 'Canciones'], [X(2), 'Prédica'], [X(3), 'Canciones']], 1], ['números salteados', [[X(1), 'Canciones', 2], [X(2), 'Prédica', 9], [X(3), 'Cierre', 9]], 1], ['sin el bloque: al final', [[X(1), 'c'], [X(2), 'Prédica']], 2], ['orden vacío', [], 0]]) {
-      conBloque(xs); const antes = db.service_blocks.map(b => ({ ...b, orden: 0 })), ids = orden(), otro = de(BP).orden; const r = await pedir('alabanza', nueva); assert.equal(r.status, 200, caso)
-      assert.deepEqual(orden(), [...ids.slice(0, lugar), NUEVO, ...ids.slice(lugar)], caso); assert.ok(uno(), caso + ': sin números repetidos'); assert.deepEqual(db.service_blocks.filter(b => b.id !== NUEVO).map(b => ({ ...b, orden: 0 })), antes, caso + ': lo demás no cambia'); assert.equal(de(BP).orden, otro)
-      const h = foto(); assert.equal((await pedir('alabanza', nueva)).status, 200); assert.equal(foto(), h, caso + ': repetir no cambia nada')
-    }
-  })
-  await prueba('si algo falla o cambia al abrir el lugar, no se agrega y el orden queda como estaba', async () => {
-    const xs = [[X(1), 'Canciones'], [X(2), 'Prédica'], [X(3), 'Ofrenda'], [X(4), 'Cierre']]
-    for (const modo of ['falla', 'perdida']) for (let n = 0; n < 3; n++) { conBloque(xs); let k = 0; alEscribir = op => (op === 'update' && k++ === n ? modo : null); const h = orden(); assert.equal((await pedir('alabanza', nueva)).status, 500, modo + n); assert.deepEqual(orden(), h); assert.ok(!de(NUEVO)); alEscribir = null; assert.equal((await pedir('alabanza', nueva)).status, 200); assert.deepEqual(orden(), [X(1), NUEVO, X(2), X(3), X(4)]) }
-    conBloque(xs); let k = 0; alEscribir = op => { if (op === 'update' && k++ === 0) { de(X(2)).orden = 4; de(X(4)).orden = 2 } }; const r = await pedir('alabanza', nueva); assert.equal(r.status, 409); assert.ok(r.body.conflicto && !de(NUEVO)); assert.deepEqual(orden(), [X(1), X(4), X(3), X(2)], 'queda lo que puso la otra persona')
+  await prueba('la primera canción reemplaza al bloque «Canciones» en su lugar; las siguientes van al final; ningún otro bloque se puede reemplazar', async () => {
+    const X = n => U(860 + n), poner = () => { preparar(); db.service_blocks = [blk(X(1), FUT, 1, 'bloque', 'MC', null), blk(X(2), FUT, 2, 'bloque', 'Canciones', null, { duracion_min: 900, notas: 'nota del bloque' }), blk(X(3), FUT, 3, 'bloque', 'Prédica', null), blk(X(4), FUT, 4, 'bloque', 'Canciones', null), blk(BP, PAS, 1, 'bloque', 'Canciones', null)] }, p = (bloque, datos = D(C2, 'B', M('voluntario'))) => pedir('alabanza', { servicio: FUT, accion: 'agregar', bloque, datos })
+    poner(); const demas = () => JSON.stringify(db.service_blocks.filter(b => b.id !== X(2))), h = demas(); assert.equal((await p(X(2))).status, 200); assert.equal(demas(), h, 'lo demás no cambia')
+    assert.deepEqual(de(X(2)), blk(X(2), FUT, 2, 'cancion', 'Inventada dos', C2, { tono: 'B', lead_id: M('voluntario'), duracion_min: 900, notas: 'nota del bloque' }), 'misma fila, mismo lugar, misma duración y nota')
+    const f = foto(); assert.equal((await p(X(2))).status, 200, 'repetir el pedido'); assert.equal(foto(), f); assert.equal((await p(X(2), D(C1))).status, 409, 'otra persona ya puso otra canción'); assert.equal(foto(), f)
+    assert.equal((await p(X(4))).status, 200, 'el segundo bloque «Canciones», cuando ya es el primero'); assert.equal((await p(NUEVO)).status, 200); assert.deepEqual(orden(), [X(1), X(2), X(3), X(4), NUEVO], 'sin bloque: al final')
+    poner(); const g = foto(); for (const id of [X(1), X(3), X(4), NUEVO, BP]) assert.equal((await p(id)).status, 409, id); assert.equal(foto(), g, 'otros bloques, un bloque que no es el primero, o un orden viejo: nada cambia')
+    alEscribir = op => { if (op === 'update') de(X(2)).titulo = 'Alabanza' }; assert.equal((await p(X(2))).status, 409, 'alguien lo renombró en ese instante'); assert.equal(de(X(2)).tipo, 'bloque')
+    poner(); alEscribir = () => 'perdida'; assert.equal((await p(X(2))).status, 500); alEscribir = null; assert.equal((await p(X(2))).status, 200, 'respuesta perdida: se reintenta sin duplicar'); assert.equal(orden().length, 4); assert.equal((await pedir('alabanza', { servicio: FUT, accion: 'quitar', bloque: X(4), antes: D(null) })).status, 403, 'quitar el bloque sigue sin poderse')
   })
   await prueba('repetir el mismo pedido no duplica la canción', async () => {
     preparar(); const c = { servicio: FUT, accion: 'agregar', bloque: NUEVO, datos: D(C2, 'B') }; const r = await Promise.all([pedir('alabanza', c), pedir('alabanza', c)]); assert.deepEqual(r.map(x => x.status), [200, 200]); assert.equal((await pedir('alabanza', c)).status, 200); assert.equal(db.service_blocks.filter(b => b.id === NUEVO).length, 1)
@@ -138,7 +132,7 @@ correr(async () => {
     db.team_tools = []; assert.equal(await marca('alabanza'), false)
   })
   await prueba('la pantalla: guarda lo que ve, no escribe si no cambió nada y conserva a quien ya dirige', async () => {
-    const t = leer('components/lider-movil/SetlistLider.tsx'); for (const x of ["(nuevos.tono || '') === tonoVisto(antes.tono)) return", 'if (!r.ok && !r.actual) return r.error', 'datos.dirigen.filter(d => d.id === b.lead_id', 'onMover={cerrado ? undefined', 'onEditar={cerrado ? undefined', 'onAnadir={cerrado ? undefined', 'soloCanciones ocupado']) assert.ok(t.includes(x), x); assert.ok(!/supabase|service-blocks/.test(t))
+    const t = leer('components/lider-movil/SetlistLider.tsx'); for (const x of ["(nuevos.tono || '') === tonoVisto(antes.tono)) return", 'if (!r.ok && !r.actual) return r.error', 'datos.dirigen.filter(d => d.id === b.lead_id', 'onMover={cerrado ? undefined', 'onEditar={cerrado ? undefined', 'onAnadir={cerrado ? undefined', 'soloCanciones ocupado', "x.titulo === 'Canciones')?.id ?? nuevoId()"]) assert.ok(t.includes(x), x); assert.ok(!/supabase|service-blocks/.test(t))
   })
   await prueba('el código no envía avisos ni correos', async () => { for (const f of ['lib/lider/setlist.ts', 'app/api/lider/setlist/route.ts']) assert.ok(!/fetch\(|push|sendMail|resend|notify|correo'/i.test(leer(f).replace(/\/\/[^\n]*/g, '')), f) })
   terminar()

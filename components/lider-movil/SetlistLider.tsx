@@ -64,7 +64,7 @@ export default function SetlistLider({ servicioId }: { servicioId: string }) {
     <>
       <OrdenTelefono blocks={bloques as unknown as ServiceBlock[]} members={[...datos.personas, ...datos.dirigen]} totalSecs={bloques.reduce((n, x) => n + enSegundos(x), 0)} paneles={null}
         textoAnadir={TS.anadirCancion} ayuda={cerrado ? TS.servicioPasado : bloques.length > 1 ? `${TS.soloCanciones} ${TS.mantenParaMover}` : TS.soloCanciones} soloCanciones ocupado={ocupado}
-        onAnadir={cerrado ? undefined : () => { idNuevo.current = nuevoId(); setAbierto({ bloque: VACIO, nueva: true }) }}
+        onAnadir={cerrado ? undefined : () => { idNuevo.current = bloques.find(x => x.tipo === 'bloque' && x.titulo === 'Canciones')?.id ?? nuevoId(); setAbierto({ bloque: VACIO, nueva: true }) }}
         onEditar={cerrado ? undefined : x => { const y = bloques.find(z => z.id === x.id); if (y) setAbierto({ bloque: y, nueva: false }) }}
         onMover={cerrado ? undefined : n => void mover(n)} />
       <Presente abierta={!!abierto} valor={abierto}>{a => (

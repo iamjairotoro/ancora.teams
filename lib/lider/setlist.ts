@@ -4,7 +4,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { esTonoValido } from '@/lib/tonos'
 import { convocatoriaCerrada } from '@/lib/convocatoriaCerrada'
-import { lugarDeCancionNueva } from '@/lib/orden/lugarCancion'
 import { ERRORES_SETLIST as E } from '@/lib/textos/setlistLider'
 
 export interface CtxSetlist { admin: SupabaseClient; servicio: { id: string; fecha: string }; organizationId: string; esAdmin: boolean }
@@ -92,30 +91,29 @@ async function comprobar(c: CtxSetlist, d: Datos, antes: Datos | null): Promise<
   return { titulo }
 }
 
-/** Cada fila cambia de número solo si sigue donde estaba; si una ya no, se deshacen las que se movieron. */
-async function numerar(c: CtxSetlist, mover: { id: string; de: number; a: number }[]): Promise<'ok' | 'cambio' | 'error'> {
-  const escribir = (x: { id: string }, desde: number, hasta: number) => c.admin.from('service_blocks').update({ orden: hasta }).eq('id', x.id).eq('service_id', c.servicio.id).eq('orden', desde).select('id')
-  const r = await Promise.all(mover.map(async x => { try { const w = await escribir(x, x.de, x.a); return w.error ? 'error' : (w.data || []).length ? 'ok' : 'cambio' } catch { return 'error' } }))
-  if (r.every(x => x === 'ok')) return 'ok'
-  // Los «error» también se intentan devolver: puede que la base sí los haya movido y se perdiera la respuesta. La condición (sigue donde la dejé) impide pisar a otra persona.
-  await Promise.all(mover.map(async (x, i) => { if (r[i] !== 'cambio') try { await escribir(x, x.a, x.de) } catch { /* la próxima lectura muestra lo que quedó */ } }))
-  return r.includes('cambio') ? 'cambio' : 'error'
-}
+/** El bloque «Canciones» que dejan las plantillas (el primero): la primera canción lo reemplaza y ocupa su lugar, igual que en la pantalla del administrador. Es el único bloque que el líder puede reemplazar. */
+export const bloqueCanciones = <T extends { tipo: string; titulo: string | null }>(filas: T[]): T | undefined => filas.find(f => f.tipo === 'bloque' && f.titulo === 'Canciones')
 
-/** Primero se abre el lugar y después se agrega: si algo falla a mitad, el orden que se ve es el mismo y la canción no quedó en otro sitio. */
+/** El mismo pedido otra vez (un reintento o dos toques). La nota solo cuenta si se escribió una: sin nota, el bloque reemplazado conserva la suya. */
+const yaGuardada = (f: Fila, d: Datos) => LLAVES.every(k => (k === 'nota' && !d.nota) || (f[COLUMNA[k]] ?? null) === d[k])
+
+/** `bloque` es el id de la canción nueva; si el orden tiene el bloque «Canciones», es el id de ese bloque (la fila se convierte, como hace el administrador: conserva su lugar y su duración). */
 async function agregar(c: CtxSetlist, b: Record<string, unknown>): Promise<RespuestaSetlist> {
   const d = leerDatos(b.datos, true); if (!d || !d.cancion || !esId(b.bloque)) return malo()
   const v = await comprobar(c, d, null); if ('status' in v) return v
   const filas = await filasDe(c); if (!filas) return falla()
-  const repetida = (ya: Fila) => (LLAVES.every(k => (ya[COLUMNA[k]] ?? null) === d[k]) ? bien({ id: b.bloque }) : conflicto())      // el mismo pedido otra vez (un reintento o dos toques); si quedó con otros datos, que se vea lo que hay
-  const antes = filas.find(f => f.id === b.bloque); if (antes) return repetida(antes)
-  const lugar = lugarDeCancionNueva(filas), orden = lugar ? filas[lugar - 1].orden + 1 : 1
-  let libre = orden + 1; const mover = filas.slice(lugar).map(f => { const a = Math.max(f.orden, libre); libre = a + 1; return { id: f.id, de: f.orden, a } }).filter(x => x.de !== x.a)
-  const n = await numerar(c, mover); if (n !== 'ok') return n === 'cambio' ? conflicto() : falla()
+  const marca = bloqueCanciones(filas)
+  if (marca) {
+    if (marca.id !== b.bloque) return filas.some(f => f.id === b.bloque && yaGuardada(f, d)) ? bien({ id: b.bloque }) : conflicto()      // un reintento de algo ya guardado, o un orden que ya no es el que se veía
+    const w = await c.admin.from('service_blocks').update({ tipo: 'cancion', titulo: v.titulo, song_id: d.cancion, tono: d.tono, lead_id: d.lidera, ...(d.nota ? { notas: d.nota } : {}) }).eq('id', marca.id).eq('service_id', c.servicio.id).eq('tipo', 'bloque').eq('titulo', 'Canciones').select('id')
+    return w.error ? falla() : (w.data || []).length ? bien({ id: b.bloque }) : conflicto()
+  }
+  const orden = filas.reduce((n, f) => Math.max(n, f.orden), 0) + 1
   const w = await c.admin.from('service_blocks').insert({ id: b.bloque, service_id: c.servicio.id, orden, tipo: 'cancion', titulo: v.titulo, duracion_min: DURACION_NUEVA, song_id: d.cancion, tono: d.tono, lead_id: d.lidera, notas: d.nota })
-  if (w.error) {      // vale si el que quedó es de este servicio
+  if (w.error) {      // un reintento: vale si el que quedó es de este servicio
     const ya = (w.error as { code?: string }).code === '23505' ? (await filasDe(c))?.find(f => f.id === b.bloque) : undefined
-    return ya ? repetida(ya) : falla()
+    if (!ya) return falla()
+    return yaGuardada(ya, d) ? bien({ id: b.bloque }) : conflicto()      // quedó guardada con otros datos: que se vea lo que hay
   }
   return bien({ id: b.bloque })
 }
@@ -153,7 +151,7 @@ async function quitar(c: CtxSetlist, b: Record<string, unknown>): Promise<Respue
 }
 
 const mismos = (a: string[], b: string[]) => a.length === b.length && new Set(a).size === a.length && a.every(x => b.includes(x))
-/** `base` = el orden que la persona veía; `ids` = el que quiere. */
+/** `base` = el orden que la persona veía; `ids` = el que quiere. Cada fila se mueve solo si sigue donde estaba; si una ya no, se deshacen las que se movieron. */
 async function reordenar(c: CtxSetlist, b: Record<string, unknown>): Promise<RespuestaSetlist> {
   const ids = b.ids, base = b.base
   if (!Array.isArray(ids) || !Array.isArray(base) || !ids.length || ids.length > 200 || !ids.every(esId) || !base.every(esId) || !mismos(ids, base)) return malo()
@@ -163,8 +161,12 @@ async function reordenar(c: CtxSetlist, b: Record<string, unknown>): Promise<Res
   if (!c.esAdmin) { const fijos = (l: string[]) => l.filter(x => de.get(x)!.tipo !== 'cancion').join(); if (fijos(ids) !== fijos(base)) return no(403, E.soloCanciones) }
   const mover = ids.map((id, i) => ({ id, de: de.get(id)!.orden, a: i + 1 })).filter(x => x.de !== x.a)
   if (ids.join() === base.join() || !mover.length) return bien()
-  const r = await numerar(c, mover)
-  return r === 'ok' ? bien() : r === 'cambio' ? conflicto() : falla()
+  const escribir = (x: { id: string }, desde: number, hasta: number) => c.admin.from('service_blocks').update({ orden: hasta }).eq('id', x.id).eq('service_id', c.servicio.id).eq('orden', desde).select('id')
+  const r = await Promise.all(mover.map(async x => { try { const w = await escribir(x, x.de, x.a); return w.error ? 'error' : (w.data || []).length ? 'ok' : 'cambio' } catch { return 'error' } }))
+  if (r.every(x => x === 'ok')) return bien()
+  // Los «error» también se intentan devolver: puede que la base sí los haya movido y se perdiera la respuesta. La condición (sigue donde la dejé) impide pisar a otra persona.
+  await Promise.all(mover.map(async (x, i) => { if (r[i] !== 'cambio') try { await escribir(x, x.a, x.de) } catch { /* la próxima lectura muestra lo que quedó */ } }))
+  return r.includes('cambio') ? conflicto() : falla()
 }
 
 export const ACCIONES_SETLIST = { agregar: { campos: ['bloque', 'datos'], hacer: agregar }, editar: { campos: ['bloque', 'datos', 'antes'], hacer: editar }, quitar: { campos: ['bloque', 'antes'], hacer: quitar }, ordenar: { campos: ['ids', 'base'], hacer: reordenar } } as const
