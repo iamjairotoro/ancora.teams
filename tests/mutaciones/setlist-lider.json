@@ -286,5 +286,86 @@
    "tests/portal/orden-hoja-telefono.test.js"
   ],
   "nota": "«Sin asignar» no se guarda"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "lugar = lugarDeCancionNueva(filas)",
+  "reemplazar": "lugar = filas.length",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "lugar: siempre al final"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "const n = await numerar(c, mover); if (n !== 'ok') return",
+  "reemplazar": "const n = await numerar(c, mover); if (false) return",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "lugar: agrega aunque no se abrió el lugar"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "if (antes) return repetida(antes)",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "lugar: repetir corre los demás bloques"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "Math.max(f.orden, libre)",
+  "reemplazar": "f.orden",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "lugar: no corre los siguientes"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "lugar ? filas[lugar - 1].orden + 1 : 1",
+  "reemplazar": "lugar + 1",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "lugar: ignora números salteados"
+ },
+ {
+  "archivo": "lib/orden/lugarCancion.ts",
+  "buscar": "bloques[i].tipo === 'cancion'",
+  "reemplazar": "false",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "lugar: antes de las que ya están"
+ },
+ {
+  "archivo": "lib/orden/lugarCancion.ts",
+  "buscar": "if (marca < 0) return bloques.length",
+  "reemplazar": "if (marca < 0) return 0",
+  "pruebas": [
+   "tests/portal/orden-mover-telefono.test.js"
+  ],
+  "nota": "lugar: sin bloque, al principio"
+ },
+ {
+  "archivo": "components/OrdenDelServicio.tsx",
+  "buscar": "if (marcador && telefono)",
+  "reemplazar": "if (marcador)",
+  "pruebas": [
+   "tests/portal/orden-mover-telefono.test.js"
+  ],
+  "nota": "lugar: cambia el escritorio"
+ },
+ {
+  "archivo": "components/OrdenDelServicio.tsx",
+  "buscar": "if (telefono && previo?.tipo==='bloque' && ",
+  "reemplazar": "if (previo?.tipo==='bloque' && ",
+  "pruebas": [
+   "tests/portal/orden-mover-telefono.test.js"
+  ],
+  "nota": "lugar: plantillas del escritorio"
  }
 ]
