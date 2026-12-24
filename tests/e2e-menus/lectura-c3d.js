@@ -60,6 +60,7 @@ async function intento(ancho, tema) {
   const cerrarX = async () => { await tocar('Cerrar', `${HOJA}.querySelector('button[aria-label="Cerrar"]')`); await esperar(`!${HOJA}`, 'la hoja cerrada'); await sleep(250) }
   const pildora = () => ev(`${PILDORA}.getAttribute('aria-label')`)
   const acordes = () => ev(`JSON.stringify([...document.querySelectorAll('section[id^="parte-"] [data-a]')].map(e=>e.textContent.trim()).filter(Boolean).slice(0,4))`).then(JSON.parse)
+  const alt = n => `${HOJA}.querySelector('button[aria-label="${n}"]')`      // solo en una canción menor
   const marcado = () => ev(`[...${HOJA}.querySelectorAll('[role=radio][aria-checked=true]')].map(b=>b.textContent.trim()).join()`)
   const irAInicio = async () => {      // al recargar, el portal vuelve a donde estaba (la lista de Canciones, un servicio…): se parte siempre de Inicio
     await send('Page.navigate', { url: B + '/portal/t65' }); await sleep(600)
