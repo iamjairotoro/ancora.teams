@@ -79,8 +79,8 @@ function EditPanel({ block, songs, members, vozMemberIds, songCounter, onClose, 
       await onUpdate(block.id, {
         song_id: songId || undefined,
         titulo: selectedSong?.nombre || titulo,
-        tono: tono || undefined,
-        lead_id: leadId || undefined,
+        tono: tono || null,
+        lead_id: leadId || null,
         notas: obs,
       } as any)
     } else {
@@ -707,7 +707,7 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
                     <span className={`${styles.colKey} ${styles.key}`}>
                       {isSong && (
                         <select style={{background:'transparent',border:'none',outline:'none',font:'inherit',color:'inherit',textAlign:'center',width:'100%',appearance:'none',WebkitAppearance:'none',MozAppearance:'none'}}
-                          value={tonoVisto(block.tono)} onChange={e=>updateBlock(block.id,{tono:e.target.value||undefined})}>
+                          value={tonoVisto(block.tono)} onChange={e=>updateBlock(block.id,{tono:e.target.value||null} as any)}>
                           <option value="">—</option>
                           <OpcionesTono tonos={[block.tono]} cancion={(block.song as any)?.tono_original}/>
                         </select>
@@ -719,7 +719,7 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
                       {isSong && (
                         <span className={`${styles.lead} ${!block.lead_id?styles.leadUnassigned:''}`} style={{display:'flex',alignItems:'center',gap:2}}>
                           <select style={{background:'transparent',border:'none',outline:'none',font:'inherit',color:'inherit',flex:1,minWidth:0,overflow:'hidden',textOverflow:'ellipsis'}}
-                            value={block.lead_id||''} onChange={e=>updateBlock(block.id,{lead_id:e.target.value||undefined})}>
+                            value={block.lead_id||''} onChange={e=>updateBlock(block.id,{lead_id:e.target.value||null} as any)}>
                             <option value="">Sin asignar</option>
                             {members.filter(m=>vozMemberIds.has(m.id)).map(m=>(
                               <option key={m.id} value={m.id}>{m.nombre}</option>

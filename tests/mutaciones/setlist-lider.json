@@ -340,5 +340,32 @@
    "tests/auth/setlist-lider.test.js"
   ],
   "nota": "bloque: la pantalla no lo pide"
+ },
+ {
+  "archivo": "components/OrdenDelServicio.tsx",
+  "buscar": "{tono:e.target.value||null}",
+  "reemplazar": "{tono:e.target.value||undefined}",
+  "pruebas": [
+   "tests/portal/orden-hoja-telefono.test.js"
+  ],
+  "nota": "escritorio: tono"
+ },
+ {
+  "archivo": "components/OrdenDelServicio.tsx",
+  "buscar": "{lead_id:e.target.value||null}",
+  "reemplazar": "{lead_id:e.target.value||undefined}",
+  "pruebas": [
+   "tests/portal/orden-hoja-telefono.test.js"
+  ],
+  "nota": "escritorio: dirige"
+ },
+ {
+  "archivo": "components/OrdenDelServicio.tsx",
+  "buscar": "lead_id: leadId || null",
+  "reemplazar": "lead_id: leadId || undefined",
+  "pruebas": [
+   "tests/portal/orden-hoja-telefono.test.js"
+  ],
+  "nota": "escritorio: panel"
  }
 ]
