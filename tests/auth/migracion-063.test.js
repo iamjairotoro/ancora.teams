@@ -57,6 +57,7 @@ correr(async () => {
       'app/api/admin/canciones/route.ts',                   // servidor, llave de servicio, requireLibraryEditorDeLaSesion: crear un borrador
       'app/api/admin/canciones/publicar/route.ts',          // servidor, llave de servicio, requireLibraryEditor (autorizarCancion)
       'components/canciones/escritorio/EditorCancionEscritorio.tsx', // navegador, sesión de administrador (/admin)
+      'lib/admin/adjuntosCancion.ts',                       // servidor, llave de servicio, requireLibraryEditor (autorizarCancion)
       'lib/admin/datosCancion.ts',                          // servidor, llave de servicio, requireLibraryEditor (autorizarCancion)
       'lib/admin/guardarAcordes.ts',                        // servidor, llave de servicio, requireLibraryEditor (autorizarCancion)
       'lib/admin/versiones.ts',                             // servidor, llave de servicio, requireLibraryEditor (autorizarCancion)

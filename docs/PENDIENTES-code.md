@@ -2596,3 +2596,18 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 - **Setlist:** el líder no puede cambiarlo (`/api/service-blocks` es solo del administrador).
 - **Bucket `song-covers`:** la ruta nueva no necesita su política abierta de subida, pero el escritorio sí; cerrarla va con los pendientes de Storage.
 - Sin SQL. Pruebas: `tests/auth/lider-canciones.test.js`, mutaciones `lider-canciones.json`.
+
+## Canciones en el teléfono — adjuntos por el servidor, también para el líder (rama `canciones-movil`, diciembre 2026)
+- **Quién:** administrador y líder de un equipo activo con biblioteca pueden ver, abrir, subir, agregar enlaces y quitar (`/api/admin/canciones/adjuntos`, `autorizarCancion`). En **escritorio** el administrador sigue igual: desde el navegador, con su sesión.
+- **Límites, los mismos:** PDF e imágenes hasta 25 MB; MP3, M4A y AAC hasta 20 MB. El servidor los comprueba con el archivo ya guardado (tamaño, tipo y primeros bytes).
+- **La fila y el archivo, juntos** (`lib/admin/adjuntosCancion.ts`): se usa una carpeta intermedia, `pendiente/`, que ninguna pantalla lee. Si un paso falla, se deshace o se puede reintentar sin duplicar. Si el servidor se corta a la mitad, abrir el adjunto lo recupera; lo demás lo arregla el repaso, tres horas después, la próxima vez que alguien abra los adjuntos de esa canción. El repaso solo toca `pendiente/`.
+- **Quitar** pide confirmar, en teléfono. Al terminar de importar, el líder también puede adjuntar el PDF.
+- **Permiso sobrante del almacenamiento:** `migrations/070-PROPUESTA-almacenamiento-solo-administrador.sql`, sin ejecutar. Va después de que este código esté en main. No afecta al administrador en escritorio.
+- Pruebas: `tests/auth/adjuntos-lider.test.js` (siete personas y un corte en cada paso), `tests/portal/adjuntos-cliente.test.js`, mutaciones `adjuntos-lider.json`.
+
+## Orden de subida de `canciones-movil` (corregido por Claudia, diciembre 2026)
+1. `canciones-movil` **no** se une a `dev` antes del despliegue de seguridad.
+2. Primero va `dev`, tal como está congelado, a `main`, con sus SQL 064 a 068.
+3. Cuando esté estable, `canciones-movil` se actualiza con `main`, se vuelve a probar y sube aparte.
+4. El SQL 069 y la propuesta 070 van después, cada uno con su OK.
+

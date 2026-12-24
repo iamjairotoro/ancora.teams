@@ -118,8 +118,8 @@
   },
   {
     "archivo": "components/canciones/CancionesPanel.tsx",
-    "buscar": "onSubirArchivos={lider ? undefined : ()=>setAttachmentsFor(selectedSong)}",
-    "reemplazar": "onSubirArchivos={lider ? undefined : ()=>setView('list')}",
+    "buscar": "onSubirArchivos={()=>setAttachmentsFor(selectedSong)}",
+    "reemplazar": "onSubirArchivos={()=>setView('list')}",
     "pruebas": [
       "tests/portal/admin-movil-ficha-vacia.test.js"
     ],

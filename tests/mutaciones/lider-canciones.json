@@ -171,15 +171,6 @@
   "nota": "el menú de la lista le muestra Archivar y Eliminar"
  },
  {
-  "archivo": "components/canciones/CancionesPanel.tsx",
-  "buscar": "isAdmin={isAdmin && !lider}",
-  "reemplazar": "isAdmin={isAdmin}",
-  "pruebas": [
-   "tests/auth/lider-canciones.test.js"
-  ],
-  "nota": "el líder ve botones de adjuntos"
- },
- {
   "archivo": "app/home/canciones/page.tsx",
   "buscar": "{listo && !negado && ",
   "reemplazar": "{listo && ",
@@ -196,23 +187,5 @@
    "tests/auth/lider-canciones.test.js"
   ],
   "nota": "la entrada sale siempre"
- },
- {
-  "archivo": "components/canciones/CancionesPanel.tsx",
-  "buscar": "{!soloLeer && <button className=\"anc-rowMore\"",
-  "reemplazar": "{<button className=\"anc-rowMore\"",
-  "pruebas": [
-   "tests/auth/lider-canciones.test.js"
-  ],
-  "nota": "el líder puede quitar un archivo"
- },
- {
-  "archivo": "components/canciones/CancionesPanel.tsx",
-  "buscar": "{!soloLeer && <div style={{display:'flex',gap:8,marginTop:10}}>",
-  "reemplazar": "{<div style={{display:'flex',gap:8,marginTop:10}}>",
-  "pruebas": [
-   "tests/auth/lider-canciones.test.js"
-  ],
-  "nota": "el líder puede subir"
  }
 ]

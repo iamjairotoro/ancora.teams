@@ -52,6 +52,8 @@ import { parseLyrics } from '@/lib/parseLyrics'
 import { LyricSheet } from './LyricSheet'
 import { DEFAULT_LYRIC_FONT, FONT_OPTIONS, SIZE_STEPS } from '@/lib/lyricPrefs'
 import { publicarCancion } from '@/lib/bibliotecaCliente'
+import { abrirAdjunto, agregarEnlace, listarAdjuntos, quitarAdjunto } from '@/lib/adjuntosCliente'
+import { TEXTOS_ADJUNTOS as TA } from '@/lib/textos/adjuntosServidor'
 import { avisoDelEnlaceYoutube } from '@/lib/avisoYoutube'
 import { DEFAULT_ORGANIZATION_ID } from '@/lib/constants'
 import { ACCEPT_SUBIDA } from '@/lib/subidaArchivos'
@@ -500,7 +502,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
             ) : telefono && !ficha.listo ? (
               <FichaEsqueleto />      // en teléfono, la hoja no se pinta hasta saber si trae acordes: así la hoja de letra no aparece un momento y se cambia
             ) : telefono && !(selectedSong.letra||'').trim() ? (
-              <FichaVacia puedeEditar={!!isAdmin} onAgregarLetra={()=>setEmpezar({ cancion: selectedSong })} onSubirArchivos={lider ? undefined : ()=>setAttachmentsFor(selectedSong)} />
+              <FichaVacia puedeEditar={!!isAdmin} onAgregarLetra={()=>setEmpezar({ cancion: selectedSong })} onSubirArchivos={()=>setAttachmentsFor(selectedSong)} />
             ) : (
             <LyricSheet
               title={selectedSong.nombre} originalTitle={selectedSong.original_title}
@@ -553,7 +555,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
 
       <Presente abierta={!!attachmentsFor} valor={attachmentsFor}>{adj => adj && (
         <PantallaAdjuntos capa={52} nombre={adj.nombre} onVolver={() => setAttachmentsFor(null)}>
-          <AttachmentsList song={adj} memberId={memberId} onCountChange={onAttachmentsCount} isAdmin={isAdmin && !lider} soloLeer={lider}
+          <AttachmentsList song={adj} memberId={memberId} onCountChange={onAttachmentsCount} isAdmin={isAdmin} porServidor={telefono}
             refreshToken={attachmentsRefreshToken} onMutated={bumpAttachmentsRefresh} />
         </PantallaAdjuntos>
       )}</Presente>
@@ -563,7 +565,7 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
           canción"/"Editar" abren esto directo; la letra se escribe acá
           mismo, en el textarea de más abajo, con vista previa en vivo
           (punto 3). */}
-      {empezar && <ImportarCancion cancion={empezar.cancion} reemplazar={empezar.reemplazar} borrador={!empezar.cancion || esBorrador(empezar.cancion)} memberId={memberId} sinAdjuntos={lider} onCerrar={()=>{ setEmpezar(null); onRefreshSongs() }} onGuardada={()=>{ onRefreshSongs(); setFichaVersion(v=>v+1) }}
+      {empezar && <ImportarCancion cancion={empezar.cancion} reemplazar={empezar.reemplazar} borrador={!empezar.cancion || esBorrador(empezar.cancion)} memberId={memberId} onCerrar={()=>{ setEmpezar(null); onRefreshSongs() }} onGuardada={()=>{ onRefreshSongs(); setFichaVersion(v=>v+1) }}
         onEscribir={()=>{ const c = empezar.cancion; setEmpezar(null); if (c) editar(c); else setNuevaAbierta(true) }} />}
       {nuevaAbierta && <NuevaCancionMovil onCerrar={()=>setNuevaAbierta(false)} onCreada={(c, accion)=>{ setNuevaAbierta(false); onRefreshSongs(); if (accion === 'escribir') { setEditorAcordes(c); setEditorNueva(true) } }} />}
       {editorAcordes && <EditorCancionMovil songId={editorAcordes.id} titulo={editorAcordes.nombre} borrador={esBorrador(editorAcordes)} onCerrar={cerrarEditorAcordes} onGuardado={()=>{cerrarEditorAcordes();onRefreshSongs();setFichaVersion(v=>v+1)}}
@@ -697,8 +699,8 @@ type AttachmentRow = {
   bucket?: string|null   // migración 036: en qué bucket está el archivo (sin la migración no viene y es song-attachments)
 }
 
-// `soloLeer`: el líder abre los archivos, pero no sube ni quita: la tabla es solo del administrador (063) y el almacenamiento sí le dejaría borrar el archivo, que quedaría roto.
-function AttachmentsList({song, memberId, onCountChange, isAdmin, soloLeer = false, refreshToken, onMutated}:{song:Song; soloLeer?:boolean; memberId:string|null; onCountChange?:(n:number)=>void; isAdmin?:boolean; refreshToken?:number; onMutated?:()=>void}) {
+// `porServidor` (teléfono, administrador y líder): lista, abre, sube y quita por /api/admin/canciones/adjuntos, que deja juntos la fila y el archivo. El escritorio sigue con la sesión del administrador.
+function AttachmentsList({song, memberId, onCountChange, isAdmin, porServidor = false, refreshToken, onMutated}:{song:Song; porServidor?:boolean; memberId:string|null; onCountChange?:(n:number)=>void; isAdmin?:boolean; refreshToken?:number; onMutated?:()=>void}) {
   const [items, setItems] = useState<AttachmentRow[]>([])
   // El bucket "song-attachments" es privado: para todo lo que no sea
   // "link" (subido de verdad a Storage), `url` guarda el PATH, no una URL
@@ -707,7 +709,7 @@ function AttachmentsList({song, memberId, onCountChange, isAdmin, soloLeer = fal
   // se guarda la firmada en la base.
   // Los enlaces de los archivos se firman AL PULSAR (regla 14), no al cargar la lista: ya no hay un mapa de URLs firmadas.
   const [errorSubida, setErrorSubida] = useState<string|null>(null)
-  const [abriendoId, setAbriendoId] = useState<string|null>(null)
+  const [abriendoId, setAbriendoId] = useState<string|null>(null), [quitandoId, setQuitandoId] = useState<string|null>(null)
   const [openMenuId, setOpenMenuId] = useState<string|null>(null)
   const [dragOver, setDragOver] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -730,6 +732,14 @@ function AttachmentsList({song, memberId, onCountChange, isAdmin, soloLeer = fal
   const load = useCallback(() => {
     const forSongId = song.id
     setLoadError(null)
+    if (porServidor) {      // teléfono: administrador y líder, por /api/admin/canciones/adjuntos
+      void listarAdjuntos<AttachmentRow>(forSongId).then(r => {
+        if (songIdRef.current !== forSongId) return
+        if (r.error) setLoadError(r.error); else { setItems(r.filas); onCountChange?.(r.filas.length) }
+        setLoaded(true)
+      })
+      return
+    }
     const columnas = 'id,filename,url,size,kind,created_at,uploaded_by_member:members(nombre,apellido)'
     // `bucket` (migración 036) puede no existir todavía: si la consulta con esa columna falla, se repite sin ella.
     const pedir = (cols: string) => supabase.from('song_attachments').select(cols).eq('song_id', song.id).order('created_at')
@@ -743,7 +753,7 @@ function AttachmentsList({song, memberId, onCountChange, isAdmin, soloLeer = fal
         onCountChange?.(rows.length)
         setLoaded(true)
       })
-  }, [song.id, onCountChange])
+  }, [song.id, onCountChange, porServidor])
 
   // refreshToken en las deps: subir/borrar desde ESTA instancia (el modal)
   // o desde LA OTRA (el bloque fijo) sube el mismo número compartido — las
@@ -762,7 +772,7 @@ function AttachmentsList({song, memberId, onCountChange, isAdmin, soloLeer = fal
   // → song-attachments. Una sola organización hoy (como el resto de la administración): la organización va por delante en la ruta del audio.
   // El indicador (PanelSubida) va arriba de la lista; cada archivo terminado recarga la lista.
   const subida = useSubidaAdjuntos({
-    songId: song.id, memberId, organizationId: DEFAULT_ORGANIZATION_ID, cliente: supabase as any,
+    songId: song.id, memberId, organizationId: DEFAULT_ORGANIZATION_ID, cliente: porServidor ? undefined : supabase as any,
     headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! },
     alTerminarUno: () => { setErrorSubida(null); notifyMutated() },
   })
@@ -777,6 +787,12 @@ function AttachmentsList({song, memberId, onCountChange, isAdmin, soloLeer = fal
     if (it.kind === 'link') { window.open(it.url, '_blank', 'noopener,noreferrer'); return }
     setErrorSubida(null); setAbriendoId(it.id)
     const ventana = window.open('', '_blank')
+    if (porServidor) {
+      const r = await abrirAdjunto(song.id, it.id); setAbriendoId(null)
+      if (!r.url) { ventana?.close(); setErrorSubida(r.error); return }
+      if (ventana) { ventana.opener = null; ventana.location.href = r.url } else window.location.href = r.url
+      return
+    }
     const bucket = it.bucket && BUCKETS_FIRMABLES.includes(it.bucket) ? it.bucket : BUCKET_ADJUNTOS
     const { data, error } = await supabase.storage.from(bucket).createSignedUrl(it.url, it.kind === 'audio' ? TTL_FIRMA_AUDIO_SEG : TTL_FIRMA_PDF_SEG)
     setAbriendoId(null)
@@ -788,12 +804,19 @@ function AttachmentsList({song, memberId, onCountChange, isAdmin, soloLeer = fal
     const url = prompt('Enlace (YouTube, Google Drive, etc.):')
     if (!url?.trim()) return
     const label = prompt('¿Cómo lo llamamos?', 'Enlace') || 'Enlace'
+    if (porServidor) { const e = await agregarEnlace(song.id, url.trim(), label); setErrorSubida(e); if (!e) notifyMutated(); return }
     await supabase.from('song_attachments').insert({ song_id: song.id, kind:'link', url: url.trim(), filename: label, uploaded_by: memberId })
     notifyMutated()
   }
 
   async function remove(id: string) {
     const it = items.find(x => x.id === id)
+    if (porServidor) {
+      if (!it || quitandoId || !(await confirmar(TA.quitarPregunta(it.filename || 'archivo'), { accion: TA.quitar, peligro: true }))) return
+      setQuitandoId(id); setErrorSubida(null); const e = await quitarAdjunto(song.id, id); setQuitandoId(null)
+      if (e) setErrorSubida(e); else notifyMutated()
+      return
+    }
     await supabase.from('song_attachments').delete().eq('id', id)
     // También se borra el archivo del almacenamiento (antes quedaba huérfano). Si no se puede, no se interrumpe nada.
     if (it && it.kind !== 'link') {
@@ -837,7 +860,7 @@ function AttachmentsList({song, memberId, onCountChange, isAdmin, soloLeer = fal
       ) : null}
       <PanelSubida items={subida.items} onCancelar={subida.cancelar} onReintentar={subida.reintentar} onDescartar={subida.descartar} />
       {loaded && !loadError && items.map(it => (
-        <div key={it.id} className="anc-att" data-anc-row style={{position:'relative'}}>
+        <div key={it.id} className="anc-att" data-anc-row aria-busy={quitandoId===it.id || undefined} style={{position:'relative', ...(quitandoId===it.id ? {opacity:.6} : {})}}>
           <div className="anc-attIc">{badgeIcon(it.kind)}</div>
           <button type="button" onClick={()=>abrir(it)} disabled={abriendoId===it.id} className="anc-attB"
             style={{textDecoration:'none', textAlign:'left', background:'none', border:0, font:'inherit', color:'inherit', cursor:'pointer', ...(abriendoId===it.id ? {opacity:.6} : {})}}>
@@ -847,10 +870,10 @@ function AttachmentsList({song, memberId, onCountChange, isAdmin, soloLeer = fal
               {it.uploaded_by_member ? `subido por ${it.uploaded_by_member.nombre}` : 'subido'} · {fmtDate(it.created_at)}
             </span>
           </button>
-          {!soloLeer && <button className="anc-rowMore" style={{opacity:1}} aria-label={`Acciones para ${it.filename||'archivo'}`}
+          <button className="anc-rowMore" style={{opacity:1}} aria-label={`Acciones para ${it.filename||'archivo'}`}
             onClick={()=>setOpenMenuId(cur=>cur===it.id?null:it.id)}>
             <MoreHorizontal size={16}/>
-          </button>}
+          </button>
           {openMenuId===it.id && (
             <MenuFlotante titulo={`Acciones para ${it.filename||'archivo'}`} onCerrar={()=>setOpenMenuId(null)} capa={53}>
               <button className="anc-rowMenuDanger" onClick={()=>{remove(it.id);setOpenMenuId(null)}}>Quitar</button>
@@ -859,7 +882,7 @@ function AttachmentsList({song, memberId, onCountChange, isAdmin, soloLeer = fal
         </div>
       ))}
 
-      {!soloLeer && (() => {
+      {(() => {
         const invite = loaded && !loadError && items.length===0 && isAdmin
         return (
           <div className={`anc-attDrop${dragOver?' anc-attDrop--over':''}${invite?' anc-attDrop--invite':''}`}
@@ -875,13 +898,13 @@ function AttachmentsList({song, memberId, onCountChange, isAdmin, soloLeer = fal
 
       {errorSubida && <p className="anc-legalWarn" role="alert" style={{marginTop:10,marginBottom:0}}>⚠ {errorSubida}</p>}
 
-      {!soloLeer && <div style={{display:'flex',gap:8,marginTop:10}}>
+      <div style={{display:'flex',gap:8,marginTop:10}}>
         <label className="anc-btn anc-btn--quiet" aria-disabled={subida.ocupado} style={{display:'inline-flex',cursor:subida.ocupado?'default':'pointer',opacity:subida.ocupado?.6:1}}>
           + Subir archivo
           <input type="file" multiple accept={ACCEPT_SUBIDA} style={{display:'none'}} onChange={e=>{subirArchivos(e.target.files); e.target.value=''}} disabled={subida.ocupado}/>
         </label>
         <button className="anc-btn anc-btn--quiet" onClick={addLink}>+ Agregar enlace</button>
-      </div>}
+      </div>
     </div>
   )
 }

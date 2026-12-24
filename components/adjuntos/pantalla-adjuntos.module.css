@@ -14,3 +14,9 @@
   .hoja{ flex:none; width:min(520px, 92vw); height:min(640px, 86vh); border-radius:20px; overflow:hidden; box-shadow:var(--anc-e1); }
   .cab{ padding-top:10px; }
 }
+/* Teléfono: 44 px para tocar en cada adjunto y en «Subir archivo» / «Agregar enlace». El dibujo de «⋯» no crece, solo su zona. */
+@media (max-width:768px){
+  .cuerpo :global(.anc-attB), .cuerpo :global(.anc-attDrop) ~ div :global(.anc-btn){ min-height:44px; }
+  .cuerpo :global(.anc-att .anc-rowMore){ position:relative; }
+  .cuerpo :global(.anc-att .anc-rowMore)::after{ content:''; position:absolute; inset:-10px; }
+}

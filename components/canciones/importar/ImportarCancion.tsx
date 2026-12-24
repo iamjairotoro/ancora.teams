@@ -3,7 +3,6 @@
 // Nada toca el servidor hasta «Publicar», «Guardar borrador» o «Guardar». Mientras tanto la importación vive en el teléfono (lib/importar/borradorImportar.ts) y se recupera si la app se cierra. El PDF se lee aquí mismo y solo se sube si, al final, la persona lo pide.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ClipboardPaste, FileText, Pencil, X } from 'lucide-react'
-import { supabase } from '@/lib/supabase'
 import { crearCancion } from '@/lib/bibliotecaCliente'
 import type { Song } from '@/lib/types'
 import OpcionesTono from '@/components/OpcionesTono'
@@ -31,9 +30,8 @@ import ui from './importar-cancion.module.css'
 
 const COMPASES = ['4/4', '3/4', '6/8', '12/8', '2/4', '5/4', '7/8']
 type Paso = 'inicio' | 'pegar' | 'leyendo' | 'datos' | 'revisar' | 'lista'
-// `sinAdjuntos`: quien no puede adjuntar archivos (el líder): al terminar no se ofrece adjuntar el PDF.
 // `reemplazar`: la canción ya tiene letra o partes y lo que se lea ocupa su lugar (solo PDF o Pegar; escribir ya lo hace el editor).
-type Props = { cancion: Song | null; reemplazar?: boolean; borrador: boolean; memberId: string | null; sinAdjuntos?: boolean; onCerrar: () => void; onEscribir: () => void; onGuardada: () => void }
+type Props = { cancion: Song | null; reemplazar?: boolean; borrador: boolean; memberId: string | null; onCerrar: () => void; onEscribir: () => void; onGuardada: () => void }
 
 /** Un id nuevo para la canción, decidido en el teléfono: reintentar o tocar dos veces guarda siempre la misma. */
 function nuevoId(): string {
@@ -45,7 +43,7 @@ const pedir: Puertas['pedir'] = async (ruta, cuerpo) => {
   try { const r = await fetch(ruta, cuerpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) } : { cache: 'no-store' }); return { status: r.status, cuerpo: await r.json().catch(() => null) } } catch { return { status: 0, cuerpo: null } }
 }
 
-export default function ImportarCancion({ cancion, reemplazar = false, borrador, memberId, sinAdjuntos = false, onCerrar, onEscribir, onGuardada }: Props) {
+export default function ImportarCancion({ cancion, reemplazar = false, borrador, memberId, onCerrar, onEscribir, onGuardada }: Props) {
   const uid = useUsuarioId(), songId = cancion?.id ?? null
   const [paso, setPaso] = useState<Paso>('inicio')
   const [x, setX] = useState<Importacion | null>(null)
@@ -57,7 +55,7 @@ export default function ImportarCancion({ cancion, reemplazar = false, borrador,
   const [visto, setVisto] = useState<Visto | 'cargando' | 'error'>('cargando')      // «Reemplazar letra»: lo que la canción tiene ahora
   const archivo = useRef<File | null>(null), turno = useRef(0), vivo = useRef<Importacion | null>(null)
   const elegir = useRef<HTMLInputElement>(null), pegadoRef = useRef<HTMLTextAreaElement>(null), falloRef = useRef<HTMLDivElement>(null), tituloRef = useRef<HTMLHeadingElement>(null), nombreRef = useRef<HTMLInputElement>(null), tonoRef = useRef<HTMLSelectElement>(null), bpmRef = useRef<HTMLInputElement>(null)
-  const subida = useSubidaAdjuntos({ songId: x?.id ?? '', memberId, organizationId: DEFAULT_ORGANIZATION_ID, cliente: supabase as any, headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! }, alTerminarUno: () => { setAdjuntar('hecho'); onGuardada() } })
+  const subida = useSubidaAdjuntos({ songId: x?.id ?? '', memberId, organizationId: DEFAULT_ORGANIZATION_ID, headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! }, alTerminarUno: () => { setAdjuntar('hecho'); onGuardada() } })
 
   useEffect(() => { setPendiente(leerImportacion(almacenLocal(), uid, songId, reemplazar)) }, [uid, songId, reemplazar])
   const mirar = useCallback(async () => {
@@ -278,14 +276,14 @@ export default function ImportarCancion({ cancion, reemplazar = false, borrador,
           {paso === 'lista' && (
             <div className={ui.centro}>
               <h3 role="status">{reemplazar ? TR.listo : T.listoTitulo}</h3><p>{publicada ? T.listoPublicada : T.listoBorrador}{reemplazar ? ` ${TR.listoRespaldo}` : ''}</p>
-              {archivo.current && !sinAdjuntos && <p>{adjuntar === 'hecho' ? T.adjuntoListo : T.adjuntoPregunta}</p>}
+              {archivo.current && <p>{adjuntar === 'hecho' ? T.adjuntoListo : T.adjuntoPregunta}</p>}
               {adjuntar === 'subiendo' && <PanelSubida items={subida.items} onCancelar={id => { subida.cancelar(id); setAdjuntar('pregunta') }} onReintentar={subida.reintentar} onDescartar={id => { subida.descartar(id); setAdjuntar('pregunta') }} />}
             </div>
           )}
         </div>
         {paso === 'pegar' && <div className={nc.pie}><button type="button" className={nc.principal} onClick={leerPegado}>{TP.leer}</button></div>}
         {paso === 'datos' && x && <div className={nc.pie}><button type="button" className={nc.principal} onClick={seguir}>{x.revision ? T.seguirRevisando : contarLeida(x.leida).acordes ? T.revisar : T.revisarLetra}</button></div>}
-        {paso === 'lista' && <div className={nc.pie}>{archivo.current && !sinAdjuntos && adjuntar !== 'hecho'
+        {paso === 'lista' && <div className={nc.pie}>{archivo.current && adjuntar !== 'hecho'
           ? <><button type="button" className={nc.principal} disabled={adjuntar === 'subiendo'} onClick={() => { setAdjuntar('subiendo'); subida.agregar([archivo.current!]) }}>{T.adjuntoSi}</button><button type="button" className={nc.secundario} disabled={subida.ocupado} onClick={onCerrar}>{T.adjuntoNo}</button></>
           : <button type="button" className={nc.principal} onClick={onCerrar}>{T.listo}</button>}</div>}
       </div>
