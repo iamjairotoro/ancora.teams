@@ -268,5 +268,23 @@
    "tests/portal/checklist-arrastre.test.js"
   ],
   "nota": "el navegador cancela el arrastre"
+ },
+ {
+  "archivo": "components/orden/HojaBloqueOrden.tsx",
+  "buscar": "tono: tono || null",
+  "reemplazar": "tono: tono || undefined",
+  "pruebas": [
+   "tests/portal/orden-hoja-telefono.test.js"
+  ],
+  "nota": "«—» no se guarda"
+ },
+ {
+  "archivo": "components/orden/HojaBloqueOrden.tsx",
+  "buscar": "lead_id: leadId || null",
+  "reemplazar": "lead_id: leadId || undefined",
+  "pruebas": [
+   "tests/portal/orden-hoja-telefono.test.js"
+  ],
+  "nota": "«Sin asignar» no se guarda"
  }
 ]

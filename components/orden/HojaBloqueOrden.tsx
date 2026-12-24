@@ -49,7 +49,7 @@ export default function HojaBloqueOrden({ block, songs, vocalistas, nueva = fals
 
   async function guardar(cerrar: (d?: () => void) => void) {
     setGuardando(true); setError(null)
-    const falla = esCancion ? await onGuardar({ song_id: songId || undefined, titulo: elegida?.nombre || titulo, tono: tono || undefined, lead_id: leadId || undefined, notas: obs } as Partial<ServiceBlock>)
+    const falla = esCancion ? await onGuardar({ song_id: songId || undefined, titulo: elegida?.nombre || titulo, tono: tono || null, lead_id: leadId || null, notas: obs } as unknown as Partial<ServiceBlock>)      // nulo y no undefined: undefined no viaja en el pedido y «—» o «Sin asignar» no se guardaban
       : await onGuardar({ titulo, duracion_min: fromMMSS(dur) || 0, notas: obs } as Partial<ServiceBlock>)
     setGuardando(false)
     if (falla) { setError(falla); return }
