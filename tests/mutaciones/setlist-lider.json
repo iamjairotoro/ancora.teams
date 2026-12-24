@@ -259,5 +259,14 @@
    "tests/portal/orden-mover-telefono.test.js"
   ],
   "nota": "el líder abre otros bloques"
+ },
+ {
+  "archivo": "components/servicio-movil/useArrastreChecklist.tsx",
+  "buscar": "el.addEventListener('touchmove', sinScroll, { passive: false }); ",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/checklist-arrastre.test.js"
+  ],
+  "nota": "el navegador cancela el arrastre"
  }
 ]
