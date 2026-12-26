@@ -1,0 +1,83 @@
+[
+ {
+  "archivo": "lib/editorAcordes.ts",
+  "buscar": "if (!esMarcador(l) || sec.lineas.length > 1) {",
+  "reemplazar": "if (!esMarcador(l)) {",
+  "pruebas": [
+   "tests/portal/canciones-red-seguridad.test.js"
+  ],
+  "nota": "no se guarda la línea"
+ },
+ {
+  "archivo": "lib/editorAcordes.ts",
+  "buscar": "if (!esMarcador(l) || sec.lineas.length > 1) {",
+  "reemplazar": "if (true) {",
+  "pruebas": [
+   "tests/portal/canciones-red-seguridad.test.js"
+  ],
+  "nota": "la sección solo instrumental gana una línea"
+ },
+ {
+  "archivo": "lib/editorAcordes.ts",
+  "buscar": "if (!l || textoDe(c) !== l.txt) return null",
+  "reemplazar": "if (!l || esMarcador(l) || textoDe(c) !== l.txt) return null",
+  "pruebas": [
+   "tests/portal/canciones-red-seguridad.test.js"
+  ],
+  "nota": "no se lee la línea"
+ },
+ {
+  "archivo": "lib/admin/hojaFicha.ts",
+  "buscar": "return sinMarcador(out.join('\\n'))",
+  "reemplazar": "return out.join('\\n')",
+  "pruebas": [
+   "tests/portal/canciones-red-seguridad.test.js"
+  ],
+  "nota": "falso aviso de letra distinta"
+ },
+ {
+  "archivo": "lib/borradorCancion.ts",
+  "buscar": "!mismoContenido(antes.doc, ahora.doc)",
+  "reemplazar": "antes.doc !== ahora.doc",
+  "pruebas": [
+   "tests/portal/canciones-red-seguridad.test.js"
+  ],
+  "nota": "otro objeto igual cuenta como cambio"
+ },
+ {
+  "archivo": "lib/borradorCancion.ts",
+  "buscar": "antes.tono !== ahora.tono ||",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/canciones-red-seguridad.test.js"
+  ],
+  "nota": "el tono no cuenta"
+ },
+ {
+  "archivo": "components/canciones/EditorCancionMovil.tsx",
+  "buscar": "if (!sucio && carga.origen !== 'pendiente')",
+  "reemplazar": "if (!sucio)",
+  "pruebas": [
+   "tests/portal/canciones-red-seguridad.test.js"
+  ],
+  "nota": "no se termina el guardado a medias"
+ },
+ {
+  "archivo": "scripts/verificacion/ida-y-vuelta-respaldo.js",
+  "buscar": "if (otras.length) problemas",
+  "reemplazar": "if (false) problemas",
+  "pruebas": [
+   "tests/portal/canciones-red-seguridad.test.js"
+  ],
+  "nota": "no mira el plan"
+ },
+ {
+  "archivo": "scripts/verificacion/ida-y-vuelta-respaldo.js",
+  "buscar": "if (!vacia && !act.length)",
+  "reemplazar": "if (false)",
+  "pruebas": [
+   "tests/portal/canciones-red-seguridad.test.js"
+  ],
+  "nota": "letra sin secciones"
+ }
+]

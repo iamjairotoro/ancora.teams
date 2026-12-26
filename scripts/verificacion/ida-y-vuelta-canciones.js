@@ -11,7 +11,7 @@ for (const ext of ['.ts', '.tsx']) Module._extensions[ext] = (mod, file) => mod.
 const previo = Module._resolveFilename
 Module._resolveFilename = function (req, ...r) { if (req.startsWith('@/')) { const b = path.join(RAIZ, req.slice(2)); for (const c of [b + '.ts', b + '.tsx', path.join(b, 'index.ts')]) if (fs.existsSync(c)) return c } return previo.call(this, req, ...r) }
 const { createClient } = require(path.join(RAIZ, 'node_modules/@supabase/supabase-js'))
-const G = require(path.join(RAIZ, 'lib/admin/guardarAcordes.ts')), E = require(path.join(RAIZ, 'lib/editorAcordes.ts')), X = require(path.join(RAIZ, 'lib/editorEscritorio.ts')), V = require(path.join(RAIZ, 'lib/variantesAcordes.ts'))
+const G = require(path.join(RAIZ, 'lib/admin/guardarAcordes.ts')), E = require(path.join(RAIZ, 'lib/editorAcordes.ts')), X = require(path.join(RAIZ, 'lib/editorEscritorio.ts')), V = require(path.join(RAIZ, 'lib/variantesAcordes.ts')), I = require(path.join(RAIZ, 'lib/identidadPartes.ts'))
 
 const SOLO_LEER = new Set(['select'])
 async function main() {
@@ -40,7 +40,7 @@ async function main() {
     }
     // el plan de guardado con TODO igual: no debe escribir variantes ni respaldos de lo que ya está
     let ops = []
-    try { ops = G.planificar(estado, { songId: c.id, tono: carga.tono, letra: doc.texto, secciones: secs, base: carga.huella }, new Date('2026-12-07T12:00:00Z'), (() => { let n = 0; return () => 'id' + (++n) + '00000000' })()) } catch (e) { problemas.push('planificar falló: ' + e.message) }
+    try { ops = G.planificar(estado, { songId: c.id, tono: carga.tono, letra: doc.texto, ...I.conIdentidad(carga.secciones && encaja ? E.conPartes(doc, act.map(s => s.id)) : doc, secs, act.map(s => ({ id: s.id, nombre: s.name })), carga.secciones), base: carga.huella }, new Date('2026-12-07T12:00:00Z'), (() => { let n = 0; return () => 'id' + (++n) + '00000000' })()) } catch (e) { problemas.push('planificar falló: ' + e.message) }
     const escrituras = ops.filter(o => !(o.tabla === 'songs' && o.paso === 4)).map(o => `${o.paso}:${o.tipo}:${o.tabla}`)
     const cambiaSongs = ops.find(o => o.tabla === 'songs' && o.paso === 4 && o.tipo === 'update')
     const sinCambios = escrituras.length === 0

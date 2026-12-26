@@ -3,6 +3,7 @@
 // su estado, la cobertura por equipo (2/5, con el número escrito) y la «›» de que toda la tarjeta abre el servicio; tres cifras (Equipos, Voluntarios citados, Con la app); una tarjeta por equipo; «Después» (los siguientes, como filas de la lista de Servicios) y, si hay
 // alguno esa semana, una fila discreta de cumpleaños. Un líder ve todo recortado a sus equipos (citados, cobertura, tarjetas, puntos). Solo conteos: ningún porcentaje de una persona. La lógica es lib/home/* (puras, con pruebas).
 import { Fragment } from 'react'
+import { ChevronRight, Music } from 'lucide-react'
 import Fundido from '@/components/movil/Fundido'
 import type { ServicioResumen } from '@/lib/admin/resumenServicios'
 import { cifrasAdmin, coberturaDe, despues, proximoServicio, segmentosDe, tarjetasDeEquipo } from '@/lib/home/cifrasAdmin'
@@ -54,6 +55,8 @@ export interface HomeAdminMovilProps {
   onVerServicios?: () => void
   onVerPersonas?: () => void
   onAbrirEquipo?: (teamId: string) => void
+  /** «Canciones»: solo el líder de un equipo con biblioteca (lo dice el servidor). El administrador entra por su menú. */
+  onCanciones?: () => void
 }
 
 export default function HomeAdminMovil(p: HomeAdminMovilProps) {
@@ -70,7 +73,7 @@ export default function HomeAdminMovil(p: HomeAdminMovilProps) {
   const eventoDe = (f: FilaServicio): EventoDia => ({ servicioId: f.servicioId, equipoId: f.equipos[0]?.teamId ?? null, nombre: f.nombre, estado: f.estado, estadoAmbar: false, extras: f.ambar, detalle: [f.horario, f.equipos.length > 0 ? TT.equipos(f.equipos.map(e => e.nombre).join(', ')) : ''].filter(Boolean).join(' · ') })
   const carga = p.error ? <div className={ui.vacio}><ErrorDeCarga compacto titulo="No se pudo cargar el resumen" cuerpo={p.error} onReintentar={p.onReintentar} /></div> : p.cargando || !p.servicios ? <EsqueletoLista filas={2} /> : null
   return (
-    <div className={ui.pantalla}>
+    <div className={ui.pantalla} data-bloques="">
       <TiraDias hoy={p.hoy} diaInicial={p.diaInicial} titulo={TT.tituloAdmin} ayuda={TT.ayudaAdmin}
         cabecera={controles => (
           <div className={ui.cab}>
@@ -114,6 +117,12 @@ export default function HomeAdminMovil(p: HomeAdminMovilProps) {
             <li className={ui.cifra}><span className={ui.cifraN}>{cifras.citados}</span><span className={ui.cifraT}>{T.voluntariosCitados}</span></li>
             <li className={ui.cifra}><span className={ui.cifraN}>{cifras.conApp}</span><span className={ui.cifraT}>{T.conLaApp} {conLaAppDe(cifras.deTotal)}</span></li>
           </ul>
+
+          {p.onCanciones && (
+            <button type="button" className={ui.canciones} onClick={p.onCanciones}>
+              <Music size={20} aria-hidden="true" /><span className={ui.cancionesTexto}><b>{T.canciones}</b><span>{T.cancionesAyuda}</span></span><ChevronRight size={18} aria-hidden="true" />
+            </button>
+          )}
 
           {tarjetas.length > 0 && (
             <>

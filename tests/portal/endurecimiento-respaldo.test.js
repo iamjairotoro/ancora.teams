@@ -10,8 +10,8 @@ stubs['@/lib/supabase/admin'] = { createAdminSupabase: () => ({ from: t => {
   return from(t) } }) }
 const ORG = '00000000-0000-0000-0000-000000000001', sesion = { rol: 'admin', org: ORG }
 stubs['@/lib/auth/authorize'] = {
-  requireOrgAdmin: async orgId => (sesion.rol === 'admin' && orgId === sesion.org ? { ok: true, email: 'a@b.test' } : { ok: false, response: { status: 403, body: { error: 'No autorizado' } } }),
-  requireOrgAdminDeLaSesion: async () => ({ ok: true, email: 'a@b.test', organizationId: sesion.org }),
+  requireLibraryEditor: async orgId => (sesion.rol === 'admin' && orgId === sesion.org ? { ok: true, email: 'a@b.test' } : { ok: false, response: { status: 403, body: { error: 'No autorizado' } } }),
+  requireLibraryEditorDeLaSesion: async () => ({ ok: true, email: 'a@b.test', organizationId: sesion.org }),
 }
 const { GET, POST } = require(resolver(path.join(RAIZ, 'app/api/admin/canciones/acordes/route'))), G = require(path.join(RAIZ, 'lib/admin/guardarAcordes.ts')), E = require(path.join(RAIZ, 'lib/editorAcordes.ts'))
 const { TEXTOS_EDITOR: T, mensajeDeGuardado } = require(path.join(RAIZ, 'lib/textos/editorAcordes.ts'))
@@ -27,12 +27,13 @@ correr(async () => {
   await prueba('con la tabla: guardar una letra distinta deja UNA fila de respaldo con la letra y el tono de antes, de la organización de la canción (no la del valor por omisión), y es la PRIMERA escritura', async () => {
     const id = preparar(); const OTRA = '00000000-0000-0000-0000-0000000000aa'; db.songs[0].organization_id = OTRA; sesion.org = OTRA      // una organización distinta de la de por omisión: el respaldo tiene que llevar la de la canción
     const r = await post(await cuerpoCon(id, NUEVO, 'A')); assert.equal(r.status, 200, JSON.stringify(r.body))
-    assert.equal(db.song_text_backups.length, 1); const b = db.song_text_backups[0]; assert.equal(b.letra, TEXTO); assert.equal(b.tono_original, 'G'); assert.equal(b.song_id, id); assert.equal(b.organization_id, OTRA); assert.equal(b.motivo, 'editor-acordes'); assert.ok(b.id)
+    assert.equal(db.song_text_backups.length, 1); const b = db.song_text_backups[0]; assert.equal(b.letra, TEXTO); assert.equal(b.tono_original, 'G'); assert.equal(b.song_id, id); assert.equal(b.organization_id, OTRA); assert.match(b.motivo, /^editor-acordes \{/); assert.ok(b.id)
     assert.equal(estado.escrituras[0].tabla, 'song_text_backups', 'primera escritura'); assert.equal(estado.escrituras.filter(e => e.tabla === 'song_text_backups').length, 1); assert.equal(db.songs[0].letra, NUEVO); assert.equal(db.songs[0].tono_original, 'A')
     assert.ok(!estado.escrituras.some(e => e.op === 'delete'), 'nada borrado')
   })
-  await prueba('solo se respalda lo que se pisa: sin cambio de letra ni tono no hay respaldo; solo cambia el tono → respaldo; letra y tono vacíos de antes → nada que respaldar (no hace falta la tabla)', async () => {
-    let id = preparar(); assert.equal((await post(await cuerpoCon(id, TEXTO))).status, 200); assert.equal(db.song_text_backups.length, 0, 'misma letra y mismo tono: no se respalda')
+  await prueba('se respalda todo lo que un guardado deja atrás: con la misma letra y el mismo tono, sus acordes; guardar sin cambiar nada no deja otro; solo cambia el tono → respaldo; letra y tono vacíos de antes → nada que respaldar (no hace falta la tabla)', async () => {
+    let id = preparar(); assert.equal((await post(await cuerpoCon(id, TEXTO))).status, 200); assert.equal(db.song_text_backups.length, 1, 'misma letra y mismo tono, con acordes nuevos')
+    assert.equal((await post(await cuerpoCon(id, TEXTO))).status, 200); assert.equal(db.song_text_backups.length, 1, 'guardar lo mismo no deja otra versión'); assert.equal((await post(await cuerpoCon(id, TEXTO, 'D'))).status, 200); assert.equal(db.song_text_backups.length, 2, 'solo cambia el tono')
     id = preparar(); assert.equal((await post(await cuerpoCon(id, TEXTO, 'D'))).status, 200); assert.equal(db.song_text_backups.length, 1); assert.deepEqual([db.song_text_backups[0].letra, db.song_text_backups[0].tono_original], [TEXTO, 'G'])
     id = preparar({ letra: null, tono: null, tabla: false }); assert.equal((await post(await cuerpoCon(id, NUEVO))).status, 200, 'una canción sin letra ni tono guarda aunque la tabla no exista: no hay nada que perder')
     id = preparar({ letra: '   ', tono: null, tabla: false }); assert.equal((await post(await cuerpoCon(id, NUEVO))).status, 200, 'solo espacios tampoco cuenta')
@@ -57,7 +58,7 @@ correr(async () => {
     const e = { song: { id: 'S', organization_id: 'O', tono_original: 'G', letra: 'vieja' }, secciones: [] }, d = { songId: 'S', tono: 'A', letra: NUEVO, secciones: E.aSecciones({ texto: NUEVO, anclas: [], interludios: [] }), base: 'a'.repeat(32) }
     let n = 0; const ops = G.planificar(e, d, new Date('2026-11-10T00:00:00Z'), () => `id-${++n}-0000000000`)
     assert.equal(ops[0].paso, 0); assert.equal(ops[0].tabla, 'song_text_backups'); assert.deepEqual(ops.slice(1).map(o => o.paso), [1, 2, 4, 5].filter(p => ops.slice(1).some(o => o.paso === p)).reduce((a, p) => a.concat(ops.slice(1).filter(o => o.paso === p).map(() => p)), []), 'el resto sigue en orden de paso')
-    const sin = G.planificar({ ...e, song: { ...e.song, letra: NUEVO, tono_original: 'A' } }, d, new Date(), () => 'x'.repeat(10)); assert.ok(!sin.some(o => o.paso === 0))
+    const sin = G.planificar({ ...e, song: { ...e.song, letra: null, tono_original: null } }, d, new Date(), () => 'x'.repeat(10)); assert.ok(!sin.some(o => o.paso === 0))
   })
   await prueba('la migración 055: una tabla con llave a songs (borrar la canción borra sus respaldos), organization_id NOT NULL con el valor por omisión de la organización #1 y llave a organizations (como en 001), RLS activa SIN políticas, índices; sin comentarios ni nada que borre', () => {
     const m = leer('migrations/055-respaldo-letra-tono.sql')

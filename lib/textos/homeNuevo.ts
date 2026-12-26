@@ -32,6 +32,8 @@ export const TEXTOS_HOME_NUEVO = {
   voluntariosCitados: 'Voluntarios citados',
   conLaApp: 'Con la app',
   verPersonas: 'Ver personas',
+  canciones: 'Canciones',
+  cancionesAyuda: 'Crear, editar y publicar',
   despues: 'Después',
   sinProximoServicio: 'Todavía no hay un próximo servicio.',
   sinProximoServicioAyuda: 'Cuando crees un servicio nuevo, va a aparecer aquí.',

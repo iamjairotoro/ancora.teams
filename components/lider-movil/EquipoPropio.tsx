@@ -22,7 +22,7 @@ import HojaPosicionLider from './HojaPosicionLider'
 import ui from './lider-movil.module.css'
 import Presente from '@/components/Presente'
 
-export type Vista = 'checklist' | 'horario' | 'notas' | 'equipo'
+export type Vista = 'checklist' | 'horario' | 'notas' | 'equipo' | 'orden'
 const NOMBRE_TIPO: Record<TipoHerramienta, string> = { checklist: TE.tipoChecklist, schedule: TE.tipoHorario, notes: TE.tipoNotas }
 const VISTA_DE: Record<TipoHerramienta, Vista> = { checklist: 'checklist', schedule: 'horario', notes: 'notas' }
 const Titulo = ({ id, children }: { id: string; children: React.ReactNode }) => <h2 id={id} className={hoja.titulo}>{children}</h2>

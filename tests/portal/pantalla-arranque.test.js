@@ -48,12 +48,11 @@ correr(async () => {
     const e = (o) => A.esperaAntesDeSalir({ fase: 'visible', ahora: 5000, desde: 5000, reducido: false, ...o })
     assert.equal(e({}), 1600, 'recién visible: falta todo el trazado'); assert.equal(e({ ahora: 5600 }), 1000); assert.equal(e({ ahora: 6600 }), 0); assert.equal(e({ ahora: 9000 }), 0, 'carga larga: sale al tiro')
     assert.equal(e({ fase: 'espera' }), 0, 'la carga fue más rápida que 300 ms: el logo nunca apareció'); assert.equal(e({ reducido: true }), 0) })
-  await prueba('un solo hook compartido: useArranque (espera 300 ms → visible; al terminar, espera el trazado → saliendo → fuera) lo usa PantallaArranque y esta en los cuatro sitios SIEMPRE en el mismo lugar (key="arranque") para que la salida pueda animarse', async () => {
+  await prueba('un solo hook compartido: useArranque (espera 300 ms → visible; al terminar, espera el trazado → saliendo → fuera) lo usa PantallaArranque y esta en las tres pantallas SIEMPRE en el mismo lugar (key="arranque") para que la salida pueda animarse', async () => {
     const h = sinCom(leer('lib/useArranque.ts')), pa = sinCom(leer('components/arranque/PantallaArranque.tsx'))
     assert.ok(/setTimeout\(\(\) => \{ r\.desde = performance\.now\(\); poner\('visible'\) \}, ARRANQUE_ESPERA_MS\)/.test(h) && /esperaAntesDeSalir\(/.test(h) && /ARRANQUE_SALIDA_MS/.test(h) && /prefers-reduced-motion: reduce/.test(h))
     assert.ok(/useArranque\(activa\)/.test(pa) && /if \(fase === 'fuera'\) return null/.test(pa) && /data-fase=\{fase\}/.test(pa))
-    const pagina = sinCom(leer('app/page.tsx')), home = sinCom(leer('app/home/page.tsx')), admin = sinCom(leer('app/admin/page.tsx')), portal = sinCom(leer('app/portal/_components/PortalApp.tsx'))
-    assert.ok(/<PantallaArranque activa \/>/.test(pagina) && /animate-spin/.test(pagina), '/: siempre activa (es solo tránsito)')
+    const home = sinCom(leer('app/home/page.tsx')), admin = sinCom(leer('app/admin/page.tsx')), portal = sinCom(leer('app/portal/_components/PortalApp.tsx'))
     for (const [n, x] of [['home', home], ['admin', admin]]) { assert.ok(/<PantallaArranque key="arranque" activa=\{verifying\} \/>/.test(x), n + ': activa mientras se verifica'); assert.ok(/<PantallaArranque key="arranque" activa=\{false\} \/>/.test(x), n + ': misma posición en la pantalla final'); assert.ok(/Verificando acceso\.\.\./.test(x), n + ': el texto del esqueleto de abajo no cambia'); assert.ok(!/\{verifying && <PantallaArranque/.test(x)) }
     assert.ok(/<PantallaArranque key="arranque" activa \/>/.test(portal) && /<PantallaArranque key="arranque" activa=\{false\} \/>/.test(portal) && /<div className=\{ui\.giro\} role="status" aria-label="Cargando"\/>/.test(portal), 'portal: el giro de escritorio queda y la capa va fuera de la raíz')
     assert.ok(!/noAccess && <PantallaArranque/.test(home + admin), 'sin acceso no se tapa el aviso') })

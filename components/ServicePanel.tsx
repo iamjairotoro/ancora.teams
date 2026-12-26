@@ -1,8 +1,8 @@
 'use client'
 import { useState } from 'react'
 import type { Service, Member, Song, SetlistItem, BandaAssignment, Invitation } from '@/lib/types'
-
-const NOTAS = ['A','A#','Bb','B','C','C#','Db','D','D#','Eb','E','F','F#','Gb','G','G#','Ab']
+import OpcionesTono from '@/components/OpcionesTono'
+import { tonoVisto } from '@/lib/tonos'
 
 interface Props {
   services: Service[]
@@ -172,10 +172,10 @@ export default function ServicePanel({
                   <option value="">— Canción —</option>
                   {songs.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
                 </select>
-                <select className="input text-sm w-20" value={item.tono || ''}
+                <select className="input text-sm w-20" value={tonoVisto(item.tono)}
                   onChange={e => updateSetlistItem(item.id, 'tono', e.target.value)}>
                   <option value="">Tono</option>
-                  {NOTAS.map(n => <option key={n} value={n}>{n}</option>)}
+                  <OpcionesTono tonos={[item.tono]} />
                 </select>
                 <select className="input text-sm w-36" value={item.lead_id || ''}
                   onChange={e => updateSetlistItem(item.id, 'lead_id', e.target.value)}>

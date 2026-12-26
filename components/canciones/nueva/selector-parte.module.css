@@ -20,3 +20,14 @@ span.icono{ background:none; cursor:default; }
 .grupoTitulo{ margin:8px 4px 0; font-size:var(--fs-1rem); font-weight:var(--w-negrita); }
 .consejo{ display:flex; align-items:flex-start; gap:10px; margin:14px 0 0; padding:12px 14px; border-radius:16px; background:var(--anc-sunk); color:var(--anc-ink-2); font-size:var(--fs-p9375rem); line-height:1.4; }
 .consejo svg{ flex:none; margin-top:2px; color:var(--anc-modo-ink); }
+
+/* hoja «Nombre de la parte» (etapa 6) */
+.hoja:focus{ outline:none; }
+.tipo[aria-pressed="true"]{ box-shadow:inset 0 0 0 2px var(--anc-modo-ink); }
+.numero{ display:flex; align-items:center; gap:10px; margin:14px 4px 8px; font-size:var(--fs-1rem); }
+.numero > span{ flex:1; }
+.numero b{ min-width:6rem; text-align:center; font-weight:var(--w-negrita); }
+.numero button:disabled{ opacity:.4; cursor:default; }
+.listo, .segundo{ width:100%; min-height:48px; margin:0 0 8px; border:0; border-radius:14px; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-weight:var(--w-negrita); cursor:pointer; }
+.listo{ background:var(--anc-modo-ink); color:var(--anc-bg); }
+.listo:disabled{ opacity:.4; cursor:default; }

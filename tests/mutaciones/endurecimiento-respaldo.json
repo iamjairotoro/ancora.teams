@@ -1,8 +1,8 @@
 [
  {
   "archivo": "lib/admin/guardarAcordes.ts",
-  "buscar": "if ((letraAntes.trim() || tonoAntes) && (letraAntes",
-  "reemplazar": "if ((letraAntes.trim() || tonoAntes) || (letraAntes",
+  "buscar": "|| tonoAntes) && cambia)",
+  "reemplazar": "|| tonoAntes))",
   "pruebas": [
    "tests/portal/endurecimiento-respaldo.test.js"
   ],
@@ -10,8 +10,8 @@
  },
  {
   "archivo": "lib/admin/guardarAcordes.ts",
-  "buscar": "(letraAntes.trim() || tonoAntes) && (",
-  "reemplazar": "(letraAntes.trim()) && (",
+  "buscar": "act.length || tonoAntes) && cambia",
+  "reemplazar": "act.length) && cambia",
   "pruebas": [
    "tests/portal/endurecimiento-respaldo.test.js"
   ],
@@ -19,8 +19,8 @@
  },
  {
   "archivo": "lib/admin/guardarAcordes.ts",
-  "buscar": "tonoAntes !== (d.tono || ''))) {",
-  "reemplazar": "false)) {",
+  "buscar": "|| tonoAntes !== (d.tono || '') ||",
+  "reemplazar": "||",
   "pruebas": [
    "tests/portal/endurecimiento-respaldo.test.js"
   ],
@@ -38,7 +38,7 @@
  {
   "archivo": "lib/admin/guardarAcordes.ts",
   "buscar": "letra: e.song.letra, tono_original: e.song.tono_original, motivo",
-  "reemplazar": "letra: d.letra, tono_original: e.song.tono_original, motivo",
+  "reemplazar": "letra: null, tono_original: e.song.tono_original, motivo",
   "pruebas": [
    "tests/portal/endurecimiento-respaldo.test.js"
   ],
@@ -47,7 +47,7 @@
  {
   "archivo": "lib/admin/guardarAcordes.ts",
   "buscar": "tono_original: e.song.tono_original, motivo",
-  "reemplazar": "tono_original: d.tono, motivo",
+  "reemplazar": "tono_original: null, motivo",
   "pruebas": [
    "tests/portal/endurecimiento-respaldo.test.js"
   ],
@@ -55,8 +55,8 @@
  },
  {
   "archivo": "lib/admin/guardarAcordes.ts",
-  "buscar": "ops.push({ paso: 0, tipo: 'insert'",
-  "reemplazar": "ops.push({ paso: 1, tipo: 'insert'",
+  "buscar": "ops.unshift(respaldoDe",
+  "reemplazar": "ops.push(respaldoDe",
   "pruebas": [
    "tests/portal/endurecimiento-respaldo.test.js"
   ],
@@ -64,7 +64,7 @@
  },
  {
   "archivo": "app/api/admin/canciones/acordes/route.ts",
-  "buscar": "if (!r.ok && r.paso === 0) return",
+  "buscar": "if (!r.ok && r.motivo === 'nada') return",
   "reemplazar": "if (false) return",
   "pruebas": [
    "tests/portal/endurecimiento-respaldo.test.js"

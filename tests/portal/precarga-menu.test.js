@@ -31,6 +31,6 @@ correr(async () => {
   await prueba('/home: solo en teléfono, con rol y con la pantalla ya cargada; el administrador precarga /admin y el líder sus pantallas; el escritorio dibuja lo de siempre', async () => {
     const h = plano('app/home/page.tsx')
     assert.ok(h.includes("usePrecarga(telefono === true && allowed && baseLoaded ? (viewerIsAdmin ? ITEMS_MENU.filter(i => i.key !== 'home').map(i => `/admin?tab=${i.key}`) : ITEMS_MENU_LIDER.filter(i => i.key !== 'home').map(i => i.href)) : [])"))
-    assert.ok(h.includes('const homeMovil = <EntradaPestana clave={destino}>{saliendo ? <PantallaDeSalida titulo={saliendo} /> : ( <HomeAdminMovil') && h.includes('telefono ? homeMovil : <Home {...homeProps} />')) })
+    assert.ok(h.includes('const homeMovil = <EntradaPestana clave={destino}>{saliendo ? <PantallaDeSalida titulo={saliendo} /> : ( <HomeAdminMovil') && h.includes('telefono ? <SoloLectura activo={deGuardado || resumenAdmin.deGuardado}>{homeMovil}</SoloLectura> : <Home {...homeProps} />')) })
   terminar(); process.exit(0)
 })

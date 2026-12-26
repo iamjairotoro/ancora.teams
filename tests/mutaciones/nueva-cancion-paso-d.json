@@ -163,15 +163,6 @@
   },
   {
     "archivo": "lib/admin/guardarAcordes.ts",
-    "buscar": "Array.isArray(r.data) && r.data.length <= 1 }",
-    "reemplazar": "Array.isArray(r.data) && r.data.length === 1 }",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-d.test.js"
-    ],
-    "nota": "que otro guardado se haya adelantado cuenta como fallo"
-  },
-  {
-    "archivo": "lib/admin/guardarAcordes.ts",
     "buscar": "ops.push({ paso: 6, tipo: 'arreglo'",
     "reemplazar": "ops.unshift({ paso: 6, tipo: 'arreglo'",
     "pruebas": [
@@ -187,42 +178,6 @@
       "tests/portal/nueva-cancion-paso-d.test.js"
     ],
     "nota": "la carga nunca avisa del arreglo propio"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "const entradas = nueva && !carga.arregloPropio ?",
-    "reemplazar": "const entradas = !carga.arregloPropio ?",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-d.test.js"
-    ],
-    "nota": "el editor de siempre también manda la estructura"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "onMenu={alMenu} ",
-    "reemplazar": "",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-d.test.js"
-    ],
-    "nota": "la tira no abre el menú del círculo"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "repetida: rep[k],",
-    "reemplazar": "repetida: false,",
-    "pruebas": [
-      "tests/portal/estructura-s3-tira.test.js"
-    ],
-    "nota": "la tira no muestra los círculos repetidos con borde punteado"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": ", ...(entradas ? { estructura: entradas } : {}) })",
-    "reemplazar": " })",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-d.test.js"
-    ],
-    "nota": "el guardado no manda la estructura"
   },
   {
     "archivo": "components/canciones/lectura/TiraPartes.tsx",
@@ -241,32 +196,5 @@
       "tests/portal/nueva-cancion-paso-d.test.js"
     ],
     "nota": "el toque largo no abre el menú"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "setActivaSec(alFinal && toqueSec.current !== null ? toqueSec.current : calculada)",
-    "reemplazar": "setActivaSec(calculada)",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-d.test.js"
-    ],
-    "nota": "una parte del final deja de ser la activa tras tocarla (su segundo toque no abre el menú)"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "if (!alFinal) toqueSec.current = null",
-    "reemplazar": "",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-d.test.js"
-    ],
-    "nota": "la parte tocada sigue mandando aunque la persona se aleje del final"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "setActivaSec(i); toqueSec.current = i",
-    "reemplazar": "setActivaSec(i)",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-d.test.js"
-    ],
-    "nota": "tocar un círculo no recuerda la parte tocada"
   }
 ]

@@ -10,7 +10,7 @@ const borr = (o = {}) => ({ v: 1, songId: 's1', doc: doc('Hola editado'), tono: 
 
 correr(async () => {
   await prueba('guardar y leer: vuelve exacto, una clave por canción (otra canción no ve este borrador)', async () => {
-    const a = almacen(); assert.equal(B.guardarBorrador(a, U, borr()), true); assert.deepEqual(B.leerBorrador(a, U, 's1'), borr()); assert.equal(B.leerBorrador(a, U, 's2'), null)
+    const a = almacen(); assert.equal(B.guardarBorrador(a, U, borr()), true); assert.deepEqual(B.leerBorrador(a, U, 's1'), { ...borr(), o: 1 }, 'lo que se guarda ahora dice que ya sabe del orden'); assert.equal(B.leerBorrador(a, U, 's2'), null)
     assert.equal(B.claveBorrador(U, 's1'), 'ancora-borrador-cancion:u1:s1'); assert.equal(a.m.size, 1) })
   await prueba('sin almacén (null), con almacén que lanza o con la cuota llena: nada se rompe (la app funciona sin él)', async () => {
     assert.equal(B.guardarBorrador(null, U, borr()), false); assert.equal(B.leerBorrador(null, U, 's1'), null); B.borrarBorrador(null, U, 's1')
@@ -40,8 +40,8 @@ correr(async () => {
     B.borrarBorrador(a, 'u2', 's1'); assert.ok(B.leerBorrador(a, 'u1', 's1'), 'borrar como otra cuenta no toca el de la primera') })
   await prueba('el borrador guarda SOLO contenido, tono, hora y huella (más la marca de versión, el id de la canción y la estructura propia de la letra): nada de nombre, correo ni datos de la persona', async () => {
     const a = almacen(); B.guardarBorrador(a, 'u1', { ...borr(), correo: 'x@y.z', usuario: 'u1', nombre: 'Ana' }); const g = JSON.parse(a.getItem(B.claveBorrador('u1', 's1')))
-    assert.deepEqual(Object.keys(g).sort(), ['base', 'doc', 'en', 'propia', 'songId', 'tono', 'v'], 'claves guardadas: ' + Object.keys(g)); assert.ok(!/x@y\.z|Ana/.test(a.getItem(B.claveBorrador('u1', 's1')) || ''))
-    const f = leer('components/canciones/EditorCancionMovil.tsx'); const m = f.match(/guardarBorrador\(almacenLocal\(\), uid\.current, \{([^}]*)\}\)/); assert.ok(m, 'la llamada'); assert.equal(m[1].replace(/\s+/g, ' ').trim(), "v: 1, songId, doc: v.doc, tono: v.tono, propia: v.propia as string[] | null, en: Date.now(), base: v.huella") })
+    assert.deepEqual(Object.keys(g).sort(), ['base', 'doc', 'en', 'o', 'propia', 'songId', 'tono', 'v'], 'claves guardadas: ' + Object.keys(g)); assert.ok(!/x@y\.z|Ana/.test(a.getItem(B.claveBorrador('u1', 's1')) || ''))
+    const f = leer('components/canciones/EditorCancionMovil.tsx'); const m = f.match(/guardarBorrador\(almacenLocal\(\), uid\.current, \{([^}]*)\}\)/); assert.ok(m, 'la llamada'); assert.equal(m[1].replace(/\s+/g, ' ').trim(), "v: 1, songId, doc: v.doc, tono: v.tono, propia: null, en: Date.now(), base: v.huella") })
   await prueba('borrarBorradores: sin argumento borra TODOS (cerrar sesión); con un usuario borra los de las demás cuentas y los viejos sin usuario; no toca otras claves', async () => {
     const mk = () => { const a = almacen(); a.setItem('otra-cosa', 'x'); B.guardarBorrador(a, 'u1', borr()); B.guardarBorrador(a, 'u1', borr({ songId: 's2' })); B.guardarBorrador(a, 'u2', borr()); a.setItem('ancora-borrador-cancion:s9', '{}'); a.key = i => [...a.m.keys()][i]; Object.defineProperty(a, 'length', { get: () => a.m.size }); return a }
     let a = mk(); B.borrarBorradores(a); assert.deepEqual([...a.m.keys()], ['otra-cosa'], 'cerrar sesión: ninguno queda')

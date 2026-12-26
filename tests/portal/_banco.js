@@ -15,15 +15,16 @@ const U = i => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`
 const ID = { ME: U(1), O1: U(2), O2: U(3), TA: U(20), TT: U(21), TB: U(22), P1: U(30), P2: U(31), P3: U(32), SG1: U(40), SG2: U(41) }
 const S = k => U(100 + k)
 const db = {}
-const REL = { invitations: { team: ['teams', 'team_id'], service: ['services', 'service_id'], member: ['members', 'member_id'] },
+const REL = { song_attachments: { uploaded_by_member: ['members', 'uploaded_by'] }, invitations: { team: ['teams', 'team_id'], service: ['services', 'service_id'], member: ['members', 'member_id'] },
   banda_assignments: { team_position: ['team_positions', 'team_position_id'], member: ['members', 'member_id'], service: ['services', 'service_id'] },
-  team_positions: { teams: ['teams', 'team_id'], section: ['team_sections', 'section_id'] }, service_blocks: { song: ['songs', 'song_id'], lead: ['members', 'lead_id'] } }
+  team_positions: { teams: ['teams', 'team_id'], section: ['team_sections', 'section_id'] }, service_blocks: { song: ['songs', 'song_id'], lead: ['members', 'lead_id'] },
+  messages: { member: ['members', 'member_id'], service: ['services', 'service_id'] } }
 const partir = s => { const out = []; let d = 0, cur = ''; for (const ch of s) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && d === 0) { out.push(cur.trim()); cur = '' } else cur += ch } if (cur.trim()) out.push(cur.trim()); return out }
 function proyectar(tabla, fila, sel) {
   if (!fila) return null; const out = {}
   for (const it of partir(sel)) {
     if (it === '*') { Object.assign(out, fila); continue }
-    const m = it.match(/^(?:(\w+):)?(\w+)\(([\s\S]*)\)$/)
+    const m = it.match(/^(?:(\w+):)?(\w+)(?:!\w+)*\(([\s\S]*)\)$/)
     if (m) { const clave = m[1] || m[2], def = REL[tabla] && REL[tabla][clave]; assert.ok(def, `relación desconocida ${tabla}.${clave}`); const [t2, fk] = def; out[clave] = proyectar(t2, db[t2].find(r => r.id === fila[fk]), m[3]) } else out[it] = fila[it]
   }
   return out
@@ -31,7 +32,7 @@ function proyectar(tabla, fila, sel) {
 const TOPE = 1000      // tope de filas por respuesta de PostgREST (Supabase): sin .range() la respuesta se corta aquí
 const estado = { consultas: 0, acceso: true, via: 'google', fallan: new Set(), escrituras: [], n: 0, sinColumna: null }      // fallan: tablas cuyas lecturas devuelven error (para probar que se cierra)
 const from = tabla => { estado.consultas++; const f = []; let opciones = null, sel = '*', unico = false, ordenes = [], desc = false, tope = null, rango = null, modo = 'select', valor = null, pidioSelect = false
-  const api = { select(s) { sel = s || '*'; pidioSelect = true; return api }, eq(c, v) { f.push(r => r[c] === v); return api }, in(c, vs) { f.push(r => vs.includes(r[c])); return api }, neq(c, v) { f.push(r => r[c] !== v); return api }, gt(c, v) { f.push(r => r[c] > v); return api }, gte(c, v) { f.push(r => r[c] >= v); return api }, lt(c, v) { f.push(r => r[c] < v); return api }, limit(n) { tope = n; return api },
+  const api = { select(s) { sel = s || '*'; pidioSelect = true; return api }, eq(c, v) { const [rel, col] = c.split('.'), def = col && REL[tabla]?.[rel]; f.push(def ? r => db[def[0]].find(x => x.id === r[def[1]])?.[col] === v : r => r[c] === v); return api }, in(c, vs) { f.push(r => vs.includes(r[c])); return api }, neq(c, v) { f.push(r => r[c] !== v); return api }, gt(c, v) { f.push(r => r[c] > v); return api }, gte(c, v) { f.push(r => r[c] >= v); return api }, lt(c, v) { f.push(r => r[c] < v); return api }, limit(n) { tope = n; return api },
     ilike(c, v) { const pat = String(v); let re = ''; for (let i = 0; i < pat.length; i++) { const ch = pat[i]; if (ch === '\\' && i + 1 < pat.length) { re += pat[++i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') } else if (ch === '%') re += '.*'; else if (ch === '_') re += '.'; else re += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') }
       const rx = new RegExp('^' + re + '$', 'i'); f.push(r => rx.test(String(r[c] ?? ''))); return api },      // % y _ como comodines de LIKE; \x es el carácter literal x (así lo escapa findMemberByEmail)
     is(c, v) { assert.equal(v, null); f.push(r => r[c] == null); return api }, update(v) { modo = 'update'; valor = v; return api }, insert(v) { modo = 'insert'; valor = v; estado.escrituras.push({ tabla, op: 'insert', valor: v }); return api },
@@ -44,7 +45,7 @@ const from = tabla => { estado.consultas++; const f = []; let opciones = null, s
       let rows = db[tabla].filter(r => f.every(x => x(r)))
       if (modo === 'insert') { const claves = opciones && opciones.ignoreDuplicates && opciones.onConflict ? opciones.onConflict.split(',') : null; const vistos = (Array.isArray(valor) ? valor : [valor]).filter(v => !claves || !db[tabla].some(r => claves.every(c => (r[c] ?? null) === (v[c] ?? null)))); const nuevos = vistos.map((v, i) => ({ id: 'n' + (++estado.n) + '-' + i, ...(tabla === 'invitations' ? { token: 'tk-' + estado.n + '-' + i } : {}), ...v })); db[tabla].push(...nuevos); rows = nuevos }
       else if (modo === 'update') { estado.escrituras.push({ tabla, op: 'update', valor, filas: rows.map(r => r.id) }); rows.forEach(r => Object.assign(r, valor)); if (!pidioSelect) return Promise.resolve({ data: null, error: null }).then(res, rej) }
-      else if (modo === 'delete') { estado.escrituras.push({ tabla, op: 'delete', filas: rows.map(r => r.id) }); db[tabla] = db[tabla].filter(r => !rows.includes(r)); return Promise.resolve({ data: null, error: null }).then(res, rej) }
+      else if (modo === 'delete') { estado.escrituras.push({ tabla, op: 'delete', filas: rows.map(r => r.id) }); db[tabla] = db[tabla].filter(r => !rows.includes(r)); if (!pidioSelect) return Promise.resolve({ data: null, error: null }).then(res, rej) }
       if (ordenes.length) rows = rows.slice().sort((a, b) => { for (const c of ordenes) { if (a[c] > b[c]) return desc ? -1 : 1; if (a[c] < b[c]) return desc ? 1 : -1 } return 0 })
       rows = rango ? rows.slice(rango[0], Math.min(rango[1] + 1, rango[0] + TOPE)) : rows.slice(0, tope == null ? TOPE : Math.min(tope, TOPE))
       const data = unico ? (rows[0] ? proyectar(tabla, rows[0], sel) : null) : rows.map(r => proyectar(tabla, r, sel)); return Promise.resolve({ data, error: null }).then(res, rej) } }

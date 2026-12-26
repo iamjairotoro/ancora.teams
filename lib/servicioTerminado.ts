@@ -21,7 +21,8 @@ export function instanteEnSantiago(fecha: string, hora: string): number | null {
   if (!f || !h) return null
   const pared = Date.UTC(+f[1], +f[2] - 1, +f[3], +h[1], +h[2], +(h[3] || 0))
   const d1 = desfase(pared); let t = pared - d1
-  const d2 = desfase(t); if (d2 !== d1) t = pared - d2        // el cambio de horario cae entre medio: se corrige con el desfase real de ese instante
+  const d2 = desfase(t)        // el cambio de horario cae entre medio: se corrige con el desfase real de ese instante…
+  if (d2 !== d1 && desfase(pared - d2) === d2) t = pared - d2        // …salvo que esa hora no exista (la noche en que se adelanta el reloj, de 00:00 a 00:59): vale como si no se hubiera adelantado, no una hora antes
   return t
 }
 

@@ -103,7 +103,7 @@ correr(async () => {
     const leido = await G.leerEstado(m.admin, SONG); assert.ok(leido, 'se pudo leer')
     assert.deepEqual(G.estructuraGuardada(leido), X.compactar(enviada), 'las seguidas con repeat y las no seguidas como entradas separadas')
     const carga = G.construirCarga(leido); assert.deepEqual(carga.estructuraGuardada, X.compactar(enviada)); assert.equal(carga.arregloPropio, true)
-    const nombres = E.estructura(TEXTO5).secciones.map(s => s.nombre); assert.deepEqual(X.desdeEntradas(carga.estructuraGuardada, nombres), X.desdeEntradas(enviada, nombres), 'y la pantalla la expande en círculos') })
+    const O = require(path.join(RAIZ, 'lib/ordenPartes.ts')); assert.deepEqual(O.lugaresDe(O.conGuardado(E.docVacio(TEXTO5), carga.estructuraGuardada)), enviada.flatMap(x => Array(x.repeat).fill(x.indice)), 'y la pantalla la expande en círculos') })
 
   await prueba('estructuraGuardada: null sin arreglo (o raro o que no apunta a ninguna sección); salta lo que apunta a otra cosa o a una sección dada de baja; un repeat raro cuenta 1', () => {
     const secs = [sec('s1', 'V1', 'VERSO 1', 0), sec('s2', 'C', 'CORO', 1), sec('s3', '__B', 'BAJA', 2)]
@@ -114,7 +114,7 @@ correr(async () => {
     const sin = planDe(estado(null), cuerpo(TEXTO5)).map(o => [o.paso, o.tipo, o.tabla]), con = planDe(estado(null), cuerpo(TEXTO5, { estructura: NO_SEGUIDAS })).slice(0, -1).map(o => [o.paso, o.tipo, o.tabla]); assert.deepEqual(sin, con)
     const g = leer('lib/admin/guardarAcordes.ts'); assert.match(g, /op\.previo === null \? q\.is\('default_arrangement', null\) : q\.eq\('default_arrangement', JSON\.stringify\(op\.previo\)\)\)\.select\('id'\)/)
     assert.ok(!/estructura|arreglo/.test(g.slice(g.indexOf('const resumen = JSON.stringify'), g.indexOf('.digest(')) .replace(/e\.song\.letra/g, '')), 'la huella (base del guardado) no incluye el arreglo ni la estructura')
-    assert.match(leer('app/api/admin/canciones/acordes/route.ts'), /planificar\(a\.estado, d, new Date\(\), randomUUID\)/); assert.ok(!fs.readdirSync(path.join(RAIZ, 'migrations')).some(x => /^057(?!-sirve-en-otro-equipo-aditiva)/.test(x)), 'sin migraciones nuevas')
+    assert.match(leer('app/api/admin/canciones/acordes/route.ts'), /planificar\(a\.estado, d, new Date\(\), randomUUID, await quienGuarda\(admin, a\.email\)\)/); assert.ok(!fs.readdirSync(path.join(RAIZ, 'migrations')).some(x => /^057(?!-sirve-en-otro-equipo-aditiva)/.test(x)), 'sin migraciones nuevas')
     assert.deepEqual(X.compactar(ent([0], [0], [1])), ent([0, 2], [1]), 'compactar')
     assert.ok(X.entradasPorDefecto(ent([0], [1], [2]), 3) && !X.entradasPorDefecto(ent([0], [1], [2]), 4) && !X.entradasPorDefecto(ent([0], [2], [1]), 3) && !X.entradasPorDefecto(ent([0, 2], [1]), 2)) })
 

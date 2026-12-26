@@ -98,7 +98,7 @@ export default function ChecklistServicio({ token, servicioId, herramientaId, co
                   <ul className={ui.items}>
                     {g.items.map(i => (
                       <li key={i.id}>
-                        <button type="button" role="checkbox" aria-checked={i.checked} className={`${ui.item}${i.checked ? ` ${ui.hecho}` : ''}`} onClick={() => void marcar(i)} disabled={pendientes.has(i.id)}>
+                        <button type="button" data-guarda role="checkbox" aria-checked={i.checked} className={`${ui.item}${i.checked ? ` ${ui.hecho}` : ''}`} onClick={() => void marcar(i)} disabled={pendientes.has(i.id)}>
                           <span className={ui.circulo} aria-hidden="true">{i.checked && <Check size={16} strokeWidth={3} />}</span>
                           <span className={ui.texto}><span className={ui.titulo}>{i.texto}</span>
                             {subLinea(i) && <small>{subLinea(i)}</small>}</span>

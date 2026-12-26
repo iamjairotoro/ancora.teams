@@ -79,8 +79,9 @@ export function estadoCorreoParaGuardar(r: ResultadoDestinatario, ahora: Date = 
   }
 }
 
-/** Estado del push a partir de lo que devuelve sendPushToMember ({subs, delivered}). */
-export function estadoDePush(r: { subs: number; delivered: number }): EstadoPush {
+/** Estado del push a partir de lo que devuelve sendPushToMember ({subs, delivered}). Si los dispositivos no se pudieron leer, «falló»: no se afirma que la persona no tenga ninguno. */
+export function estadoDePush(r: { subs: number; delivered: number; error?: true }): EstadoPush {
+  if (r.error) return 'falló'
   if (!r.subs) return 'sin dispositivo'
   return r.delivered === r.subs ? 'enviado' : r.delivered > 0 ? 'parcial' : 'falló'
 }

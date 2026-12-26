@@ -1,0 +1,182 @@
+[
+ {
+  "archivo": "lib/editorAcordes.ts",
+  "buscar": "if (x !== undefined) { e = x + (e - s); s = x; t = nuevo.slice(s, s + t.length) }",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/identidad-partes.test.js"
+  ],
+  "nota": "partes: títulos parecidos: la identidad se corre"
+ },
+ {
+  "archivo": "lib/editorAcordes.ts",
+  "buscar": ": !!x.nombre && s <= x.titulo && e > x.fin)",
+  "reemplazar": ": false)",
+  "pruebas": [
+   "tests/portal/identidad-partes.test.js"
+  ],
+  "nota": "partes: queda un pedazo del título y toma la letra de abajo"
+ },
+ {
+  "archivo": "lib/editorAcordes.ts",
+  "buscar": ": !!x.nombre && s <= x.titulo",
+  "reemplazar": ": s <= x.titulo",
+  "pruebas": [
+   "tests/portal/identidad-partes.test.js"
+  ],
+  "nota": "partes: una parte sin título pierde la identidad al juntarla"
+ },
+ {
+  "archivo": "lib/editorAcordes.ts",
+  "buscar": "ts.length === ids.length ? ts.map((t, k)",
+  "reemplazar": "ts.length ? ts.map((t, k)",
+  "pruebas": [
+   "tests/portal/identidad-partes.test.js"
+  ],
+  "nota": "partes: marcar por lugar aunque no calcen"
+ },
+ {
+  "archivo": "lib/editorAcordes.ts",
+  "buscar": "if (k >= 0 && !out[k]) out[k]",
+  "reemplazar": "if (k >= 0) out[k]",
+  "pruebas": [
+   "tests/portal/identidad-partes.test.js"
+  ],
+  "nota": "partes: juntar: queda la de abajo"
+ },
+ {
+  "archivo": "lib/editorAcordes.ts",
+  "buscar": "x.nombre && ks.length === 1 && !out[ks[0]]",
+  "reemplazar": "ks.length && !out[ks[0]]",
+  "pruebas": [
+   "tests/portal/identidad-partes.test.js"
+  ],
+  "nota": "partes: pegar encima con nombre repetido: se adivina"
+ },
+ {
+  "archivo": "lib/identidadPartes.ts",
+  "buscar": "ks.length === 1 && nuevas.filter((_n, j) => !out[j] && igual(j, ks[0])).length === 1",
+  "reemplazar": "ks.length",
+  "pruebas": [
+   "tests/portal/identidad-partes.test.js"
+  ],
+  "nota": "partes: dudoso: se toma la primera"
+ },
+ {
+  "archivo": "lib/identidadPartes.ts",
+  "buscar": "!ids[k] && existe.has(p.id) && ids.indexOf(p.id) < 0",
+  "reemplazar": "!ids[k] && existe.has(p.id)",
+  "pruebas": [
+   "tests/portal/identidad-partes.test.js"
+  ],
+  "nota": "partes: una identidad viaja dos veces"
+ },
+ {
+  "archivo": "lib/identidadPartes.ts",
+  "buscar": "quitadas: guardadas.filter(g => ids.indexOf(g.id) < 0).map(g => g.id)",
+  "reemplazar": "quitadas: []",
+  "pruebas": [
+   "tests/portal/identidad-partes.test.js"
+  ],
+  "nota": "partes: no dice cuáles se quitaron"
+ },
+ {
+  "archivo": "lib/borradorCancion.ts",
+  "buscar": "if (b.tono === s.tono && mismoContenido(b.doc, s.doc)) return",
+  "reemplazar": "if (b.tono === s.tono && JSON.stringify(b.doc) === JSON.stringify(s.doc)) return",
+  "pruebas": [
+   "tests/portal/identidad-partes.test.js"
+  ],
+  "nota": "partes: un borrador igual aparece por las marcas"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "if (id !== undefined && !quedan.delete(id)) return { ok: false, motivo: 'desconocida' }",
+  "reemplazar": "if (id !== undefined) quedan.delete(id)",
+  "pruebas": [
+   "tests/auth/partes-ruta.test.js"
+  ],
+  "nota": "partes: acepta una identidad ajena"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "return quedan.size ? { ok: false, motivo: 'falta' } : ",
+  "reemplazar": "return ",
+  "pruebas": [
+   "tests/auth/partes-ruta.test.js"
+  ],
+  "nota": "partes: una parte olvidada se da de baja sola"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "if (hayContenido && !(c.secciones && desdeSecciones(c.letra, c.secciones))) return { ok: false, motivo: 'desfasada' }",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/partes-ruta.test.js"
+  ],
+  "nota": "partes: sin identidad y desfasada: se adivina"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "return { ok: true, ids: emparejarPorContenido(act.map(",
+  "reemplazar": "if (d.secciones.length) return { ok: true, ids: d.secciones.map((_, i) => act[i]?.id ?? null) }\n  return { ok: true, ids: emparejarPorContenido(act.map(",
+  "pruebas": [
+   "tests/auth/partes-ruta.test.js"
+  ],
+  "nota": "partes: sin identidad: por lugar, como antes"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "(idsPartes.length && quitadas === undefined) || ",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/partes-ruta.test.js"
+  ],
+  "nota": "partes: id sin quitadas"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "if (!ahora || !mismasLineas([previoDe(e)], [previoDe(ahora)])) return { ok: false, motivo: 'cambio' }",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/partes-ruta.test.js"
+  ],
+  "nota": "partes: no se vuelve a mirar antes de escribir"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "if (r.error.code !== 'PGRST202' && r.error.code !== '42883') return { ok: false, motivo: 'nada' }",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/partes-ruta.test.js"
+  ],
+  "nota": "partes: un error de la función cae al paso a paso"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "nuevas.length && nuevas.every(id => hay.has(id)) ? { ok: true } : ",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/partes-ruta.test.js"
+  ],
+  "nota": "partes: se cortó pero guardó: dice que falló"
+ },
+ {
+  "archivo": "lib/resumenGuardado.ts",
+  "buscar": "actual.secciones.filter(s => !nuevo.secciones.some(x => x.id === s.id))",
+  "reemplazar": "actual.secciones.slice(nuevo.secciones.length)",
+  "pruebas": [
+   "tests/portal/endurecimiento-resumen.test.js"
+  ],
+  "nota": "partes: el aviso nombra a la última y no a la quitada"
+ },
+ {
+  "archivo": "app/api/admin/canciones/acordes/route.ts",
+  "buscar": "if (!emparejar(a.estado, d).ok) return respuesta({ error: TEXTOS_EDITOR.huboCambios, campo: 'partes' }, 409)",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/partes-ruta.test.js"
+  ],
+  "nota": "partes: la ruta no comprueba la identidad"
+ }
+]

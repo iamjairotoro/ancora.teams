@@ -26,7 +26,6 @@
 .sinTono{ box-shadow:inset 0 0 0 2px var(--anc-modo-ink); }
 .chips{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
 .chips button{ min-height:44px; padding:0 14px; border:0; border-radius:999px; background:var(--anc-sunk); color:var(--anc-ink-2); font:inherit; font-size:var(--fs-p875rem); font-weight:var(--w-fuerte); cursor:pointer; }
-.area{ display:block; box-sizing:border-box; width:100%; min-height:300px; padding:14px; border:1px solid var(--anc-line); border-radius:16px; background:var(--anc-panel-solid); color:var(--anc-ink); font:inherit; font-size:var(--fs-16px); line-height:1.55; resize:vertical; }
 .ayuda{ margin:10px 4px 0; color:var(--anc-ink-3); font-size:var(--fs-p8125rem); line-height:1.4; }
 .franja{ flex:none; display:flex; flex-direction:column; gap:6px; max-height:34vh; overflow:auto; padding:0 12px 8px; }
 .franja .aviso, .franja .error{ margin:0; }
@@ -51,18 +50,21 @@
 .sec{ margin:0 0 14px; }
 .usos{ margin:0 0 6px; color:var(--anc-ink-3); font-size:var(--fs-p75rem); line-height:1.35; }
 .secNombre{ display:block; min-height:44px; margin:0 0 2px; padding:0; border:0; background:none; color:var(--anc-ink-3); font:inherit; font-size:var(--fs-p75rem); font-weight:var(--w-negrita); letter-spacing:.06em; text-align:left; text-transform:uppercase; cursor:pointer; }
-.linea{ --ac-fs:.85em; --ac-lh:1.5; display:flex; flex-wrap:wrap; align-items:flex-end; margin:0 0 6px; font-size:var(--fs-17px); line-height:1.4; cursor:text; -webkit-user-select:none; user-select:none; }
+.linea{ --ac-fs:.85em; --ac-lh:1.5; display:flex; flex-wrap:wrap; align-items:flex-end; column-gap:.25em; margin:0 0 6px; font-size:var(--fs-17px); line-height:1.4; cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
 /* El acorde (botón) vive en el carril de LineaConAcordes; aquí solo su aspecto y un área de toque más grande que el texto (sin ensanchar la línea). */
 .ac{ position:relative; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; white-space:pre; }
 .ac::after{ content:''; position:absolute; inset:-6px -4px; }
-.acSel{ border-radius:8px; box-shadow:0 0 0 3px var(--anc-sunk); background:var(--anc-sunk); }
+.acSel{ border-radius:6px; background:var(--anc-modo-ink); box-shadow:0 0 0 3px var(--anc-modo-ink); color:var(--anc-panel-solid); }
+/* Un acorde «por revisar»: borde punteado del color de aviso, también cuando está elegido. */
+.acRev{ border-radius:4px; outline:2px dashed var(--anc-warn); outline-offset:2px; }
 /* El ancla: una línea fina de alto completo (acorde y letra) con un punto arriba. */
 .caret::before{ content:''; position:absolute; left:-1px; top:2px; bottom:2px; width:2px; border-radius:1px; background:var(--anc-warn); animation:parpadeo 1s steps(2) infinite; }
 .caret::after{ content:''; position:absolute; left:-4px; top:-1px; width:8px; height:8px; border-radius:50%; background:var(--anc-warn); animation:parpadeo 1s steps(2) infinite; }
-/* El «+» de la línea activa: un círculo punteado sobre cada palabra (carril del acorde). El área de toque es mayor que el dibujo. */
-.mas{ position:relative; display:inline-grid; place-items:center; width:1.5em; height:1.5em; padding:0; border:1px dashed var(--anc-ink-3); border-radius:50%; background:none; color:var(--anc-ink-3); font:inherit; font-size:.9em; font-weight:var(--w-negrita); line-height:1; cursor:pointer; }
-.mas::after{ content:''; position:absolute; inset:-8px; }
-.masSel{ background:var(--anc-sunk); color:var(--anc-ink); border-style:solid; }
+/* La palabra elegida (todos sus trozos) y el acorde que se está cambiando. */
+.palSel{ background:color-mix(in srgb, var(--anc-modo-ink) 24%, transparent); }
+.palSel:first-child{ border-radius:8px 0 0 8px; }
+.palSel:last-child{ border-radius:0 8px 8px 0; }
+.palSel:only-child{ border-radius:8px; }
 @keyframes parpadeo{ 50%{ opacity:0; } }
 @media (prefers-reduced-motion: reduce){ .caret::before, .caret::after{ animation:none; } }
 .fijo{ margin:0 0 6px; color:var(--anc-ink-3); font-size:var(--fs-p9375rem); font-style:italic; }
@@ -74,32 +76,11 @@
 .agregar{ min-height:44px; margin:0 0 8px; padding:0 14px; border:1px dashed var(--anc-line); border-radius:12px; background:none; color:var(--anc-ink-2); font:inherit; font-size:var(--fs-p875rem); font-weight:var(--w-fuerte); cursor:pointer; }
 .bloqueado{ opacity:.55; pointer-events:none; }
 
-/* ── la paleta («Acordes en G») ── */
-.paleta{ position:fixed; left:0; right:0; bottom:0; z-index:var(--z-editor-paleta); padding:10px 14px calc(env(safe-area-inset-bottom, 0px) + 14px); border-radius:22px 22px 0 0; background:var(--anc-panel-solid); box-shadow:0 -6px 24px rgba(0,0,0,.25); }
-.asa{ width:40px; height:4px; margin:0 auto 8px; border-radius:2px; background:var(--anc-line); }
-.pCab{ display:flex; align-items:center; gap:4px; margin:0 0 8px; }
-.pCab h3{ margin:0 4px 0 0; flex:1; min-width:0; font-size:var(--fs-p9375rem); font-weight:var(--w-nombre); line-height:1.2; color:var(--anc-ink-3); overflow-wrap:anywhere; }
-.pCab h3 b.sinAcorde{ font-size:var(--fs-1rem); font-weight:var(--w-negrita); color:var(--anc-ink); }
-.pCab h3 b{ margin-right:6px; color:var(--anc-modo-ink); font-size:var(--fs-1p5rem); font-weight:var(--w-negra); }
-.pCab button{ min-height:44px; min-width:44px; padding:0 6px; border:0; background:none; color:var(--anc-ink-2); font:inherit; font-size:var(--fs-p875rem); font-weight:var(--w-fuerte); white-space:nowrap; cursor:pointer; }
-.pCab .flecha{ border-radius:50%; background:var(--anc-sunk); color:var(--anc-ink); font-size:var(--fs-1p5rem); line-height:1; }
-.moverEt{ color:var(--anc-ink-3); font-size:var(--fs-p875rem); font-weight:var(--w-fuerte); }
-.piezas{ display:flex; gap:8px; margin:0 0 8px; }
-.piezas button{ flex:1; min-height:48px; border:0; border-radius:14px; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-size:var(--fs-1rem); font-weight:var(--w-negrita); cursor:pointer; }
-.acciones{ display:flex; gap:8px; margin:8px 0 0; }
-.acciones button{ flex:1; min-height:48px; border:0; border-radius:14px; font:inherit; font-size:var(--fs-1rem); font-weight:var(--w-negrita); cursor:pointer; }
-.acciones .quitar{ flex:0 0 36%; background:none; color:var(--anc-ink); box-shadow:inset 0 0 0 1px var(--anc-modo-ink); }
-.acciones .siguiente{ background:var(--anc-modo-ink); color:var(--anc-bg); }
-.acciones button:disabled{ opacity:.4; cursor:default; }
-.rejilla{ display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:0 0 8px; }
-.rejilla button{ min-height:56px; border:0; border-radius:14px; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-size:var(--fs-1p0625rem); font-weight:var(--w-negrita); line-height:1.1; cursor:pointer; }
-.rejilla button small{ display:block; margin-top:2px; color:var(--anc-ink-3); font-size:var(--fs-p6875rem); font-weight:var(--w-fuerte); }
-.rejilla button[aria-pressed="true"]{ background:var(--anc-modo-ink); color:var(--anc-bg); }
-.rejilla button[aria-pressed="true"] small{ color:inherit; }
-.mods{ display:flex; flex-wrap:wrap; gap:6px; }
-.mods button{ min-height:44px; min-width:44px; padding:0 10px; border:0; border-radius:999px; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-size:var(--fs-p875rem); font-weight:var(--w-fuerte); cursor:pointer; }
-.mods button[aria-pressed="true"]{ background:var(--anc-modo-ink); color:var(--anc-bg); }
-.mods button:disabled{ opacity:.4; cursor:default; }
+/* ── la barra de acordes (barra-acordes.module.css) es fija: este hueco deja llegar a lo último de la hoja ── */
+.huecoBarra{ height:calc(env(safe-area-inset-bottom, 0px) + 150px); }
+.huecoLetras{ height:calc(env(safe-area-inset-bottom, 0px) + 300px); }
+/* Y al recorrer la hoja con el lector de pantalla o el teclado, lo enfocado queda encima de la barra. */
+.cuerpo:has(.huecoBarra){ scroll-padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 150px); }
 
 /* ── modo Texto: la fila de encabezados y «Acordes» sobre el teclado ── */
 .barraTexto{ flex:none; padding:8px 0 calc(env(safe-area-inset-bottom, 0px) + 8px); border-top:1px solid var(--anc-line); background:var(--anc-panel-solid); }
@@ -129,6 +110,8 @@
    la cabecera, las herramientas y el panel pierden respiro vertical. Todo lo que se toca sigue midiendo 44 px. Al cerrar el teclado vuelve todo. En una canción nueva además se ocultan el subtítulo y la tira de la estructura (con su cabecera): sin eso el texto no llega a 150 px visibles. */
 .raiz[data-teclado] .cab{ padding-top:calc(env(safe-area-inset-top, 0px) + 2px); padding-bottom:2px; }
 .raiz[data-teclado] .subtitulo, .raiz[data-teclado] .tiraEditor{ display:none; }
+/* Con el teléfono girado tampoco hay alto para la tira: sin esto no se ve ni una línea de letra. */
+@media (orientation:landscape) and (max-height:480px){ .raiz .tiraEditor{ display:none; } }
 .raiz[data-teclado] .herr{ flex-wrap:nowrap; padding-bottom:2px; }
 .raiz[data-teclado] .herr .tono, .raiz[data-teclado] .notacion, .raiz[data-teclado] .salto{ display:none; }
 .raiz[data-teclado] .cuerpo{ padding-bottom:8px; }

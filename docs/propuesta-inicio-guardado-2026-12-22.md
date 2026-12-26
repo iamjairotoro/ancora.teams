@@ -1,5 +1,9 @@
 # Propuesta (sin implementar): mostrar el último Inicio guardado al abrir la app
 
+> **Actualización (24-dic-2026): aprobado con otras reglas e implementado en la rama «velocidad».** La regla «nada se guarda en disco» cambia así: en el teléfono se guarda lo último visto de las listas (Inicio, Servicios, Personas, Canciones y el portal),
+> solo con los campos de `lib/cache/listaBlanca.ts` (sin correos, teléfonos, chats, tokens, letras, acordes, motivos ni notas), por cuenta y organización, con versión, por 7 días. Se borra al cerrar sesión, al cambiar de cuenta, con un 401 o 403
+> y apenas se guarda o borra algo. Mientras se ve lo guardado la pantalla es de solo lectura. La caché en memoria (`lib/cache/datosMovil.ts`) sigue sin tocar el disco. Lo de abajo queda como historia.
+
 Teléfono (≤ 768 px). Punto 5 de «Movimiento y esperas». Nada de esto está en el código: espera el OK de Claudia.
 
 ## Qué cambiaría

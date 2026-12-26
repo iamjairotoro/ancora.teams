@@ -1,8 +1,8 @@
 [
  {
   "archivo": "lib/resumenGuardado.ts",
-  "buscar": "if (i >= nuevas.length) out.push",
-  "reemplazar": "if (i > nuevas.length) out.push",
+  "buscar": "if (!nueva) out.push",
+  "reemplazar": "if (false) out.push",
   "pruebas": [
    "tests/portal/endurecimiento-arreglo.test.js"
   ],
@@ -10,7 +10,7 @@
  },
  {
   "archivo": "lib/resumenGuardado.ts",
-  "buscar": "else if (nuevas[i].codigo !== s.codigo)",
+  "buscar": "else if (nueva.codigo !== s.codigo)",
   "reemplazar": "else if (false)",
   "pruebas": [
    "tests/portal/endurecimiento-arreglo.test.js"
@@ -88,23 +88,5 @@
    "tests/auth/acordes-ruta.test.js"
   ],
   "nota": "arreglo: responde 400 en vez de 409"
- },
- {
-  "archivo": "components/canciones/EditorCancionMovil.tsx",
-  "buscar": "j?.campo === 'arreglo' && Array.isArray",
-  "reemplazar": "j?.campo === 'otro' && Array.isArray",
-  "pruebas": [
-   "tests/portal/endurecimiento-arreglo.test.js"
-  ],
-  "nota": "arreglo: la pantalla no reconoce el 409 de arreglo"
- },
- {
-  "archivo": "components/canciones/EditorCancionMovil.tsx",
-  "buscar": "firma(r.afectadas) !== arregloOk",
-  "reemplazar": "false",
-  "pruebas": [
-   "tests/portal/endurecimiento-arreglo.test.js"
-  ],
-  "nota": "arreglo: la pantalla no pide confirmar el arreglo"
  }
 ]

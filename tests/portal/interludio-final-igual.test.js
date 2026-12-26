@@ -31,7 +31,7 @@ correr(async () => {
     assert.deepEqual(hoy.d1, copia.d1); assert.deepEqual(hoy.d2, copia.d2); assert.ok(hoy.d1.vuelve && hoy.d2.vuelve, 'desdeSecciones vuelve a armar el documento')
   })
   await prueba('el plan de escrituras de un guardado de esos documentos es el mismo (mismas operaciones, mismos valores) y el tipo de sección de esos nombres no cambia', () => {
-    const copia = JSON.parse(fs.readFileSync(DORADO, 'utf8')); assert.deepEqual(hoy.plan1, copia.plan1); assert.deepEqual(hoy.plan2, copia.plan2)
+    const copia = JSON.parse(fs.readFileSync(DORADO, 'utf8')); const sinRespaldo = p => p.filter(o => o.paso !== 0 && o[0] !== 0); assert.deepEqual(sinRespaldo(hoy.plan1), copia.plan1); assert.deepEqual(sinRespaldo(hoy.plan2), copia.plan2)      // desde «Volver a la versión anterior» todo cambio lleva su respaldo delante; lo demás, igual
     for (const [n, t] of Object.entries(copia.tipos)) if (!/OUTRO|ENDING/.test(n)) assert.equal(hoy.tipos[n], t, n)
     assert.equal(hoy.tipos.OUTRO, 'final'); assert.equal(hoy.tipos.ENDING, 'final')      // lo único que cambia a propósito: «Outro» y «Ending» se reconocen como Final en el menú de sección (solo visualización; el código guardado sigue igual)
   })

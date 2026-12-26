@@ -11,6 +11,7 @@ import type { DelDomingo } from '@/lib/portal/cancionesDelServicio'
 import CampoBusqueda from '@/components/campos/CampoBusqueda'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
 import sk from '@/components/servicio-movil/esqueleto.module.css'
+import { tonoVisto } from '@/lib/tonos'
 import ui from './canciones.module.css'
 
 const NB = '\u00a0'
@@ -33,7 +34,7 @@ function Fila({ c, tono, favorita, telefono, onAbrir, onFavorita }: { c: Cancion
           <span className={ui.txt}><span className={ui.nombre}>{c.nombre}</span>{sub ? <span className={ui.artista}>{sub}</span> : null}</span>
           {tono ? <span className={ui.acorde}>{tono}</span> : null}
         </button>
-        <button type="button" className={ui.fav} aria-pressed={favorita} aria-label={`${favorita ? 'Quitar de favoritas' : 'Marcar como favorita'}: ${c.nombre}`} onClick={onFavorita}>
+        <button type="button" className={ui.fav} data-guarda aria-pressed={favorita} aria-label={`${favorita ? 'Quitar de favoritas' : 'Marcar como favorita'}: ${c.nombre}`} onClick={onFavorita}>
           <Heart size={19} aria-hidden="true" fill={favorita ? 'currentColor' : 'none'} />
         </button>
       </li>
@@ -44,10 +45,10 @@ function Fila({ c, tono, favorita, telefono, onAbrir, onFavorita }: { c: Cancion
       <button type="button" className={ui.abrir} onClick={onAbrir} aria-label={`Abrir ${c.nombre}`}>
         <span className={ui.txt}><span className={ui.nombre}>{c.nombre}</span>{c.artista ? <span className={ui.artista}>{c.artista}</span> : null}</span>
         {/* Dos columnas de ancho fijo, siempre presentes (vacías si falta el dato): las notas quedan en la misma línea vertical en todas las filas. */}
-        <span className={ui.tono}>{tono ?? ''}</span>
+        <span className={ui.tono}>{tonoVisto(tono)}</span>
         <span className={ui.bpm}>{c.bpm ? `${c.bpm} bpm` : ''}</span>
       </button>
-      <button type="button" className={ui.fav} aria-pressed={favorita} aria-label={`${favorita ? 'Quitar de favoritas' : 'Marcar como favorita'}: ${c.nombre}`} onClick={onFavorita}>
+      <button type="button" className={ui.fav} data-guarda aria-pressed={favorita} aria-label={`${favorita ? 'Quitar de favoritas' : 'Marcar como favorita'}: ${c.nombre}`} onClick={onFavorita}>
         <Heart size={20} aria-hidden="true" fill={favorita ? 'currentColor' : 'none'} />
       </button>
     </li>

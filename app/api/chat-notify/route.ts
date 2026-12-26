@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabase } from '@/lib/supabase/admin'
 import { verificarSecretoInterno } from '@/lib/auth/secretoInterno'
 import { sonDeLaOrganizacion, ES_UUID } from '@/lib/auth/pertenencia'
+import { entraAlChat, type InvitacionChat } from '@/lib/portal/accesoChat'
 import { sendPushToMembers, isVapidReady, getVapidError } from '@/lib/push'
 
 export const dynamic = 'force-dynamic'
@@ -42,16 +43,19 @@ export async function POST(req: NextRequest) {
     const { data: all } = await supabase.from('members').select('id').eq('organization_id', org)
     recipientIds = (all || []).map((m: any) => m.id as string).filter((id: string) => id !== senderMemberId)
   } else {
-    // Chat de servicio/ensayo — solo quienes participan de ese día
-    const [bandaRes, invRes] = await Promise.all([
+    // Chat de servicio/ensayo — solo quienes pueden entrar a ese chat (la misma regla que leer y escribir: lib/portal/accesoChat.ts)
+    const [svcRes, bandaRes, invRes] = await Promise.all([
+      supabase.from('services').select('tipo').eq('id', servicio).maybeSingle(),
       supabase.from('banda_assignments').select('member_id').eq('service_id', servicio),
-      supabase.from('invitations').select('member_id').eq('service_id', servicio),
+      supabase.from('invitations').select('member_id, sent_at, status').eq('service_id', servicio),
     ])
-    const ids = new Set<string>()
-    ;(bandaRes.data || []).forEach((b: any) => b.member_id && ids.add(b.member_id))
-    ;(invRes.data || []).forEach((i: any) => i.member_id && ids.add(i.member_id))
-    ids.delete(senderMemberId)
-    recipientIds = Array.from(ids)
+    if (svcRes.error || bandaRes.error || invRes.error) return NextResponse.json({ error: MSG.servicioNoDisponible }, { status: 503 })
+    const asignadas = new Set((bandaRes.data || []).map((b: any) => b.member_id as string)), deCada = new Map<string, InvitacionChat[]>()
+    for (const i of (invRes.data || []) as (InvitacionChat & { member_id: string })[]) deCada.set(i.member_id, [...(deCada.get(i.member_id) || []), i])
+    const entran = Array.from(deCada).filter(([id, invs]) => id !== senderMemberId && entraAlChat(svcRes.data?.tipo, asignadas.has(id), invs)).map(([id]) => id)
+    const propias = entran.length ? await supabase.from('members').select('id').in('id', entran).eq('organization_id', org) : { data: [], error: null }
+    if (propias.error) return NextResponse.json({ error: MSG.servicioNoDisponible }, { status: 503 })
+    recipientIds = (propias.data || []).map((m: any) => m.id as string)
   }
 
   if (!recipientIds.length) return NextResponse.json({ ok: true, targeted: 0, delivered: 0 })

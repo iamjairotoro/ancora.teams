@@ -1,6 +1,6 @@
 // «Nueva canción» en teléfono (paso A): la lógica pura de la ventana «Datos» y «Más datos». Sin pantalla ni red: valida, convierte la duración y arma lo que se inserta en `songs`.
 // La canción nace como BORRADOR (publicada = false, migración 056): no la ven los músicos ni se ofrece en los setlists hasta el primer guardado con letra.
-import { esTonoValido } from '@/lib/tonos'
+import { esTonoValido, tonoVisto } from '@/lib/tonos'
 import { contar } from '@/lib/textos/plural'
 import type { Song } from '@/lib/types'
 
@@ -29,22 +29,16 @@ export const TEXTOS_NUEVA = {
   agregarParteTitulo: 'Agregar parte', agregarParteBoton: 'Agregar una parte',
   // la hoja «Agregar a la estructura» (S4): volver a usar una parte que ya existe, o crear una nueva
   agregarEstructuraTitulo: 'Agregar a la estructura', reusarTitulo: 'Volver a usar una parte', reusarAyuda: 'Entra en la estructura sin escribir su letra otra vez.', parteNuevaTitulo: 'Parte nueva', parteNuevaAyuda: 'Tiene su propia letra y acordes.',
-  limiteEstructura: 'La estructura admite hasta 60 lugares.', estructuraSoloLectura: 'Esta canción ya tiene un orden propio guardado. Para no pisarlo, la estructura no se puede cambiar aquí.',
+  limiteEstructura: 'La estructura admite hasta 60 lugares.',
   // la estructura (S3): la tira es la lista de apariciones; cada parte se escribe una sola vez
   estructuraTitulo: (n: number) => `Estructura · ${n} ${n === 1 ? 'parte' : 'partes'}`, estructuraBorde: 'Borde punteado = se repite', lugarEnEstructura: (nombre: string, i: number, n: number) => `${nombre}, lugar ${i} de ${n}`,
-  usosDeLaLetra: (n: number) => `Esta letra se usa ${n} veces en la estructura. Se escribe una sola vez.`,
   // el menú del círculo de la estructura (S5)
-  menuTitulo: 'Parte', lugarYApariciones: (i: number, n: number, k: number) => `Lugar ${i} de ${n} · aparece ${contar(k, 'vez', 'veces')}`,
-  repetirAqui: 'Repetir aquí', repetirAquiAyuda: 'Agrega otra aparición justo después', moverTitulo: 'Mover en la estructura', moverIzquierda: 'Mover un lugar a la izquierda', moverDerecha: 'Mover un lugar a la derecha',
-  quitarDeEstructura: 'Quitar de la estructura', quitarAyuda: 'La letra se queda; solo sale este lugar', quitarUltimaAyuda: 'Es su única aparición. Para sacarla, usa «Eliminar sección»',
   // renombrar una sección (S6-B): la hoja de tipos
-  renombrarTitulo: 'Renombrar parte',
   // eliminar una sección (S6-A): el diálogo de confirmación
   eliminarTitulo: (nombre: string) => `¿Eliminar «${nombre}»?`, eliminarCuerpo: (n: number) => `Se borra su letra y sus acordes, y ${n === 1 ? 'su única aparición' : `sus ${n} apariciones`} en la estructura.`, eliminarDeshacer: 'Puedes deshacerlo antes de guardar.', eliminarBoton: 'Eliminar', eliminarCancelar: 'Cancelar',
-  renombrar: 'Renombrar', eliminarSeccion: 'Eliminar sección', eliminarAyuda: (k: number) => (k === 1 ? 'Borra la letra y su única aparición' : `Borra la letra y sus ${k} apariciones`),
-  parteSinNombre: 'Sin nombre', limiteSecciones: 'Una canción admite hasta 40 partes.', guardarVacio: 'Agrega una parte y escribe su letra para guardar.',
+  limiteSecciones: 'Una canción admite hasta 40 partes.', guardarVacio: 'Agrega una parte y escribe su letra para guardar.',
   borrador: 'Borrador', publicar: 'Publicar', publicando: 'Publicando…', borradorAyuda: 'Borrador: los músicos aún no la ven y no se ofrece en los setlists.', errorPublicar: 'No se pudo publicar la canción. Inténtalo de nuevo.',
-  campoAutor: 'Autor (letra y música)', campoTraductor: 'Traductor', campoOriginal: 'Título original', campoCcli: 'CCLI', campoCopyright: 'Copyright', campoYoutube: 'Link YouTube', campoLetras: 'Letras / Acordes (enlace externo)', campoRecursos: 'Recursos', campoNotas: 'Notas internas', campoCaratula: 'Carátula', elegirCaratula: 'Elegir imagen', cambiarCaratula: 'Cambiar imagen', subiendoCaratula: 'Subiendo…', errorCaratula: 'No se pudo subir la carátula.',
+  campoAutor: 'Autor (letra y música)', campoTraductor: 'Traductor', campoOriginal: 'Título original', campoCcli: 'CCLI', campoCopyright: 'Copyright', campoYoutube: 'Link YouTube', campoLetras: 'Letras / Acordes (enlace externo)', campoRecursos: 'Recursos', campoNotas: 'Notas internas', campoCaratula: 'Carátula', elegirCaratula: 'Elegir imagen', cambiarCaratula: 'Cambiar imagen', subiendoCaratula: 'Subiendo…', errorCaratula: 'No se pudo subir la carátula.', caratulaPesada: 'La imagen debe ser menor a 3 MB.', caratulaTipo: 'Solo se aceptan imágenes JPG, PNG o WebP.',
 } as const
 
 /** «6:59» → 419 (segundos; la columna `duracion_min` guarda segundos desde siempre). «7» = 7 minutos. Vacío = sin duración (null). null si no se entiende. */
@@ -76,7 +70,7 @@ export function validarNueva(d: DatosNueva, accion: AccionCrear): ErroresNueva {
 const o = (t: string): string | null => (t.trim() ? t.trim() : null)
 /** Los datos que la ventana muestra de una canción que ya existe. */
 export const datosDesdeCancion = (c: Song): DatosNueva => ({
-  nombre: c.nombre ?? '', artista: c.artista ?? '', tono: c.tono_original ?? '', bpm: c.bpm ? String(c.bpm) : '', compas: c.compas ?? '', duracion: segundosADuracion(c.duracion_min),
+  nombre: c.nombre ?? '', artista: c.artista ?? '', tono: tonoVisto(c.tono_original), bpm: c.bpm ? String(c.bpm) : '', compas: c.compas ?? '', duracion: segundosADuracion(c.duracion_min),
   autor: c.autor ?? '', traductor: c.traductor ?? '', original_title: c.original_title ?? '', ccli: c.ccli ?? '', copyright: c.copyright ?? '',
   link_spotify: c.link_spotify ?? '', link_letras: c.link_letras ?? '', link_recursos: c.link_recursos ?? '', notas: c.notas ?? '', caratula_url: c.caratula_url ?? '',
 })

@@ -5,6 +5,7 @@
 import { ChevronRight } from 'lucide-react'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
 import OrdenServicioTelefono from './OrdenServicioTelefono'
+import { tonoVisto } from '@/lib/tonos'
 import ui from './servicio.module.css'
 
 export interface ItemOrden {
@@ -51,7 +52,7 @@ export default function OrdenServicio({ items, titulo, yoId, libraryAccess, abri
                   {esCancion ? (
                     <>
                       {leadYo && <span className={ui.lead}>Lead: tú</span>}
-                      {libraryAccess && <span className={ui.tono}>{it.tono ?? ''}</span>}
+                      {libraryAccess && <span className={ui.tono}>{tonoVisto(it.tono)}</span>}
                       {abre ? <ChevronRight size={18} aria-hidden="true" className={ui.flecha} /> : <span className={ui.pad8} aria-hidden="true" />}
                     </>
                   ) : (

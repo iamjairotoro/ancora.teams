@@ -19,6 +19,8 @@
    para no agrandar esta pasada.
    ════════════════════════════════════════════════════════════════════════ */
 
+import { useAperturaLista } from '@/lib/apertura/useAperturaLista'
+import { generacionActual, guardarCache, leerCache } from '@/lib/cache/datosMovil'
 import { pedirInicio } from '@/lib/lider/pedirInicio'
 import type { DatosInicio, PersonasDelServicio } from '@/lib/lider/inicio'
 import { urlServicioAdmin } from '@/lib/admin/urlServicio'
@@ -35,11 +37,11 @@ import TexBg from '@/components/TexBg'
 import { useDarkMode } from '@/lib/useDarkMode'
 import { DEFAULT_ORGANIZATION_ID, ADMIN_MENU_ITEMS } from '@/lib/constants'
 import { useAuthGate } from '@/lib/AuthGateContext'
-import { useMemoriaMovil } from '@/lib/cache/memoriaMovil'
+import { useClaveDeMemoria, useMemoriaMovil } from '@/lib/cache/memoriaMovil'
 import { etiquetaDeModo } from '@/lib/modo'
 import MenuAdminMovil from '@/components/admin-movil/MenuAdminMovil'
 import MenuLiderMovil from '@/components/lider-movil/MenuLiderMovil'
-import { destinoDeMenuLider, ITEMS_MENU_LIDER } from '@/lib/lider/menuMovil'
+import { destinoDeMenuLider, ITEMS_MENU_LIDER, RUTA_CANCIONES_LIDER } from '@/lib/lider/menuMovil'
 import { activoDelMenu, ITEMS_MENU } from '@/lib/admin/menuMovil'
 import { buildHistoryRaw, servedServiceCount } from '@/lib/personHistory'
 import { relativeSince } from '@/lib/relativeTime'
@@ -48,6 +50,8 @@ import HomeAdminMovil from '@/components/home/HomeAdminMovil'
 import { fechasConBloqueoVisible, quienBloqueo } from '@/lib/home/tira'
 import { puedeAbrirAdministracion } from '@/lib/home/cifrasAdmin'
 import { useResumenServicios } from '@/components/home/useResumenServicios'
+import SoloLectura from '@/components/SoloLectura'
+import { guardar, leer } from '@/lib/cache/guardado'
 import { adelantarHome, descartarAdelanto, tomarInicio, tomarResumen } from '@/lib/home/adelanto'
 import PantallaDeSalida from '@/components/movil/PantallaDeSalida'
 import EntradaPestana from '@/components/movil/EntradaPestana'
@@ -182,11 +186,13 @@ function HomePageInner() {
   // cargando para siempre.
   const [baseLoaded, setBaseLoaded] = useState(false)
   const [baseError, setBaseError] = useState<string|null>(null)
+  const [deGuardado, setDeGuardado] = useState(false)      // lo que se ve viene del teléfono y todavía no llegó lo del servidor
+  const claveDe = useClaveDeMemoria(), claveDeRef = useRef(claveDe); claveDeRef.current = claveDe
   const loadBase = useCallback(async () => {
     setBaseError(null)
     try {
       // Todo lo de la pantalla llega en UNA llamada al servidor (/api/lider/inicio), con la sesión de la persona: lo mismo que antes pedía el navegador con ~20 consultas. Si falla una lectura esencial, «Reintentar».
-      const d = await tomarInicio(usuarioRef.current) ?? await pedirInicio()
+      const aplicar = (d: DatosInicio) => {
       setMembers(d.members as Member[])
       setTeams(d.teams as Team[])
       setTeamPositions(d.teamPositions as TeamPosition[])
@@ -199,7 +205,16 @@ function HomePageInner() {
       // activeTeamId se fija más abajo (punto 14: admin ve el primer equipo,
       // un líder queda fijo en el suyo — ver el useEffect de viewerTeamId).
       setBaseLoaded(true)
+      }
+      // Teléfono: lo último visto se pinta ya (solo lectura) mientras llega lo nuevo.
+      // Dentro de la misma apertura manda lo recordado en memoria (completo y sin cambios desde que se pidió); al abrir de cero, lo guardado en el teléfono, en solo lectura.
+      const clave = claveDeRef.current('inicio'), enMemoria = leerCache<DatosInicio>(clave), desde = generacionActual()
+      const previo = enMemoria ?? leer<DatosInicio>('inicio', usuarioRef.current)
+      if (previo) { setDeGuardado(!enMemoria); aplicar(previo) }
+      const nuevo = await tomarInicio(usuarioRef.current) ?? await pedirInicio()
+      aplicar(nuevo); setDeGuardado(false); guardar('inicio', usuarioRef.current, nuevo); guardarCache(clave, nuevo, desde)
     } catch (e:any) {
+      setDeGuardado(false)
       setBaseError(textoDeFallaDeCarga(e, 'home'))
     }
   }, [])
@@ -625,6 +640,7 @@ function HomePageInner() {
   // resolvió (idle/loading). Si ya resolvió y no está permitido, no está
   // "verificando" nada — está por redirigir — así que ahí el esqueleto
   // queda vacío, sin ese texto.
+  useAperturaLista(gate.status === 'ready' && (!allowed || !!baseError || (baseLoaded && !(viewerIsAdmin && resumenAdmin.cargando))))
   if (gate.status !== 'ready' || !allowed) {
     const verifying = gate.status === 'idle' || gate.status === 'loading'
     const noAccess = gate.status === 'ready' && !allowed
@@ -726,7 +742,7 @@ function HomePageInner() {
       {...(puedeAbrirAdministracion(viewer) ? {
         onAbrirServicio: (id: string, teamId?: string | null) => abrirServicios(id, teamId ?? undefined), onVerServicios: () => abrirServicios(),
         onVerPersonas: () => router.push('/admin?tab=personas&vista=equipos'), onAbrirEquipo: (id: string) => router.push(`/admin?tab=personas&vista=equipos&team=${id}`),
-      } : { onAbrirServicio: (id: string) => router.push(`/home/servicios?servicio=${id}`), onVerServicios: () => router.push('/home/servicios'), onVerPersonas: () => router.push('/home/personas'), onAbrirEquipo: () => router.push('/home/personas') })} />
+      } : { onAbrirServicio: (id: string) => router.push(`/home/servicios?servicio=${id}`), onVerServicios: () => router.push('/home/servicios'), onVerPersonas: () => router.push('/home/personas'), onAbrirEquipo: () => router.push('/home/personas'), onCanciones: detalle?.editaCanciones ? () => router.push(RUTA_CANCIONES_LIDER) : undefined })} />
   )}</EntradaPestana>
 
   return (
@@ -741,7 +757,7 @@ function HomePageInner() {
           onSignOut={async()=>{ await limpiarAvisosAntesDeSalir(); await supabase.auth.signOut(); window.location.href='/login' }}
           loadPerson={loadPerson} onEditPerson={onEditPerson}
         >
-          {telefono === null ? <div aria-hidden="true" style={{minHeight:'60vh'}} /> : telefono ? homeMovil : <Home {...homeProps} />}
+          {telefono === null ? <div aria-hidden="true" style={{minHeight:'60vh'}} /> : telefono ? <SoloLectura activo={deGuardado || resumenAdmin.deGuardado}>{homeMovil}</SoloLectura> : <Home {...homeProps} />}
         </AppShell>
       </div>
     </div>

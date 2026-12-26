@@ -1,0 +1,227 @@
+[
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "if (p) return enPalabra(i, p.j, at, p.seguro)",
+  "reemplazar": "if (p) return enPalabra(i, p.j, at, true)",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: una pareja dudosa se da por segura"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "const unico = js.length === 1 &&",
+  "reemplazar": "const unico = js.length >= 1 || js.length === 1 &&",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: palabras repetidas emparejadas sin avisar"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "if (p && !evidente[i]) p.seguro = false",
+  "reemplazar": "if (false) p!.seguro = false",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: una línea reescrita no marca nada"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "cierto: d.s + d.t.length === caret",
+  "reemplazar": "cierto: true",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: se confía en una diferencia que el cursor no confirma"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "...(a.rev || !seguro ? { rev: true as const } : {})",
+  "reemplazar": "...(!seguro ? { rev: true as const } : {})",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: corregir otra palabra borra una marca que ya estaba"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "pares[t.i0] = { j: t.j0, seguro: firme }",
+  "reemplazar": "pares[t.i0] = { j: t.j0, seguro: true }",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: la palabra del hueco se da por segura junto a vecinas dudosas"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "todos.filter(x => !x.d.seguro).concat(chocan)",
+  "reemplazar": "todos.filter(x => !x.d.seguro)",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: dos acordes en el mismo sitio: uno se pierde"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "return { sangria, texto: conCola",
+  "reemplazar": "return { sangria: 0, texto: conCola",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: la sangría que sostiene un acorde se pierde"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "usado.add(x); puestas.push",
+  "reemplazar": "puestas.push",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: dos acordes caen en el mismo sitio al recortar"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "if (!malas.length && !sinSitio.length) return",
+  "reemplazar": "if (true) return",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: acordes sobre el nombre de una parte se pierden al guardar"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "else anclas.push({ ...a, at: x, rev: true })",
+  "reemplazar": "else anclas.push({ ...a, at: x })",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: un acorde cambia de línea sin avisar"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "q.acordes++; return [] } return [a.at",
+  "reemplazar": "return [] } return [a.at",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: quitar una línea no cuenta sus acordes"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "!esInstrumental(a) && !esInstrumental(b) && !doc.interludios.some(x => x.at === a.fin) &&",
+  "reemplazar": "!esInstrumental(a) && !esInstrumental(b) &&",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: juntar por encima de una línea de acordes"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "if (doc === base) return misma",
+  "reemplazar": "if (false) return misma",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: dejar la línea como estaba gasta un Deshacer"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "if (misma) return { ...h, presente: doc, futuro: [] }",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: cada tecla es un paso de Deshacer"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "looksLikeHeader(x) && (vacia || /:$/.test(x)) && tipoDeNombre(x) !== null",
+  "reemplazar": "vacia",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: una línea vacía pegada parte la parte en dos"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "if (ts.length && antes <= ts[0].a && ts[0].desde > 0)",
+  "reemplazar": "if (false)",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: Intro al principio pierde la línea por escribir"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "!(nueva && p === nueva.linea)",
+  "reemplazar": "true",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: el campo donde se escribe cambia de identidad"
+ },
+ {
+  "archivo": "lib/editorLetraMovil.ts",
+  "buscar": "t.normalize('NFD')",
+  "reemplazar": "t",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: una tilde cuenta como otra palabra"
+ },
+ {
+  "archivo": "lib/editorAcordes.ts",
+  "buscar": "...(a.rev ? { revisar: true as const } : {})",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: la marca no se guarda"
+ },
+ {
+  "archivo": "lib/editorAcordes.ts",
+  "buscar": "...((sg as { revisar?: unknown }).revisar === true ? { rev: true as const } : {})",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: la marca no vuelve al reabrir"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "(s.revisar === undefined || (s.revisar === true && s.acorde !== undefined))",
+  "reemplazar": "true",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: el servidor acepta cualquier marca"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "&& !base.anclas.some(x => x.at === sel.at && x.rev) ? base",
+  "reemplazar": "? base",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: volver a poner el acorde no lo confirma"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "doc: dudoso ? { ...d,",
+  "reemplazar": "doc: false ? { ...d,",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: cambiar el acorde borra la marca de su lugar"
+ },
+ {
+  "archivo": "lib/editorAcordesMovil.ts",
+  "buscar": "!palabraDe(doc, at) && palabraDe(doc, at - 1) ? at - 1 : at",
+  "reemplazar": "at",
+  "pruebas": [
+   "tests/portal/editor-letra.test.js"
+  ],
+  "nota": "letra: al final de una palabra no se elige ninguna"
+ }
+]

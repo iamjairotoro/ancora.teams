@@ -46,7 +46,7 @@ correr(async () => {
   })
   await prueba('la ficha de administradora: la hoja solo con `isAdmin` y en la vista de la canción; con hoja reemplaza a LyricSheet, sin ella LyricSheet queda CON LAS MISMAS propiedades que en main (byte a byte)', () => {
     const p = leer('components/canciones/CancionesPanel.tsx')
-    assert.ok(p.includes("useFichaAcordes(selectedSong?.id ?? null, !!isAdmin && view === 'chart')") && p.includes('{ficha.hojaFicha?.hoja ? (') && p.includes('<FichaConAcordes') && p.includes('carga={ficha.cancion}'))
+    assert.ok(p.includes("useFichaAcordes(selectedSong?.id ?? null, !!isAdmin && view === 'chart', fichaVersion)") && p.includes('{ficha.hojaFicha?.hoja ? (') && p.includes('<FichaConAcordes') && p.includes('carga={ficha.cancion}'))
     if (!hayMain) return
     const m = deMain('components/canciones/CancionesPanel.tsx'), bloque = t => trozo(t, '<LyricSheet', 'attachmentsLoaded={attachmentsLoaded}\n            />')
     assert.ok(bloque(m) && bloque(m) === sinEditorNuevo(bloque(p)), 'las propiedades de LyricSheet son idénticas a las de main (salvo que en escritorio con administración «Agregar letra» abre el editor nuevo)')
@@ -54,9 +54,10 @@ correr(async () => {
     const ETIQUETA_MAIN = "Adjuntos{attachmentsCount>0 ? ` · ${attachmentsCount}` : ''}", ETIQUETA_NUEVA = '{attachmentsCount>0 ? TEXTOS_ADJUNTOS.botonConConteo(attachmentsCount) : TEXTOS_ADJUNTOS.boton}'
     const ini = "<div style={{display:'flex',gap:8,marginBottom:16,flexWrap:'wrap'}}>", botones = (t, etq) => trozo(t, ini, etq + '\n            </button>\n          </div>')
     assert.ok(botones(p, ETIQUETA_NUEVA), 'el bloque de botones sigue donde estaba')
-    assert.equal(botones(m, ETIQUETA_MAIN).replace(ETIQUETA_MAIN, ETIQUETA_NUEVA).replace('setEditorAcordes(selectedSong)', 'abrirEditorAcordes(selectedSong)')
-      // Admin móvil, paso 2: en teléfono «Editar» pasa a la cabecera de la ficha (FichaCabeceraMovil), así que en la barra solo queda en escritorio; el botón y su acción son los mismos.
-      .replace('<button className="anc-btn anc-btn--quiet" onClick={()=>{setEditing({...selectedSong})}}>Editar</button>\n', '{/* en teléfono «Editar» vive en la cabecera de la ficha */}\n            {!telefono && <button className="anc-btn anc-btn--quiet" onClick={()=>{setEditing({...selectedSong})}}>Editar</button>}\n'), sinEditorNuevo(botones(p, ETIQUETA_NUEVA)), 'Tipografía, Editar y Editar con acordes son idénticos a los de main (salvo que en teléfono «Editar» está en la cabecera), y Adjuntos conserva su acción y su texto')
+    // En teléfono esa barra ya no existe (la cápsula de la cabecera y el «Editar» flotante): queda solo la de escritorio, así que se comparan sus tres botones, sin las condiciones de teléfono.
+    const deEscritorio = t => t.replace(/ *\{\/\* en teléfono «Editar» vive[^\n]*\n/, '').replace(/ *\{telefono && isAdmin && <button[^\n]*\n/, '').replace(/\{!telefono && (<button[^\n]*<\/button>)\}/, '$1')
+    const barraMain = sinEditorNuevo(deEscritorio(botones(m, ETIQUETA_MAIN) || botones(m, ETIQUETA_NUEVA))).replace(ETIQUETA_MAIN, ETIQUETA_NUEVA); assert.equal((barraMain.match(/<button/g) || []).length, 3)
+    assert.equal(sinEditorNuevo(botones(p, ETIQUETA_NUEVA)), barraMain, 'escritorio: Tipografía, Editar y Adjuntos son idénticos a los de main'); assert.ok(p.includes('{!telefono && ' + ini), 'la barra es solo de escritorio')
     const menu = t => trozo(t, '<MenuFlotante titulo={`Acciones para ${selectedSong.nombre}`}', '</MenuFlotante>').replace(/\n\s+/g, '\n'); // Corrección «Archivar»/«Eliminar»: la ficha vuelve a la lista solo cuando archivó o eliminó de verdad (antes volvía antes de terminar la pregunta).
       const corregido = menu(m).replace("onClick={()=>{archiveSong(selectedSong.id);setShowDetailMenu(false);setView('list')}}", "onClick={async()=>{setShowDetailMenu(false);if(await archiveSong(selectedSong.id))setView('list')}}").replace("onClick={()=>{deleteSong(selectedSong.id);setShowDetailMenu(false);setView('list')}}", "onClick={async()=>{setShowDetailMenu(false);if(await deleteSong(selectedSong.id))setView('list')}}")
       assert.ok(corregido !== menu(m) && corregido === sinEditorNuevo(menu(p)), 'el menú de acciones (Editar, Archivar, Eliminar) es el de main salvo que Archivar y Eliminar vuelven a la lista solo al terminar (y la sangría, del paso 2)')

@@ -5,16 +5,18 @@
 //   GET  /api/portal/chat            → resumen: sus chats, el último mensaje de cada uno y las
 //                                      personas necesarias para mostrar nombres.
 //   GET  /api/portal/chat?chat=<id>  → hilo de UN chat (los últimos 100 mensajes, en orden), solo
-//                                      si el chat es suyo; si no, 403.
+//                                      si el chat es suyo; si no, 403 (con `motivo` en los de servicio y ensayo).
 //   POST /api/portal/chat {chat, content} → envía un mensaje. El remitente sale de la IDENTIDAD,
 //                                      nunca del cuerpo. Texto recortado, 1 a 2000 caracteres.
+// Leer, escribir y el resumen (de donde salen los no leídos) usan la MISMA regla. Si una lectura falla se responde 503: nunca «sin acceso» ni un hilo vacío.
 // El navegador consulta cada ~5 s el hilo abierto y cada 45 s el resumen, solo con la pestaña visible.
 import { MSG } from '@/lib/textos/mensajes'
 import { NextRequest } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminSupabase } from '@/lib/supabase/admin'
 import { portalJson, requirePortalIdentity } from '@/lib/auth/requirePortalIdentity'
-import { CHAT_ID_RE, dmChatId, dmPartnerOf, loadChatScope } from '@/lib/portal/chatScope'
+import { TEXTOS_CHAT } from '@/lib/textos/chat'
+import { accesoAServicio, CHAT_ID_RE, dmChatId, dmPartnerOf, leido, loadChatScope, mismaOrganizacion } from '@/lib/portal/chatScope'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,9 +43,9 @@ async function teamThread(admin: SupabaseClient, orgId: string | null, n: number
     .is('service_id', null).is('recipient_member_id', null).eq('member.organization_id', orgId)
     .order('created_at', { ascending: false }).limit(n)
   if (!inner.error) return newest(strip((inner.data || []) as Msg[]), n)
-  const { data } = await admin.from('messages').select('*, member:members!member_id(nombre, avatar_url, organization_id)')
+  const data = leido(await admin.from('messages').select('*, member:members!member_id(nombre, avatar_url, organization_id)')
     .is('service_id', null).is('recipient_member_id', null)
-    .order('created_at', { ascending: false }).limit(n * 5)
+    .order('created_at', { ascending: false }).limit(n * 5))
   return newest(strip(((data || []) as Msg[]).filter(m => m.member?.organization_id === orgId)), n)
 }
 
@@ -57,18 +59,30 @@ async function thread(admin: SupabaseClient, me: string, chat: string, n: number
       base().eq('member_id', me).eq('recipient_member_id', partner),
       base().eq('member_id', partner).eq('recipient_member_id', me),
     ])
-    return newest([...(a.data || []), ...(b.data || [])] as Msg[], n)
+    return newest([...(leido(a) || []), ...(leido(b) || [])] as Msg[], n)
   }
-  const { data } = await base().eq('service_id', chat).is('recipient_member_id', null)
-  return newest((data || []) as Msg[], n)
+  return newest((leido(await base().eq('service_id', chat).is('recipient_member_id', null)) || []) as Msg[], n)
 }
 
 async function orgOf(admin: SupabaseClient, me: string): Promise<string | null> {
-  const { data } = await admin.from('members').select('organization_id').eq('id', me).maybeSingle()
-  return data?.organization_id ?? null
+  return leido(await admin.from('members').select('organization_id').eq('id', me).maybeSingle())?.organization_id ?? null
+}
+
+const noDisponible = (e: unknown) => {
+  console.error('[chat]', (e as Error)?.message || e)
+  return portalJson({ error: MSG.servicioNoDisponible }, 503)
+}
+/** La respuesta a quien no puede entrar al chat de un servicio o ensayo; null = puede. */
+async function sinAcceso(admin: SupabaseClient, me: string, serviceId: string) {
+  const acceso = await accesoAServicio(admin, me, serviceId)
+  return acceso === 'si' ? null : portalJson({ error: acceso === 'cerrado' ? TEXTOS_CHAT.cerrado : TEXTOS_CHAT.sinAcceso, motivo: acceso === 'cerrado' ? 'cerrado' : 'sin-acceso' }, 403)
 }
 
 export async function GET(req: NextRequest) {
+  try { return await leer(req) } catch (e) { return noDisponible(e) }
+}
+
+async function leer(req: NextRequest) {
   const auth = await requirePortalIdentity(req, { invitation: true })
   if (!auth.ok) return auth.response
   const me = auth.identity.memberId
@@ -78,10 +92,11 @@ export async function GET(req: NextRequest) {
   if (chat) {
     if (chat !== 'team' && !chat.startsWith('dm_') && !CHAT_ID_RE.test(chat)) return portalJson({ error: MSG.chatNoValido }, 400)
     if (chat.startsWith('dm_')) {
-      if (!dmPartnerOf(chat, me)) return portalJson({ error: MSG.noAutorizado }, 403) // no es un hilo suyo
+      const partner = dmPartnerOf(chat, me)      // tiene que ser un hilo suyo, con alguien de su organización
+      if (!partner || !(await mismaOrganizacion(admin, me, partner))) return portalJson({ error: MSG.noAutorizado }, 403)
     } else if (chat !== 'team') {
-      const scope = await loadChatScope(admin, me)
-      if (!scope.serviceIds.includes(chat)) return portalJson({ error: MSG.noAutorizado }, 403)
+      const no = await sinAcceso(admin, me, chat)
+      if (no) return no
     }
     return portalJson({ messages: await thread(admin, me, chat, THREAD_LIMIT, chat === 'team' ? await orgOf(admin, me) : null) })
   }
@@ -89,11 +104,13 @@ export async function GET(req: NextRequest) {
   const scope = await loadChatScope(admin, me)
   const ids = ['team', ...scope.serviceIds, ...scope.dmPartnerIds.map(p => dmChatId(me, p))]
   const lasts = await Promise.all(ids.map(id => thread(admin, me, id, 1, scope.orgId)))
+  const servicioDe = new Map(scope.servicios.map(s => [s.id, s]))
   const chats = ids.map((id, i) => {
     const m = lasts[i][0]
     return {
       id,
       kind: id === 'team' ? 'team' : id.startsWith('dm_') ? 'dm' : 'service',
+      ...(servicioDe.has(id) ? { servicio: servicioDe.get(id) } : {}),      // un servicio que cruza la medianoche ya no está en la agenda, pero su chat sigue abierto: la lista lo dibuja con esto
       partnerId: id.startsWith('dm_') ? dmPartnerOf(id, me) : null,
       last: m ? { content: m.content, created_at: m.created_at, memberId: m.member_id, memberName: m.member?.nombre || '' } : null,
     }
@@ -119,6 +136,10 @@ export async function GET(req: NextRequest) {
 const MAX_CONTENT = 2000
 
 export async function POST(req: NextRequest) {
+  try { return await escribir(req) } catch (e) { return noDisponible(e) }
+}
+
+async function escribir(req: NextRequest) {
   const auth = await requirePortalIdentity(req, { invitation: true })
   if (!auth.ok) return auth.response
   const me = auth.identity.memberId // el remitente: SOLO de la identidad
@@ -139,15 +160,12 @@ export async function POST(req: NextRequest) {
     const partner = dmPartnerOf(chat, me)
     if (!partner) return portalJson({ error: MSG.noAutorizado }, 403)
     // La otra persona debe existir y ser de la MISMA organización.
-    const { data: ms } = await admin.from('members').select('id, organization_id').in('id', [me, partner])
-    const mine = (ms || []).find((m: { id: string }) => m.id === me)
-    const theirs = (ms || []).find((m: { id: string }) => m.id === partner)
-    if (!theirs || !mine?.organization_id || theirs.organization_id !== mine.organization_id) return portalJson({ error: MSG.noAutorizado }, 403)
+    if (!(await mismaOrganizacion(admin, me, partner))) return portalJson({ error: MSG.noAutorizado }, 403)
     row = { service_id: null, recipient_member_id: partner }
   } else {
     if (!CHAT_ID_RE.test(chat)) return portalJson({ error: MSG.chatNoValido }, 400)
-    const scope = await loadChatScope(admin, me)
-    if (!scope.serviceIds.includes(chat)) return portalJson({ error: MSG.noAutorizado }, 403)
+    const no = await sinAcceso(admin, me, chat)
+    if (no) return no
     row = { service_id: chat, recipient_member_id: null }
   }
 

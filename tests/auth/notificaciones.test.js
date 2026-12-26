@@ -14,7 +14,7 @@ const req = (cuerpo, secreto = SECRETO) => ({ headers: { get: n => (n === 'x-int
 const limpiar = () => { mundo(); estado.escrituras.length = 0; push.aMiembros.length = 0; push.aMiembro.length = 0; estado.consultas = 0 }
 const mundoAvisos = () => {
   limpiar(); const { ME, O1, O2, TA } = ID, AJ = ID.AJ, S1 = db.services[1].id
-  db.banda_assignments = [{ id: 'b1', service_id: S1, member_id: O1 }]; db.invitations = [{ id: 'i1', service_id: S1, member_id: O2, status: 'confirmado' }, { id: 'i2', service_id: S1, member_id: ME, status: 'pendiente' }]
+  db.banda_assignments = [O1, O2, ME].map((m, i) => ({ id: 'b' + i, service_id: S1, member_id: m })); db.invitations = [[O1, 'pendiente'], [O2, 'confirmado'], [ME, 'pendiente']].map(([m, status], i) => ({ id: 'i' + i, service_id: S1, member_id: m, status, sent_at: 'x' }))
   db.team_admins = [{ id: 'a1', member_id: O1, team_id: null, organization_id: ID.ORG }, { id: 'a2', member_id: AJ.member, team_id: null, organization_id: ID.ORG2 }, { id: 'a3', member_id: O2, team_id: TA, organization_id: ID.ORG }]
   db.chat_presence = []; return { S1 }
 }

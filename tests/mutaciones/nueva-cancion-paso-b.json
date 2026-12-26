@@ -162,24 +162,6 @@
     "nota": "no aparece «Empieza por una parte»"
   },
   {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "setHist(h => registrar(h, r.doc)); setQuitados(null); setError(null); setModo('texto')",
-    "reemplazar": "setHist(h => h); setQuitados(null); setError(null); setModo('texto')",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-b.test.js"
-    ],
-    "nota": "la parte agregada no entra al historial (Deshacer no la quita)"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "if (!r) { setError(TEXTOS_NUEVA.limiteSecciones); return }",
-    "reemplazar": "if (!r) return",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-b.test.js"
-    ],
-    "nota": "al llegar al límite no se avisa"
-  },
-  {
     "archivo": "components/canciones/CancionesPanel.tsx",
     "buscar": "setEditorNueva(esBorrador(c) && !(c.letra || '').trim())",
     "reemplazar": "setEditorNueva(esBorrador(c))",
@@ -199,8 +181,8 @@
   },
   {
     "archivo": "components/canciones/NuevaCancionMovil.tsx",
-    "buscar": "? await supabase.from('songs').update(payloadDatos(d)).eq('id', cancion.id).select('*').single()",
-    "reemplazar": "? await supabase.from('songs').insert(payloadNueva(d)).select('*').single()",
+    "buscar": "cancion ? await guardarDatos() : await crearCancion",
+    "reemplazar": "false ? await guardarDatos() : await crearCancion",
     "pruebas": [
       "tests/portal/nueva-cancion-paso-b.test.js"
     ],
@@ -214,15 +196,6 @@
       "tests/portal/nueva-cancion-paso-b.test.js"
     ],
     "nota": "«Pre coro» sin guion en el selector"
-  },
-  {
-    "archivo": "components/canciones/nueva/SelectorParte.tsx",
-    "buscar": "{TIPOS_SECCION.map(tipo => {",
-    "reemplazar": "{TIPOS_SECCION.slice(0, 7).map(tipo => {",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-b.test.js"
-    ],
-    "nota": "el selector no ofrece los ocho tipos"
   },
   {
     "archivo": "components/canciones/nueva/SelectorParte.tsx",

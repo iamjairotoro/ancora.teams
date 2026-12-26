@@ -8,18 +8,22 @@ import { fechaConDia } from '@/lib/portal/fechas'
 import ListaChats, { AvatarPersona } from './ListaChats'
 import VistaChat from './VistaChat'
 import HojaDirecto from './HojaDirecto'
-import type { MensajeChat, PersonaChat, PreviewChat, ServicioChat } from './tipos'
+import type { AvisoChat, MensajeChat, PersonaChat, PreviewChat, ServicioChat } from './tipos'
 import ui from './chats.module.css'
 
 export type { MensajeChat, PersonaChat, PreviewChat, ServicioChat } from './tipos'
 
-export default function Chats({ abierto, onAbrir, onCerrar, orgNombre, servicios, previews, sinLeer, directos, roster, yoId, dmId, dmPartner, mensajes, texto, onTexto, onEnviar, enviando, finRef, selectorAbierto, onSelector, onElegirDirecto }: {
+export default function Chats({ abierto, onAbrir, onCerrar, orgNombre, servicios, agenda, sinAcceso, previews, sinLeer, directos, roster, yoId, dmId, dmPartner, mensajes, texto, onTexto, onEnviar, enviando, finRef, selectorAbierto, onSelector, onElegirDirecto }: {
   abierto: string | null
   onAbrir: (id: string) => void
   onCerrar: () => void
   orgNombre: string | null
-  /** Los servicios y ensayos donde participo (cada uno tiene su chat). */
+  /** Los servicios y ensayos a cuyo chat puedo entrar. */
   servicios: ServicioChat[]
+  /** Todos los de mi agenda: solo para poner la fecha en la cabecera de un chat abierto al que ya no puedo entrar. */
+  agenda: ServicioChat[]
+  /** Ya no puedo entrar al chat abierto: el mensaje que se ve en su lugar. */
+  sinAcceso: AvisoChat | null
   previews: Record<string, PreviewChat>
   sinLeer: ReadonlySet<string>
   /** Ids de las personas con quienes ya hay un directo. */
@@ -50,16 +54,16 @@ export default function Chats({ abierto, onAbrir, onCerrar, orgNombre, servicios
       const p = roster.find(r => r.id === socio)
       avatar = <AvatarPersona p={p} chico />; titulo = p ? `${p.nombre} ${p.apellido ?? ''}`.trim() : '…'; subtitulo = 'Mensaje directo'
     } else {
-      const s = servicios.find(x => x.id === abierto), ensayo = s?.tipo === 'ensayo'
+      const s = agenda.find(x => x.id === abierto), ensayo = s?.tipo === 'ensayo'
       avatar = <span className={`${ui.avatar} ${ui.chico}${ensayo ? ` ${ui.avEnsayo}` : ''}`} aria-hidden="true">{ensayo ? <Mic2 size={16} /> : <CalendarDays size={16} />}</span>
-      titulo = s ? fechaConDia(s.fecha) : 'Chat'; subtitulo = ensayo ? 'Chat del ensayo' : 'Chat del servicio'
+      titulo = s ? fechaConDia(s.fecha) : 'Chat'; subtitulo = !s ? '' : ensayo ? 'Chat del ensayo' : 'Chat del servicio'
     }
   }
 
   return (
     <>
       {abierto
-        ? <VistaChat avatar={avatar} titulo={titulo} subtitulo={subtitulo} mensajes={mensajes} yoId={yoId} texto={texto} onTexto={onTexto} onEnviar={onEnviar} enviando={enviando} onVolver={onCerrar} finRef={finRef} />
+        ? <VistaChat avatar={avatar} titulo={titulo} subtitulo={subtitulo} sinAcceso={sinAcceso} mensajes={mensajes} yoId={yoId} texto={texto} onTexto={onTexto} onEnviar={onEnviar} enviando={enviando} onVolver={onCerrar} finRef={finRef} />
         : <ListaChats orgNombre={orgNombre} servicios={servicios} previews={previews} sinLeer={sinLeer} directos={directos} roster={roster} yoId={yoId} dmId={dmId} onAbrir={onAbrir} onNuevoDirecto={() => onSelector(true)} nuevoRef={nuevoRef} />}
       <HojaDirecto abierta={selectorAbierto} personas={roster} onElegir={onElegirDirecto}
         onCerrar={() => { onSelector(false); setTimeout(() => nuevoRef.current?.focus(), 0) }} />

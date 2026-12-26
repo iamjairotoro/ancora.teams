@@ -1,111 +1,148 @@
-// Respaldo manual de las tablas de la app vía @supabase/supabase-js (no requiere
-// Docker ni la contraseña de Postgres). Uso: node scripts/backup.js
+// Respaldo manual de las tablas de la app vía @supabase/supabase-js (no requiere Docker ni la contraseña de Postgres). SOLO LEE la base. Uso: node scripts/backup.js
 //
-// LLAVE: usa SUPABASE_SERVICE_ROLE_KEY si está definida (en .env.local) y, si no, la
-// anon key. Con la anon key, toda tabla con el acceso público CERRADO (date_blocks
-// desde la migración 033, y las que cierre el punto 50) devuelve 0 filas SIN error: el
-// respaldo saldría incompleto sin avisar. Por eso el script dice qué llave usa («llave
-// de servicio: sí/no») y, sin ella, advierte. La llave NUNCA se imprime ni se guarda.
+// REGLAS (las prueba tests/auth/respaldo.test.js contra un servidor de mentira):
+//   · Sin SUPABASE_SERVICE_ROLE_KEY, o con la llave pública puesta en su lugar, se detiene ANTES de crear nada: con la pública, una tabla cerrada devuelve 0 filas sin error.
+//   · La carpeta nace como backup/<fecha>-INCOMPLETO y solo pierde esa marca si TODO salió bien. Si algo falla o se corta a la mitad, la marca queda y el código de salida es 1.
+//   · Compara su lista (TABLES) con las tablas que la base dice tener. Una que está en la base y no en la lista también se copia; una que falta en la base es un error.
+//   · Cada tabla se compara con el conteo de la base, sin filas repetidas, y el archivo se vuelve a leer del disco.
+// La llave NUNCA se imprime ni se guarda. El respaldo tiene datos personales: la carpeta está en .gitignore y solo la puede abrir el usuario de este computador.
 const fs = require('fs')
 const path = require('path')
 const { createClient } = require('@supabase/supabase-js')
 
-// Este script corre fuera de Next.js, que es quien normalmente carga
-// .env.local — así que lo leemos a mano aquí.
-const envPath = path.join(__dirname, '..', '.env.local')
-if (fs.existsSync(envPath)) {
-  for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
-    const match = line.match(/^([A-Z0-9_]+)=(.*)$/)
-    if (match && !process.env[match[1]]) process.env[match[1]] = match[2]
-  }
-}
-
-const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
-const hasServiceKey = !!SERVICE_KEY
-
-if (!process.env.NEXT_PUBLIC_SUPABASE_URL || (!hasServiceKey && !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)) {
-  console.error('Faltan NEXT_PUBLIC_SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY o NEXT_PUBLIC_SUPABASE_ANON_KEY (revisa tu .env.local).')
-  process.exit(1)
-}
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  hasServiceKey ? SERVICE_KEY : process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-  { auth: { persistSession: false, autoRefreshToken: false } }
-)
-
-// Las 38 tablas de `public` (punto 50: antes eran 14 y faltaban las de equipos, organizaciones, enlaces de acceso, herramientas, biblioteca...). Salen de
-// test-schema/schema-consolidated.sql + migrations/ + los `.from('…')` del código. Si se crea una tabla nueva, se agrega aquí Y se compara con la consulta del final de este archivo.
 const TABLES = [
   'admin_emails', 'availability', 'banda_assignments', 'chat_presence', 'checklist_template_items',
   'checklist_templates', 'date_blocks', 'invitations', 'member_access_links', 'member_portal_sessions', 'members',
   'messages', 'organization_members', 'organizations', 'push_subscriptions', 'service_applied_templates',
-  'service_blocks', 'service_checklist_items', 'service_checklists', 'service_notes', 'service_position_slots',
+  'service_blocks', 'service_checklist_groups', 'service_checklist_items', 'service_checklists', 'service_notes', 'service_position_slots',
   'service_schedule_items', 'service_song_arrangements', 'services', 'setlist_items', 'song_attachments',
   'song_favorites', 'song_section_variants', 'song_sections', 'songs', 'team_admins', 'team_member_positions',
   'team_members', 'team_positions', 'team_sections', 'team_tools', 'teams', 'tool_templates',
 ]
+const OPCIONALES = ['song_text_backups'] // se copian si existen; que falten no es un error
+const PAGE_SIZE = 1000
+const INTENTOS = 3 // si alguien guarda algo justo mientras se lee la tabla, el conteo no cuadra: se vuelve a leer entera
+const ESPERA_MS = 60000
 
-const PAGE_SIZE = 1000 // límite por defecto de PostgREST — paginamos para no truncar tablas grandes en silencio
-
-async function fetchAllRows(table) {
-  let from = 0
-  const all = []
-  while (true) {
-    const { data, error } = await supabase.from(table).select('*').range(from, from + PAGE_SIZE - 1)
-    if (error) return { error }
-    all.push(...(data || []))
-    if (!data || data.length < PAGE_SIZE) break
-    from += PAGE_SIZE
+// Este script corre fuera de Next.js, que es quien normalmente carga .env.local, así que se lee a mano.
+function cargarEntorno() {
+  const envPath = path.join(__dirname, '..', '.env.local')
+  if (!fs.existsSync(envPath)) return
+  for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
+    const match = line.match(/^([A-Z0-9_]+)=(.*)$/)
+    if (match && !process.env[match[1]]) process.env[match[1]] = match[2].trim().replace(/^(["'])(.*)\1$/, '$2')
   }
-  return { data: all }
+}
+
+/** Por qué esta llave NO sirve para respaldar, o null si sirve. Nunca devuelve la llave. */
+function problemaDeLlave(key) {
+  if (!key) return 'Falta SUPABASE_SERVICE_ROLE_KEY en .env.local.'
+  if (key.startsWith('sb_secret_')) return null
+  if (key.startsWith('sb_publishable_')) return 'SUPABASE_SERVICE_ROLE_KEY tiene la llave PÚBLICA, no la de servicio.'
+  let rol = null
+  try { rol = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString('utf8')).role } catch {}
+  if (rol === 'service_role') return null
+  return rol ? 'SUPABASE_SERVICE_ROLE_KEY tiene otra llave, no la de servicio.' : 'SUPABASE_SERVICE_ROLE_KEY no tiene la forma de una llave de servicio.'
+}
+
+const conLimite = (url, o = {}) => fetch(url, { ...o, signal: o.signal || AbortSignal.timeout(ESPERA_MS) })
+
+/** Las tablas que la base dice tener, con su clave primaria: Map(nombre → [columnas]). Sale de la descripción de la API, que Supabase solo entrega a la llave de servicio. */
+async function tablasReales(url, key) {
+  const headers = { apikey: key, Accept: 'application/openapi+json' }
+  if (!key.startsWith('sb_')) headers.Authorization = `Bearer ${key}`
+  const r = await conLimite(`${url.replace(/\/+$/, '')}/rest/v1/`, { headers })
+  if (!r.ok) throw new Error(`la base respondió ${r.status}`)
+  const definiciones = (await r.json()).definitions
+  if (!definiciones || !Object.keys(definiciones).length) throw new Error('la base no entregó ninguna tabla')
+  return new Map(Object.entries(definiciones).map(([tabla, d]) => [tabla,
+    Object.entries(d.properties || {}).filter(([, c]) => String(c.description || '').includes('<pk/>')).map(([n]) => n)]))
+}
+
+/** Una lectura completa de la tabla, en orden de su clave primaria (sin orden fijo, dos páginas pueden repetir una fila y saltarse otra). */
+async function leerTabla(supabase, tabla, clave) {
+  const filas = []
+  let total
+  do {
+    let q = supabase.from(tabla).select('*', { count: 'exact' })
+    for (const c of clave) q = q.order(c)
+    const { data, error, count } = await q.range(filas.length, filas.length + PAGE_SIZE - 1)
+    if (error) throw new Error(error.message || 'error de lectura sin detalle')
+    if (typeof count !== 'number') throw new Error('la base no devolvió el conteo')
+    total = count
+    if (!data.length) break
+    filas.push(...data)
+  } while (filas.length < total)
+  if (filas.length > PAGE_SIZE && !clave.length) throw new Error('tiene más de una página y no se conoce su clave primaria: no se puede asegurar que esté completa')
+  // Un segundo conteo al terminar: detecta lo que cambió mientras se leía.
+  const { count, error } = await supabase.from(tabla).select('*', { count: 'exact', head: true })
+  if (error || typeof count !== 'number') throw new Error('no se pudo comprobar el conteo')
+  const distintas = clave.length ? new Set(filas.map(f => JSON.stringify(clave.map(c => f[c])))).size : filas.length
+  return { filas, ok: filas.length === count && distintas === count, count, distintas }
 }
 
 async function main() {
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-  const runDir = path.join(__dirname, '..', 'backup', stamp)
-  fs.mkdirSync(runDir, { recursive: true })
-
-  console.log(`Respaldando ${TABLES.length} tablas en backup/${stamp}/`)
-  console.log(`llave de servicio: ${hasServiceKey ? 'sí' : 'NO'}`)
-  if (!hasServiceKey) {
-    console.log('⚠️  SIN llave de servicio (SUPABASE_SERVICE_ROLE_KEY): se usa la anon key. Las tablas con el acceso')
-    console.log('    público cerrado (date_blocks desde la migración 033, y las que cierre el punto 50) saldrán VACÍAS')
-    console.log('    SIN error. No confíes en este respaldo para esas tablas: definí la llave en .env.local.')
-  }
-  console.log('')
-
-  let totalRows = 0
-  let hadError = false
-  const resumen = {}
-
-  for (const table of TABLES) {
-    const { data, error } = await fetchAllRows(table)
-    if (error) {
-      hadError = true
-      console.log(`✗ ${table}: ERROR — ${error.message}`)
-      continue
-    }
-    // Comprobación contra el conteo exacto de la base: si la lectura se cortó o cambió a mitad de camino, el respaldo lo dice en vez de parecer completo.
-    const { count, error: cErr } = await supabase.from(table).select('*', { count: 'exact', head: true })
-    if (!cErr && count !== data.length) { hadError = true; console.log(`✗ ${table}: la base dice ${count} fila(s) y se leyeron ${data.length} — respaldo INCOMPLETO`) }
-    resumen[table] = data.length
-    fs.writeFileSync(path.join(runDir, `${table}.json`), JSON.stringify(data, null, 2))
-    totalRows += data.length
-    const vacia = data.length === 0 ? (hasServiceKey ? '  ⚠️  vacía' : '  ⚠️  vacía (¿acceso cerrado? sin llave de servicio no se distingue)') : ''
-    console.log(`✓ ${table}: ${data.length} fila(s)${vacia}`)
-  }
-
-  fs.writeFileSync(path.join(runDir, '_resumen.json'), JSON.stringify({ hecho: new Date().toISOString(), llaveDeServicio: hasServiceKey, filasPorTabla: resumen }, null, 2))
-  console.log(`\nTotal: ${totalRows} fila(s) respaldadas en backup/${stamp}/`)
-  if (hadError) {
-    console.log('\n⚠️  Al menos una tabla dio error — revisa arriba antes de confiar en este backup.')
+  cargarEntorno()
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const problema = !url ? 'Falta NEXT_PUBLIC_SUPABASE_URL en .env.local.' : problemaDeLlave(key)
+  if (problema) {
+    console.error(`✗ RESPALDO NO HECHO. ${problema}\n  No se creó ninguna carpeta.`)
     process.exitCode = 1
+    return
   }
+  const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: conLimite } })
+
+  process.umask(0o077) // carpeta y archivos: solo para el usuario de este computador
+  const nombre = new Date().toISOString().replace(/[:.]/g, '-')
+  const base = path.join(__dirname, '..', 'backup')
+  const enCurso = path.join(base, `${nombre}-INCOMPLETO`), final = path.join(base, nombre)
+  fs.mkdirSync(enCurso, { recursive: true })
+  console.log(`Respaldando en backup/${nombre}-INCOMPLETO/ (la marca se quita sola si todo sale bien)\n`)
+
+  const errores = []
+  const falla = texto => { errores.push(texto); console.log(`✗ ${texto}`) }
+
+  let reales = null
+  try { reales = await tablasReales(url, key) } catch (e) { falla(`No se pudo comprobar qué tablas tiene la base: ${e.message}. Se copia la lista conocida, pero el respaldo queda como incompleto.`) }
+
+  let tablas = [...TABLES]
+  if (reales) {
+    for (const t of TABLES) if (!reales.has(t)) falla(`${t}: está en la lista del respaldo y la base no la muestra`)
+    const nuevas = Array.from(reales.keys()).filter(t => !TABLES.includes(t) && !OPCIONALES.includes(t)).sort()
+    if (nuevas.length) console.log(`Aviso: tablas que no estaban en la lista (se copian igual; hay que agregarlas a scripts/backup.js): ${nuevas.join(', ')}`)
+    tablas = [...TABLES.filter(t => reales.has(t)), ...OPCIONALES.filter(t => reales.has(t)), ...nuevas]
+  }
+
+  const filasPorTabla = {}
+  for (const tabla of tablas) {
+    try {
+      const clave = (reales && reales.get(tabla)) || []
+      let r
+      for (let i = 0; i < INTENTOS; i++) { r = await leerTabla(supabase, tabla, clave); if (r.ok) break }
+      if (!r.ok) throw new Error(`la base dice ${r.count} fila(s) y se leyeron ${r.filas.length} (${r.distintas} distintas)`)
+      const archivo = path.join(enCurso, `${tabla}.json`)
+      fs.writeFileSync(archivo, JSON.stringify(r.filas, null, 2))
+      if (JSON.parse(fs.readFileSync(archivo, 'utf8')).length !== r.count) throw new Error('el archivo guardado no tiene todas las filas')
+      filasPorTabla[tabla] = r.count
+      console.log(`✓ ${tabla}: ${r.count} fila(s)`)
+    } catch (e) { falla(`${tabla}: ${e.message}`) }
+  }
+
+  const total = Object.values(filasPorTabla).reduce((a, b) => a + b, 0)
+  const completo = errores.length === 0
+  fs.writeFileSync(path.join(enCurso, '_resumen.json'), JSON.stringify({ hecho: new Date().toISOString(), completo, tablas: Object.keys(filasPorTabla).length, filas: total, filasPorTabla, errores }, null, 2))
+  if (!completo) {
+    console.log(`\n✗ RESPALDO INCOMPLETO: ${errores.length} error(es). No lo uses. Quedó en backup/${nombre}-INCOMPLETO/`)
+    process.exitCode = 1
+    return
+  }
+  fs.renameSync(enCurso, final)
+  console.log(`\n✓ RESPALDO COMPLETO: ${Object.keys(filasPorTabla).length} tablas y ${total} filas en backup/${nombre}/`)
 }
 
-main()
+main().catch(e => {
+  console.error(`\n✗ RESPALDO INCOMPLETO: ${e && e.message || 'error inesperado'}. Si quedó una carpeta terminada en -INCOMPLETO, no la uses.`)
+  process.exitCode = 1
+})
 
-// Para comprobar que la lista está completa, en el SQL editor de Supabase (debe dar 38, igual que TABLES.length):
-//   select count(*) from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE';
-// NO incluye: las cuentas de Google (esquema auth) ni los ARCHIVOS de Storage (song-audio, song-covers, adjuntos): eso lo cubre la copia de seguridad de Supabase.
+// NO incluye: las cuentas de Google (esquema auth), los ARCHIVOS de Storage (audios, PDF, fotos) ni las políticas y funciones de la base: eso lo cubre la copia de seguridad de Supabase.

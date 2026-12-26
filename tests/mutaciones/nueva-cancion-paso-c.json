@@ -19,24 +19,6 @@
   },
   {
     "archivo": "lib/editorAcordes.ts",
-    "buscar": "if (t !== null && t <= linea) a = i",
-    "reemplazar": "if (t !== null && t < linea) a = i",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-c.test.js"
-    ],
-    "nota": "una parte justo en la línea no cuenta"
-  },
-  {
-    "archivo": "lib/editorAcordes.ts",
-    "buscar": "if (t !== null && t <= linea) a = i",
-    "reemplazar": "if (t <= linea) a = i",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-c.test.js"
-    ],
-    "nota": "una parte ausente cuenta como si estuviera arriba"
-  },
-  {
-    "archivo": "lib/editorAcordes.ts",
     "buscar": "ini: primera ? primera.ini : 0 }",
     "reemplazar": "ini: 0 }",
     "pruebas": [
@@ -91,30 +73,12 @@
   },
   {
     "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "{nueva && estado === 'listo' && (\n        <div className={`${coloresUi.colores} ${ui.tiraEditor}`}>",
-    "reemplazar": "{estado === 'listo' && (\n        <div className={`${coloresUi.colores} ${ui.tiraEditor}`}>",
+    "buscar": "?.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' })",
+    "reemplazar": "",
     "pruebas": [
       "tests/portal/nueva-cancion-paso-c.test.js"
     ],
-    "nota": "la tira también aparece en el editor de siempre"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "if (!nueva || estado !== 'listo' || vacioNueva) return",
-    "reemplazar": "if (estado !== 'listo') return",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-c.test.js"
-    ],
-    "nota": "los oyentes de la tira corren también en el editor de siempre"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "a.setSelectionRange(p.ini, p.ini); a.scrollTop = desplazamientoHasta(a, p.ini)",
-    "reemplazar": "a.setSelectionRange(p.ini, p.ini)",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-c.test.js"
-    ],
-    "nota": "en modo Texto, tocar una parte no desplaza el cuadro"
+    "nota": "tocar una parte no la lleva arriba"
   },
   {
     "archivo": "components/canciones/EditorCancionMovil.tsx",
@@ -127,66 +91,12 @@
   },
   {
     "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "setActivaSec(parteDeCaret(a.value, a.selectionStart ?? 0))",
-    "reemplazar": "setActivaSec(0)",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-c.test.js"
-    ],
-    "nota": "la parte activa no sigue al cursor"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "setModo('texto'); setActivaSec(Math.max(0, partesDeDocumento(r.doc.texto).length - 1))",
-    "reemplazar": "setModo('texto')",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-c.test.js"
-    ],
-    "nota": "al agregar una parte no queda activa la nueva"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "arriba + 24)",
-    "reemplazar": "arriba + 4000)",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-c.test.js"
-    ],
-    "nota": "la parte activa al desplazarse se calcula con una línea fuera del cuerpo"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "), [nueva, doc.texto])",
-    "reemplazar": "), [nueva])",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-c.test.js"
-    ],
-    "nota": "la tira no se actualiza al escribir"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "onIr={irAPaso}",
-    "reemplazar": "onIr={() => {}}",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-c.test.js"
-    ],
-    "nota": "tocar un círculo no lleva a ninguna parte"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
     "buscar": "onClick: () => setAgregando(true) }} />",
     "reemplazar": "onClick: () => {} }} />",
     "pruebas": [
       "tests/portal/nueva-cancion-paso-c.test.js"
     ],
     "nota": "el «+» no abre «Agregar parte»"
-  },
-  {
-    "archivo": "components/canciones/nueva/posicionTexto.ts",
-    "buscar": "white-space:pre-wrap",
-    "reemplazar": "white-space:pre",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-c.test.js"
-    ],
-    "nota": "el desplazamiento se mide sin partir las líneas largas"
   },
   {
     "archivo": "lib/nuevaCancion.ts",
@@ -196,23 +106,5 @@
       "tests/portal/nueva-cancion-paso-c.test.js"
     ],
     "nota": "el «+» cambia de nombre accesible"
-  },
-  {
-    "archivo": "components/canciones/EditorCancionMovil.tsx",
-    "buscar": "    alDesplazar()      // al entrar al modo Acordes",
-    "reemplazar": "    // al entrar al modo Acordes",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-c.test.js"
-    ],
-    "nota": "al pasar al modo Acordes la parte activa no se recalcula"
-  },
-  {
-    "archivo": "components/canciones/nueva/posicionTexto.ts",
-    "buscar": "return Math.max(0, alto - linea - respiro)",
-    "reemplazar": "return Math.max(0, (parseFloat(cs.paddingTop) || 0) + alto - linea - respiro)",
-    "pruebas": [
-      "tests/portal/nueva-cancion-paso-c.test.js"
-    ],
-    "nota": "la primera parte queda desplazada unos píxeles del inicio"
   }
 ]

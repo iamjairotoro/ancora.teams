@@ -49,7 +49,7 @@ function TeamSwitches({teams,selected,onToggle,disabled,TXT,MUTED,BORDER,ACCENT}
       {teams.map(t=>{
         const on=selected.includes(t.id)
         return(
-          <button key={t.id} type="button" role="switch" aria-checked={on} disabled={disabled} onClick={()=>onToggle(t.id)}
+          <button key={t.id} type="button" data-guarda role="switch" aria-checked={on} disabled={disabled} onClick={()=>onToggle(t.id)}
             style={{display:'flex',alignItems:'center',gap:'0.5625rem',width:'100%',minHeight:'max(44px, 2.75rem)',padding:'0.5rem 2px',background:'none',border:'none',cursor:disabled?'default':'pointer',fontFamily:'inherit',textAlign:'left',opacity:disabled?0.6:1}}>
             <span {...(t.color?{'data-team':t.color}:{})} style={{width:'0.5625rem',height:'0.5625rem',borderRadius:'50%',background:'var(--anc-team-a, currentColor)',flexShrink:0}}/>
             <span style={{flex:1,fontSize:'0.8125rem',color:TXT}}>{t.name}</span>
@@ -380,8 +380,8 @@ export default function Disponibilidad({ token, servicios, filas, equipos, estad
       </section>
 
       {telefono
-        ? <button ref={rangoBtnRef} type="button" className="anc-bt anc-bt--s" onClick={()=>{setSelTeams(allTeamIds);setModoEq('todos');setRangeForm({reason:'',start:'',end:''});setFallidos([]);setShowRange(true)}}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">Bloquear un rango</span></button>
-        : <button ref={rangoBtnRef} type="button" className={ui.rango} onClick={()=>{setSelTeams(allTeamIds);setModoEq('todos');setRangeForm({reason:'',start:'',end:''});setFallidos([]);setShowRange(true)}}>
+        ? <button ref={rangoBtnRef} type="button" className="anc-bt anc-bt--s" onClick={()=>{setSelTeams(allTeamIds);setModoEq('todos');setRangeForm({reason:'',start:'',end:''});setFallidos([]);setShowRange(true)}} data-guarda={true}><Plus className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">Bloquear un rango</span></button>
+        : <button ref={rangoBtnRef} type="button" className={ui.rango} onClick={()=>{setSelTeams(allTeamIds);setModoEq('todos');setRangeForm({reason:'',start:'',end:''});setFallidos([]);setShowRange(true)}} data-guarda={true}>
         + Bloquear un rango de fechas (ej. vacaciones)
       </button>}
 

@@ -1,0 +1,236 @@
+[
+ {
+  "archivo": "app/api/admin/canciones/adjuntos/route.ts",
+  "buscar": "if (!a.ok) return a.response",
+  "reemplazar": "if (!a.ok && a.response.status === 401) return a.response",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "cualquiera con sesión toca los adjuntos"
+ },
+ {
+  "archivo": "app/api/admin/canciones/adjuntos/route.ts",
+  "buscar": "Object.prototype.hasOwnProperty.call(CAMPOS, accion)",
+  "reemplazar": "CAMPOS[accion]",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "una acción rara llega al servidor"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "c === `${base}${CARPETA}/`",
+  "reemplazar": "c.endsWith(`${CARPETA}/`)",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "se confirma una ruta de otra canción"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "MARCA.test(n) &&",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "una ruta con nombre raro se acepta"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "eq(campo, valor).eq('song_id', l.songId)",
+  "reemplazar": "eq(campo, valor)",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "abre o quita el adjunto de otra canción"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "!v.ok || v.contentType !== c.tipo",
+  "reemplazar": "!v.ok",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "se acepta un archivo guardado con otro tipo"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "{ await espacio.remove([ruta]); return no(400, v.ok",
+  "reemplazar": "{ return no(400, v.ok",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "lo rechazado se queda guardado"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "if (ya) return !c || await aSuLugar() ? si()",
+  "reemplazar": "if (ya) return true ? si()",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "la fila queda y el archivo no llega a su lugar"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "  await admin.from('song_attachments').delete().eq('id', id).eq('song_id', l.songId)          //",
+  "reemplazar": "  //",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "queda la fila sin su archivo"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "id, song_id: l.songId, kind: v.kind",
+  "reemplazar": "song_id: l.songId, kind: v.kind",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "la fila no tiene un id fijo"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "tamano > (audio ? MAX_AUDIO_BYTES : MAX_ADJUNTO_BYTES)",
+  "reemplazar": "tamano > MAX_ADJUNTO_BYTES",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "el audio sube hasta 25 MB"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "if (!m.error) await espacio.move(aparte, fila.url); return",
+  "reemplazar": "return",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "quitar falla y el archivo no vuelve"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "|| otras?.data?.length",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "se borra un archivo que otra fila usa"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "  await espacio.remove([aparte])\n",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "quitar deja el archivo guardado"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "ahora - t > MS_REPASO",
+  "reemplazar": "true",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "el repaso borra una subida en curso"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "if (filas.error) return\n",
+  "reemplazar": "\n",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "sin poder leer las filas, borra"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "if (con.indexOf(base + n) >= 0) await espacio.move(r, base + n); else await",
+  "reemplazar": "await",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "el repaso borra un archivo con fila"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "noExiste(f.error) && !(await espacio.move",
+  "reemplazar": "false && !(await espacio.move",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "abrir no recupera el archivo apartado"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "url: f.kind === 'link' ? f.url : ''",
+  "reemplazar": "url: f.url",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "la ruta del archivo sale del servidor"
+ },
+ {
+  "archivo": "lib/admin/adjuntosCancion.ts",
+  "buscar": "u.protocol !== 'https:' && u.protocol !== 'http:'",
+  "reemplazar": "false",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "se guarda un enlace que ejecuta código"
+ },
+ {
+  "archivo": "components/canciones/CancionesPanel.tsx",
+  "buscar": "cliente: porServidor ? undefined : supabase as any",
+  "reemplazar": "cliente: supabase as any",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "el teléfono sube con la sesión"
+ },
+ {
+  "archivo": "components/canciones/CancionesPanel.tsx",
+  "buscar": "!it || quitandoId || !(await confirmar(",
+  "reemplazar": "!it || quitandoId || (await confirmar(",
+  "pruebas": [
+   "tests/auth/adjuntos-lider.test.js"
+  ],
+  "nota": "quitar sin confirmar"
+ },
+ {
+  "archivo": "lib/adjuntosCliente.ts",
+  "buscar": "  subidos.set(archivo, ruta)\n",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/adjuntos-cliente.test.js"
+  ],
+  "nota": "reintentar sube el archivo otra vez"
+ },
+ {
+  "archivo": "lib/adjuntosCliente.ts",
+  "buscar": "if (r.estado === 410) { subidos.delete(archivo); return null }",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/adjuntos-cliente.test.js"
+  ],
+  "nota": "un archivo perdido no se vuelve a subir"
+ },
+ {
+  "archivo": "lib/adjuntosCliente.ts",
+  "buscar": "if (!sube.ok) { descartar();",
+  "reemplazar": "if (!sube.ok) {",
+  "pruebas": [
+   "tests/portal/adjuntos-cliente.test.js"
+  ],
+  "nota": "cancelar deja el archivo a medias"
+ },
+ {
+  "archivo": "lib/adjuntosCliente.ts",
+  "buscar": "reintentable: r.estado !== 400",
+  "reemplazar": "reintentable: true",
+  "pruebas": [
+   "tests/portal/adjuntos-cliente.test.js"
+  ],
+  "nota": "se ofrece reintentar lo que no vale"
+ }
+]

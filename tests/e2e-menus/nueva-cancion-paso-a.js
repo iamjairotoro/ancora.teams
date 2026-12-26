@@ -44,14 +44,14 @@ async function intento(ancho, tema) {
   const escribir = async (sel, texto) => { await ev(`(${sel}).focus()`); await send('Input.insertText', { text: texto }); await sleep(120) }
   const elegir = async (sel, valor) => { await ev(`(()=>{const s=${sel};const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set;set.call(s,${JSON.stringify(valor)});s.dispatchEvent(new Event('change',{bubbles:true}))})()`); await sleep(120) }
   const escrituras = () => ev(`JSON.stringify(window.__escrituras)`).then(JSON.parse)
-  const abrirNueva = async () => { await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`); await esperar(V, 'la ventana «Nueva canción»'); await sleep(200) }
+  const abrirNueva = async () => { await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`); await require(R + 'inicio-cancion.js').escribir(ev); await esperar(V, 'la ventana «Nueva canción»'); await sleep(200) }
   try {
     paso = 'preparar el navegador'
     await send('Page.addScriptToEvaluateOnNewDocument', { source: M.MOCK }); await send('Page.addScriptToEvaluateOnNewDocument', { source: PARCHE }); await send('Network.enable'); await send('Network.setCookie', { name: 'sb-placeholder-auth-token', value: M.SESION(), url: B })
     await send('Emulation.setDeviceMetricsOverride', { width: ancho, height: ancho === 1280 ? 900 : 844, deviceScaleFactor: 2, mobile: ancho !== 1280 }); await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: tema }, { name: 'prefers-reduced-motion', value: 'reduce' }] })
     paso = 'abrir /portal/t65'; await send('Page.navigate', { url: B + '/portal/t65' }); await sleep(600)
     paso = 'abrir /admin?tab=canciones'; await ev(`localStorage.clear();sessionStorage.clear();localStorage.setItem('__rol','admin')`); await send('Page.navigate', { url: B + '/admin?tab=canciones' })
-    await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`, 'la lista de canciones'); await esperar(`document.fonts.status==='loaded'`, 'fuentes'); await sleep(300)
+    await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`, 'la lista de canciones'); await esperar(`document.fonts.status==='loaded'`, 'fuentes'); await sleep(300)
 
     // ── la lista marca el borrador ──
     ok(await ev(`[...document.querySelectorAll('.anc-songRow')].some(r=>r.textContent.includes('ZZ Borrador de prueba')&&r.textContent.includes('Borrador'))`), `${et}: la lista marca «Borrador» en la canción en borrador`)
@@ -59,7 +59,7 @@ async function intento(ancho, tema) {
     await foto('lista-borrador')
 
     if (ancho === 1280) {
-      await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`); await sleep(400)
+      await tocar('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`); await require(R + 'inicio-cancion.js').escribir(ev); await sleep(400)
       ok(await ev(`!${V} && document.body.innerText.includes('Nueva canción') && !!document.querySelector('input.anc-input')`), `${et}: en escritorio «+ Agregar canción» abre el formulario de siempre, no la ventana nueva`)
       await foto('escritorio-formulario-viejo'); ok((await escrituras()).length === 0, `${et}: cero escrituras`); return
     }

@@ -1,6 +1,7 @@
 // Los datos de /home (Inicio del líder y del administrador) en UNA llamada al servidor: lo que antes pedía el navegador con ~20 consultas a Supabase en cuatro oleadas seguidas.
-// Se leen con la sesión de la persona (el cliente que recibe `leerInicio`), NUNCA con la llave de servicio: la base aplica las mismas políticas de siempre, así que cada rol recibe exactamente lo mismo que antes
-// (el líder, p. ej., sigue recibiendo vacío en service_position_slots y organization_members, y solo su equipo en team_members).
+// Casi todo se lee con la sesión de la persona (`db`): la base aplica sus políticas (el líder, p. ej., recibe vacío en service_position_slots y organization_members, y solo su equipo en team_members).
+// Las PERSONAS y las CONVOCATORIAS se leen con la llave de servicio (`servicio`), limitadas a la organización: un líder ya no las puede leer enteras con su sesión (migraciones 065 y 066). Por eso la ruta comprueba
+// el rol ANTES de llamar aquí y recorta lo que recibe un líder (lib/lider/recorteInicio.ts): lo que devuelve esta función NO puede salir tal cual hacia quien no es administrador.
 // Solo se piden las columnas que la pantalla usa: ya no viajan `token` de invitations ni los datos de personas que /home no muestra (dirección, género, estado civil, instrumentos, preferencias), ni la letra de las canciones.
 // `team_tools` ya no se lee: el Home la guardaba en un estado que nunca leía.
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -35,7 +36,7 @@ export type ParamsInicio = {
 }
 
 type Fila = Record<string, any>
-/** Los totales por persona del servicio (lib/resumenConvocatorias.ts). Solo viajan para un líder, que no recibe las filas de los demás equipos (lib/lider/recorteInicio.ts); el administrador los calcula en pantalla. */
+/** Los totales por persona del servicio (lib/resumenConvocatorias.ts). Para un líder, `pendientes` y `pendientesIds` cuentan solo los equipos que lidera. Solo viajan para un líder, que no recibe las filas de los demás equipos (lib/lider/recorteInicio.ts); el administrador los calcula en pantalla. */
 export type PersonasDelServicio = { convocadas: number; confirmadas: number; pendientes: number; pendientesIds: string[] }
 export type DatosInicio = {
   members: Fila[]; teams: Fila[]; teamPositions: Fila[]; teamMembers: Fila[]; teamMemberPositions: Fila[]; services: Fila[]
@@ -46,6 +47,8 @@ export type DatosInicio = {
   segundo: { servicioId: string; invitaciones: Fila[]; slots: Fila[]; banda: Fila[]; personas?: PersonasDelServicio } | null
   /** ids de las canciones del próximo servicio que tienen letra/acordes cargados. */
   conAcordes: string[]
+  /** Solo para un líder: ¿lidera un equipo activo con biblioteca y puede editar las canciones? (La ruta lo calcula; quien decide de verdad es cada ruta de canciones.) */
+  editaCanciones?: boolean
   ventana: { banda: Fila[]; invitaciones: Fila[]; /** Solo para un líder: quiénes de sus equipos fueron convocados en la ventana (por cualquier equipo). */ convocados?: string[] }
 }
 
@@ -62,14 +65,14 @@ export function proximoServicio<T extends { fecha: string; hora_fin?: string | n
 const vacio = Promise.resolve({ data: [] as Fila[], error: null })
 
 /** Devuelve null si falla alguna consulta ESENCIAL (personas, equipos, posiciones, integrantes, servicios): la pantalla muestra «Reintentar», como antes. Las demás siguen tolerantes (vacías si fallan), como antes. */
-export async function leerInicio(db: SupabaseClient, p: ParamsInicio): Promise<DatosInicio | null> {
+export async function leerInicio(db: SupabaseClient, servicio: SupabaseClient, p: ParamsInicio): Promise<DatosInicio | null> {
   const [mRes, tRes, tpRes, tmRes, tmpRes, sRes, dbRes, rolesRes] = await Promise.all([
-    db.from('members').select(COLUMNAS_INICIO.members).order('nombre'),
+    servicio.from('members').select(COLUMNAS_INICIO.members).eq('organization_id', DEFAULT_ORGANIZATION_ID).order('nombre'),
     db.from('teams').select(COLUMNAS_INICIO.teams).eq('organization_id', DEFAULT_ORGANIZATION_ID).is('archived_at', null).order('sort_order'),
     db.from('team_positions').select(COLUMNAS_INICIO.teamPositions).eq('organization_id', DEFAULT_ORGANIZATION_ID).is('archived_at', null).order('sort_order'),
     db.from('team_members').select(COLUMNAS_INICIO.teamMembers).eq('organization_id', DEFAULT_ORGANIZATION_ID),
     db.from('team_member_positions').select(COLUMNAS_INICIO.teamMemberPositions),
-    db.from('services').select(COLUMNAS_INICIO.services).order('fecha', { ascending: true }),
+    db.from('services').select(COLUMNAS_INICIO.services).eq('organization_id', DEFAULT_ORGANIZATION_ID).order('fecha', { ascending: true }),
     // Los bloqueos salen de la función de la base (migración 031): entrega SOLO lo que la persona puede ver (el administrador, todos los equipos; un líder, los de su equipo).
     db.rpc('team_blocks_in_range_v2', { p_from: p.bloqueosDesde, p_to: p.bloqueosHasta }),
     db.from('organization_members').select(COLUMNAS_INICIO.roles).eq('organization_id', DEFAULT_ORGANIZATION_ID).in('role', ['owner', 'admin']),
@@ -87,13 +90,13 @@ export async function leerInicio(db: SupabaseClient, p: ParamsInicio): Promise<D
   const [bP, slP, iP, blP, iS, slS, bS, bV, iV] = await Promise.all([
     proximo ? db.from('banda_assignments').select(COLUMNAS_INICIO.banda).eq('service_id', proximo.id) : vacio,
     proximo ? db.from('service_position_slots').select(COLUMNAS_INICIO.slots).eq('service_id', proximo.id) : vacio,
-    proximo ? db.from('invitations').select(COLUMNAS_INICIO.invitaciones).eq('service_id', proximo.id) : vacio,
+    proximo ? servicio.from('invitations').select(COLUMNAS_INICIO.invitaciones).eq('service_id', proximo.id) : vacio,
     proximo ? db.from('service_blocks').select(COLUMNAS_INICIO.bloques).eq('service_id', proximo.id).order('orden') : vacio,
-    segundo ? db.from('invitations').select(COLUMNAS_INICIO.invitaciones).eq('service_id', segundo.id) : vacio,
+    segundo ? servicio.from('invitations').select(COLUMNAS_INICIO.invitaciones).eq('service_id', segundo.id) : vacio,
     segundo ? db.from('service_position_slots').select(COLUMNAS_INICIO.slots).eq('service_id', segundo.id) : vacio,
     segundo ? db.from('banda_assignments').select(COLUMNAS_INICIO.bandaResumen).eq('service_id', segundo.id) : vacio,
     idsVentana.length ? db.from('banda_assignments').select(COLUMNAS_INICIO.ventanaBanda).in('service_id', idsVentana) : vacio,
-    idsVentana.length ? db.from('invitations').select(COLUMNAS_INICIO.ventanaInvitaciones).in('service_id', idsVentana) : vacio,
+    idsVentana.length ? servicio.from('invitations').select(COLUMNAS_INICIO.ventanaInvitaciones).in('service_id', idsVentana) : vacio,
   ])
   const bloques = (blP.data || []) as Fila[]
   const idsCanciones = Array.from(new Set(bloques.filter(b => b.tipo === 'cancion' && b.song_id).map(b => b.song_id as string)))

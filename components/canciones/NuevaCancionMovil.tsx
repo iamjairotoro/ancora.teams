@@ -1,23 +1,27 @@
 'use client'
-// «Nueva canción» en teléfono (paso A): la ventana «Datos» (título, artista, tono, BPM, compás, duración) y la pantalla «Más datos». Al pulsar «Crear…» se inserta la canción como BORRADOR (publicada = false) y se avisa al panel:
+// «Nueva canción» en teléfono (paso A): la ventana «Datos» (título, artista, tono, BPM, compás, duración) y la pantalla «Más datos». Al pulsar «Crear…» el servidor crea la canción como BORRADOR (publicada = false; lib/bibliotecaCliente.ts) y se avisa al panel:
 // «Crear y escribir la letra» sigue al editor de la canción; «Solo crear» vuelve a la lista. Sin adjuntos aquí: se suben después, desde la ficha. La lógica (validar, armar lo que se inserta) vive en lib/nuevaCancion.ts.
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { supabase } from '@/lib/supabase'
+import { crearCancion, subirCaratula as subirImagen } from '@/lib/bibliotecaCliente'
+import { antesDe, cambiosDe } from '@/lib/datosCancionCliente'
+import { TEXTOS_DATOS } from '@/lib/textos/datosCancion'
 import type { Song } from '@/lib/types'
-import { TONOS } from '@/lib/tonos'
-import { datosDesdeCancion, datosVacios, payloadDatos, payloadNueva, validarNueva, TEXTOS_NUEVA as T, type AccionCrear, type DatosNueva, type ErroresNueva } from '@/lib/nuevaCancion'
+import OpcionesTono from '@/components/OpcionesTono'
+import { cambiaDeModo } from '@/lib/tonos'
+import { datosDesdeCancion, datosVacios, payloadDatos, validarNueva, TEXTOS_NUEVA as T, type AccionCrear, type DatosNueva, type ErroresNueva } from '@/lib/nuevaCancion'
 import ui from './nueva-cancion-movil.module.css'
 
 const COMPASES = ['4/4', '3/4', '6/8', '12/8', '2/4', '5/4', '7/8']
 
-// `cancion` (opcional): los datos de una canción que YA existe (se llega desde «‹ Datos» del editor). Con ella los botones guardan (update de los campos de datos, nunca la letra ni `publicada`) en vez de crear.
+// `cancion` (opcional): los datos de una canción que YA existe (se llega desde «‹ Datos» del editor). Con ella los botones guardan (solo los datos que cambiaron, por la ruta de la hoja «Datos»; nunca la letra ni `publicada`) en vez de crear.
 export default function NuevaCancionMovil({ onCerrar, onCreada, cancion }: { onCerrar: () => void; onCreada: (cancion: Song, accion: AccionCrear) => void; cancion?: Song }) {
   const [d, setD] = useState<DatosNueva>(() => (cancion ? datosDesdeCancion(cancion) : datosVacios()))
   const [pantalla, setPantalla] = useState<'datos' | 'mas'>('datos')
   const [errores, setErrores] = useState<ErroresNueva>({})
   const [error, setError] = useState<string | null>(null)
   const [creando, setCreando] = useState<AccionCrear | null>(null)
+  const base = useRef(cancion)      // contra qué se guarda: lo que se veía al abrir, o lo de ahora tras un conflicto
   const [subiendo, setSubiendo] = useState(false), [errCaratula, setErrCaratula] = useState<string | null>(null)
   const tituloRef = useRef<HTMLInputElement>(null), tonoRef = useRef<HTMLSelectElement>(null), bpmRef = useRef<HTMLInputElement>(null), durRef = useRef<HTMLInputElement>(null)
   const set = (k: keyof DatosNueva) => (v: string) => { setD(x => ({ ...x, [k]: v })); setErrores(e => ({ ...e, [k]: undefined })); setError(null) }
@@ -33,21 +37,28 @@ export default function NuevaCancionMovil({ onCerrar, onCreada, cancion }: { onC
       return
     }
     setCreando(accion); setError(null)
-    const { data, error: err } = cancion
-      ? await supabase.from('songs').update(payloadDatos(d)).eq('id', cancion.id).select('*').single()
-      : await supabase.from('songs').insert(payloadNueva(d)).select('*').single()
-    if (err || !data) { setError(/tono_original_formato/.test(err?.message || '') ? T.tonoNoValido : cancion ? T.errorActualizar : T.errorCrear); setCreando(null); return }
-    onCreada(data as Song, accion)
+    const r = cancion ? await guardarDatos() : await crearCancion(payloadDatos(d))
+    if (!r.ok) { setError(r.error); setCreando(null); return }
+    onCreada(r.cancion, accion)
+  }
+  /** Los datos de una canción que ya existe: solo lo que cambió. Si otra persona los cambió mientras tanto no se pisa nada: se avisa, y volver a guardar deja lo de esta ventana sobre lo que hay ahora. Los acordes van por grados: al cambiar el tono, lo siguen (entre mayor y menor siguen sonando igual). */
+  const guardarDatos = async (): Promise<{ ok: true; cancion: Song } | { ok: false; error: string }> => {
+    const antes = base.current!, cambios = cambiosDe(payloadDatos(datosDesdeCancion(antes)), payloadDatos(d))
+    if (!Object.keys(cambios).length) return { ok: true, cancion: antes }
+    try {
+      const r = await fetch('/api/admin/canciones/datos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ songId: antes.id, antes: antesDe(antes), cambios, ...('tono_original' in cambios ? { acordes: cambiaDeModo(antes.tono_original, d.tono) ? 'corregir' : 'transportar' } : {}) }) }), j = await r.json().catch(() => null)
+      if (r.ok && j?.ok) return { ok: true, cancion: { ...antes, ...cambios } as Song }
+      if (r.status === 409 && j?.campo === 'datos' && j.actual) { base.current = { ...antes, ...j.actual }; return { ok: false, error: TEXTOS_DATOS.conflictoRepetir } }
+      return { ok: false, error: r.status < 500 && typeof j?.error === 'string' ? j.error : T.errorActualizar }
+    } catch { return { ok: false, error: T.errorActualizar } }
   }
 
   async function subirCaratula(ev: React.ChangeEvent<HTMLInputElement>) {
     const f = ev.target.files?.[0]; if (!f) return
-    if (f.size > 3 * 1024 * 1024) { setErrCaratula('La imagen debe ser menor a 3 MB.'); return }
     setSubiendo(true); setErrCaratula(null)
-    const path = `nueva-${Date.now()}.${f.name.split('.').pop()}`
-    const { error: up } = await supabase.storage.from('song-covers').upload(path, f, { upsert: true, contentType: f.type })
-    if (up) { setErrCaratula(T.errorCaratula); setSubiendo(false); return }
-    set('caratula_url')(supabase.storage.from('song-covers').getPublicUrl(path).data.publicUrl)
+    const r = await subirImagen(f)
+    if (!r.ok) { setErrCaratula(r.error); setSubiendo(false); return }
+    set('caratula_url')(r.url)
     setSubiendo(false)
   }
 
@@ -76,7 +87,7 @@ export default function NuevaCancionMovil({ onCerrar, onCreada, cancion }: { onC
                 <label className={ui.campo}>{T.campoTono}
                   <select ref={tonoRef} className={ui.input} value={d.tono} onChange={e => set('tono')(e.target.value)} aria-invalid={!!errores.tono}>
                     <option value="">{T.sinElegir}</option>
-                    {TONOS.map(n => <option key={n} value={n}>{n}</option>)}
+                    <OpcionesTono tonos={[d.tono, cancion?.tono_original]} />
                   </select>
                 </label>
                 {campo('bpm', T.campoBpm, { tipo: 'text', modo: 'decimal', ref: bpmRef })}

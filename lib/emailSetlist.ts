@@ -3,6 +3,7 @@
 // lib/auth/libraryAccess.ts). Quien no tiene acceso —o si la lectura falla— recibe la tabla SIN la columna «Tono».
 // Los nombres y artistas de las canciones y el lead siguen yendo a todos los asignados. Función pura: sin acceso a datos.
 
+import { tonoVisto } from '@/lib/tonos'
 type Item = { orden?: number | string; tono?: string | null; song?: { nombre?: string | null } | null; lead?: { nombre?: string | null } | null }
 
 /** Tabla del correo de invitación y de reasignación (mismo diseño en ambos). */
@@ -18,7 +19,7 @@ export function inviteSetlistTable(setlist: Item[], showTono: boolean): string {
             <tr style="border-bottom:1px solid #E4E3DF">
               <td style="padding:8px;color:#888">${item.orden}</td>
               <td style="padding:8px;font-weight:500">${item.song?.nombre || '—'}</td>${showTono ? `
-              <td style="padding:8px;color:#888">${item.tono || '—'}</td>` : ''}
+              <td style="padding:8px;color:#888">${tonoVisto(item.tono) || '—'}</td>` : ''}
               <td style="padding:8px">${item.lead?.nombre || '—'}</td>
             </tr>`).join('')}
         </table>`
@@ -36,7 +37,7 @@ export function reminderSetlist(setlist: Item[], showTono: boolean): { head: str
     `<tr style="border-bottom:1px solid #eee">
         <td style="padding:6px 8px;color:#888;font-size:13px">${s.orden}</td>
         <td style="padding:6px 8px;font-size:13px;font-weight:500">${s.song?.nombre || '—'}</td>${showTono ? `
-        <td style="padding:6px 8px;font-size:13px;color:#888">${s.tono || '—'}</td>` : ''}
+        <td style="padding:6px 8px;font-size:13px;color:#888">${tonoVisto(s.tono) || '—'}</td>` : ''}
         <td style="padding:6px 8px;font-size:13px">${s.lead?.nombre || '—'}</td>
       </tr>`).join('')
   return { head, rows }

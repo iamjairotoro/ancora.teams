@@ -21,7 +21,7 @@ function textoDeSecciones(e: Estado): string {
     if (!v || !Array.isArray(v.lines)) continue
     for (const l of v.lines as { kind?: string; segments?: { text?: unknown }[] }[]) if (l && l.kind === 'lyric' && Array.isArray(l.segments)) out.push(l.segments.map(g => (typeof g.text === 'string' ? g.text : '')).join(''))
   }
-  return out.join('\n')
+  return sinMarcador(out.join('\n'))
 }
 
 /** ¿La letra de la ficha y la de los acordes guardados dicen cosas distintas? Se comparan las PALABRAS en orden: no cuentan espacios, mayúsculas, tildes, signos, saltos de línea, encabezados de sección ni «(instrumental)».

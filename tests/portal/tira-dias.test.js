@@ -134,6 +134,6 @@ correr(async () => {
   await prueba('el calendario mensual de Servicios queda como estaba (sus CSS dejaron de vigilarse aquí en el paso 1 del estilo de botones: ahí se cambian los pesos de teléfono por tokens, sin tocar su lógica ni su estructura; el de Disponibilidad también: en M2 solo cambió la animación de sus hojas, ver hojas-movimiento.test.js); el escritorio del Inicio y del Home no cambia', async () => {
     const cambiados = require('child_process').spawnSync('git', ['diff', '--name-only', 'pre-tira-dias-dev-2026-11-19', '--', 'components/home/Home.tsx', 'components/home/CalendarioHome.tsx', 'lib/home/calendario.ts'], { cwd: RAIZ, encoding: 'utf8' })
     if (cambiados.status === 0) assert.equal(cambiados.stdout.trim(), '', 'no se tocó:\n' + cambiados.stdout)
-    const ini = leer('app/portal/_components/inicio/Inicio.tsx'); assert.ok(/if \(telefono\) return <InicioTelefono /.test(ini) && /<Destacado /.test(ini) && /semanaActual\(hoy\)/.test(ini)); assert.ok(/telefono \? homeMovil : <Home \{\.\.\.homeProps\} \/>/.test(page)) })
+    const ini = leer('app/portal/_components/inicio/Inicio.tsx'); assert.ok(/if \(telefono\) return <InicioTelefono /.test(ini) && /<Destacado /.test(ini) && /semanaActual\(hoy\)/.test(ini)); assert.ok(/telefono \? <SoloLectura activo=\{deGuardado \|\| resumenAdmin\.deGuardado\}>\{homeMovil\}<\/SoloLectura> : <Home \{\.\.\.homeProps\} \/>/.test(page)) })
   terminar()
 })

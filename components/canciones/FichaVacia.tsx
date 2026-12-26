@@ -4,14 +4,14 @@
 import { FileText } from 'lucide-react'
 import { TEXTOS_CANCIONES_ADMIN as T } from '@/lib/textos/cancionesAdmin'
 
-export default function FichaVacia({ puedeEditar, onAgregarLetra, onSubirArchivos }: { puedeEditar: boolean; onAgregarLetra: () => void; onSubirArchivos: () => void }) {
+export default function FichaVacia({ puedeEditar, onAgregarLetra, onSubirArchivos }: { puedeEditar: boolean; onAgregarLetra: () => void; onSubirArchivos?: () => void }) {
   return (
     <div className="anc-fichaVacia" data-ficha="vacia">
       <span className="anc-fichaVacia__icono" aria-hidden="true"><FileText size={26} /></span>
       <p className="anc-fichaVacia__titulo">{T.fichaVaciaTitulo}</p>
       <p className="anc-fichaVacia__ayuda">{T.fichaVaciaAyuda}</p>
       {puedeEditar && <button type="button" className="anc-fichaVacia__letra" onClick={onAgregarLetra}>{T.fichaAgregarLetra}</button>}
-      {puedeEditar && <button type="button" className="anc-fichaVacia__archivos" onClick={onSubirArchivos}>{T.fichaSubirArchivos}</button>}
+      {puedeEditar && onSubirArchivos && <button type="button" className="anc-fichaVacia__archivos" onClick={onSubirArchivos}>{T.fichaSubirArchivos}</button>}
     </div>
   )
 }

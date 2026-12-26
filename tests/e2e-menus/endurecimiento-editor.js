@@ -59,7 +59,7 @@ async function intento(ancho, tema) {
     ok(fichaTxt.includes('arreglo de 8 entradas') && fichaTxt.includes('formato antiguo') && fichaTxt.includes('verás un resumen'), `${et}: la ficha avisa «${fichaTxt.slice(0, 70)}…»`)
     ok(await ev(`document.querySelector('.anc-aviso-arreglo').getBoundingClientRect().right<=innerWidth`), `${et}: el aviso cabe en el ancho (sin desbordar)`)
     await foto('ficha-aviso')
-    await clic('Editar con acordes', boton('Editar con acordes'))
+    await clic('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`); await require(R + 'inicio-cancion.js').escribir(ev);
     await esperar(`document.querySelector('[role=dialog][aria-modal=true]')`, 'el editor'); await esperar(`document.fonts.status==='loaded'`, 'fuentes'); await sleep(300)
 
     // ── 1: cargar desde las secciones guardadas ──
@@ -78,66 +78,32 @@ async function intento(ancho, tema) {
     // ── 2: resumen antes de guardar ──
     await clic('Guardar', boton('Guardar')); await esperar(DIALOGO, 'el resumen'); await sleep(200)
     const t1 = await textoDialogo()
-    ok(t1.includes('Esto es lo que va a pasar al guardar') && t1.includes('Se reemplaza la letra (') && t1.includes('4 secciones, se actualizan') && t1.includes('arreglo de 8 entradas') && t1.includes('Lo anterior queda como respaldo'), `${et}: el resumen dice qué cambia («${t1.slice(0, 120)}…»)`)
+    ok(t1.includes('Esto es lo que va a pasar al guardar') && t1.includes('Se reemplaza la letra (') && t1.includes('4 secciones, se actualizan') && t1.includes('Lo anterior queda como respaldo'), `${et}: el resumen dice qué cambia («${t1.slice(0, 120)}…»)`)
     ok(!t1.includes('Afecta al arreglo'), `${et}: sin secciones del arreglo en riesgo, no hay bloque de arreglo`)
     ok((await ev(`window.__posts`)) === 0, `${et}: con el resumen abierto no se envió nada`)
     await foto('resumen')
     await clic('Seguir editando', boton('Seguir editando')); await sleep(200)
     ok((await ev(`window.__posts`)) === 0 && !(await ev(`!!${DIALOGO}`)), `${et}: «Seguir editando» cierra el resumen y no envía nada`)
 
-    // ── 3: borrar PUENTE (el arreglo lo usa) → el resumen lista lo afectado ──
+    // ── 3: borrar PUENTE (el arreglo lo usa) → el resumen dice qué se desactiva y qué orden queda ──
     await clic('nombre «PUENTE»', `[...document.querySelectorAll('[role=dialog] [class*="_secNombre__"]')].find(b=>b.textContent.includes('PUENTE'))`)
-    await esperar(`document.querySelector('[role=dialog][aria-label="Sección PUENTE"]')`, 'el menú de PUENTE')
-    await clic('Borrar sección', `[...document.querySelectorAll('[role=dialog][aria-label="Sección PUENTE"] button')].find(b=>b.textContent.trim()==='Borrar sección')`); await sleep(250)
+    await esperar(`document.querySelector('[data-hoja-parte=parte]')`, 'la hoja de PUENTE')
+    await clic('Quitar', `[...document.querySelectorAll('[data-hoja-parte=parte] button')].find(b=>[...b.querySelectorAll('span')].some(x=>x.textContent.trim()==='Quitar'))`); await sleep(250)
+    await clic('Eliminar (confirmar)', `[...(${DIALOGO}||document.createElement('i')).querySelectorAll('button')].find(b=>b.textContent.trim()==='Eliminar')`); await sleep(250)
     ok(JSON.stringify(await nombres()) === JSON.stringify(['VERSO 1', 'PRE CORO', 'CORO']), `${et}: PUENTE se borró del editor (todavía nada guardado)`)
     await clic('Guardar', boton('Guardar')); await esperar(DIALOGO, 'el resumen con arreglo'); await sleep(200)
     const t2 = await textoDialogo()
     ok(t2.includes('4 secciones pasan a 3') && t2.includes('Se desactiva Puente (no se borra)'), `${et}: el resumen dice «4 secciones pasan a 3» y qué se desactiva`)
-    ok(t2.includes('Afecta al arreglo de la canción') && t2.includes('Puente: se desactiva y el arreglo la usa 1 vez; esas entradas dejarán de verse'), `${et}: lista la sección del arreglo que se afecta`)
-    ok(await ev(`!![...${DIALOGO}.querySelectorAll('button')].find(b=>b.textContent.trim()==='Entiendo, guardar igual')`) && (await ev(`![...${DIALOGO}.querySelectorAll('button')].find(b=>b.textContent.trim()==='Guardar')`)), `${et}: el botón dice «Entiendo, guardar igual»`)
+    ok(t2.includes('El músico verá este orden: V1 · Pc · C') && !t2.includes('Afecta al arreglo'), `${et}: dice el orden que queda, sin un arreglo escondido que confirmar («${t2.slice(0, 200)}»)`)
     ok((await ev(`window.__posts`)) === 0, `${et}: con el resumen abierto no se envió nada`)
     await foto('resumen-arreglo')
-    await clic('Entiendo, guardar igual', boton('Entiendo, guardar igual')); await esperar(`window.__posts>=1`, 'la petición'); await sleep(250)
+    await clic('Guardar (resumen)', `[...${DIALOGO}.querySelectorAll('button')].find(b=>b.textContent.trim()==='Guardar')`); await esperar(`window.__posts>=1`, 'la petición'); await sleep(250)
     const b1 = JSON.parse(await ev(`JSON.stringify(window.__bodies[0])`))
-    ok((await ev(`window.__posts`)) === 1 && b1.confirmarArreglo === true && b1.secciones.length === 3, `${et}: se envió UNA petición con confirmarArreglo:true y 3 secciones`)
+    ok((await ev(`window.__posts`)) === 1 && b1.confirmarArreglo === undefined && b1.secciones.length === 3, `${et}: se envió UNA petición con 3 secciones`)
   } finally { await c.cerrar() }
 }
 
-// Los casos 3b (el servidor se adelanta) y 4 (respaldo imposible) en una sesión aparte: no dependen del resto y así un corte de uno no repite todo.
-async function intento2(ancho, tema) {
-  const et = `${ancho} ${tema}`
-  paso = 'abrir el navegador'; const c = await lanzar(9582), { send, ev } = c
-  const esperar = async (cond, nombre) => {
-    paso = `esperar «${nombre}»`; const t0 = Date.now()
-    for (;;) { let v = false; try { v = await ev(`!!(${cond})`) } catch (_) { /* cambiando */ } if (v) return; if (Date.now() - t0 > ESPERA_MAX) throw new Error(`«${nombre}» no apareció en ${ESPERA_MAX / 1000} s`); await sleep(SONDEO) }
-  }
-  const boton = txt => `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='${txt}')`
-  const clic = async (nombre, buscar) => { await esperar(buscar, nombre); paso = `clic en «${nombre}»`; await ev(`(${buscar}).click()`); await sleep(150) }
-  const foto = async nombre => { paso = `captura «${nombre}»`; const s = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(`${OUT}/${nombre}__${ancho}__${tema}.png`, Buffer.from(s.data, 'base64')) }
-  const DIALOGO = `document.querySelector('[role=alertdialog]')`
-  try {
-    paso = 'preparar el navegador'
-    await send('Page.addScriptToEvaluateOnNewDocument', { source: M.MOCK }); await send('Page.addScriptToEvaluateOnNewDocument', { source: PARCHE }); await send('Network.enable'); await send('Network.setCookie', { name: 'sb-placeholder-auth-token', value: M.SESION(), url: B })
-    await send('Emulation.setDeviceMetricsOverride', { width: ancho, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: tema }, { name: 'prefers-reduced-motion', value: 'reduce' }] })
-    paso = 'abrir /portal/t65'; await send('Page.navigate', { url: B + '/portal/t65' }); await sleep(600)
-    paso = 'abrir /admin?tab=canciones'; await ev(`localStorage.clear();sessionStorage.clear();localStorage.setItem('__rol','admin')`); await send('Page.navigate', { url: B + '/admin?tab=canciones' })
-    await clic('canción «Cuán grande es Él»', `[...document.querySelectorAll('*')].find(e=>e.childElementCount===0&&e.textContent.trim()==='Cuán grande es Él')`)
-    await clic('Editar con acordes', boton('Editar con acordes')); await esperar(`document.querySelector('[role=dialog][aria-modal=true]')`, 'el editor')
-    await clic('Cargar desde las secciones guardadas', boton('Cargar desde las secciones guardadas')); await esperar(`document.querySelectorAll('[role=dialog] [data-fin]').length>=7`, 'las líneas cargadas'); await sleep(250)
-
-    // ── 3b: el servidor responde 409 de arreglo aunque la pantalla no lo previó ──
-    await ev(`window.__modo='arreglo409'`)
-    await clic('Guardar', boton('Guardar')); await esperar(DIALOGO, 'el resumen'); await clic('Guardar (resumen)', `[...${DIALOGO}.querySelectorAll('button')].find(b=>b.textContent.trim()==='Guardar')`)
-    await esperar(`window.__posts>=1 && ${DIALOGO} && ${DIALOGO}.textContent.includes('Afecta al arreglo de la canción')`, 'el diálogo con lo que mandó el servidor'); await sleep(200)
-    const t = await ev(`${DIALOGO}.textContent.replace(/\\s+/g,' ').trim()`)
-    ok(t.includes('Puente: se desactiva y el arreglo la usa 1 vez') && !(await ev(`!!document.querySelector('[role=dialog] [role=alert]')`)), `${et}: el 409 de arreglo abre el diálogo con la sección afectada y NO el aviso de «alguien más cambió esta canción»`)
-    ok((await ev(`window.__bodies[0].confirmarArreglo`)) === undefined, `${et}: la primera petición iba sin confirmarArreglo`)
-    await foto('arreglo-409')
-    await clic('Entiendo, guardar igual', boton('Entiendo, guardar igual')); await esperar(`window.__posts>=2`, 'la segunda petición'); await sleep(250)
-    ok((await ev(`window.__bodies[1].confirmarArreglo`)) === true && (await ev(`window.__posts`)) === 2, `${et}: confirmar reenvía UNA vez con confirmarArreglo:true`)
-  } finally { await c.cerrar() }
-}
-
+// El caso 4 (respaldo imposible) en una sesión aparte: no depende del resto y así un corte de uno no repite todo. El 3b (409 de «arreglo») ya no existe en el teléfono: desde la etapa 6 enseña el orden entero.
 async function intento3(ancho, tema) {
   const et = `${ancho} ${tema}`
   paso = 'abrir el navegador'; const c = await lanzar(9582), { send, ev } = c
@@ -156,7 +122,7 @@ async function intento3(ancho, tema) {
     paso = 'abrir /portal/t65'; await send('Page.navigate', { url: B + '/portal/t65' }); await sleep(600)
     paso = 'abrir /admin?tab=canciones'; await ev(`localStorage.clear();sessionStorage.clear();localStorage.setItem('__rol','admin')`); await send('Page.navigate', { url: B + '/admin?tab=canciones' })
     await clic('canción «Cuán grande es Él»', `[...document.querySelectorAll('*')].find(e=>e.childElementCount===0&&e.textContent.trim()==='Cuán grande es Él')`)
-    await clic('Editar con acordes', boton('Editar con acordes')); await esperar(`document.querySelector('[role=dialog][aria-modal=true]')`, 'el editor')
+    await clic('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`); await require(R + 'inicio-cancion.js').escribir(ev); await esperar(`document.querySelector('[role=dialog][aria-modal=true]')`, 'el editor')
     await clic('Cargar desde las secciones guardadas', boton('Cargar desde las secciones guardadas')); await esperar(`document.querySelectorAll('[role=dialog] [data-fin]').length>=7`, 'las líneas cargadas'); await sleep(250)
 
     // ── 4: el respaldo no se pudo escribir (la migración 055 todavía no está) ──
@@ -175,7 +141,7 @@ async function intento3(ancho, tema) {
 
 ;(async () => {
   const SOLO = process.env.SOLO || ''      // p. ej. SOLO="390 light" para una sola combinación al depurar
-for (const [ancho, tema] of [[390, 'light'], [390, 'dark'], [360, 'light'], [360, 'dark']].filter(([a, t]) => !SOLO || SOLO === `${a} ${t}`)) for (const caso of [intento, intento2, intento3]) {
+for (const [ancho, tema] of [[390, 'light'], [390, 'dark'], [360, 'light'], [360, 'dark']].filter(([a, t]) => !SOLO || SOLO === `${a} ${t}`)) for (const caso of [intento, intento3]) {
     const et = `${ancho} ${tema} ${caso.name}`
     for (let n = 0; n <= REINTENTOS; n++) {
       const [lo, lf] = [out.length, fallas]

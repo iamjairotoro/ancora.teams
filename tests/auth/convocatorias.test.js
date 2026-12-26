@@ -36,13 +36,30 @@ correr(async () => {
   await prueba('sin sesión → 401; sesión sin permiso → 403; ensayo de otra organización → 403: nada escrito ni enviado', async () => {
     for (const q of ['nadie', 'otro']) { preparar(); quien = q; assert.equal((await ensayo.POST(req({ serviceId: E1 }))).status, q === 'nadie' ? 401 : 403); sinEfectos() }
     preparar(); db.services.find(s => s.id === E1).organization_id = ID.ORG2; assert.equal((await ensayo.POST(req({ serviceId: E1 }))).status, 403); sinEfectos() })
-  await prueba('convoca solo a personas de la organización del ensayo: una persona convocable de OTRA organización no recibe nada, ni pidiéndola por id', async () => {
-    preparar(); const aj = db.members.find(m => m.id === ID.AJ.member); Object.assign(aj, { instrumentos: ['Bajo'], email: 'ajena@ejemplo.test' }); db.members.find(m => m.id === ID.ME).email = 'ana@ejemplo.test'
-    for (const cuerpo of [{ serviceId: E1 }, { serviceId: E1, memberIds: [ID.ME, ID.AJ.member] }]) {
-      correos.length = 0; estado.escrituras.length = 0; const r = await ensayo.POST(req(cuerpo)); assert.equal(r.status, 200, JSON.stringify(r.body))
-      assert.ok(!r.body.results.some(x => x.memberId === ID.AJ.member)); assert.ok(!correos.some(c => c.to === 'ajena@ejemplo.test')); assert.ok(correos.some(c => c.to === 'ana@ejemplo.test'))
-      assert.ok(estado.escrituras.filter(e => e.tabla === 'invitations').every(e => e.valor.member_id !== ID.AJ.member)) }
-    correos.length = 0; assert.equal((await ensayo.POST(req({ serviceId: E1, reintentarCorreoDe: ID.AJ.member }))).status, 404, 'reintento sobre una persona ajena') })
+  // Personas inventadas SIN el campo antiguo de instrumentos; nadie convocado todavía al ensayo E1 salvo quien se indique.
+  const mundoEnsayo = () => { preparar(); db.invitations = db.invitations.filter(i => i.service_id !== E1); const m = (id, nombre, extra = {}) => ({ id, nombre, apellido: 'Prueba', email: `${nombre.toLowerCase()}@ejemplo.test`, organization_id: ID.ORG, ...extra })
+    db.members = db.members.filter(x => x.id === ID.AJ.member); Object.assign(db.members[0], { email: 'ajena@ejemplo.test', instrumentos: ['Voz'] }); db.members.push(m(ID.ME, 'Admin', { instrumentos: [] }), m(ID.O1, 'Nueva'), m(ID.O2, 'Sonido', { instrumentos: ['Sonido'] }), m(ID.O3, 'Sincorreo', { email: '' })) }
+  const a = () => correos.map(c => c.to).sort(), filas = id => db.invitations.filter(i => i.service_id === E1 && i.member_id === id)
+  const pedir = cuerpo => ensayo.POST(req({ serviceId: E1, ...cuerpo }))
+  await prueba('cualquier persona de la organización se puede convocar, tenga o no instrumentos: el propio administrador, una persona nueva y una de Sonido; solo a quienes se pidió', async () => { mundoEnsayo()
+    const r = await pedir({ memberIds: [ID.ME, ID.O1, ID.O2] }); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.deepEqual(a(), ['admin@ejemplo.test', 'nueva@ejemplo.test', 'sonido@ejemplo.test']); assert.equal(pushes.length, 3)
+    for (const id of [ID.ME, ID.O1, ID.O2]) { assert.equal(filas(id).length, 1); assert.ok(filas(id)[0].sent_at && filas(id)[0].team_id === null) }
+    assert.ok(!JSON.stringify(r.body).includes('tk-'), 'la respuesta no lleva tokens') })
+  await prueba('un id de OTRA organización (o que no existe) rechaza TODA la petición: 403, nada escrito ni enviado, tampoco a los demás; también en reenviarA', async () => {
+    for (const c of [{ memberIds: [ID.ME, ID.AJ.member] }, { memberIds: [ID.ME], reenviarA: [ID.AJ.member] }, { memberIds: [ID.ME, '00000000-0000-4000-8000-00000000ffff'] }]) { mundoEnsayo(); assert.equal((await pedir(c)).status, 403, JSON.stringify(c)); sinEfectos() }
+    mundoEnsayo(); assert.equal((await pedir({ reintentarCorreoDe: ID.AJ.member })).status, 404); sinEfectos() })
+  await prueba('sin personas (o con ids que no son uuid) → 400: nunca se entiende como «a todos»', async () => { for (const c of [{}, { memberIds: [] }, { memberIds: 'x' }, { memberIds: ['nope'] }]) { mundoEnsayo(); assert.equal((await pedir(c)).status, 400, JSON.stringify(c)); sinEfectos() } })
+  await prueba('un líder o cualquiera sin rol de administrador → 403, sin efectos; un servicio que no es ensayo → 404', async () => { mundoEnsayo(); quien = 'otro'; assert.equal((await pedir({ memberIds: [ID.ME] })).status, 403); sinEfectos(); mundoEnsayo(); assert.equal((await ensayo.POST(req({ serviceId: S1, memberIds: [ID.ME] }))).status, 404); sinEfectos() })
+  await prueba('a quien ya está convocado no se le reenvía nada por venir en la lista; sí con reenviarA, y su respuesta no se toca', async () => { mundoEnsayo()
+    db.invitations.push({ id: 'ya', service_id: E1, member_id: ID.ME, team_id: null, token: 'tk-ya', status: 'confirmado', sent_at: '2026-10-01' }); let r = await pedir({ memberIds: [ID.ME] }); assert.equal(r.status, 200); assert.equal(r.body.results.length, 0); assert.ok(/no se envió nada/.test(r.body.message)); sinEfectos()
+    r = await pedir({ memberIds: [ID.ME, ID.O1] }); assert.deepEqual(a(), ['nueva@ejemplo.test']); assert.equal(filas(ID.ME)[0].sent_at, '2026-10-01')
+    correos.length = 0; r = await pedir({ reenviarA: [ID.ME] }); assert.deepEqual(a(), ['admin@ejemplo.test']); assert.equal(filas(ID.ME).length, 1); assert.equal(filas(ID.ME)[0].status, 'confirmado'); assert.notEqual(filas(ID.ME)[0].sent_at, '2026-10-01') })
+  await prueba('doble toque: dos peticiones a la vez (o una tras otra) mandan UN correo y UN aviso por persona, y la segunda no muestra un problema; también al reenviar', async () => { mundoEnsayo()
+    let rs = await Promise.all([pedir({ memberIds: [ID.ME, ID.O1] }), pedir({ memberIds: [ID.ME, ID.O1] })]); await pedir({ memberIds: [ID.ME, ID.O1] }); assert.deepEqual(a(), ['admin@ejemplo.test', 'nueva@ejemplo.test']); assert.equal(pushes.length, 2); assert.equal(filas(ID.ME).length, 1); assert.equal(rs.flatMap(r => r.body.results).length, 2)
+    correos.length = 0; db.invitations.find(i => i.service_id === E1 && i.member_id === ID.ME).sent_at = '2026-10-01'; rs = await Promise.all([pedir({ reenviarA: [ID.ME] }), pedir({ reenviarA: [ID.ME] })]); assert.equal(correos.length, 1); assert.equal(rs.flatMap(r => r.body.results).length, 1) })
+  await prueba('una convocatoria creada pero sin enviar cuenta como nueva', async () => { mundoEnsayo(); db.invitations.push({ id: 'b', service_id: E1, member_id: ID.ME, team_id: null, token: 'tk-b', status: 'pendiente', sent_at: null }); await pedir({ memberIds: [ID.ME] }); assert.equal(correos.length, 1); assert.equal(filas(ID.ME).length, 1); assert.ok(filas(ID.ME)[0].sent_at) })
+  await prueba('sin correo: queda «omitido», no se crea ni se publica su convocatoria (por eso no entra al chat) y no recibe aviso', async () => { mundoEnsayo(); const r = await pedir({ memberIds: [ID.O3] }); assert.equal(r.status, 200); assert.equal(r.body.results[0].estado, 'omitido'); assert.equal(filas(ID.O3).length, 0); assert.equal(correos.length + pushes.length, 0) })
+  await prueba('si no se puede leer a quién convocar → 503 sin enviar nada', async () => { mundoEnsayo(); estado.fallan.add('invitations'); try { assert.equal((await pedir({ memberIds: [ID.ME] })).status, 503) } finally { estado.fallan.clear() } sinEfectos() })
   await prueba('serviceId que no es uuid → 400', async () => { preparar(); assert.equal((await ensayo.POST(req({ serviceId: 'nope' }))).status, 400); sinEfectos() })
 
   console.log('reassignment-notify')

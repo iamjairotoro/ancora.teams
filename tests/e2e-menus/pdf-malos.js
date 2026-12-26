@@ -1,0 +1,5 @@
+// PDF hechos a mano para las pruebas de la importación: uno con contraseña y uno de n páginas vacías. Sin contenido de nadie.
+const PDF_CLAVE = () => { const h = 'ab'.repeat(32), o = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>', `<</Filter/Standard/V 1/R 2/O<${h}>/U<${h}>/P -4>>`]; return armar(o, '/Encrypt 4 0 R/ID[<00><00>]') }
+const PDF_PAGINAS = n => armar(['<</Type/Catalog/Pages 2 0 R>>', `<</Type/Pages/Kids[${Array.from({ length: n }, (_, i) => `${i + 3} 0 R`).join(' ')}]/Count ${n}>>`, ...Array.from({ length: n }, () => '<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>')], '')
+function armar(objs, extra) { let s = '%PDF-1.4\n'; const pos = []; objs.forEach((x, i) => { pos.push(s.length); s += `${i + 1} 0 obj${x}endobj\n` }); const x0 = s.length; s += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${pos.map(p => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}trailer<</Size ${objs.length + 1}/Root 1 0 R${extra}>>\nstartxref\n${x0}\n%%EOF`; return new Uint8Array(Buffer.from(s, 'latin1')) }
+module.exports = { PDF_CLAVE, PDF_PAGINAS }

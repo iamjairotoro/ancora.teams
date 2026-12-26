@@ -14,19 +14,19 @@ export const idsDelArreglo = (a: unknown): string[] =>
 /** Las líneas de letra con texto (sin encabezados ni líneas vacías). */
 export const lineasDeLetra = (texto: string): number => estructura((texto || '').replace(/\r/g, '')).lineas.filter(l => l.rol === 'letra' && l.txt.trim()).length
 
-/** Una sección que el arreglo usa y que este guardado desactiva (`baja`) o cambia de tipo (`cambia`: la fila se reutiliza por POSICIÓN y toma otro código y otro contenido). `entradas` = veces que el arreglo la usa. */
+/** Una sección que el arreglo usa y que este guardado desactiva (`baja`) o cambia de tipo (`cambia`: la misma parte toma otro código). `entradas` = veces que el arreglo la usa. */
 export type Afectada = { codigo: string; nombre: string; entradas: number; motivo: 'baja' | 'cambia' }
 
-/** Las secciones del arreglo que este guardado afecta. Las filas se emparejan por posición (como lo hace el guardado): las de sobra al final se desactivan y las demás toman el código nuevo. Una sección que el arreglo no usa nunca cuenta. */
-export function afectadasEnArreglo(actual: ActualGuardado, nuevas: { codigo: string }[]): Afectada[] {
+/** Las secciones del arreglo que este guardado afecta. Cada parte se reconoce por el `id` de su fila (como lo hace el guardado): una fila que ninguna parte reclama se desactiva. Una sección que el arreglo no usa nunca cuenta. */
+export function afectadasEnArreglo(actual: ActualGuardado, nuevas: { codigo: string; id?: string | null }[]): Afectada[] {
   const usos = new Map<string, number>()
   for (const id of actual.arreglo) usos.set(id, (usos.get(id) ?? 0) + 1)
   const out: Afectada[] = []
-  actual.secciones.forEach((s, i) => {
-    const entradas = usos.get(s.id) ?? 0
+  actual.secciones.forEach(s => {
+    const entradas = usos.get(s.id) ?? 0, nueva = nuevas.find(x => x.id === s.id)
     if (!entradas) return
-    if (i >= nuevas.length) out.push({ codigo: s.codigo, nombre: s.nombre, entradas, motivo: 'baja' })
-    else if (nuevas[i].codigo !== s.codigo) out.push({ codigo: s.codigo, nombre: s.nombre, entradas, motivo: 'cambia' })
+    if (!nueva) out.push({ codigo: s.codigo, nombre: s.nombre, entradas, motivo: 'baja' })
+    else if (nueva.codigo !== s.codigo) out.push({ codigo: s.codigo, nombre: s.nombre, entradas, motivo: 'cambia' })
   })
   return out
 }
@@ -41,7 +41,7 @@ export interface Resumen {
   afectadas: Afectada[]                      // secciones que el arreglo usa y este guardado desactiva o cambia de tipo: piden confirmación explícita
 }
 
-export function resumenDeCambios(actual: ActualGuardado & { letra: string }, nuevo: { letra: string; secciones: { nombre: string; codigo?: string }[] }): Resumen {
+export function resumenDeCambios(actual: ActualGuardado & { letra: string }, nuevo: { letra: string; secciones: { nombre: string; codigo?: string; id?: string | null }[] }): Resumen {
   const antes = lineasDeLetra(actual.letra), despues = lineasDeLetra(nuevo.letra)
   const norm = (t: string) => (t || '').replace(/\r/g, '').trim()
   return {
@@ -49,9 +49,9 @@ export function resumenDeCambios(actual: ActualGuardado & { letra: string }, nue
     letraCambia: norm(actual.letra) !== norm(nuevo.letra),
     lineas: [antes, despues],
     secciones: [actual.secciones.length, nuevo.secciones.length],
-    seDesactivan: actual.secciones.slice(nuevo.secciones.length).map(s => s.nombre || s.codigo),
+    seDesactivan: actual.secciones.filter(s => !nuevo.secciones.some(x => x.id === s.id)).map(s => s.nombre || s.codigo),
     entradasArreglo: actual.arreglo.length,
-    afectadas: afectadasEnArreglo(actual, conservarCodigos(actual.secciones, nuevo.secciones.map(x => ({ codigo: x.codigo ?? '', nombre: x.nombre }))).map(codigo => ({ codigo }))),
+    afectadas: afectadasEnArreglo(actual, conservarCodigos(nuevo.secciones.map(x => (x.id ? actual.secciones.find(s => s.id === x.id) : null)), nuevo.secciones.map(x => ({ codigo: x.codigo ?? '', nombre: x.nombre }))).map((codigo, i) => ({ codigo, id: nuevo.secciones[i].id }))),
   }
 }
 

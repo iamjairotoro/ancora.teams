@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
   const [asig, inv, teams, cupos] = await Promise.all([
     admin.from('banda_assignments').select('member_id, team_position_id, slot_index').eq('service_id', id),
     admin.from('invitations').select('member_id, team_id, status, sent_at, needs_reassignment_confirm').eq('service_id', id),
-    admin.from('teams').select('id, name, color, sort_order').eq('organization_id', organizationId).is('archived_at', null).order('sort_order'),
+    admin.from('teams').select('id, name, color, sort_order, library_access').eq('organization_id', organizationId).is('archived_at', null).order('sort_order'),
     admin.from('service_position_slots').select('team_position_id, slots_needed').eq('service_id', id),
   ])
   if (asig.error || inv.error || teams.error || cupos.error) return falla()
@@ -72,6 +72,8 @@ export async function GET(req: NextRequest) {
     herramientas: soloActivas((tools.data || []) as any[]), cupos: (cupos.data || []) as any, membresias: (membresias.data || []) as any, posicionesDeMembresia: (enlaces.data || []) as any, bloqueos,
     posicionesDeTodos: (posTodas.data || []) as any, herramientasDeTodos: soloActivas((toolsTodas.data || []) as any[]),
   }, a.equiposLiderados)
+  // «Orden del servicio»: si el servicio lo muestra (algún equipo tiene esa herramienta, como en el administrador) y esta persona lidera un equipo con biblioteca. La ruta /api/lider/setlist lo comprueba otra vez.
+  const setlist = soloActivas((toolsTodas.data || []) as any[]).some(x => x.tool_type === 'setlist') && (teams.data || []).some((x: any) => x.library_access === true && a.equiposLiderados.has(x.id))
   finLectura()
-  return NextResponse.json({ servicio: servicioDeLista(sv.data as any), cerrado: convocatoriaCerrada((sv.data as any).fecha), equipos }, { headers: { ...NO_STORE, ...t.cabeceras() } })
+  return NextResponse.json({ servicio: servicioDeLista(sv.data as any), cerrado: convocatoriaCerrada((sv.data as any).fecha), setlist, equipos }, { headers: { ...NO_STORE, ...t.cabeceras() } })
 }

@@ -11,7 +11,7 @@ export default function PantallaArranque({ activa = true }: { activa?: boolean }
   const fase = useArranque(activa)
   if (fase === 'fuera') return null
   return (
-    <div className={ui.raiz} data-fase={fase} role="status">
+    <div className={ui.raiz} data-fase={fase} data-arranque="" role="status">
       <span className={ui.soloLector}>{T.cargando}</span>
       <div className={ui.marco} aria-hidden="true">
         <svg className={ui.anillo} viewBox="10 10 124 124" focusable="false"><path pathLength={1} d="M62.3 10.7A62 62 0 1 0 132.6 59.1" /></svg>

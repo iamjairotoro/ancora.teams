@@ -1,4 +1,5 @@
 'use client'
+import { useAperturaLista } from '@/lib/apertura/useAperturaLista'
 import Fundido from '@/components/movil/Fundido'
 import PantallaArranque from '@/components/arranque/PantallaArranque'
 import { fichasFavoritas } from '@/lib/home/favoritos'
@@ -8,7 +9,10 @@ import { useEffect, useState, useCallback, useRef, useMemo, useDeferredValue } f
 import { useRouter } from 'next/navigation'
 import { Home, Music, ClipboardList, MessageCircle, User } from 'lucide-react'
 import { useDarkMode } from '@/lib/useDarkMode'
+import { MARCA_VERSION } from '@/lib/portal/versionPortal'
 import { portalFetch } from '@/lib/portal/portalFetch'
+import SoloLectura from '@/components/SoloLectura'
+import { borrarGuardado, guardar, leer } from '@/lib/cache/guardado'
 import PortalStatusFade from './PortalStatusFade'
 import PortalBarraSuperior from './PortalBarraSuperior'
 import ui from './portal.module.css'
@@ -37,10 +41,12 @@ import { diasBloqueadosParaTodos } from '@/lib/portal/diasBloqueados'
 import { Perfil, usePush, useInvitacionAvisos, InvitacionAvisos, type Administracion, type EquipoPerfil } from './perfil'
 import Canciones, { type Segmento } from './canciones/Canciones'
 import { usePortalUrl } from './usePortalUrl'
-import Chats from './chats/Chats'
+import Chats, { type ServicioChat } from './chats/Chats'
 import { Servicio, type PanelServicio } from './servicio'
 import { cancionesDelProximoServicio } from '@/lib/portal/cancionesDelServicio'
 import { convocatoriaCerrada } from '@/lib/convocatoriaCerrada'
+import { entraAlChat } from '@/lib/portal/accesoChat'
+import { TEXTOS_CHAT } from '@/lib/textos/chat'
 import { debeRecargarAlVolver, pestanaTrasCarga } from '@/lib/portal/recarga'
 
 // Types
@@ -55,7 +61,8 @@ type Tab = 'home'|'canciones'|'servicios'|'chats'|'perfil'
 
 // token = token de invitación (/portal/<token>, enlace del correo) o null = identidad resuelta
 // en el servidor (/portal: sesión de Google o enlace de acceso personal, punto 48).
-export default function PortalApp({ token }: { token: string | null }) {
+/** `persona`: a quién reconoció el servidor (solo en /portal); con su id se recuerda lo último visto en el teléfono. */
+export default function PortalApp({ token, persona }: { token: string | null; persona?: string }) {
   const router = useRouter()
   const isMe = token === null
   const base = isMe ? '/portal' : `/portal/${token}`
@@ -68,6 +75,7 @@ export default function PortalApp({ token }: { token: string | null }) {
     return 'home'
   })
   const [loading, setLoading] = useState(true)
+  useAperturaLista(!loading)
   const [avisoRecarga, setAvisoRecarga] = useState(false)      // la recarga en segundo plano (foco/visibilidad) falló y ya hay datos en pantalla: aviso discreto, no el bloque de error. Se apaga solo al recargar con éxito.
   const secuencia = useRef(0)                                 // una respuesta vieja (que llega después de otra recarga más nueva) no enciende ni apaga el aviso
   const hayDatos = useRef(false)                              // ya hubo una carga completa: desde ahí una recarga fallida avisa en vez de reemplazar la pantalla
@@ -75,7 +83,16 @@ export default function PortalApp({ token }: { token: string | null }) {
   const [member, setMember] = useState<Member|null>(null)
   const [services, setServices] = useState<ServiceData[]>([])
   // Punto 52: un servicio puede traer varias tarjetas (una por equipo que me convocó). El chat es uno por servicio.
-  const chatServices = services.filter(s=>s.posiciones.length>0||s.service.tipo==='ensayo').filter((s,i,arr)=>arr.findIndex(x=>x.service.id===s.service.id)===i)
+  // Quién entra lo decide el servidor (lib/portal/accesoChat.ts) y llega en el resumen; mientras no llega, la misma regla con lo que ya trae mi agenda: convocada, sin haber declinado (en algún equipo) y, si es un servicio, asignada.
+  const [chatsPermitidos, setChatsPermitidos] = useState<Set<string>|null>(null)
+  const [chatsDelServidor, setChatsDelServidor] = useState<ServicioChat[]>([])      // los mismos, con fecha y tipo
+  const misTarjetas = (id:string)=>services.filter(x=>x.service.id===id)
+  const chatServices = services.filter((s,i,arr)=>arr.findIndex(x=>x.service.id===s.service.id)===i)
+    .filter(s=>entraAlChat(s.service.tipo, misTarjetas(s.service.id).some(x=>x.posiciones.length>0), misTarjetas(s.service.id).filter(x=>x.invitation).map(x=>({sent_at:'enviada',status:x.invitation?.status}))))
+  const chatServicesVisibles = chatServices.filter(s=>!chatsPermitidos||chatsPermitidos.has(s.service.id))
+  // Un servicio que cruza la medianoche sale de la agenda a las 00:00, pero su chat sigue abierto hasta que termina: se dibuja con lo que manda el servidor.
+  const chatsTrasMedianoche = chatsDelServidor.filter(c=>!services.some(s=>s.service.id===c.id))
+  const claveChats = chatServices.map(s=>s.service.id).join()      // cambia al responder una convocatoria: el resumen (lista y no leídos) se vuelve a pedir al instante
   const [allServices, setAllServices] = useState<any[]>([])
   // Punto 59: el servidor decide si esta persona accede a la biblioteca (equipo con library_access u owner/admin) y lo
   // avisa en `libraryAccess`. Cierra por defecto: sin respuesta, sin Canciones, sin favoritas.
@@ -126,6 +143,10 @@ export default function PortalApp({ token }: { token: string | null }) {
   const [chatMessages, setChatMessages] = useState<any[]>([])
   const [chatInput, setChatInput] = useState('')
   const [sendingChat, setSendingChat] = useState(false)
+  // Perdí el acceso al chat que tengo abierto (decliné, me quitaron) o el servicio terminó: se dice en la propia pantalla. El sondeo sigue: si vuelvo a tener acceso, el chat vuelve solo.
+  const [chatSinAcceso, setChatSinAccesoEstado] = useState<null|'sin-acceso'|'cerrado'>(null)
+  const sinAccesoRef = useRef<null|'sin-acceso'|'cerrado'>(null)
+  const setChatSinAcceso = (v:null|'sin-acceso'|'cerrado')=>{ sinAccesoRef.current=v; setChatSinAccesoEstado(v) }
   // El chat abierto vive en la URL (?chat=<id>, commit 6): abrirlo empuja una entrada de historial y cerrarlo (botón «‹ Chats», atrás del navegador, gesto del iPhone) la retrocede; el efecto de abajo
   // que depende de `chatOpen` marca leído, avisa la presencia y la QUITA al cerrarse, venga el cierre de donde venga.
   const chatOpen = chatId
@@ -180,19 +201,19 @@ export default function PortalApp({ token }: { token: string | null }) {
     // Los bloqueos de fecha no dependen de /me ni de las canciones: salen AL MISMO TIEMPO que la agenda (antes esperaban en serie hasta el final, ~un tercio del arranque). Nunca lanza (cargarBloqueos atrapa sus fallos); se espera al final, igual que antes.
     const bloqueosListos = soloAgenda ? null : cargarBloqueos()
     const [portalRes, svcsRes] = await Promise.all([
-      isMe ? fetch('/api/portal/me', { cache: 'no-store' }) : fetch(`/api/member-portal?token=${token}`),
+      isMe ? fetch(`/api/portal/me?${MARCA_VERSION}`, { cache: 'no-store' }) : fetch(`/api/member-portal?token=${token}&${MARCA_VERSION}`, { cache: 'no-store' }),
       soloAgenda ? Promise.resolve(null) : portalFetch(token,'/api/all-services'),
     ])
     // Sesión caída (enlace revocado o vencido): /portal vuelve a decidir qué mostrar.
     if(isMe && portalRes.status===401){
       // Sesión caída (revocada o vencida): se recarga UNA vez para que /portal decida; sin bucles.
-      try{ const last=Number(sessionStorage.getItem('ancora-portal-401')||0); if(Date.now()-last>10000){ sessionStorage.setItem('ancora-portal-401',String(Date.now())); window.location.reload(); return } }catch{}
+      try{ borrarGuardado(); const last=Number(sessionStorage.getItem('ancora-portal-401')||0); if(Date.now()-last>10000){ sessionStorage.setItem('ancora-portal-401',String(Date.now())); window.location.reload(); return } }catch{}
       setLoading(false); return
     }
     const data = await portalRes.json()
     // Si no cargó la agenda se dice («Reintentar»): antes se veía el mensaje de «no tienes nada» como si no hubiera servicios.
-    if(!portalRes.ok||data.error){ console.error('[portal] no se pudo cargar la agenda: respondió',portalRes.status); if(esRecarga&&hayDatos.current){ avisar(true); return } setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false); return }
-    setMember(data.member)
+    if(!portalRes.ok||data.error){ console.error('[portal] no se pudo cargar la agenda: respondió',portalRes.status); if(hayDatos.current){ avisar(true); return } setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false); return }
+    setMember(data.member); setDeGuardado(false)
     const merged = [...(data.services||[]), ...(data.ensayos||[])].sort((a:any,b:any)=>a.service.fecha.localeCompare(b.service.fecha))
     setServices(merged)
     setEquipos(Array.isArray(data.equipos)?data.equipos:[])
@@ -201,7 +222,7 @@ export default function PortalApp({ token }: { token: string | null }) {
     if(soloAgenda||!svcsRes) return      // lo demás no cambia con una respuesta a la convocatoria (y sin respuesta de servicios solo pasa en este modo)
     // Biblioteca (punto 59): sin acceso NO se piden ni el catálogo ni las favoritas (el servidor igual respondería 403),
     // el menú queda sin «Canciones» y una pestaña restaurada de la sesión cae a Inicio.
-    const parcial = esRecarga&&hayDatos.current      // recarga con datos en pantalla: lo que no responda se conserva como estaba y se avisa
+    const parcial = hayDatos.current      // con datos en pantalla (recarga, o lo guardado): lo que no responda se conserva como estaba y se avisa
     let fallo = false
     const access = data.libraryAccess===true
     setLibraryAccess(access)
@@ -231,10 +252,30 @@ export default function PortalApp({ token }: { token: string | null }) {
     await bloqueosListos
     hayDatos.current=true; avisar(fallo)      // una recarga completa y buena apaga el aviso
     setLoading(false)
-    }catch(e:any){ console.error('[portal] no se pudo cargar:',e?.message||e); if(esRecarga&&hayDatos.current){ avisar(true); return } setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false) }
+    }catch(e:any){ console.error('[portal] no se pudo cargar:',e?.message||e); if(hayDatos.current){ avisar(true); return } setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false) }
     finally{ if(!esRecarga) setCancionesCargando(false) }
   },[token,isMe,cargarBloqueos])
+  const [deGuardado, setDeGuardado] = useState(false)
+  // Teléfono, /portal: lo último visto se pinta ya, en solo lectura, mientras `cargar` trae lo nuevo (la lectura va ANTES del efecto que pide). Lo guardado deja de ser «solo lectura» únicamente cuando llega
+  // la agenda del servidor (dentro de `cargar`): si falla, no se puede tocar. Los enlaces por invitación (con token) no guardan nada.
+  useEffect(()=>{
+    const previo = token===null ? leer<any>('portal', persona) : null
+    if(!previo?.member) return
+    setMember(previo.member); setServices(previo.services||[]); setEquipos(previo.equipos||[]); setAdministracion(previo.administracion||null); setCumpleanos(previo.cumpleanos||[])
+    setLibraryAccess(previo.libraryAccess===true); setAllServices(previo.allServices||[]); setAllSongs(previo.songs||[]); setFavoriteIds(new Set<string>(previo.favoritos||[]))
+    hayDatos.current=true; setDeGuardado(true); setLoading(false)
+  },[token,persona])
+  // Lo guardado no se queda «Actualizando…» para siempre: si en 10 s no llegó lo nuevo (red colgada), se dice y se ofrece reintentar.
+  useEffect(()=>{
+    if(!deGuardado||avisoRecarga) return
+    const t=setTimeout(()=>setAvisoRecarga(true),10000)
+    return ()=>clearTimeout(t)
+  },[deGuardado,avisoRecarga])
   const loadData = useCallback(()=>cargar(false),[cargar])
+  useEffect(()=>{
+    if(token!==null||deGuardado||loading||errorCarga||avisoRecarga||cancionesCargando||!member) return
+    guardar('portal', persona, { member, services, equipos, administracion, cumpleanos, libraryAccess, allServices, songs: allSongs, favoritos: Array.from(favoriteIds) })
+  },[token,persona,deGuardado,loading,errorCarga,avisoRecarga,cancionesCargando,member,services,equipos,administracion,cumpleanos,libraryAccess,allServices,allSongs,favoriteIds])
   const recargarAlVolver = useCallback(()=>cargar(true),[cargar])
   const recargarAgenda = useCallback(()=>cargar(true,true),[cargar])      // tras responder una convocatoria: solo la agenda; sin cambiar de pestaña si falla (como al volver a la app)
 
@@ -300,10 +341,6 @@ export default function PortalApp({ token }: { token: string | null }) {
     const [a,b] = chatId.slice(3).split('_')
     return a===myId ? b : a
   }
-  function myChatIds(): string[] {
-    const svcIds = chatServices.map(s=>s.service.id)
-    return ['team', ...svcIds, ...Array.from(dmPartnerIds).map(pid=>dmChatId(member?.id||'',pid))]
-  }
   function getLastReadMap(): Record<string,string> {
     if(typeof window==='undefined') return {}
     try { return JSON.parse(localStorage.getItem('ancora-chat-lastread')||'{}') } catch { return {} }
@@ -337,6 +374,8 @@ export default function PortalApp({ token }: { token: string | null }) {
       if(c.last.memberId===myId) continue
       if(!lastRead[c.id] || c.last.created_at > lastRead[c.id]) unread.add(c.id)
     }
+    setChatsPermitidos(new Set((data.chats as any[]).filter(c=>c.kind==='service').map(c=>c.id as string)))
+    setChatsDelServidor((data.chats as any[]).map(c=>c.servicio).filter(Boolean))
     setOrgNombre(typeof data.orgNombre==='string'&&data.orgNombre.trim()?data.orgNombre.trim():null)
     setTeamRoster((data.people||[]).filter((p:any)=>p.id!==myId))
     setDmPartnerIds(prev=>new Set([...Array.from(prev), ...Array.from(partners)])) // conserva los elegidos en el selector
@@ -351,7 +390,7 @@ export default function PortalApp({ token }: { token: string | null }) {
     const iv = setInterval(tick, 45000)
     document.addEventListener('visibilitychange', tick)
     return ()=>{ clearInterval(iv); document.removeEventListener('visibilitychange', tick) }
-  },[member?.id, token])
+  },[member?.id, token, claveChats])
 
   // (Sin canal en tiempo real: los mensajes nuevos llegan por el sondeo del hilo abierto, ~5 s, y por
   // el del resumen, 45 s, ambos solo con la pestaña visible — ver arriba.)
@@ -385,18 +424,19 @@ export default function PortalApp({ token }: { token: string | null }) {
   // hace menos de 10 s).
   useEffect(()=>{
     if(tab!=='chats') return
-    setChatMessages([])
-    if(!chatOpen) return
+    setChatMessages([]); setChatSinAcceso(null)
+    if(!chatOpen||!member?.id) return      // al recargar o llegar por un enlace, la persona se conoce después: ahí arranca
     markChatRead(chatOpen)
     const tick = ()=>{
       if(document.visibilityState!=='visible') return
-      loadChatMessages(); markChatRead(chatOpen); updatePresence(chatOpen)
+      loadChatMessages(); if(sinAccesoRef.current) return
+      markChatRead(chatOpen); updatePresence(chatOpen)
     }
     tick()
     const interval = setInterval(tick, 5000)
     document.addEventListener('visibilitychange', tick)
     return ()=>{ clearInterval(interval); document.removeEventListener('visibilitychange', tick); updatePresence(null) }
-  },[tab, chatOpen])
+  },[tab, chatOpen, member?.id])
 
   async function updatePresence(chatId: string|null){
     if(!member?.id) return
@@ -408,14 +448,27 @@ export default function PortalApp({ token }: { token: string | null }) {
     chatEndRef.current?.scrollIntoView({behavior:'smooth'})
   },[chatMessages])
 
+  // ¿El 403 es de un chat de servicio o ensayo al que ya no puedo entrar? Entonces se muestra el mensaje y la lista y los no leídos se actualizan ya.
+  async function perdiElChat(res:Response, id:string):Promise<boolean>{
+    const motivo = (await res.clone().json().catch(()=>null))?.motivo
+    if(motivo!=='sin-acceso'&&motivo!=='cerrado') return false
+    if(chatOpenRef.current!==id) return true
+    const nuevo = sinAccesoRef.current!==motivo
+    setChatSinAcceso(motivo)
+    if(nuevo){ setChatMessages([]); refreshChatSummary() }
+    return true
+  }
+
   async function loadChatMessages(){
     const id = chatOpen
     if(!id || !member?.id) return
     const res = await portalFetch(token,`/api/portal/chat?chat=${encodeURIComponent(id)}`).catch(()=>null)
+    if(res?.status===403 && await perdiElChat(res,id)) return
     if(res&&(res.status===403||res.status===400)){ if(chatOpenRef.current===id) limpiarChat(); return }      // un ?chat= que no es mío o no existe: se quita de la URL sin dejar rastro
     if(!res?.ok) return
     const data = await res.json().catch(()=>null)
     if(!data?.messages || chatOpenRef.current!==id) return // cambió de chat mientras tanto
+    if(sinAccesoRef.current){ setChatSinAcceso(null); refreshChatSummary() }
     // Los mensajes que acabo de enviar y aún no tienen su versión real se conservan.
     setChatMessages(prev=>{
       const pending = prev.filter(m=>m._tempId && !data.messages.some((d:any)=>d.member_id===m.member_id && d.content===m.content))
@@ -440,6 +493,7 @@ export default function PortalApp({ token }: { token: string | null }) {
 
     // Lo inserta el servidor: el remitente sale de mi identidad, nunca de lo que mande el navegador.
     const res = await portalFetch(token,'/api/portal/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat:chatOpen,content})}).catch(()=>null)
+    if(res?.status===403 && await perdiElChat(res,chatOpen)) return
     const body = res ? await res.json().catch(()=>({})) : {}
 
     if(!res?.ok || !body.message){
@@ -516,6 +570,7 @@ export default function PortalApp({ token }: { token: string | null }) {
 
       {/* Sin barra superior en el teléfono (punto 54, commit 7): cada pantalla lleva su título grande, el saludo vive en Inicio y el perfil es una pestaña del menú; el margen de la muesca lo pone `.contenido`. En escritorio la marca y el perfil son piezas del menú. */}
       <div className={`portal-content-wrap ${ui.contenido}`}>
+      <SoloLectura activo={deGuardado&&telefonoYa} fallo={avisoRecarga}>
 
       {/* ── INICIO (punto 54, commit 7): componente suelto, ver ./inicio ── */}
       {tabC==='home'&&(errorCarga==='agenda'?bloqueError('No se pudo cargar tu agenda. '+TEXTOS.revisaConexion):(
@@ -559,7 +614,8 @@ export default function PortalApp({ token }: { token: string | null }) {
       {/* ── CHATS (punto 54, commit 6): la presentación vive en ./chats; aquí quedan el estado, el sondeo, la presencia, los no leídos y el envío optimista ── */}
       {tabC==='chats'&&member?.id&&(
         <Chats abierto={chatOpen} onAbrir={setChatOpen} onCerrar={()=>setChatOpen(null)} orgNombre={orgNombre}
-          servicios={chatServices.map(s=>({id:s.service.id,fecha:s.service.fecha,titulo:s.service.titulo,tipo:s.service.tipo}))}
+          servicios={chatServicesVisibles.map((s):ServicioChat=>({id:s.service.id,fecha:s.service.fecha,titulo:s.service.titulo,tipo:s.service.tipo})).concat(chatsTrasMedianoche)} agenda={services.map((s):ServicioChat=>s.service).concat(chatsTrasMedianoche)}
+          sinAcceso={chatSinAcceso&&(chatSinAcceso==='cerrado'?{titulo:TEXTOS_CHAT.cerradoTitulo,cuerpo:TEXTOS_CHAT.cerrado}:{titulo:TEXTOS_CHAT.sinAccesoTitulo,cuerpo:TEXTOS_CHAT.sinAcceso})}
           previews={chatPreviews} sinLeer={unreadChatIds} directos={Array.from(dmPartnerIds)} roster={teamRoster} yoId={member.id}
           dmId={dmChatId} dmPartner={dmPartnerFromChatId} mensajes={chatMessages} texto={chatInput} onTexto={setChatInput} onEnviar={sendChat}
           enviando={sendingChat} finRef={chatEndRef} selectorAbierto={showDmPicker} onSelector={setShowDmPicker}
@@ -572,6 +628,7 @@ export default function PortalApp({ token }: { token: string | null }) {
           push={push} onGuardado={c=>setMember((prev:any)=>prev?{...prev,...c}:prev)} onFoto={url=>setMember((prev:any)=>prev?{...prev,avatar_url:url}:prev)}/>
       )}
 
+      </SoloLectura>
       </div>
 
       {/* ── MENÚ (punto 53): uno solo, montado una vez; teléfono = píldora inferior, escritorio = píldora superior ── */}
@@ -584,7 +641,7 @@ export default function PortalApp({ token }: { token: string | null }) {
       {avisoRecarga&&!menuOculto&&(
         <div className={`${ui.avisoRecarga}${audioActivo?` ${ui.avisoRecargaConAudio}`:''}`} role="status">
           <span>{TEXTOS.noPudimosActualizar}</span>
-          <button type="button" onClick={()=>{ void recargarAlVolver() }}>{TEXTOS.reintentar}</button>
+          <button type="button" onClick={()=>{ setAvisoRecarga(false); void recargarAlVolver() }}>{TEXTOS.reintentar}</button>
         </div>
       )}
 

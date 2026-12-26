@@ -14,9 +14,13 @@ import { looksLikeHeader } from './parseLyrics'
 import { aLetra, type Acorde, type Alteracion, type Grado, type ItemCompas, type LineaF2, type SegmentoGrados } from './acordes'
 
 export const INSTRUMENTAL = '(instrumental)'
-export type Ancla = { at: number; acorde: Acorde }
+// `rev` («por revisar», etapa 4 de canciones en el teléfono): tras corregir la letra, este acorde quedó en su lugar más probable y falta que alguien lo confirme. No cambia cómo se ve ni suena la canción.
+export type Ancla = { at: number; acorde: Acorde; rev?: true }
 export type Interludio = { at: number; items: ItemCompas[] }
-export type Documento = { texto: string; anclas: Ancla[]; interludios: Interludio[] }
+/** De qué fila guardada es cada parte: la marca vive al comienzo de su primera línea y sigue al texto (`moverPartes`). Sin `partes` (undefined) = no se sabe de quién es ninguna. */
+export type MarcaParte = { at: number; id: string }
+/** `orden` (etapa 6, solo el teléfono): el orden en que el músico ve las partes, una entrada por lugar con el índice de la parte en el texto; la misma parte puede salir varias veces. Sin él, cada parte una vez y en el orden del texto. Una parte que no sale en él no la ve el músico. */
+export type Documento = { texto: string; anclas: Ancla[]; interludios: Interludio[]; partes?: MarcaParte[]; orden?: number[] }
 export type Edicion = { s: number; e: number; t: string }
 export type Quitados = { acordes: number; interludios: number }
 
@@ -51,6 +55,64 @@ export function estructura(texto: string): { lineas: LineaDoc[]; secciones: Secc
   }
   return { lineas, secciones }
 }
+
+/* ───────── de quién es cada parte (etapa 5) ───────── */
+type Tramo = { ini: number; fin: number; titulo: number; nombre: string }      // titulo = dónde termina su primera línea
+const tramosDe = (texto: string): Tramo[] => { const est = estructura(texto); return est.secciones.map((x, k) => { const ls = est.lineas.filter(l => l.seccion === k); return { ini: ls[0].ini, fin: ls[ls.length - 1].fin, titulo: ls[0].fin, nombre: x.nombre.trim().toLowerCase() } }) }
+/** El documento con cada parte marcada con el id de su fila, en orden. Solo si hay exactamente un id por parte; si no, sin ninguna marca (ninguna se adivina por su lugar). */
+export function conPartes(doc: Documento, ids: string[]): Documento { const ts = tramosDe(doc.texto); return { ...doc, partes: ts.length === ids.length ? ts.map((t, k) => ({ at: t.ini, id: ids[k] })) : [] } }
+/**
+ * Las marcas después de cambiar [s, e) por `t` (`nuevo` = el texto resultante). Una parte sigue siendo la misma mientras quede algo de ella:
+ *  · si se parte en dos, la de arriba conserva la identidad y la de abajo es nueva; si se juntan dos, queda la de arriba;
+ *  · si se borró entera, su marca se va: nunca pasa a la parte que quedó en su lugar;
+ *  · una parte de una sola línea reescrita en su sitio sigue siendo ella;
+ *  · si se reemplazó entera de una vez (pegar encima), la conserva solo la parte nueva que se llama igual, si no hay otra con ese nombre.
+ */
+export function moverPartes(antes: Documento, ed: Edicion, nuevo: string): MarcaParte[] | undefined {
+  if (!antes.partes) return undefined
+  const T = antes.texto, viejos = tramosDe(T)
+  let { s, e, t } = ed
+  // Quitar «VERSO 2…» delante de «VERSO 3…» se puede leer como quitar «2… VERSO » y el texto queda igual (lo mismo al insertar). Entre las lecturas que dan el mismo texto se toma la que calza con el comienzo de una parte, la más cercana.
+  const largo = Math.max(e - s, t.length)
+  if (largo && (!t || e === s)) {
+    const da = (x: number) => (t ? x <= T.length && T.slice(0, x) + nuevo.slice(x, x + largo) + T.slice(x) === nuevo : x + largo <= T.length && T.slice(0, x) + T.slice(x + largo) === nuevo)
+    const x = viejos.map(v => v.ini).filter(da).sort((a, b) => Math.abs(a - s) - Math.abs(b - s))[0]
+    if (x !== undefined) { e = x + (e - s); s = x; t = nuevo.slice(s, s + t.length) }
+  }
+  const sueltas: { id: string; nombre: string }[] = [], vivas: MarcaParte[] = []
+  for (const p of antes.partes) {
+    const x = viejos.find(v => v.ini <= p.at && p.at <= v.fin)
+    if (!x) continue
+    // se fue entera, o de ella solo queda un pedazo del título y el cambio sigue en la parte de abajo: ese pedazo ya no es ella
+    if (e > s && (s <= x.ini ? e >= x.fin : !!x.nombre && s <= x.titulo && e > x.fin) && !(t.trim() && (!x.nombre || t.indexOf('\n') < 0) && s === x.ini && e === x.fin)) sueltas.push({ id: p.id, nombre: x.nombre })
+    else vivas.push({ id: p.id, at: p.at < s ? p.at : p.at >= e ? p.at + t.length - (e - s) : e >= x.fin ? s : s + t.length })
+  }
+  const ts = tramosDe(nuevo), out: (MarcaParte | null)[] = ts.map(() => null)
+  for (const p of vivas) { const k = ts.findIndex(x => x.ini <= p.at && p.at <= x.fin); if (k >= 0 && !out[k]) out[k] = { at: ts[k].ini, id: p.id } }
+  if (t) for (const x of sueltas) {
+    const ks = ts.map((_, k) => k).filter(k => ts[k].nombre === x.nombre)
+    if (x.nombre && ks.length === 1 && !out[ks[0]] && sueltas.filter(y => y.nombre === x.nombre).length === 1) out[ks[0]] = { at: ts[ks[0]].ini, id: x.id }
+  }
+  return out.filter((p): p is MarcaParte => !!p)
+}
+/** El orden sin él mismo cuando es el de siempre (cada parte una vez, en el orden del texto): así dos documentos iguales siempre se escriben igual. */
+export const ordenLimpio = (orden: number[], n: number): number[] | undefined => (orden.length === n && orden.every((x, i) => x === i) ? undefined : orden)
+/** El orden después de cambiar el texto: cada lugar sigue apuntando a SU parte aunque cambien de sitio o de nombre; la que se borró sale de todos sus lugares, y una nueva entra justo después de la que tiene encima. */
+export function moverOrden(antes: Documento, ed: Edicion, nuevo: string): number[] | undefined {
+  if (!antes.orden) return undefined
+  const viejas = tramosDe(antes.texto), ahora = tramosDe(nuevo), a = new Map<number, number>()
+  for (const m of moverPartes({ ...antes, partes: viejas.map((x, k) => ({ at: x.ini, id: String(k) })) }, ed, nuevo) ?? []) a.set(Number(m.id), ahora.findIndex(x => x.ini === m.at))
+  const out = antes.orden.map(k => a.get(k)).filter((k): k is number => k !== undefined && k >= 0), conocidas = Array.from(a.values())
+  ahora.forEach((_, k) => { if (conocidas.indexOf(k) >= 0) return; let en = -1; for (let j = k - 1; j >= 0 && en < 0; j--) en = out.indexOf(j); out.splice(en + 1, 0, k) })
+  return ordenLimpio(out, ahora.length)
+}
+/** Lo que un documento lleva además del texto, después de una edición. */
+export const marcasTras = (antes: Documento, ed: Edicion, nuevo: string): Pick<Documento, 'partes' | 'orden'> => {
+  const partes = moverPartes(antes, ed, nuevo), orden = moverOrden(antes, ed, nuevo)
+  return { ...(partes ? { partes } : {}), ...(orden ? { orden } : {}) }
+}
+/** ¿Dicen lo mismo? Letra, acordes, compases y orden; las marcas no son contenido. */
+export const mismoContenido = (a: Documento, b: Documento): boolean => a === b || JSON.stringify([a.texto, a.anclas, a.interludios, a.orden ?? null]) === JSON.stringify([b.texto, b.anclas, b.interludios, b.orden ?? null])
 
 const esMarcador = (l: LineaDoc) => l.txt.trim() === INSTRUMENTAL
 const lineaEn = (lineas: LineaDoc[], at: number): LineaDoc | null => lineas.find(l => l.ini <= at && at <= l.fin) ?? null
@@ -113,7 +175,7 @@ export function aplicarEdicion(doc: Documento, ed: Edicion): { doc: Documento; q
     if (!l || l.rol !== 'letra') { q.interludios++; continue }
     nuevos.push({ at: l.fin, items: x.items })
   }
-  return { doc: { texto: nuevo, anclas: validas, interludios: nuevos.sort((a, b) => a.at - b.at) }, quitados: q }
+  return { doc: { texto: nuevo, anclas: validas, interludios: nuevos.sort((a, b) => a.at - b.at), ...marcasTras(doc, ed, nuevo) }, quitados: q }
 }
 
 /** De lo escrito en un cuadro de texto a UNA edición {s,e,t}. `caret` (posición del cursor tras escribir) desempata cuando el texto se repite («aa» → «aaa»). */
@@ -181,11 +243,13 @@ export function moverAcorde(doc: Documento, at: number, delta: -1 | 1): Document
 /* ───────── encabezados de sección (editor v2 · E2) ─────────
    Los botones insertan SOLO nombres que reconoce `looksLikeHeader` (lib/parseLyrics.ts: hasta 4 palabras con mayúscula o dígito, sin guion ni coma): VERSO n, PRE CORO, CORO, PUENTE, INTERLUDIO, FINAL.
    Cambiar el tipo, renumerar o borrar edita el TEXTO con la misma regla de posición de siempre; el orden del arreglo no se toca. */
-export type TipoSeccion = 'verso' | 'precoro' | 'coro' | 'puente' | 'interludio' | 'instrumental' | 'tag' | 'final'
+export type TipoSeccion = 'verso' | 'precoro' | 'coro' | 'puente' | 'interludio' | 'instrumental' | 'tag' | 'final' | 'intro' | 'transicion'
 export const TIPOS_SECCION: readonly TipoSeccion[] = ['verso', 'precoro', 'coro', 'puente', 'interludio', 'instrumental', 'tag', 'final']
-const NOMBRE_TIPO: Record<TipoSeccion, string> = { verso: 'VERSO', precoro: 'PRE CORO', coro: 'CORO', puente: 'PUENTE', interludio: 'INTERLUDIO', instrumental: 'INSTRUMENTAL', tag: 'TAG', final: 'FINAL' }
+/** Los que ofrece el teléfono: los de siempre, con Intro y Transición. */
+export const TIPOS_MOVIL: readonly TipoSeccion[] = ['intro', 'verso', 'precoro', 'coro', 'puente', 'transicion', 'interludio', 'instrumental', 'tag', 'final']
+const NOMBRE_TIPO: Record<TipoSeccion, string> = { verso: 'VERSO', precoro: 'PRE CORO', coro: 'CORO', puente: 'PUENTE', interludio: 'INTERLUDIO', instrumental: 'INSTRUMENTAL', tag: 'TAG', final: 'FINAL', intro: 'INTRO', transicion: 'TRANSICIÓN' }
 const sinAcentos = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-/** El tipo de una sección según su nombre («VERSO 2» → verso). «Ending» y «Outro» se reconocen como Final. null si no es de los ocho. */
+/** El tipo de una sección según su nombre («VERSO 2» → verso). «Ending» y «Outro» se reconocen como Final. null si no es ninguno. */
 export function tipoDeNombre(nombre: string): TipoSeccion | null {
   const n = sinAcentos(nombre).trim()
   if (/^(verso|estrofa)\b/.test(n)) return 'verso'
@@ -196,6 +260,8 @@ export function tipoDeNombre(nombre: string): TipoSeccion | null {
   if (/^instrumental\b/.test(n)) return 'instrumental'
   if (/^tag\b/.test(n)) return 'tag'
   if (/^(final|ending|outro)\b/.test(n)) return 'final'
+  if (/^intro(duccion)?\b/.test(n)) return 'intro'
+  if (/^transicion\b/.test(n)) return 'transicion'
   return null
 }
 const numeroDeVerso = (nombre: string): number => Number(/^\s*(?:verso|estrofa)\s*(\d+)/i.exec(nombre)?.[1] ?? 1)
@@ -223,16 +289,10 @@ export function parteDeCaret(texto: string, caret: number): number {
   partesDeDocumento(texto).forEach((p, i) => { if (p.ini <= caret) a = i })
   return a
 }
-/** La parte activa al desplazarse por el modo Acordes: la última cuyo borde de arriba (px) ya llegó a la línea; `null` = esa parte no está en pantalla. 0 si ninguna. */
-export function parteAlcanzada(bordesDeArriba: (number | null)[], linea: number): number {
-  let a = 0
-  bordesDeArriba.forEach((t, i) => { if (t !== null && t <= linea) a = i })
-  return a
-}
 
 /** El máximo de secciones de una canción (el mismo límite de la ruta de guardado, `LIMITES.secciones`). */
 export const MAX_SECCIONES = 40
-const numeroDeParte = (nombre: string): number => Number(/(\d+)\s*$/.exec(nombre.replace(/\s*\([^)]*\)\s*$/, '').trim())?.[1] ?? 1)
+export const numeroDeParte = (nombre: string): number => Number(/(\d+)\s*$/.exec(nombre.replace(/\s*\([^)]*\)\s*$/, '').trim())?.[1] ?? 1)
 /** El documento sin su último encabezado si ese encabezado está SOLO (sin ninguna línea debajo, p. ej. «CORO:» recién agregado y todavía sin letra). Un encabezado sin letra no cuenta como sección, y dejarlo suelto lo volvería una línea de letra: la parte nueva lo reemplaza. */
 function sinEncabezadoVacio(doc: Documento): Documento {
   const T = doc.texto, fin = T.replace(/\s+$/, '').length, ini = T.lastIndexOf('\n', fin - 1) + 1, previa = ini === 0 ? '' : T.slice(T.lastIndexOf('\n', ini - 2) + 1, ini - 1)
@@ -272,8 +332,8 @@ export function insertarEncabezado(doc: Documento, caret: number, tipo: TipoSecc
   return { doc: r.doc, caret: s + t.length, quitados: r.quitados }
 }
 const SUFIJO = /\s*(\([^)]*\))\s*:?\s*$/
-const lineaDeEncabezado = (est: ReturnType<typeof estructura>, k: number) => est.lineas.find(l => l.rol === 'encabezado' && l.seccion === k) ?? null
-const conNombre = (doc: Documento, h: LineaDoc, nombre: string): Documento => {
+export const lineaDeEncabezado = (est: ReturnType<typeof estructura>, k: number) => est.lineas.find(l => l.rol === 'encabezado' && l.seccion === k) ?? null
+export const conNombre = (doc: Documento, h: LineaDoc, nombre: string): Documento => {
   const sufijo = SUFIJO.exec(h.txt)?.[1], t = `${nombre}${sufijo ? ' ' + sufijo : ''}:`
   return t === h.txt.trim() ? doc : aplicarEdicion(doc, { s: h.ini, e: h.fin, t }).doc
 }
@@ -343,6 +403,10 @@ export const ESPACIOS_EN_COMPAS = true
 export const anchoDeEspacio = (x: ItemCompas | undefined): number | null => (x && 'texto' in x && /^ +$/.test(x.texto) ? x.texto.length : null)
 export const esEspacio = (x: ItemCompas | undefined): boolean => anchoDeEspacio(x) !== null
 export const nuevoEspacio = (ancho = 2): ItemCompas => ({ texto: ' '.repeat(Math.max(1, Math.min(ESPACIO_MAXIMO, Math.trunc(ancho) || 1))) })
+/** Una indicación («(Mantener hasta el coro)») dentro de una línea de acordes. Viaja como una pieza de texto con la marca `nota`, así todas las pantallas que ya dibujan esas piezas la muestran. */
+export const MAX_NOTA = 200
+export const notaDeCompas = (texto: string): ItemCompas => ({ texto: texto.replace(/\s+/g, ' ').trim().slice(0, MAX_NOTA), nota: true }) as ItemCompas
+export const esNota = (x: ItemCompas | undefined): boolean => !!x && 'texto' in x && (x as { nota?: unknown }).nota === true
 /** Cambia el ancho del espacio `i` en `delta` (±1). null si no es un espacio o se saldría de 1…ESPACIO_MAXIMO. */
 export function conAnchoDeEspacio(items: ItemCompas[], i: number, delta: number): ItemCompas[] | null {
   const actual = anchoDeEspacio(items[i])
@@ -391,13 +455,14 @@ export function aSecciones(doc: Documento): SeccionChart[] {
     const lineas: LineaF2[] = []
     for (const idx of sec.lineas) {
       const l = est.lineas[idx]
-      if (!esMarcador(l)) {
+      // «(instrumental)» SOLO en su sección no lleva línea (el chart trae solo compases); junto a otras líneas se guarda como una línea más: así la sección vuelve igual y sus compases conservan su lugar
+      if (!esMarcador(l) || sec.lineas.length > 1) {
         const ac = doc.anclas.filter(a => a.at >= l.ini && a.at <= l.fin).sort((a, b) => a.at - b.at)
         const segs: SegmentoGrados[] = []
         if (!ac.length) segs.push({ text: l.txt })
         else {
           if (ac[0].at > l.ini) segs.push({ text: l.txt.slice(0, ac[0].at - l.ini) })
-          ac.forEach((a, i) => { const hasta = i + 1 < ac.length ? ac[i + 1].at : l.fin; segs.push({ text: l.txt.slice(a.at - l.ini, hasta - l.ini), acorde: a.acorde }) })
+          ac.forEach((a, i) => { const hasta = i + 1 < ac.length ? ac[i + 1].at : l.fin; segs.push({ text: l.txt.slice(a.at - l.ini, hasta - l.ini), acorde: a.acorde, ...(a.rev ? { revisar: true as const } : {}) }) })
         }
         lineas.push({ kind: 'lyric', segments: segs })
       }
@@ -422,9 +487,9 @@ export function desdeSecciones(letra: string, charts: LineaF2[][]): Documento | 
     for (const c of charts[k]) {
       if (c.kind === 'bars') { if (!ultimo) return null; interludios.push({ at: ultimo.fin, items: c.items }); continue }
       const l = lineas[pos]
-      if (!l || esMarcador(l) || textoDe(c) !== l.txt) return null
+      if (!l || textoDe(c) !== l.txt) return null
       let off = 0
-      for (const sg of c.segments) { if ('literal' in sg && sg.literal) return null; if (sg.acorde) anclas.push({ at: l.ini + off, acorde: sg.acorde }); off += sg.text.length }
+      for (const sg of c.segments) { if ('literal' in sg && sg.literal) return null; if (sg.acorde) anclas.push({ at: l.ini + off, acorde: sg.acorde, ...((sg as { revisar?: unknown }).revisar === true ? { rev: true as const } : {}) }); off += sg.text.length }
       ultimo = l; pos++
     }
     if (pos !== lineas.length) return null

@@ -79,15 +79,15 @@ correr(async () => {
   await prueba('el formulario viejo y todo lo existente no cambian: el alta de escritorio no manda `publicada` (la base le pone true), y editar un borrador con él no lo publica', () => {
     const panel = leer('components/canciones/CancionesPanel.tsx'), payload = panel.match(/const payload = \{[\s\S]*?\n    \}/)[0]
     assert.ok(!/publicada/.test(payload), 'saveSong no toca publicada')
-    assert.match(panel, /onAdd=\{\(\) => \{ if \(telefono && isAdmin\) setNuevaAbierta\(true\); else if \(isAdmin\) void crearBorradorEscritorio\(\); else setEditing\(newEmpty\(\)\) \}\}/, 'teléfono y administración usan el flujo nuevo (en escritorio, el borrador abre el editor nuevo); el resto, el formulario de siempre')
+    assert.match(panel, /onAdd=\{\(\) => \{ if \(telefono\) setEmpezar\(\{ cancion: null \}\); else if \(isAdmin\) void crearBorradorEscritorio\(\); else setEditing\(newEmpty\(\)\) \}\}/, 'teléfono y administración usan el flujo nuevo (en escritorio, el borrador abre el editor nuevo); el resto, el formulario de siempre')
     assert.match(panel, /const \{ error \} = editing\.id \? await supabase\.from\('songs'\)\.update\(payload\)/)
-    assert.match(panel, /from\('songs'\)\.update\(\{ publicada: true \}\)\.eq\('id', id\)/, 'Publicar solo cambia publicada')
+    assert.match(panel, /const bien = telefono \? await publicarCancion\(id\) : !\(await supabase\.from\('songs'\)\.update\(\{ publicada: true \}\)\.eq\('id', id\)\)\.error/, 'Publicar solo cambia publicada; en teléfono, por el servidor')
     assert.match(panel, /esBorrador\(selectedSong\) && \(/); assert.match(panel, /draft: esBorrador\(s\)/, 'la lista lleva la etiqueta Borrador')
     assert.match(panel, /setNuevaAbierta\(false\); onRefreshSongs\(\); if \(accion === 'escribir'\) \{ setEditorAcordes\(c\); setEditorNueva\(true\) \}/, '«Solo crear» no abre el editor; «Crear y escribir» sí, en su versión de canción nueva') })
 
-  await prueba('la ventana: inserta con payloadNueva y pide el registro creado; valida antes de escribir; sin adjuntos; el tono de «Crear y escribir» se enfoca si falta', () => {
+  await prueba('la ventana: crea por el servidor (que la guarda como borrador) y recibe el registro creado; valida antes de escribir; sin adjuntos; el tono de «Crear y escribir» se enfoca si falta', () => {
     const v = leer('components/canciones/NuevaCancionMovil.tsx')
-    assert.match(v, /supabase\.from\('songs'\)\.insert\(payloadNueva\(d\)\)\.select\('\*'\)\.single\(\)/); assert.match(v, /const e = validarNueva\(d, accion\)\s*\n\s*if \(Object\.keys\(e\)\.length\) \{/)
+    assert.match(v, /await crearCancion\(payloadDatos\(d\)\)/); assert.match(v, /const e = validarNueva\(d, accion\)\s*\n\s*if \(Object\.keys\(e\)\.length\) \{/)
     assert.match(v, /if \(creando\) return/, 'no se crea dos veces'); assert.ok(!/AttachmentsList|PanelSubida|useSubidaAdjuntos|song_attachments|song-attachments/.test(v), 'la ventana «Datos» no lleva adjuntos'); assert.match(v, /e\.nombre \? tituloRef : e\.tono \? tonoRef/)
     assert.match(v, /T\.crearEscribir/); assert.match(v, /T\.soloCrear/); assert.match(v, /role="dialog" aria-modal="true"/)
     const css = leer('components/canciones/nueva-cancion-movil.module.css'); assert.match(css, /\.input\{[^}]*font-size:16px/, 'campos de 16 px: no se amplía la página'); assert.match(css, /\.principal\{ min-height:52px/) })
