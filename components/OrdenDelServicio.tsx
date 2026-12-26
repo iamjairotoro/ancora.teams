@@ -2,7 +2,7 @@
 // La «Orden del servicio» (fase 3 · B1): antes vivía dentro de AdminServiceView; se sacó SIN cambiar lo que hace ni lo que dibuja (movimiento de código) para que la use también la pantalla de teléfono.
 // Es del SERVICIO (service_blocks), no de un equipo: la herramienta «Setlist» de cualquier equipo la muestra. Lo que sigue en AdminServiceView es solo el estado del menú «⋯» de la herramienta
 // (compartido con las demás herramientas del equipo), «Quitar esta herramienta» y el «⋯» del encabezado del servicio, que se avisan con las propiedades de abajo.
-import { confirmar } from '@/lib/ventanas/ventanas'
+import { avisar, confirmar } from '@/lib/ventanas/ventanas'
 import MenuFlotante from '@/components/MenuFlotante'
 import { useState, useEffect, useCallback } from 'react'
 import { FileText, Headphones, MoreHorizontal, Plus, Trash2, User, X } from 'lucide-react'
@@ -18,11 +18,14 @@ import { useTelefonoYa } from '@/lib/useTelefonoYa'
 import HojaBloqueOrden from './orden/HojaBloqueOrden'
 import OrdenTelefono from './orden/OrdenTelefono'
 import { HojaAnadirOrden, HojaMenuOrden } from './orden/HojasOrden'
-import { TONOS } from '@/lib/tonos'
+import OpcionesTono from '@/components/OpcionesTono'
+import { tonoVisto } from '@/lib/tonos'
 import { TEXTOS_ORDEN_HERRAMIENTA as TOH, confirmarActualizarPlantilla } from '@/lib/textos/ordenHerramienta'
 import Presente from '@/components/Presente'
+import { enOrden, ordenarSetlist } from '@/lib/lider/setlistCliente'
+import { moverA } from '@/lib/checklist/orden'
+import { TEXTOS_SETLIST_LIDER as TSL } from '@/lib/textos/setlistLider'
 
-const NOTAS = TONOS
 const BLOQUES_PRESET = [
   {titulo:'Preroll',duracion_min:180},
   {titulo:'MC / Bienvenida',duracion_min:300},
@@ -57,7 +60,7 @@ interface EditPanelProps {
 function EditPanel({ block, songs, members, vozMemberIds, songCounter, onClose, onUpdate, onDelete }: EditPanelProps) {
   const isSong = block.tipo === 'cancion'
   const song = block.song as any
-  const [tono, setTono] = useState(block.tono || '')
+  const [tono, setTono] = useState(tonoVisto(block.tono))
   const [leadId, setLeadId] = useState(block.lead_id || '')
   const [songId, setSongId] = useState(block.song_id || '')
   const [titulo, setTitulo] = useState(block.titulo || '')
@@ -76,8 +79,8 @@ function EditPanel({ block, songs, members, vozMemberIds, songCounter, onClose, 
       await onUpdate(block.id, {
         song_id: songId || undefined,
         titulo: selectedSong?.nombre || titulo,
-        tono: tono || undefined,
-        lead_id: leadId || undefined,
+        tono: tono || null,
+        lead_id: leadId || null,
         notas: obs,
       } as any)
     } else {
@@ -152,7 +155,7 @@ function EditPanel({ block, songs, members, vozMemberIds, songCounter, onClose, 
                   <select value={tono} onChange={e=>setTono(e.target.value)}
                     style={{width:'100%',background:'var(--crema)',border:'0.5px solid var(--card-border)',borderRadius:8,padding:'10px 12px',fontSize:13,fontWeight:500,color:C.txt,fontFamily:'inherit',outline:'none',appearance:'none',WebkitAppearance:'none' as any}}>
                     <option value="">—</option>
-                    {NOTAS.map(n=><option key={n}>{n}</option>)}
+                    <OpcionesTono tonos={[tono,block.tono]} cancion={selectedSong?.tono_original}/>
                   </select>
                 </div>
                 <div style={{flex:1}}>
@@ -320,6 +323,17 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
     // Se ve al instante — no hace falta esperar ni recargar todo el servicio para un cambio puntual.
     setBlocks(prev=>prev.map(b=>b.id===id?{...b,...updates}:b))
     await fetch('/api/service-blocks',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,...updates})})
+  }
+  // Ordenar en TELÉFONO (el escritorio sigue con su arrastre de siempre): se ve al instante y va en un solo pedido, con el orden que se veía; si otra persona lo cambió mientras tanto no se guarda y se vuelve a leer.
+  const [moviendo,setMoviendo] = useState(false)
+  async function moverBloques(ids:string[]) {
+    if (!service || moviendo) return
+    const base = blocks.map(b=>b.id)
+    const poner = (orden:string[]) => setBlocks(prev=>enOrden(prev,orden).map((b,i)=>({...b,orden:i+1})))
+    setMoviendo(true); poner(ids)
+    const r = await ordenarSetlist(service.id, base, ids)
+    if (!r.ok) { poner(base); await avisar(r.error); if (r.actual) onBlocksChange() }
+    setMoviendo(false)
   }
   async function deleteBlock(id:string) {
     setBlocks(prev=>prev.filter(b=>b.id!==id))
@@ -528,7 +542,8 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
       {/* RIGHT — Order of service. Orden de columnas: Nº · Título ·
                Observaciones · Links · Tono · Lead · Min (regla v3). */}
       {telefono ? (
-        <OrdenTelefono blocks={blocks} members={members} totalSecs={totalSecs} paneles={paneles} onAnadir={()=>setShowPresets(true)} onMenu={()=>onAlternarMenu()} onEditar={(b,n)=>{ setEditingBlock(b); setEditingBlockNum(n) }}/>
+        <OrdenTelefono blocks={blocks} members={members} totalSecs={totalSecs} paneles={paneles} onAnadir={()=>setShowPresets(true)} onMenu={()=>onAlternarMenu()} onEditar={(b,n)=>{ setEditingBlock(b); setEditingBlockNum(n) }}
+          ocupado={moviendo} onMover={ids=>{ void moverBloques(ids) }} ayuda={blocks.length>1?TSL.mantenParaMoverTodo:undefined}/>
       ) : (
       <div className={`${styles.panel} am-h`}>
             <div className={styles.panelHead} style={{alignItems:'center'}}>
@@ -692,9 +707,9 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
                     <span className={`${styles.colKey} ${styles.key}`}>
                       {isSong && (
                         <select style={{background:'transparent',border:'none',outline:'none',font:'inherit',color:'inherit',textAlign:'center',width:'100%',appearance:'none',WebkitAppearance:'none',MozAppearance:'none'}}
-                          value={block.tono||''} onChange={e=>updateBlock(block.id,{tono:e.target.value||undefined})}>
+                          value={tonoVisto(block.tono)} onChange={e=>updateBlock(block.id,{tono:e.target.value||null} as any)}>
                           <option value="">—</option>
-                          {NOTAS.map(n=><option key={n}>{n}</option>)}
+                          <OpcionesTono tonos={[block.tono]} cancion={(block.song as any)?.tono_original}/>
                         </select>
                       )}
                     </span>
@@ -704,7 +719,7 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
                       {isSong && (
                         <span className={`${styles.lead} ${!block.lead_id?styles.leadUnassigned:''}`} style={{display:'flex',alignItems:'center',gap:2}}>
                           <select style={{background:'transparent',border:'none',outline:'none',font:'inherit',color:'inherit',flex:1,minWidth:0,overflow:'hidden',textOverflow:'ellipsis'}}
-                            value={block.lead_id||''} onChange={e=>updateBlock(block.id,{lead_id:e.target.value||undefined})}>
+                            value={block.lead_id||''} onChange={e=>updateBlock(block.id,{lead_id:e.target.value||null} as any)}>
                             <option value="">Sin asignar</option>
                             {members.filter(m=>vozMemberIds.has(m.id)).map(m=>(
                               <option key={m.id} value={m.id}>{m.nombre}</option>
@@ -786,7 +801,7 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
                     <div style={{display:'flex',alignItems:'center',gap:8,flexShrink:0}}>
                       {isSong && block.tono && (
                         <span style={{fontSize:11,fontWeight:600,background:'rgba(0,0,0,0.06)',color:C.txt,padding:'2px 7px',borderRadius:4}}>
-                          {block.tono}
+                          {tonoVisto(block.tono)}
                         </span>
                       )}
                       <span style={{fontSize:16,color:'#CCC',lineHeight:1}}>›</span>
@@ -831,7 +846,8 @@ export default function OrdenDelServicio({ service, blocks, setBlocks, songs, me
           block={bloque!}
           songs={songs}
           vocalistas={members.filter(m => vozMemberIds.has(m.id)).map(m => ({ id: m.id, nombre: m.nombre }))}
-          tonos={NOTAS}
+          lugar={{ i: blocks.findIndex(b=>b.id===bloque!.id), total: blocks.length, ocupado: moviendo }}
+          onMover={d=>{ const ids=blocks.map(b=>b.id); void moverBloques(moverA(ids, bloque!.id, ids.indexOf(bloque!.id)+d)) }}
           onCerrar={()=>setEditingBlock(null)}
           onGuardar={async updates=>{ await updateBlock(bloque!.id, updates) }}
           onQuitar={async ()=>{ await deleteBlock(bloque!.id) }}

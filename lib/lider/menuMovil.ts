@@ -10,3 +10,6 @@ export const ITEMS_MENU_LIDER: { key: ClaveMenuLider; label: string; href: strin
 ]
 
 export const destinoDeMenuLider = (k: ClaveMenuLider): string => ITEMS_MENU_LIDER.find(i => i.key === k)?.href ?? '/home'
+
+/** «Canciones» del líder: no va en el menú inferior; se entra desde su Inicio y solo si el servidor dice que puede. */
+export const RUTA_CANCIONES_LIDER = '/home/canciones'

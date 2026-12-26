@@ -43,7 +43,7 @@ correr(async () => {
     assert.ok(/supabase\.from\('songs'\)\.update\(\{ publicada: true \}\)\.eq\('id', id\)/.test(panel), 'lo único que cambia es songs.publicada')
     assert.ok(/botones=\{dialogo\.tipo === 'publicar'/.test(editor.replace(/\s+/g, ' ').replace(/botones=\{ ?dialogo/, 'botones={dialogo')) || /dialogo\.tipo === 'publicar'\s*\?\s*\[\{ texto: TE\.cancelar/.test(editor)) })
   await prueba('guardar nunca publica (el editor manda conservarBorrador) y la pestaña «3 · Revisar y publicar» solo existe si quien lo monta puede publicar', () => {
-    assert.equal(X.cuerpoDeGuardado({ songId: 'x', tono: 'G', doc: doc0(), propios: {}, base: 'b'.repeat(32) }).conservarBorrador, true)
+    assert.equal(X.cuerpoDeGuardado({ songId: 'x', tono: 'G', doc: doc0(), propios: {}, base: 'b'.repeat(32), guardadas: { secciones: [], lineas: null } }).conservarBorrador, true)
     assert.ok(/\.\.\.\(onPublicar \? \[\{ valor: 'publicar' as const, texto: T\.paso3 \}\] : \[\]\)/.test(editor)); assert.ok(/<PasoPublicar /.test(editor)) })
   await prueba('«Arreglar» lleva a donde se arregla: título y tono (campos de la cabecera), letra y acordes (pasos) y Guardar (pide guardar, no guarda solo)', () => {
     assert.deepEqual(P.DESTINO, { titulo: 'titulo', tono: 'tono', letra: 'letra', acordes: 'acordes', guardado: 'guardar' })

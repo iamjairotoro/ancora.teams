@@ -104,7 +104,7 @@ correr(async () => {
   await prueba('se dibuja como la hoja del músico: la misma agrupación por palabras, los mismos trozos que se guardan, y las mismas medidas del carril (el acorde solo ensancha lo que le falta; 0,3em de separación)', () => {
     let d = doc0(); for (const [frag, k, a] of [['esplendor', 0, { g: 1, cal: '' }], ['esplendor', 5, { g: 5, cal: '' }], ['vestido', 4, { g: 6, cal: 'm' }], ['grande', 0, { g: 4, cal: '' }]]) d = E.ponerAcorde(d, en(d, frag, k), a)
     d = E.ponerAcorde(d, d.texto.indexOf('rey') + 3, { g: 2, cal: 'm' })    // un acorde al final de la línea
-    const vista = V.vistaDeAcordes(d), secs = X.seccionesParaGuardar(d, {}); const guardadas = secs.flatMap(s => s.lineas.filter(l => l.kind === 'lyric'))
+    const vista = V.vistaDeAcordes(d), secs = X.seccionesParaGuardar(d, {}); const guardadas = secs.flatMap(s => s.lineas.filter(l => l.kind === 'lyric' && l.segments.map(g => g.text).join('') !== '(instrumental)'))   // «(instrumental)» junto a letra se guarda como línea, pero la vista de acordes no le dibuja franja
     const lineas = vista.secciones.flatMap(s => s.lineas); assert.equal(lineas.length, guardadas.length)
     lineas.forEach((l, i) => {
       const trozos = V.trozosDeLinea(l), hoja = guardadas[i].segments.map(sg => ({ texto: sg.text, ...(sg.acorde ? { acorde: sg.acorde } : {}) }))

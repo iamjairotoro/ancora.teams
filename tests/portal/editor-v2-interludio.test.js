@@ -8,7 +8,7 @@ const Module = require('module'), ts = require(path.join(RAIZ, 'node_modules/typ
 Module._extensions['.tsx'] = (mod, file) => mod._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: 'commonjs', target: 'es2022', esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX } }).outputText, file)
 Module._extensions['.css'] = mod => { mod.exports = new Proxy({}, { get: (_, k) => (k === '__esModule' ? false : String(k)) }) }
 const previo = Module._resolveFilename
-Module._resolveFilename = function (req, ...r) { if (req.startsWith('@/')) { const b = path.join(RAIZ, req.slice(2)); for (const c of [b + '.tsx', b + '.ts', path.join(b, 'index.tsx')]) if (fs.existsSync(c)) return c } return previo.call(this, req, ...r) }
+Module._resolveFilename = function (req, ...r) { if (req.startsWith('@/')) { const b = path.join(RAIZ, req.slice(2)); for (const c of [b + '.tsx', b + '.ts', path.join(b, 'index.tsx'), b]) if (fs.existsSync(c)) return c } return previo.call(this, req, ...r) }
 const E = require(path.join(RAIZ, 'lib/editorAcordes.ts')), { TEXTOS_EDITOR: T } = require(path.join(RAIZ, 'lib/textos/editorAcordes.ts'))
 const React = require(path.join(RAIZ, 'node_modules/react')), { renderToStaticMarkup } = require(path.join(RAIZ, 'node_modules/react-dom/server'))
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8')
@@ -73,31 +73,25 @@ correr(async () => {
     const ini = TEXTO.indexOf('Aquí va'), borra = E.aplicarEdicion(d, { s: ini, e: L1 + 1, t: '' }); assert.equal(borra.doc.interludios.length, 0); assert.deepEqual(borra.quitados, { acordes: 0, interludios: 3 }, 'las tres líneas de acordes se cuentan')
     const sec = E.borrarSeccion(d, 0); assert.deepEqual(sec.quitados, { acordes: 0, interludios: 3 }); assert.equal(sec.doc.interludios.length, 0)
   })
-  await prueba('pantalla: cada línea de acordes se dibuja aparte; los espacios son botones con su ancho (--n) y nombre; el panel del espacio dice «entre G y D · 2», trae Ancho − +, «+ Espacio», «| Barra», «Quitar» y «Siguiente ›»; − y + se desactivan en los topes', () => {
-    const Modo = require(path.join(RAIZ, 'components/canciones/ModoAcordes.tsx')).default, Paleta = require(path.join(RAIZ, 'components/canciones/PaletaAcordes.tsx')).default
+  await prueba('pantalla: cada línea de acordes se dibuja aparte; los espacios son botones con su ancho (--n) y nombre; poner, cambiar, mover y quitar piezas sigue al acorde que se está cambiando', () => {
+    const Modo = require(path.join(RAIZ, 'components/canciones/ModoAcordes.tsx')).default, M = require(path.join(RAIZ, 'lib/editorAcordesMovil.ts'))
     let d = base(); d = E.ponerLineaCompas(d, L1, 0, [C(1), ESP(2), C(5)]); d = E.ponerLineaCompas(d, L1, 1, [BARRA, C(4)]); d = E.ponerLineaCompas(d, L2, 0, [C(6)])      // L2 es el final de la última línea de VERSO 1: ahí cuelga el «+ Línea de acordes» de la sección
-    const h = renderToStaticMarkup(React.createElement(Modo, { doc: d, tono: 'G', onCambio() {} }))
+    const h = renderToStaticMarkup(React.createElement(Modo, { doc: d, tono: 'G', onCambio() {}, onParte() {}, onIr() {}, onMostrar() {} }))
     assert.equal((h.match(/>\+ Línea de acordes<\/button>/g) || []).length, 2, 'VERSO 1 (que ya tiene dos líneas de acordes) sigue ofreciendo agregar otra, igual que la sección instrumental')
     assert.equal((h.match(/class="compas"/g) || []).length, 3, 'dos líneas de acordes bajo la primera letra y una bajo la última'); assert.ok(h.includes('aria-label="Espacio de 2"') && h.includes('--n:2') && h.includes('class="espacio"'), 'el espacio es un botón con su ancho')
     assert.ok(/class="compas"[\s\S]*?>G<\/button><button[^>]*espacio[^>]*><\/button><button[^>]*>D<\/button>/.test(h), 'G, espacio, D'); assert.ok(/<button[^>]*>\|<\/button><button[^>]*>C<\/button>/.test(h), '| C')
-    const base2 = { tono: 'G', actual: null, onElegir() {}, onCerrar() {}, onQuitar() {}, onSiguiente() {}, onSeparador() {}, onEspacio() {}, soloLinea: true, textoQuitar: T.quitarPieza, textoSiguiente: T.siguientePieza, titulo: { principal: 'Espacio', detalle: T.espacioEntre('G', 'D', 2), grande: false } }
-    const p = renderToStaticMarkup(React.createElement(Paleta, { ...base2, ancho: { valor: 2, onMenos() {}, onMas() {} } }))
-    assert.ok(p.includes('>Espacio<') && p.includes('entre G y D · 2') && p.includes('>Ancho<') && p.includes('aria-label="Más estrecho"') && p.includes('aria-label="Más ancho"') && p.includes('>+ Espacio<') && p.includes('>| Barra<'), 'panel del espacio')
-    assert.ok(p.includes('>Quitar<') && p.includes('>Siguiente ›<') && !p.includes('Siguiente palabra') && !p.includes('Quitar acorde'), 'las acciones de abajo dicen «Quitar» y «Siguiente ›»'); assert.ok(!p.includes('>maj7<'), 'sin acorde elegido no hay modificadores en una línea de acordes'); assert.ok(!p.includes('>Mover<'), 'el espacio se ensancha, no se «mueve»')
-    const con = v => renderToStaticMarkup(React.createElement(Paleta, { ...base2, ancho: { valor: v, onMenos() {}, onMas() {} } }))
-    assert.ok(/<button[^>]*disabled=""[^>]*aria-label="Más estrecho"|aria-label="Más estrecho"[^>]*disabled=""/.test(con(1)), '− desactivado en 1'); assert.ok(!/aria-label="Más estrecho"[^>]*disabled=""/.test(con(2)))
-    assert.ok(/aria-label="Más ancho"[^>]*disabled=""|disabled=""[^>]*aria-label="Más ancho"/.test(con(8)), '+ desactivado en 8'); assert.ok(!/aria-label="Más ancho"[^>]*disabled=""/.test(con(7)))
-    assert.ok(!/disabled=""[^>]*>Quitar<\/button>/.test(p), 'en una línea de acordes «Quitar» está activo con una barra o un espacio elegidos (no hay acorde)')
-    assert.ok(/disabled=""[^>]*>Quitar acorde<\/button>/.test(renderToStaticMarkup(React.createElement(Paleta, { tono: 'G', actual: null, onElegir() {}, onCerrar() {}, onQuitar() {} }))), 'en la letra, «Quitar acorde» sigue desactivado sin acorde')
-    const c = renderToStaticMarkup(React.createElement(Paleta, { ...base2, actual: A(1), titulo: { principal: 'G', detalle: T.enLineaDeAcordes, grande: true }, onMover() {} })); assert.ok(c.includes('>maj7<') && c.includes('>Mover<') && c.includes('aria-label="‹"'), 'con un acorde elegido sí hay modificadores y Mover')
-    assert.ok(!renderToStaticMarkup(React.createElement(Paleta, { ...base2, onEspacio: undefined })).includes('>+ Espacio<'), 'sin onEspacio no hay botón (ESPACIOS_EN_COMPAS)')
+    const vacia = { tipo: 'compas', fin: L1, linea: 2, idx: null, obj: null }
+    let p = M.acordeEnCompas(d, vacia, { g: 1, cal: '' }); p = M.acordeEnCompas(p.doc, p.sel, { g: 5, cal: '' }); assert.deepEqual(M.piezasDe(p.doc, p.sel), [C(1), C(5)], 'dos acordes seguidos se agregan uno tras otro, sin tocar nada entre medio'); assert.deepEqual([p.sel.idx, p.sel.obj], [null, 1])
+    p = M.agregarPieza(p.doc, p.sel, ESP(2)); assert.deepEqual(M.piezasDe(p.doc, p.sel), [C(1), C(5), ESP(2)]); p = { doc: p.doc, sel: { ...p.sel, idx: 0, obj: 0 } }
+    p = M.acordeEnCompas(p.doc, p.sel, { g: 4, cal: '' }); assert.deepEqual(M.piezasDe(p.doc, p.sel), [C(4), C(5), ESP(2)], 'con un acorde tocado, lo cambia'); p = M.acordeEnCompas(p.doc, p.sel, { g: 6, cal: '' }); assert.deepEqual(M.piezasDe(p.doc, p.sel), [C(4), C(6), C(5), ESP(2)], 'y lo siguiente va después de él')
+    p = M.moverPiezaObjetivo(p.doc, p.sel, 1); assert.deepEqual(M.piezasDe(p.doc, p.sel), [C(4), C(5), C(6), ESP(2)]); assert.equal(p.sel.obj, 2); assert.equal(M.moverPiezaObjetivo(p.doc, { ...p.sel, obj: 0 }, -1), null)
+    p = M.quitarPieza(p.doc, p.sel); assert.deepEqual(M.piezasDe(p.doc, p.sel), [C(4), C(5), ESP(2)]); assert.equal(p.sel.obj, 1)
   })
   await prueba('fuente: el espacio mide ≥ 44 px, el panel de piezas también; ESPACIOS_EN_COMPAS gobierna el botón; sin red; LineaConAcordes y la lectura intactos', () => {
     const css = leer('components/canciones/editor-cancion-movil.module.css'), m = sinComentarios(leer('components/canciones/ModoAcordes.tsx'))
-    assert.ok(/\.compas button\{[^}]*min-height:44px;[^}]*min-width:44px/.test(css) && /\.compas button\.espacio\{[^}]*min-width:max\(44px/.test(css) && /\.piezas button\{[^}]*min-height:48px/.test(css) && /\.pCab \.flecha\{/.test(css) && /\.pCab button\{[^}]*min-height:44px/.test(css), 'áreas de toque')
-    assert.ok(/soloLinea: true, textoQuitar: T\.quitarPieza, textoSiguiente: T\.siguientePieza,/.test(m), 'la línea de acordes pasa sus textos «Quitar» y «Siguiente ›» (y con ellos «Quitar» queda activo sin acorde)')
-    assert.ok(/onEspacio: ESPACIOS_EN_COMPAS \? \(\) => agregar\(nuevoEspacio\(2\)\) : undefined/.test(m), 'el botón depende de ESPACIOS_EN_COMPAS'); assert.equal(E.ESPACIOS_EN_COMPAS, true)
-    assert.ok(/const agregar = \(pieza: ItemCompas\) => \{ const r = insertarPieza\(lista, idx, pieza\); poner\(r\.items, r\.idx\) \}/.test(m) && /quitarLineaCompas\(doc, fin, n\)/.test(m) && /ponerLineaCompas\(doc, sel\.fin, n, nuevoItems\)/.test(m))
+    assert.ok(/\.compas button\{[^}]*min-height:44px;[^}]*min-width:44px/.test(css) && /\.compas button\.espacio\{[^}]*min-width:max\(44px/.test(css), 'áreas de toque')
+    assert.ok(/\{ESPACIOS_EN_COMPAS && <button[^\n]*nuevoEspacio\(2\)/.test(m), 'el botón depende de ESPACIOS_EN_COMPAS'); assert.equal(E.ESPACIOS_EN_COMPAS, true)
+    assert.ok(/quitarLineaCompas\(doc, fin, n\)/.test(m))
     assert.ok(!/fetch\(|XMLHttpRequest|localStorage|sendBeacon/.test(m) && !/(en vivo|al instante)/i.test(m + leer('lib/textos/editorAcordes.ts')))
     if (hayBase) for (const x of ['components/canciones/LineaConAcordes.tsx', 'lib/palabrasConAcordes.ts', 'lib/acordes.ts']) assert.equal(require('child_process').spawnSync('git', ['diff', '--quiet', BASE, '--', x], { cwd: RAIZ }).status, 0, x + ' igual que antes del editor v2')
   })

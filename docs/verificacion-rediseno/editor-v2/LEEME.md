@@ -16,4 +16,4 @@ Tomadas en un navegador real (Chrome por CDP, emulando teléfono) sobre el build
 | Varias líneas de acordes | `interludio-varias-lineas` | v2-Interludio |
 
 `comparativas/`: mockup a la izquierda, captura final a la derecha (390 px, oscuro). Los mockups están en `docs/mockups/`.
-Pruebas que las generan: `tests/e2e-menus/editor-v2-carril.js`, `editor-v2-texto.js`, `editor-v2-interludio.js`.
+Pruebas que las generan: `tests/e2e-menus/barra-acordes.js`, `editor-v2-texto.js`, `editor-v2-interludio.js`.

@@ -81,7 +81,7 @@ correr(async () => {
   await prueba('planificar: el orden es 1 secciones nuevas → 2 variantes pendientes → 3 respaldar y actualizar → 4 songs → 5 publicar; sin ningún borrado; nada del cliente decide ids de lo ya guardado', () => {
     const m = conViva(); const e = { song: m.db.songs[0], secciones: m.db.song_sections.map(s => ({ ...s, variantes: m.db.song_section_variants.filter(x => x.section_id === s.id) })) }
     const sec = E.aSecciones(docConAcordes()); const d = cuerpo({ secciones: sec })
-    const ops = G.planificar(e, d, AHORA, nuevoId); const pasos = ops.map(o => o.paso); assert.deepEqual(pasos, [...pasos].sort()); assert.deepEqual([...new Set(pasos)], [2, 3, 4, 5], 'las dos secciones ya existen: no hay paso 1')
+    const ops = G.planificar(e, d, AHORA, nuevoId); const pasos = ops.map(o => o.paso); assert.deepEqual(pasos, [...pasos].sort()); assert.deepEqual([...new Set(pasos)], [0, 2, 3, 4, 5], 'las dos secciones ya existen: no hay paso 1')
     assert.ok(ops.every(o => o.tipo === 'insert' || o.tipo === 'update')); assert.equal(ops.filter(o => o.paso === 2).length, 2); assert.ok(ops.filter(o => o.paso === 2).every(o => o.valores.formato === 2 && o.valores.is_default === false && /^Nuevo · /.test(o.valores.label)))
     const resp = ops.filter(o => o.paso === 3 && o.tabla === 'song_section_variants'); assert.deepEqual(resp.map(o => o.id), ['v1', 'v2']); assert.ok(resp.every(o => /^Respaldo · 2026-11-10 · /.test(o.valores.label) && o.valores.is_default === false && Object.keys(o.valores).join() === 'label,is_default'), 'solo se cambian etiqueta y predeterminada: las líneas NO se tocan')
     const songs = ops.filter(o => o.tabla === 'songs'); assert.equal(songs.length, 1); assert.deepEqual(Object.keys(songs[0].valores).sort(), ['letra', 'tono_original']); assert.equal(songs[0].valores.tono_original, 'G')
@@ -145,7 +145,8 @@ correr(async () => {
     const m = conViva(); m.db.song_sections.push({ id: 'ajena', song_id: '22222222-2222-4222-8222-222222222222', code: 'X', name: 'otra canción', sort_order: 0 }); m.db.song_sections.reverse()
     const e = await G.leerEstado(m.admin, SONG); assert.deepEqual(e.secciones.map(x => x.id).sort(), ['s1', 's2'], 'solo las secciones de ESTA canción'); assert.deepEqual(G.activas(e).map(x => x.id), ['s1', 's2'], 'en orden de sort_order aunque lleguen desordenadas')
     const viejas = { song: m.db.songs[0], secciones: [{ id: 'a', code: 'X', name: 'vieja', sort_order: 7, variantes: [] }, { id: 'b', code: 'Y', name: 'otra', sort_order: 9, variantes: [] }] }
-    const ops = G.planificar(viejas, cuerpo(), AHORA, nuevoId).filter(o => o.tabla === 'song_sections' && o.tipo === 'update')
+    const conIds = cuerpo(); conIds.secciones = conIds.secciones.map((x, i) => ({ ...x, id: ['a', 'b'][i] })); conIds.quitadas = []
+    const ops = G.planificar(viejas, conIds, AHORA, nuevoId).filter(o => o.tabla === 'song_sections' && o.tipo === 'update')
     assert.deepEqual(ops.map(o => [o.id, o.valores]), [['a', { code: 'V1', name: 'VERSO 1', sort_order: 0 }], ['b', { code: 'C', name: 'CORO', sort_order: 1 }]], 'las secciones reutilizadas toman el código, el nombre y el orden nuevos') })
   terminar()
 })

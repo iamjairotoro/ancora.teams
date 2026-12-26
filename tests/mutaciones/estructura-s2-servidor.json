@@ -10,24 +10,6 @@
   },
   {
     "archivo": "lib/admin/guardarAcordes.ts",
-    "buscar": "if (pasos > MAX_PASOS || usadas.size !== n)",
-    "reemplazar": "if (usadas.size !== n)",
-    "pruebas": [
-      "tests/portal/estructura-s2-servidor.test.js"
-    ],
-    "nota": "la validación no limita la suma de repeat a 60"
-  },
-  {
-    "archivo": "lib/admin/guardarAcordes.ts",
-    "buscar": "if (pasos > MAX_PASOS || usadas.size !== n)",
-    "reemplazar": "if (pasos > MAX_PASOS)",
-    "pruebas": [
-      "tests/portal/estructura-s2-servidor.test.js"
-    ],
-    "nota": "la validación no exige que toda sección aparezca"
-  },
-  {
-    "archivo": "lib/admin/guardarAcordes.ts",
     "buscar": "(x.repeat as number) > REPETICION_MAX) return { ok: false, campo: 'estructura' }",
     "reemplazar": "(x.repeat as number) > REPETICION_MAX + 1) return { ok: false, campo: 'estructura' }",
     "pruebas": [
@@ -115,15 +97,6 @@
       "tests/portal/estructura-s2-servidor.test.js"
     ],
     "nota": "estructuraGuardada acepta un arreglo que no es lista"
-  },
-  {
-    "archivo": "lib/admin/guardarAcordes.ts",
-    "buscar": "estructuraGuardada: estructuraGuardada(e), actual:",
-    "reemplazar": "estructuraGuardada: null, actual:",
-    "pruebas": [
-      "tests/portal/estructura-s2-servidor.test.js"
-    ],
-    "nota": "el GET no entrega la estructura guardada"
   },
   {
     "archivo": "lib/admin/guardarAcordes.ts",

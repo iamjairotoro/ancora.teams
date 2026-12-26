@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ColaSubida, type ItemSubida } from '@/lib/colaSubida'
 import { subirAdjunto, type ClienteSubida } from '@/lib/subirAdjunto'
+import { subirPorServidor } from '@/lib/adjuntosCliente'
 import type { XhrLike } from '@/lib/subidaConProgreso'
 import { bytesDe, porcentaje, tamanoLegible, textoProgreso } from '@/lib/subidaConProgreso'
 import ui from './subida-adjuntos.module.css'
@@ -20,7 +21,8 @@ export function useSubidaAdjuntos(o: {
   songId: string
   memberId: string | null
   organizationId: string
-  cliente: ClienteSubida
+  /** Escritorio: el navegador sube y escribe la fila con la sesión del administrador. Sin `cliente` (teléfono) todo va por el servidor (lib/adjuntosCliente.ts). */
+  cliente?: ClienteSubida
   /** Cabeceras públicas (apikey) para el XHR. */
   headers?: Record<string, string>
   /** Cuando un archivo quedó subido y registrado: la pantalla recarga su lista. */
@@ -30,7 +32,7 @@ export function useSubidaAdjuntos(o: {
   // Lo último que llegó por props, sin recrear la cola.
   const ultimo = useRef(o); ultimo.current = o
   const cola = useMemo(() => new ColaSubida<File, ContextoSubida>(
-    (archivo, ctx, ctl) => subirAdjunto(ultimo.current.cliente, {
+    (archivo, ctx, ctl) => !ultimo.current.cliente ? subirPorServidor({ archivo, songId: ctx.songId, headers: ultimo.current.headers, senal: ctl.senal, onProgreso: ctl.onProgreso, onRegistrando: ctl.onRegistrando, crearXhr: ultimo.current.crearXhr }) : subirAdjunto(ultimo.current.cliente, {
       archivo, songId: ctx.songId, memberId: ultimo.current.memberId, organizationId: ultimo.current.organizationId,
       headers: ultimo.current.headers, senal: ctl.senal, onProgreso: ctl.onProgreso, onRegistrando: ctl.onRegistrando, crearXhr: ultimo.current.crearXhr,
     }),

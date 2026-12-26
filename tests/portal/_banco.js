@@ -15,7 +15,7 @@ const U = i => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`
 const ID = { ME: U(1), O1: U(2), O2: U(3), TA: U(20), TT: U(21), TB: U(22), P1: U(30), P2: U(31), P3: U(32), SG1: U(40), SG2: U(41) }
 const S = k => U(100 + k)
 const db = {}
-const REL = { invitations: { team: ['teams', 'team_id'], service: ['services', 'service_id'], member: ['members', 'member_id'] },
+const REL = { song_attachments: { uploaded_by_member: ['members', 'uploaded_by'] }, invitations: { team: ['teams', 'team_id'], service: ['services', 'service_id'], member: ['members', 'member_id'] },
   banda_assignments: { team_position: ['team_positions', 'team_position_id'], member: ['members', 'member_id'], service: ['services', 'service_id'] },
   team_positions: { teams: ['teams', 'team_id'], section: ['team_sections', 'section_id'] }, service_blocks: { song: ['songs', 'song_id'], lead: ['members', 'lead_id'] },
   messages: { member: ['members', 'member_id'], service: ['services', 'service_id'] } }

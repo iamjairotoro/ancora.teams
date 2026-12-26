@@ -2,11 +2,12 @@
 //
 // CÓDIGOS DE SECCIÓN. Cada sección lleva un código corto («V1», «C») que sale de su nombre. El arreglo de la canción (songs.default_arrangement) y service_song_arrangements se enlazan con las secciones por `sectionId` (el id de la fila),
 // NO por código: el `label` de cada entrada del arreglo es solo una copia del código y el lector no lo usa para encontrar la sección. Por eso cambiar un código es seguro: el guardado actualiza `code` en la MISMA fila (las filas se emparejan por
-// posición) y el arreglo sigue apuntando a ella. Aun así, un cambio de código de una sección que el arreglo usa pide la misma confirmación de siempre (lib/resumenGuardado.ts → afectadas).
+// identidad, lib/identidadPartes.ts) y el arreglo sigue apuntando a ella. Aun así, un cambio de código de una sección que el arreglo usa pide la misma confirmación de siempre (lib/resumenGuardado.ts → afectadas).
 // El documento no guarda códigos (solo texto y acordes), así que los que escribe la persona viajan aparte: `CodigosPropios`, por NOMBRE de sección. Un nombre repetido no puede llevar código propio (no se sabría de cuál es).
-import { aSecciones, aplicarEdicion, desdeSecciones, docVacio, estructura, MAX_SECCIONES, type Documento, type Quitados, type SeccionChart } from '@/lib/editorAcordes'
+import { aSecciones, aplicarEdicion, conPartes, desdeSecciones, docVacio, estructura, MAX_SECCIONES, type Documento, type Quitados, type SeccionChart } from '@/lib/editorAcordes'
 import { conservarCodigos } from '@/lib/codigosSeccion'
 import { looksLikeHeader } from '@/lib/parseLyrics'
+import { conIdentidad } from '@/lib/identidadPartes'
 import type { LineaF2 } from '@/lib/acordes'
 
 /** El código que admite la ruta de guardado: letras, números y «-», de 1 a 6; nunca empieza con «__» (la marca de sección dada de baja). */
@@ -15,12 +16,12 @@ export type CodigosPropios = Record<string, string>      // nombre de la secció
 export const NOMBRE_MAXIMO = 40                           // lo que admite un encabezado (lib/parseLyrics.ts → looksLikeHeader)
 
 /** Lo que la ruta de carga devuelve de una canción (la parte que usa el editor). */
-export type CargaEditor = { letra: string; secciones: LineaF2[][] | null }
+export type CargaEditor = { letra: string; secciones: LineaF2[][] | null; actual?: { secciones: { id: string }[] } }
 
 /** El documento con el que arranca el editor: el texto con sus acordes si lo guardado encaja exactamente con la letra; si no, solo el texto (sin adivinar), igual que el teléfono. */
 export function documentoDeCarga(c: CargaEditor): { doc: Documento; conAcordes: boolean; encaja: boolean } {
-  const d = c.secciones ? desdeSecciones(c.letra, c.secciones) : null
-  return { doc: d ?? docVacio(c.letra), conAcordes: !!d && d.anclas.length + d.interludios.length > 0, encaja: !c.secciones || !!d }
+  const d0 = c.secciones ? desdeSecciones(c.letra, c.secciones) : null, d = d0 && c.actual ? conPartes(d0, c.actual.secciones.map(s => s.id)) : d0
+  return { doc: d ?? { ...docVacio(c.letra), partes: [] }, conAcordes: !!d && d.anclas.length + d.interludios.length > 0, encaja: !c.secciones || !!d }
 }
 
 /** Las secciones listas para la ruta de guardado, con los códigos que escribió la persona. Los códigos propios válidos y sin choque reemplazan al automático; los demás se ignoran (la lista ya los marca). */
@@ -47,9 +48,10 @@ export type FilaSeccion = {
 }
 
 /** Las secciones detectadas en el texto con el código que cada una llevaría al guardar. `actuales` (las secciones activas guardadas, en orden) mantiene los códigos antiguos como hace el guardado. */
-export function filasDeSecciones(doc: Documento, propios: CodigosPropios = {}, actuales: { codigo: string; nombre: string }[] = []): FilaSeccion[] {
+export function filasDeSecciones(doc: Documento, propios: CodigosPropios = {}, actuales: { id?: string; codigo: string; nombre: string }[] = []): FilaSeccion[] {
   const est = estructura(doc.texto), base = aSecciones(doc), repetidos = nombresRepetidos(base.map(s => s.nombre))
-  const efectivos = conservarCodigos(actuales, seccionesParaGuardar(doc, propios).map(s => ({ codigo: s.codigo, nombre: s.nombre })))
+  const guardadas = actuales.map((a, i) => ({ ...a, id: a.id ?? String(i) })), quien = conIdentidad(doc, seccionesParaGuardar(doc, propios), guardadas, null).secciones
+  const efectivos = conservarCodigos(quien.map(s => guardadas.find(g => g.id === s.id)), quien.map(s => ({ codigo: s.codigo, nombre: s.nombre })))
   // lo que cada sección PIDE: su código propio si es válido; si no, el que tendría. Dos que piden lo mismo chocan las dos (al guardar, ambas caen al automático), así que el aviso va en las dos y no se pierde en silencio.
   const pide = base.map((s, i) => { const e = propios[s.nombre]; const t = !repetidos.has(s.nombre) && e !== undefined ? e.trim() : null; return t !== null && CODIGO_VALIDO.test(t) && !t.startsWith('__') ? t : efectivos[i] })
   return base.map((s, i) => {
@@ -116,9 +118,10 @@ export function podarCodigos(propios: CodigosPropios, doc: Documento): CodigosPr
 
 /* ───────── el guardado (lo que viaja a /api/admin/canciones/acordes) ───────── */
 // `conservarBorrador: true` va SIEMPRE: guardar desde este editor nunca publica una canción en borrador (solo «Publicar», explícito, lo hace). En una ya publicada no cambia nada.
-export type CuerpoGuardado = { songId: string; tono: string; letra: string; secciones: SeccionChart[]; base: string; conservarBorrador: true; confirmarArreglo?: boolean }
-export const cuerpoDeGuardado = (o: { songId: string; tono: string; doc: Documento; propios?: CodigosPropios; base: string; confirmarArreglo?: boolean }): CuerpoGuardado => ({
-  songId: o.songId, tono: o.tono, letra: o.doc.texto, secciones: seccionesParaGuardar(o.doc, o.propios), base: o.base, conservarBorrador: true, ...(o.confirmarArreglo ? { confirmarArreglo: true } : {}),
+export type Guardadas = { secciones: { id: string; nombre: string }[]; lineas: LineaF2[][] | null }      // lo que se cargó: las filas activas y sus líneas, para decir de quién es cada parte
+export type CuerpoGuardado = { songId: string; tono: string; letra: string; secciones: (SeccionChart & { id?: string })[]; quitadas: string[]; base: string; conservarBorrador: true; confirmarArreglo?: boolean }
+export const cuerpoDeGuardado = (o: { songId: string; tono: string; doc: Documento; propios?: CodigosPropios; base: string; guardadas: Guardadas; confirmarArreglo?: boolean }): CuerpoGuardado => ({
+  songId: o.songId, tono: o.tono, letra: o.doc.texto, ...conIdentidad(o.doc, seccionesParaGuardar(o.doc, o.propios), o.guardadas.secciones, o.guardadas.lineas), base: o.base, conservarBorrador: true, ...(o.confirmarArreglo ? { confirmarArreglo: true } : {}),
 })
 
 /** El texto que la persona puede copiar si el guardado se rechaza (el mismo que se guardaría, con «NOMBRE:» y su letra). Nunca recorta ni normaliza. */

@@ -145,7 +145,9 @@ export function useArrastreChecklist(o: Opciones) {
     if (!ob.current.habilitado || arrRef.current || (e.pointerType === 'mouse' && e.button !== 0)) return
     if ((e.target as HTMLElement).closest('[data-sin-arrastre]')) return
     const el = e.currentTarget; let activo = false
-    const quitar = () => { window.removeEventListener('pointermove', mueve); window.removeEventListener('pointerup', arriba); window.removeEventListener('pointercancel', cancela); window.removeEventListener('keydown', tecla, true); window.removeEventListener('contextmenu', noMenu, true); window.removeEventListener('selectstart', noMenu, true) }
+    // al levantarse, la fila sale del árbol (queda el hueco) y sus touchmove ya no llegan a window: sin este, el navegador lo tomaba por scroll y cancelaba el arrastre
+    const sinScroll = (ev: TouchEvent) => { if (activo && ev.cancelable) ev.preventDefault() }
+    const quitar = () => { el.removeEventListener('touchmove', sinScroll); window.removeEventListener('pointermove', mueve); window.removeEventListener('pointerup', arriba); window.removeEventListener('pointercancel', cancela); window.removeEventListener('keydown', tecla, true); window.removeEventListener('contextmenu', noMenu, true); window.removeEventListener('selectstart', noMenu, true) }
     const pl = crearPulsacionLarga((x, y) => {
       const r = el.getBoundingClientRect(), gs = ob.current.grupos(base.posClave)
       activo = true; navigator.vibrate?.(12); sinSeleccion(true)
@@ -168,7 +170,7 @@ export function useArrastreChecklist(o: Opciones) {
     const tecla = (ev: KeyboardEvent) => { if (activo && ev.key === 'Escape') { ev.preventDefault(); fin(true) } }
     const noMenu = (ev: Event) => { if (activo || pl.activa()) ev.preventDefault() }
     limpiarSesion.current = () => { pl.cancela(); quitar() }
-    window.addEventListener('pointermove', mueve); window.addEventListener('pointerup', arriba); window.addEventListener('pointercancel', cancela); window.addEventListener('keydown', tecla, true); window.addEventListener('contextmenu', noMenu, true); window.addEventListener('selectstart', noMenu, true)
+    el.addEventListener('touchmove', sinScroll, { passive: false }); window.addEventListener('pointermove', mueve); window.addEventListener('pointerup', arriba); window.addEventListener('pointercancel', cancela); window.addEventListener('keydown', tecla, true); window.addEventListener('contextmenu', noMenu, true); window.addEventListener('selectstart', noMenu, true)
     pl.abajo(e.clientX, e.clientY)
   }
 

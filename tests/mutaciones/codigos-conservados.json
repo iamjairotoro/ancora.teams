@@ -73,8 +73,8 @@
  },
  {
   "archivo": "lib/admin/guardarAcordes.ts",
-  "buscar": "d.secciones.map((x, i) => ({ codigo: codigos[i] })))",
-  "reemplazar": "d.secciones.map(x => ({ codigo: x.codigo })))",
+  "buscar": "codigos.map((codigo, i) => ({ codigo, id: ids[i] }))",
+  "reemplazar": "d.secciones.map((x, i) => ({ codigo: x.codigo, id: ids[i] }))",
   "pruebas": [
    "tests/auth/acordes-ruta.test.js"
   ],
@@ -82,8 +82,8 @@
  },
  {
   "archivo": "lib/resumenGuardado.ts",
-  "buscar": "conservarCodigos(actual.secciones, nuevo.secciones.map(x => ({ codigo: x.codigo ?? '', nombre: x.nombre }))).map(codigo => ({ codigo }))",
-  "reemplazar": "nuevo.secciones.map(x => ({ codigo: x.codigo ?? '' }))",
+  "buscar": ".map((codigo, i) => ({ codigo, id: nuevo.secciones[i].id }))",
+  "reemplazar": ".map((_c, i) => ({ codigo: nuevo.secciones[i].codigo ?? '', id: nuevo.secciones[i].id }))",
   "pruebas": [
    "tests/portal/codigos-conservados.test.js"
   ],

@@ -2237,12 +2237,12 @@ La lectura del músico (C3) repite la letra COMPLETA en cada aparición de una s
 
 ## Estructura de «Nueva canción»: lo que falta después de S6 (14 nov 2026, rama `estructura-ui`)
 S0 a S6 están hechos (lectura, lógica, servidor, tira, hoja «Agregar a la estructura», menú del círculo, «Eliminar sección» y «Renombrar»). Falta:
-- **S7 · estructura editable en canciones con arreglo propio.** Hoy, con un arreglo propio guardado, la tira se muestra de solo lectura y el menú y la hoja salen apagados con aviso (el servidor no pisa un arreglo existente). Hace falta una operación del servidor que reemplace el arreglo de forma segura (comparando el valor leído, como el resto del guardado) y decidir con Claudia qué pasa con las entradas que ya no encajan. Solo con su OK.
+- **RESUELTO (etapa 6 de canciones en el teléfono, rama `canciones-movil`, dic 2026) — S7 · estructura editable en canciones con arreglo propio.** Hoy, con un arreglo propio guardado, la tira se muestra de solo lectura y el menú y la hoja salen apagados con aviso (el servidor no pisa un arreglo existente). Hace falta una operación del servidor que reemplace el arreglo de forma segura (comparando el valor leído, como el resto del guardado) y decidir con Claudia qué pasa con las entradas que ya no encajan. Solo con su OK.
 - **F · editar datos y tira en canciones ya guardadas.** El editor de canciones existentes (no `nueva`) no tiene tira de estructura ni ventana de datos; es el paso F del flujo «Nueva canción».
 - **G · escritorio.** Nada de esto existe en escritorio (el escritorio no cambió en ningún paso).
 - **Retiro de `lib/arregloCancion.ts`.** Sin uso en la app desde S5 (`conRepeticion`, `repeticionesDeLasPartes`, `arregloParaGuardar`, `Repeticiones`); solo lo ejercitan las pruebas del paso D y el servidor sigue aceptando el campo `arreglo` y usando `REPETICION_MAX`/`claveDeParte`. Al retirarlo: mover `claveDeParte`, `repeticionEntre` y `REPETICION_*` a `lib/estructuraCancion.ts`, quitar el campo `arreglo` del servidor (con su prueba) y las pruebas del paso D que solo cubren lo retirado.
 - **Eliminar y renombrar desde el modo Acordes.** El menú de la sección (tocar su nombre en el modo Acordes) también borra y cambia de tipo, pero no pide confirmar ni remapea la estructura: con dos partes de igual nombre las referencias pueden correrse. Conviene que ese menú use las mismas funciones (`eliminarSeccion`, y la de renombrar de S6-B) o se retire en el flujo de canción nueva.
-- **Mover entre iguales.** «Mover» ‹ › se apaga si la vecina es la misma parte; para mover un coro entre dos coros hay que mover el otro.
+- **RESUELTO (etapa 6: subir o bajar pasa de largo hasta la primera distinta) — Mover entre iguales.** «Mover» ‹ › se apaga si la vecina es la misma parte; para mover un coro entre dos coros hay que mover el otro.
 
 ## ANTES DE MEZCLAR dev A main: sacar el panel de diagnóstico del viewport (21 nov 2026, rama `dev`)
 
@@ -2333,7 +2333,7 @@ Plan de merge: `docs/plan-merge-main-2026-12-02.md` (§8 lo repite).
 - **Teléfono, por decidir aparte (comportamiento ya en `main`):** una canción nueva creada desde el teléfono («Nueva canción» → editor de acordes) se publica sola al primer guardado con letra, porque el teléfono no manda `conservarBorrador`. No se tocó. Decidir si el teléfono también debe esperar un «Publicar» explícito; sería mandar `conservarBorrador: true` desde `EditorCancionMovil` (más sus textos y pruebas).
 - **Sin verificar:** Chrome real con teclado de dispositivo y composición de texto (IME, tecla muerta), y escrituras contra la base real (las capturas usan un servidor simulado en el navegador; `scripts/verificacion/ida-y-vuelta-canciones.js` solo lee).
 - **Códigos de sección repetidos:** el aviso ahora sale en las DOS secciones que piden el mismo código (antes el guardado las dejaba en el código automático sin avisar). Al guardar, si quedan con error, esas secciones usan su código automático.
-- **«(instrumental)» al final de una sección con letra no vuelve de lo guardado (hallado en el paso 2, 7 dic 2026; modelo compartido con el teléfono, NO se tocó).** `desdeSecciones` (lib/editorAcordes.ts) exige consumir todas las líneas de la sección; `aSecciones` no escribe una línea para «(instrumental)» cuando la sección también tiene letra, así que al reabrir `encaja` es falso y el editor muestra «acordes antiguos» sin cargarlos. Reproducir: letra `CORO:\nCuán grande es Él\n(instrumental)` → `seccionesParaGuardar(doc)` → `documentoDeCarga({letra, secciones})` → `encaja: false` (la sección SOLO instrumental sí funciona). Lectura de la base el 7 dic 2026 (`scripts/verificacion/buscar-instrumental-al-final.js`, solo lee): 22 canciones, 63 variantes guardadas, **0 afectadas**. Decidir aparte si se corrige en el modelo (afecta al teléfono).
+- **RESUELTO (etapa 1 de canciones en el teléfono, rama `canciones-movil`, 23 dic 2026):** junto a letra, «(instrumental)» se guarda como una línea más, así que la sección vuelve igual en teléfono y escritorio. El código anterior no sabe leer esa línea: hasta que esto esté en main, una canción guardada así desde la rama se vería allí con el aviso de «acordes antiguos». **«(instrumental)» al final de una sección con letra no vuelve de lo guardado (hallado en el paso 2, 7 dic 2026; modelo compartido con el teléfono, NO se tocó).** `desdeSecciones` (lib/editorAcordes.ts) exige consumir todas las líneas de la sección; `aSecciones` no escribe una línea para «(instrumental)» cuando la sección también tiene letra, así que al reabrir `encaja` es falso y el editor muestra «acordes antiguos» sin cargarlos. Reproducir: letra `CORO:\nCuán grande es Él\n(instrumental)` → `seccionesParaGuardar(doc)` → `documentoDeCarga({letra, secciones})` → `encaja: false` (la sección SOLO instrumental sí funciona). Lectura de la base el 7 dic 2026 (`scripts/verificacion/buscar-instrumental-al-final.js`, solo lee): 22 canciones, 63 variantes guardadas, **0 afectadas**. Decidir aparte si se corrige en el modelo (afecta al teléfono).
 - **Paso 2 del editor de escritorio (acordes):** «?» existe solo mientras se escribe (el modelo guarda únicamente acordes legibles; guardar «?» literales exigiría cambiar el modelo compartido). Los interludios (compases) se conservan intactos al guardar pero no se editan en escritorio.
 
 ## Editor de canciones de escritorio — paso 3 y pendientes (7 dic 2026, rama `dev`)
@@ -2483,3 +2483,141 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 - **Quitar la compatibilidad con pestañas antiguas** (`MARCA_VERSION`, `v=2`, `lib/portal/versionPortal.ts`): cuando el código lleve unas semanas en main.
 - **Con la 065, un líder todavía puede leer todas las columnas de su propia gente** (dirección, estado civil): la política filtra personas, no columnas.
 - Siguen en pie: topes de fotos, tablas de lectura pública, funciones de rol, listado público de archivos y rutas por organización (entre ellas, el portal lista servicios de otra organización).
+
+## Canciones en el teléfono — etapa 2 «Ver» (23 dic 2026, rama `canciones-movil`)
+
+- **Hecho:** un solo «Editar» (flotante, letra y acordes), cápsula Adjuntos · Aa · ⋯, una línea de datos que abre la hoja «Datos» (sin letra) y «⋯» con Archivar y Eliminar. El formulario de siempre ya no se abre en el teléfono; en escritorio nada cambió.
+- **La hoja «Datos» guarda por `/api/admin/canciones/datos`:** solo lo que cambió, avisa si otra persona guardó antes y, si cambia el tono de una canción con acordes, pregunta: *transportar* (solo cambia el tono; los acordes son grados) o *solo corregir el tono escrito* (cada grado se vuelve a medir contra el tono nuevo, `lib/regrado.ts`, para que suene igual).
+- **Propuesta, sin construir — guardar «todo o nada»:** hoy, si un guardado de acordes se corta a la mitad, el servidor deshace lo escrito; si se corta la conexión con la base justo entonces, puede quedar a medias (la app lo dice y hay respaldo). Que sea imposible exige una función en la base que haga todos los pasos en una transacción.
+- **Etapa 7 (PDF):** el tamaño de letra no distingue un título de parte de un crédito (en un PDF real los títulos van MÁS CHICOS que la letra): primero se reconoce el título, después el crédito. Los créditos se repiten en cada página: se cuentan una vez.
+
+## Canciones en el teléfono — etapa 3 «Acordes» (rama `canciones-movil`, diciembre 2026)
+
+- **La barra** (`BarraAcordes.tsx`, `LetrasGrandes.tsx`, `barra-acordes.module.css`) reemplaza al panel de acordes del teléfono. Siempre está en el modo Acordes y mide 132 px más la zona segura. Las reglas viven en `lib/editorAcordesMovil.ts`, aparte de `lib/editorAcordes.ts`, que comparte escritorio y no cambió.
+- **Selección = lugar + acorde que se cambia.** El lugar es donde va el próximo acorde; variantes, bajo, mover y quitar actúan sobre el último puesto (o el que se tocó), que es el que nombra el rótulo.
+- **Deshacer con el avance:** cada paso anota la selección junto al documento que produjo (`Rastro`, un `WeakMap`). El historial no cambió de forma. Al pasar a Texto y volver, Deshacer sigue revirtiendo el acorde, pero ya no hay lugar elegido.
+- **Acorde antes de la línea:** los acordes se anclan a un carácter, así que la línea empieza con dos espacios (`SANGRIA`). Viajan en la letra; se van al quitar o mover ese acorde.
+- **Líneas de solo acordes:** usan la misma barra. Un acorde detrás de otro se agregan seguidos; tocar una pieza la cambia.
+- **Pendiente (ya existía):** en tonos con sostenidos las notas de fuera se escriben con sostenido (en G se ve A♯, no B♭): lo decide `lib/acordes.ts` para toda la app.
+- **Objetivos de toque:** todos los botones de la barra miden 44 px o más. Las palabras muy cortas («y», «a») son más angostas que 44 px porque son texto; un toque entre dos elige la más cercana.
+
+## Canciones en el teléfono — etapa 4 «Letra» (rama `canciones-movil`, diciembre 2026)
+
+- **Una línea a la vez** (`ModoLetra.tsx`, `useEdicionLetra.ts`); las reglas están en `lib/editorLetraMovil.ts`. Mientras se escribe, los acordes se calculan siempre desde la línea como estaba al abrirla, así que borrar letra a letra y escribir otra palabra da lo mismo que cambiarla de golpe.
+- **«Por revisar»:** un acorde sin lugar claro queda en el más probable, con la marca. Se guarda como `revisar: true` en su segmento, dentro del jsonb `lines` que ya existe: **sin migración**. La aceptan `lineaValida` y `desdeSecciones` de esta rama.
+- **Orden de publicación:** el servidor de antes de esta etapa rechaza un guardado con marcas (llave desconocida). Pantalla y servidor van en el mismo despliegue; una pestaña vieja no manda marcas. Si algún día se vuelve a una versión anterior, las canciones con marcas se abren igual, y la marca se pierde al volver a guardar esa parte.
+- **Escritorio:** abre y guarda conservando la marca, pero no la muestra ni permite confirmarla.
+- **Espacios que sostienen un acorde antes de la línea:** no se muestran en Letra ni se borran al corregir.
+- **Pendiente de probar en un iPhone real:** autocorrección, dictado, teclado y VoiceOver (aquí se simularon en Chrome).
+- **Escritura A♯ / B♭: tabla hecha (`docs/escritura-acordes.html`), sin aplicar.** La revisa una persona de Alabanza; la regla no se toca hasta que Claudia confirme. Quedan cuatro preguntas abiertas en la tabla (sobre todo el segundo grado bajado mayor).
+
+## Canciones en el teléfono — etapa 7A «Importar un PDF» (rama `canciones-movil`, diciembre 2026)
+- «+ Agregar canción» y «Agregar letra» (solo teléfono) abren un inicio con «Elegir PDF» y «Escribir». «Pegar» llegó en la 7B (abajo).
+- El PDF se lee en el teléfono (`lib/importar/`, pdf.js se descarga solo al elegir un archivo). Solo canciones nuevas o sin letra: el servidor responde 409 (`campo: 'importar'`) si ya tiene letra o partes.
+- Las indicaciones viajan como `{ texto, nota: true }` dentro de una línea de compases. Se ven donde se ven los acordes. **El código anterior muestra la nota, pero su servidor no deja guardar esa canción:** hasta que esto esté en main, una canción importada con nota desde la rama no se puede volver a guardar desde producción.
+- El portal en escritorio muestra solo la letra, igual que antes: ahí no hay acordes ni notas.
+- La pregunta «Publicar» / «Guardar borrador» sale para toda canción en borrador del editor del teléfono, también la escrita a mano.
+- Si se cierra a mitad y se recupera, el archivo ya no está en memoria y al final no se ofrece guardarlo como adjunto (se puede subir desde «Adjuntos»).
+- El guardado sigue siendo en varios pasos: si se corta, se reintenta y termina igual (probado cortando en cada escritura). «Todo o nada» llega con la etapa 5.
+- Pruebas: `tests/portal/importar-cancion.test.js`, `tests/e2e-menus/importar-cancion.js`, mutaciones `canciones-movil-e7a.json`. Los PDF reales solo con `scripts/canciones/contar-pdf.js <carpeta>` (imprime conteos, nunca letra).
+
+## Canciones en el teléfono — etapa 7B «Pegar» (rama `canciones-movil`, diciembre 2026)
+- «Pegar» se suma a «Elegir PDF» y «Escribir», solo en teléfono y solo para canciones nuevas o sin letra. Usa la misma revisión por partes, el mismo borrador y el mismo guardado de la 7A.
+- `lib/importar/htmlPegado.ts` pasa el portapapeles a líneas: el texto simple manda y el HTML solo ayuda a ubicar acordes. Se lee como texto; nunca se convierte en página, no se ejecuta y no se guarda. `lib/importar/pegado.ts` decide qué es cada línea y la pasa a los renglones que ya entendía el importador de PDF.
+- Un acorde solo se da por seguro cuando se sabe dónde iba. Con espacios perdidos quedan juntos al final de su línea, por revisar. Si ninguna línea de acordes empieza con espacios, se supone que se perdieron y todo queda por revisar.
+- Entre corchetes (o marcado en la página de donde se copió) el lugar es exacto, también dentro de una palabra: no queda por revisar. «Dentro de una palabra, siempre por revisar» vale solo para PDF y acordes escritos encima. Excepciones: dos acordes en el mismo punto de una palabra (hay que separarlos) y uno entre paréntesis.
+- «La», «Si», «Sol», «Mi», «A» y «E» solos se preguntan en «¿Letra o acorde?». Lo que parece menú, publicidad o enlace se muestra aparte y se puede agregar.
+- No se probó con el portapapeles real del iPhone: el recorrido simula el aviso de pegar y escribe el texto. Es lo primero que hay que mirar en el teléfono.
+- Medición (letra inventada): `CONTAR=1 node tests/portal/pegar-cancion.test.js`. Recorrido: `tests/e2e-menus/pegar-cancion.js`. Mutaciones: `tests/mutaciones/canciones-movil-e7b.json`.
+
+## Canciones — etapa 5 «Servidor»: las partes se reconocen por su identidad (rama `canciones-movil`, diciembre 2026)
+- **Antes:** el guardado emparejaba por lugar (la sección 2 del texto pisaba la fila 2). Quitar, insertar o mover una en medio cruzaba letra y acordes, y el arreglo mostraba otra parte. Es lo que dañó «All Hail King Jesus».
+- **Ahora:** el editor (teléfono y escritorio) sabe qué fila es cada parte (`Documento.partes`, sigue al texto en cada edición) y al guardar manda el `id` de cada una más `quitadas`. El servidor (`emparejar`, `lib/admin/guardarAcordes.ts`) comprueba que sean secciones activas de ESA canción y que no falte ninguna; si algo no cuadra, 409 y no escribe nada. Nada se borra: una parte quitada queda desactivada, con su respaldo.
+- **Sin identidad (pestaña con código anterior):** se busca por contenido y nombre, nunca por lugar. Si no hay una sola candidata clara, es una parte nueva y la anterior queda en respaldo. Si la letra guardada no corresponde a las secciones guardadas (así estaba la canción dañada), 409: hay que recargar.
+- **Dos guardados en el mismo instante:** el servidor vuelve a leer justo antes de escribir; queda un margen de una fracción de segundo que solo cierra el SQL 069.
+- **SQL 069 (`migrations/069-guardar-cancion-todo-o-nada.sql`): PROPUESTA, NO EJECUTADA.** Crea la función `guardar_cancion` (todo o nada y candado por canción). El código la usa si existe y si no, guarda paso a paso. No es obligatoria para emparejar por identidad. Probada en la base de descarte, que atiende una conexión a la vez: la espera real entre dos conexiones no se probó.
+- **Qué más apunta a una parte:** `songs.default_arrangement` (orden y repeticiones, por `sectionId`): ya no cambia de parte. `song_section_variants` (acordes y respaldos, por `section_id`): los respaldos quedan con su parte. `service_song_arrangements` (variantes por servicio): ninguna pantalla lo lee, solo `scripts/backup.js`.
+- **Resuelto en la etapa 6 para el teléfono; sigue así en el escritorio:** en una canción con arreglo propio, una parte nueva se agrega AL FINAL del arreglo (regla D2) y mover una parte en la letra no cambia su lugar en el arreglo. Las entradas de una parte quitada siguen guardadas y el lector las salta.
+- Pruebas: `tests/auth/partes-ruta.test.js` (con `SOLO_DANO=1`, solo el daño: 10 de 10 casos fallan con el código anterior), `tests/portal/identidad-partes.test.js`, mutaciones `canciones-movil-e5.json`, y la ida y vuelta del respaldo comprueba además la identidad.
+
+## Canciones en el teléfono — etapa 6 «Partes» (rama `canciones-movil`, diciembre 2026)
+- **Regla:** el editor muestra las partes en el orden que ve el músico (`songs.default_arrangement`; sin él, el del texto). Una aparición = un lugar = un círculo. En el respaldo del 23-dic-2026, 1 de 22 canciones tiene orden propio y ninguna se vería distinta.
+- El orden vive en el documento (`Documento.orden`), así que Deshacer revierte cada acción entera. Operaciones puras en `lib/ordenPartes.ts`. Al mover, el texto se acomoda al orden de primera aparición (es lo que muestran las pantallas que solo enseñan la letra).
+- **Servidor:** el teléfono manda `estructura` + `baseOrden` (la huella del orden que mostró). Con ella el orden MANDA, también sobre uno propio; si otra persona lo cambió, 409. Sin ella (escritorio, pestañas de antes) todo sigue igual. **Sin migración**; funciona con y sin el SQL 069.
+- **El orden anterior no queda en respaldo** al cambiarlo desde el editor (la letra, el tono y los acordes sí).
+- Una parte guardada que no está en el orden se muestra al final con «El músico no ve esta parte» y un botón para agregarla.
+- Un título agregado y sin nada escrito debajo no se guarda.
+- Un borrador anterior a esta etapa recibe el orden de la canción, nunca el de siempre.
+- La marca del círculo activo llega hasta la última parte, en el editor y en la lectura del músico (`lib/parteActiva.ts`). La parte tocada manda hasta que la persona se desplaza, también si vuelve arriba con la barra de estado del iPhone.
+- Con el teléfono girado, el editor oculta la tira para dejar sitio a la letra.
+- «Transición» (Tr, morado) e «Intro» están en las listas del teléfono. El escritorio no cambia sus botones.
+- **Arrastrar no se hizo:** Subir y Bajar cubren todo.
+- Pruebas: `tests/portal/orden-partes.test.js`, `tests/portal/partes-pantalla.test.js`, mutaciones `orden-partes.json`. Se retiraron las de la estructura anterior (S3 a S6b), que describían un menú que ya no existe.
+
+## Canciones en el teléfono — «Reemplazar letra» (rama `canciones-movil`, diciembre 2026)
+- En ⋯ de la ficha, solo teléfono y solo si la canción ya tiene letra o partes. Desde PDF o Pegar, con la misma revisión por partes.
+- Todas las partes son nuevas (`reemplazar: true` en la ruta de acordes): no se empareja nada, así que sirve aunque la letra y las partes guardadas no se correspondan. Las de antes quedan desactivadas, con sus acordes en «Respaldo · …».
+- **Qué queda en respaldo:** la letra y el tono en `song_text_backups`; en su `motivo` (`reemplazar-letra {…}`), qué partes estaban activas, en qué orden y la marca de sus respaldos. Sin migración.
+- **Volver a la versión anterior:** todo está guardado, pero no hay botón; hoy se hace con SQL. Falta decidir «Volver a la versión anterior».
+- Título, tono, tempo y los demás datos solo cambian si se eligen; aquí lo vacío tampoco se completa solo. El tono viaja con los acordes nuevos.
+- Se guarda contra lo que la persona vio al empezar: si alguien cambió la canción, avisa y no escribe; confirmar otra vez la reemplaza.
+- Si se deja el tono de la canción y el archivo está en otro, los acordes suenan como en el archivo (misma regla de la etapa 7A).
+- Pruebas: `tests/auth/reemplazar-letra.test.js`, mutaciones `reemplazar-letra.json`.
+
+## Canciones — doce tonos con un solo nombre (rama `canciones-movil`, diciembre 2026)
+- **Lista única** (`TONOS`, `lib/tonos.ts`), en este orden: A, Bb, B, C, Db, D, Eb, E, F, Gb, G, Ab. La usan todos los selectores, en teléfono y en **escritorio** (excepción aprobada): ficha y datos, canción nueva, importar, editor, Orden del servicio y portal.
+- Un tono guardado como A#, C#, D#, F# o G# se muestra con su equivalente (`tonoVisto`) en pantallas y correos. **La base no se cambia:** el nombre nuevo se escribe solo si la persona guarda la letra, los acordes, el bloque o el formulario. Guardar otro dato desde la hoja «Datos» no toca el tono. La huella no cambia: abrir no es editar.
+- **Menores:** cada selector muestra dos grupos, «Mayores» y «Menores» (`components/OpcionesTono.tsx`), de doce tonos cada uno: Am, Bbm, Bm, Cm, C#m, Dm, Ebm, Em, Fm, F#m, Gm y G#m. A#m, Dbm, D#m, Gbm y Abm se ven con su nombre de la lista, sin tocar la base.
+- **Grados en menor (no cambió):** el 1 es la tónica del relativo MAYOR; la tónica menor es el 6. En Am, C es 1 y Am es 6m.
+- **De menor a menor** se transporta como entre mayores. **De mayor a menor, o al revés, NO:** los acordes siguen sonando igual (se vuelven a medir contra el tono nuevo) y la pantalla lo explica antes de guardar. El servidor rechaza «transportar» en ese caso (`planificarDatos`, motivo `modo`).
+- **Tono de un servicio:** el grupo del otro modo sale apagado, porque el músico leería la canción en su tono original (regla de `tonoDeLectura`, no cambió).
+- **Importar:** «Bbm», «Ebm», «F# minor» y «E - 74 bpm» se leían mal (B, E, Gb y Em); ya no. Si el archivo no dice el tono, se sugiere siempre un tono mayor: la persona lo confirma o elige el menor.
+- En la hoja «Previsualizar tonalidad» del músico van los doce de su modo en una cuadrícula.
+- El cuarto grado de Gb se escribe B, como hoy (en teoría, C♭). Está en la tabla `docs/escritura-acordes.html` para que lo decida el músico. La regla de los acordes de fuera del tono sigue sin aplicarse.
+- Respaldo del 23-dic-2026: 0 de 22 canciones cambian de nombre de tono y ninguna está en menor.
+- Pruebas: `tests/portal/tonos.test.js`, `tests/portal/lectura-c3d.test.js`, mutaciones `doce-tonos.json`.
+
+## Canciones en el teléfono — «Volver a la versión anterior» (rama `canciones-movil`, diciembre 2026)
+- **Dónde:** menú ⋯ de la ficha en teléfono, solo si hay una versión completa guardada. Muestra cuándo se cambió, quién la cambió (o «No sabemos quién la cambió»), qué tiene de distinto y la letra tal como estaba. «Ver otra versión» da la lista.
+- **Qué vuelve:** letra, tono, acordes, partes y orden, juntos. Lo que hay en ese momento queda como otra versión: volver también se puede deshacer. No toca título, tempo, adjuntos ni setlists.
+- **Cómo se guarda, sin migración:** cada guardado que cambia algo (letra, acordes, partes, tono, **o solo el orden**) deja una fila en `song_text_backups`; en `motivo` (texto libre) va la foto: partes, variante de cada una, orden e id de quien guardó (`fotoDe`, lib/admin/guardarAcordes.ts). Vale para el teléfono y para el escritorio, que comparten la ruta.
+- **Cuántas se conservan:** todas, no se borra ninguna. La pantalla muestra las 20 más nuevas (`VERSIONES_VISIBLES`).
+- **Límite:** los respaldos de antes de este cambio solo tienen letra y tono; siguen en la base, pero no se ofrecen porque no se podrían devolver completos. La excepción son los de «Reemplazar letra», que sí traían partes y orden (sin quién).
+- **Si otra persona guardó después** de abrir la hoja: 409, no se escribe nada y se ofrece ver las versiones de ahora.
+- **Con o sin SQL 069** funciona igual para la persona. Sin él, un corte a mitad se deshace desde el servidor (`deshacer`); con él, nunca queda a medias. No necesita cambios en el 069.
+- Ruta: `/api/admin/canciones/versiones` (GET y POST, `autorizarCancion`). Pruebas: `tests/auth/versiones-cancion.test.js`, mutaciones `version-anterior.json`.
+
+## Canciones — etapa 8, el líder edita canciones (rama `canciones-movil`, diciembre 2026)
+- **Quién:** administrador, o líder de un equipo ACTIVO con biblioteca (`teams.library_access`), en su organización. La misma regla que `can_manage_library_files` (036); no mira el nombre del equipo. `requireLibraryEditor` (lib/auth/authorize.ts), en todas las rutas de canciones. Si no se puede comprobar, 503.
+- **Qué puede:** crear, editar letra, acordes y datos, importar, reemplazar, volver a una versión y publicar. **No** puede archivar ni eliminar: no hay ruta para eso y la 063 solo se lo permite al administrador.
+- **Rutas nuevas:** `GET/POST /api/admin/canciones` (lista con borradores; crear), `/publicar` y `/caratula`. La organización sale de la sesión o de la canción. En el teléfono, crear, importar, datos, publicar y carátula ya no escriben desde el navegador, tampoco para el administrador. El escritorio sigue como estaba.
+- **Pantalla:** `/home/canciones`, solo teléfono, la misma de Canciones con `lider`. Se entra desde el Inicio del líder si `/api/lider/inicio` trae `editaCanciones`. En escritorio lleva a `/home`.
+- **Adjuntos del líder, solo lectura (sin decidir más):** el almacenamiento ya deja al líder subir, reemplazar y borrar archivos (036 y 062), pero la tabla `song_attachments` es solo del administrador (063). Subir desde el navegador dejaría un archivo suelto y quitar dejaría un adjunto roto, así que en su pantalla solo los abre. El permiso del almacenamiento sigue siendo más ancho que la tabla: conviene igualarlos cuando se decida.
+- **Setlist:** el líder no puede cambiarlo (`/api/service-blocks` es solo del administrador).
+- **Bucket `song-covers`:** la ruta nueva no necesita su política abierta de subida, pero el escritorio sí; cerrarla va con los pendientes de Storage.
+- Sin SQL. Pruebas: `tests/auth/lider-canciones.test.js`, mutaciones `lider-canciones.json`.
+
+## Canciones en el teléfono — adjuntos por el servidor, también para el líder (rama `canciones-movil`, diciembre 2026)
+- **Quién:** administrador y líder de un equipo activo con biblioteca pueden ver, abrir, subir, agregar enlaces y quitar (`/api/admin/canciones/adjuntos`, `autorizarCancion`). En **escritorio** el administrador sigue igual: desde el navegador, con su sesión.
+- **Límites, los mismos:** PDF e imágenes hasta 25 MB; MP3, M4A y AAC hasta 20 MB. El servidor los comprueba con el archivo ya guardado (tamaño, tipo y primeros bytes).
+- **La fila y el archivo, juntos** (`lib/admin/adjuntosCancion.ts`): se usa una carpeta intermedia, `pendiente/`, que ninguna pantalla lee. Si un paso falla, se deshace o se puede reintentar sin duplicar. Si el servidor se corta a la mitad, abrir el adjunto lo recupera; lo demás lo arregla el repaso, tres horas después, la próxima vez que alguien abra los adjuntos de esa canción. El repaso solo toca `pendiente/`.
+- **Quitar** pide confirmar, en teléfono. Al terminar de importar, el líder también puede adjuntar el PDF.
+- **Permiso sobrante del almacenamiento:** `migrations/070-PROPUESTA-almacenamiento-solo-administrador.sql`, sin ejecutar. Va después de que este código esté en main. No afecta al administrador en escritorio.
+- Pruebas: `tests/auth/adjuntos-lider.test.js` (siete personas y un corte en cada paso), `tests/portal/adjuntos-cliente.test.js`, mutaciones `adjuntos-lider.json`.
+
+## Orden de subida de `canciones-movil` (corregido por Claudia, diciembre 2026)
+1. `canciones-movil` **no** se une a `dev` antes del despliegue de seguridad.
+2. Primero va `dev`, tal como está congelado, a `main`, con sus SQL 064 a 068.
+3. Cuando esté estable, `canciones-movil` se actualiza con `main`, se vuelve a probar y sube aparte.
+4. El SQL 069 y la propuesta 070 van después, cada uno con su OK.
+
+
+## Setlist del líder de Alabanza y ordenar en el teléfono (23 dic 2026, rama canciones-movil)
+- **Quién:** administrador, o líder de un equipo activo con biblioteca (`requireLibraryEditor`). En el respaldo del 23-dic solo Alabanza tiene biblioteca. Si algún día otro equipo la tiene, sus líderes también podrán cambiar el setlist.
+- **Qué puede:** agregar, cambiar (canción, tono, quién dirige, observación), quitar y mover canciones, en servicios que no han pasado. Los demás bloques no se tocan. Todo por `/api/lider/setlist`, sin avisos.
+- **Quién dirige:** el líder elige entre las personas de Alabanza asignadas a ese servicio que no declinaron. El administrador, como antes, entre las asignadas en una sección «voces». Quien ya estaba se conserva aunque no esté en la lista.
+- **Dos personas a la vez:** el líder nunca pisa un cambio ajeno (409 y se vuelve a leer). Las ediciones del administrador siguen por `/api/service-blocks`, sin esa comprobación: gana la última.
+- **«—» en tono y «Sin asignar» (administrador):** corregido en el teléfono y en el escritorio (viajan como nulo; OK de Claudia, 24 dic). Queda igual: en la fila del escritorio, elegir «— Seleccionar canción —» no vacía la canción guardada.
+- **Bloque «Canciones» de las plantillas (decisión de Claudia, 24 dic):** la primera canción lo reemplaza y ocupa su lugar, en el escritorio y en el teléfono, para el administrador y el líder; las siguientes van al final. Es el único bloque que el líder puede reemplazar. El bloque convertido conserva su id, duración y nota.
+- **Arrastre con el dedo del checklist, error anterior corregido aquí:** en Chrome (emulando teléfono) la fila se levantaba y volvía a su sitio: al salir del árbol, sus `touchmove` no llegaban al freno del scroll y el navegador cancelaba el gesto. Está igual en `dev`; el arreglo va solo en esta rama. En un iPhone real no se ha probado.
+- **Al reencender los avisos:** `trg_notify_setlist_change` (apagado) avisa por CUALQUIER cambio en `service_blocks`, así que los cambios del líder también avisarían. Decidirlo en esa fase.

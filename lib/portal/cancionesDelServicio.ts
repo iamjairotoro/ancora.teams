@@ -2,6 +2,7 @@
 // llega al portal cuando la convocatoria está confirmada y, sin acceso a la biblioteca, esta pantalla ni existe (el servidor lo decide). Cada fila lleva el tono del servicio (el de ese día) o,
 // si no tiene, el original de la canción. Sin acceso a datos ni a servidor.
 import { servicioTerminado } from '@/lib/servicioTerminado'
+import { tonoVisto } from '@/lib/tonos'
 
 export interface CancionBase { id: string; nombre: string; artista?: string | null; tono_original?: string | null }
 export interface BloqueDeOrden { tipo?: string | null; orden?: number | null; tono?: string | null; song_id?: string | null; song?: { id?: string; nombre?: string; artista?: string | null; tono_original?: string | null } | null }
@@ -25,7 +26,7 @@ export function cancionesDelProximoServicio<C extends CancionBase>(entradas: Ent
   for (const b of (e.setlist || []).filter(x => x.tipo === 'cancion').sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))) {
     const id = b.song_id || b.song?.id
     const cancion = (id && porId.get(id)) || (b.song?.id && b.song.nombre ? ({ id: b.song.id, nombre: b.song.nombre, artista: b.song.artista, tono_original: b.song.tono_original } as C) : null)
-    if (cancion) items.push({ cancion, tono: (b.tono && b.tono.trim()) || cancion.tono_original || null })
+    if (cancion) items.push({ cancion, tono: tonoVisto((b.tono && b.tono.trim()) || cancion.tono_original) || null })
   }
   return { servicioId: e.service.id, fecha: e.service.fecha, titulo: e.service.titulo ?? null, equipo: e.team?.name ?? null, items }
 }

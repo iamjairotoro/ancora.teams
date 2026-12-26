@@ -1,4 +1,4 @@
-// Editor móvil v2, E1 (carril, «+», ‹ ›, panel fijo y «Siguiente palabra»): las reglas puras (lib/editorAcordes.ts) y lo que dibuja la pantalla. El comportamiento táctil se prueba en un navegador real: tests/e2e-menus/editor-v2-carril.js
+// Editor móvil v2, E1: las reglas puras del carril (lib/editorAcordes.ts), que también usa el editor de escritorio. La barra de acordes del teléfono está en tests/portal/barra-acordes.test.js y, en un navegador real, en tests/e2e-menus/barra-acordes.js
 // Correr: `node tests/portal/editor-v2-carril.test.js`
 const { assert, prueba, terminar, correr, RAIZ } = require('./_banco')
 const BASE = '499ac8d'      // el commit de main justo antes del editor v2: «igual que antes» se compara contra él (no contra `main`, que cambia al fusionar)
@@ -51,35 +51,10 @@ correr(async () => {
     const x = E.moverAcorde(doc([{ at: p, acorde: { ...G, cal: 'm7', bajo: { g: 5 } } }]), p, 1); assert.deepEqual(x.anclas[0].acorde, { ...G, cal: 'm7', bajo: { g: 5 } }, 'el acorde viaja entero')
     const s = E.aSecciones(x); assert.equal(s[0].lineas[0].segments.length, 2, 'y se guarda en su nueva letra')
   })
-  await prueba('pantalla: el «+» sale solo en la línea activa, sobre cada palabra; el panel muestra el acorde, «sobre «palabra»», Mover ‹ ›, los 7 acordes, modificadores, «Quitar acorde» y «Siguiente palabra ›»', () => {
-    const React = require(path.join(RAIZ, 'node_modules/react')), { renderToStaticMarkup } = require(path.join(RAIZ, 'node_modules/react-dom/server'))
-    const Paleta = require(path.join(RAIZ, 'components/canciones/PaletaAcordes.tsx')).default, base = { tono: 'G', actual: null, onElegir() {}, onCerrar() {} }
-    const h = renderToStaticMarkup(React.createElement(Paleta, { ...base, actual: D, palabra: 'primera', onQuitar() {}, onMover() {}, onSiguiente() {} }))
-    assert.ok(h.includes('<b>D</b>') && h.includes('sobre «primera»') && h.includes('>Mover<') && h.includes('aria-label="‹"') && h.includes('aria-label="›"'))
-    assert.ok(h.includes('>Quitar acorde<') && h.includes('>Siguiente palabra ›<'))
-    for (const m of ['m', '7', 'maj7', 'sus4', 'add9']) assert.ok(h.includes(`>${m}</button>`), m); assert.ok(h.includes('>/ bajo<'))
-    const sin = renderToStaticMarkup(React.createElement(Paleta, { ...base, onQuitar() {} })); assert.ok(sin.includes('Elige el acorde') && sin.includes('en este lugar') && !sin.includes('Siguiente palabra') && !sin.includes('>Mover<'), 'sin handlers no hay Mover ni Siguiente')
-    assert.ok(/<button[^>]*disabled=""[^>]*>Quitar acorde<\/button>/.test(sin), '«Quitar acorde» desactivado sin acorde')
-    const ModoAcordes = require(path.join(RAIZ, 'components/canciones/ModoAcordes.tsx')).default
-    const m = renderToStaticMarkup(React.createElement(ModoAcordes, { doc: doc([{ at: L('Coro uno'), acorde: G }]), tono: 'G', onCambio() {} }))
-    assert.ok(!m.includes('data-mas='), 'sin nada elegido no hay «+» en ninguna línea (solo se dibuja en la línea activa)')
-  })
-  await prueba('fuente: el «+» y el panel usan el módulo compartido sin tocarlo (LineaConAcordes y palabrasConAcordes igual que antes del editor v2); el panel es fijo abajo y sus botones miden 44 px o más; sin peticiones ni «en vivo»', () => {
+  await prueba('fuente: la pantalla usa el módulo compartido sin tocarlo (LineaConAcordes y palabrasConAcordes igual que antes del editor v2)', () => {
     if (hayBase) for (const f of ['components/canciones/LineaConAcordes.tsx', 'lib/palabrasConAcordes.ts', 'components/canciones/linea-con-acordes.module.css']) {      // hoja-acordes.module.css lleva el pre-wrap de los espacios: lo vigila tests/portal/compas-espacios.test.js
       const dif = require('child_process').spawnSync('git', ['diff', '--quiet', BASE, '--', f], { cwd: RAIZ }); assert.equal(dif.status, 0, `${f} debe quedar igual que antes del editor v2`)
     }
-    const css = leer('components/canciones/editor-cancion-movil.module.css')
-    assert.ok(/\.paleta\{[^}]*position:fixed[^}]*bottom:0/.test(css), 'franja baja fija')
-    assert.ok(/\.pCab button\{[^}]*min-height:44px[^}]*min-width:44px/.test(css) && /\.acciones button\{[^}]*min-height:48px/.test(css) && /\.mas::after\{[^}]*inset:-8px/.test(css), 'áreas de toque')
-    for (const f of ['components/canciones/ModoAcordes.tsx', 'components/canciones/PaletaAcordes.tsx']) { const x = sinComentarios(leer(f)); assert.ok(!/fetch\(|XMLHttpRequest|localStorage|sendBeacon/.test(x), f); assert.ok(!/en vivo|al instante/i.test(x), f) }
-    const modo = sinComentarios(leer('components/canciones/ModoAcordes.tsx'))
-    assert.ok(/siguientePalabra\(doc, sel\.at\) === null \? null :/.test(modo), '«Siguiente palabra» al final cierra el panel')
-    assert.ok(/onCambio\(d\); setSel\(\{ tipo: 'letra', at: sel\.at \+ delta \}\)/.test(modo), 'el ancla sigue al acorde que se mueve')
-    assert.ok(/if \(acordeEn\(doc, sel\.at\)\) \{ const d = moverAcorde/.test(modo), 'con acorde, ‹ › lo mueven; sin acorde, mueven el lugar')
-    assert.ok(/palabra: palabraEn\(doc, sel\.at\)/.test(modo), 'el panel dice la palabra')
-    assert.ok(/closest\?\.\('\[data-ac\], \[data-mas\]'\)/.test(modo), 'tocar el «+» o un acorde elige el lugar')
-    assert.ok(/aria-hidden="true" style=\{\{ height: (\d+) \}\}/.test(modo) && Number(/aria-hidden="true" style=\{\{ height: (\d+) \}\}/.exec(modo)[1]) >= 300, 'hay un espacio al final de la hoja del alto del panel, para que no tape lo último')
-    assert.ok(/siguientePalabra\(doc, sel\.at\)/.test(modo) && /moverAcorde\(doc, sel\.at, delta\)/.test(modo) && /iniciosDePalabra\(l\)/.test(modo))
   })
   terminar()
 })

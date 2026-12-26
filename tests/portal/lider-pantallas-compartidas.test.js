@@ -68,11 +68,11 @@ correr(async () => {
     const l = sinComentarios(leer('components/lider-movil/ServiciosLider.tsx')); assert.ok(/color=\{i === 0 \? c\.datos\.colorEquipo \?\? null : null\}/.test(l), 'solo el destacado lleva el color')
     const r = sinComentarios(leer('app/api/lider/servicios/route.ts')); assert.ok(/colorEquipo/.test(r) && /\.select\('color, sort_order, name'\)/.test(r), 'del equipo solo se lee el color (y el orden)')
   })
-  await prueba('permisos del líder: un equipo ajeno solo pasa por EquipoAjeno (sin cliente, sin manejadores); solo SU equipo llega a EquipoPropio; la ficha de la fecha no trae lápiz, «Notificar» ni «Orden del servicio» ni «⋯»', () => {
+  await prueba('permisos del líder: un equipo ajeno solo pasa por EquipoAjeno (sin cliente, sin manejadores); solo SU equipo llega a EquipoPropio; la ficha de la fecha no trae lápiz, «Notificar» ni «⋯», y «Orden del servicio» solo para Alabanza', () => {
     const l = sinComentarios(leer('components/lider-movil/ServiciosLider.tsx')), a = sinComentarios(leer('components/lider-movil/EquipoAjeno.tsx'))
     assert.ok(!/lib\/lider\/cliente|enviar\(|fetch\(/.test(a)); assert.ok(!/onAbrirHerramienta|onAnadirHerramienta|onAbrirPosicion|accionVoluntarios/.test(a), 'EquipoAjeno no le pasa manejadores a la vista')
     assert.ok(/propio \? <EquipoPropio/.test(l) && /equipo && !equipo\.tuEquipo \? <EquipoAjeno/.test(l)); assert.ok(/const propio = equipo\?\.tuEquipo \? equipo : null/.test(l), 'solo es «propio» si el servidor lo marcó tuEquipo')
-    assert.ok(!/onEditarHorario|onNotificar|onAbrirOrden|onMas=/.test(l), 'ninguna acción nueva para el líder'); assert.ok(!/ordenDelServicio|notificarNuevos/.test(l))
+    assert.ok(!/onEditarHorario|onNotificar|onAbrirOrden|onMas=/.test(l), 'ninguna acción nueva para el líder'); assert.ok(!/notificarNuevos/.test(l)); assert.equal((l.match(/ordenDelServicio/g) || []).length, 1); assert.ok(/\{setlist && <div[^>]*><button[^>]*onClick=\{\(\) => irA\(\{ servicio: id, vista: 'orden' \}\)\}/.test(l) && /\{setlist \? <SetlistLider servicioId=\{id\} \/> : /.test(l), '«Orden del servicio» solo si el servidor dice que lidera un equipo con biblioteca')
   })
   await prueba('las cuentas son las del administrador: vacantes = cupos que nadie ocupa; confirmados sobre asignados; en un equipo ajeno las personas se agrupan por el nombre de su posición', () => {
     const a = D.cuentasDe(ajeno('b', 'P')), p = D.cuentasDe(propio('a', 'A'))

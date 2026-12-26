@@ -70,7 +70,7 @@ try{new PerformanceObserver(l=>{for(const e of l.getEntries())window.__ls.push({
     const url = escenario === 'musico' ? '/portal/t65' : '/admin?tab=canciones'
     await send('Page.navigate', { url: B + url })
     // 3) lo que sigue de cada escenario
-    if (escenario === 'lista') { await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`, 'lista'); await sleep(2500) }
+    if (escenario === 'lista') { await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`, 'lista'); await sleep(2500) }
     if (escenario === 'ficha' || escenario === 'ficha-hoja') {
       await esperar(`[...document.querySelectorAll('*')].find(e=>e.childElementCount===0&&e.textContent.trim()==='Cuán grande es Él')`, 'lista'); await sleep(1500)
       await ev(`window.__marca=performance.timeOrigin+performance.now()`)
@@ -78,9 +78,9 @@ try{new PerformanceObserver(l=>{for(const e of l.getEntries())window.__ls.push({
       await esperar(`document.querySelector('.anc-sheet')||document.querySelector('.anc-lyrEmpty')`, 'ficha'); await sleep(API_MS + 2500)
     }
     if (escenario === 'nueva') {
-      await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`, 'lista'); await sleep(1500)
+      await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`, 'lista'); await sleep(1500)
       await ev(`window.__marca=performance.timeOrigin+performance.now()`)
-      await tocar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`, 'Agregar'); await esperar(`document.querySelector('[role=dialog][aria-label="Nueva canción"]')`, 'ventana datos'); await sleep(500)
+      await tocar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`, 'Agregar'); await require('./inicio-cancion.js').escribir(ev); await esperar(`document.querySelector('[role=dialog][aria-label="Nueva canción"]')`, 'ventana datos'); await sleep(500)
       await ev(`(()=>{const V=document.querySelector('[role=dialog][aria-label="Nueva canción"]');const i=[...V.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith('Título')).querySelector('input');i.focus()})()`); await send('Input.insertText', { text: 'ZZ Prueba salto' })
       const s = await ev(`(()=>{const V=document.querySelector('[role=dialog][aria-label="Nueva canción"]');const sel=[...V.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith('Tonalidad original')).querySelector('select');const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set;set.call(sel,'F');sel.dispatchEvent(new Event('change',{bubbles:true}));return 1})()`); await sleep(300)
       await ev(`window.__marcaEditor=performance.timeOrigin+performance.now()`)

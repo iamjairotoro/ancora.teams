@@ -59,7 +59,7 @@ async function caso(ancho, tema) {
     await ev(`localStorage.clear();sessionStorage.clear();localStorage.setItem('__rol','admin')`); await send('Page.navigate', { url: B + '/admin?tab=canciones' })
     if (NUEVA) {
       const V = `document.querySelector('[role=dialog][aria-label="Nueva canción"]')`, campo = (etq, tag = 'input') => `[...${V}.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith(${JSON.stringify(etq)}))?.querySelector('${tag}')`
-      await clic('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`); await esperar(V, 'la ventana «Nueva canción»'); await sleep(200)
+      await clic('+ Agregar canción', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción'||b.getAttribute('aria-label')==='Agregar canción')`); await require(R + 'inicio-cancion.js').escribir(ev); await esperar(V, 'la ventana «Nueva canción»'); await sleep(200)
       await ev(`(${campo('Título')}).focus()`); await send('Input.insertText', { text: 'ZZ Prueba teclado' }); await sleep(150)
       await ev(`(()=>{const s=${campo('Tonalidad original', 'select')};const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set;set.call(s,'F');s.dispatchEvent(new Event('change',{bubbles:true}))})()`); await sleep(200)
       await clic('Crear y escribir la letra', `[...${V}.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Crear y escribir'))`)
@@ -70,9 +70,9 @@ async function caso(ancho, tema) {
       for (const n of ['Coro', 'Verso 2']) { await clic('«+» de la tira', `${D}.querySelector('button[aria-label="Agregar una parte"]')`); await esperar(HOJA, 'la hoja'); await clic(n, tipo(`${HOJA}.querySelector('[role=group][aria-label="Parte nueva"]')`, n)); await send('Input.insertText', { text: versos(8) }); await sleep(250) }
     } else {
       await clic('la canción', `[...document.querySelectorAll('*')].find(e=>e.childElementCount===0&&e.textContent.trim()==='Cuán grande es Él')`)
-      await clic('Editar con acordes', `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Editar con acordes')`)
+      await clic('Editar', `[...document.querySelectorAll('button')].find(b=>/^(Editar|Agregar letra)$/.test(b.textContent.trim())&&b.getClientRects().length)`); await require(R + 'inicio-cancion.js').escribir(ev);
       await esperar(`document.querySelectorAll('[role=dialog] [data-fin]').length>=5`, 'el modo Acordes'); await esperar(`document.fonts.status==='loaded'`, 'fuentes'); await sleep(300)
-      await clic('✎ Texto', `[...${D}.querySelectorAll('button')].find(b=>/Texto/.test(b.textContent))`); await esperar(`${D}.querySelector('textarea')`, 'el cuadro de texto'); await sleep(300)
+      await clic('✎ Letra', `[...${D}.querySelectorAll('button')].find(b=>/Letra/.test(b.textContent))`); await esperar(`${D}.querySelector('textarea')`, 'el cuadro de texto'); await sleep(300)
     }
     await ev(`${D}.querySelector('textarea').focus()`)
 

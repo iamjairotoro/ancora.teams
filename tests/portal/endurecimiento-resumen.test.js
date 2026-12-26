@@ -8,13 +8,14 @@ const sec = (i, code, name) => ({ id: 's' + i, code, name, sort_order: i, varian
 const ACTUAL = { letra: 'VERSO 1:\nuna de prueba\notra de prueba\n\nCORO:\ncoro de prueba\n\nPUENTE:\npuente de prueba', secciones: [{ id: 's0', codigo: 'V1', nombre: 'Verso 1' }, { id: 's1', codigo: 'C', nombre: 'Coro' }, { id: 's2', codigo: 'P', nombre: 'Puente' }], arreglo: ['s0', 's1', 's2', 's1', 's1', 's0', 's2', 's1'] }
 
 correr(async () => {
-  await prueba('resumenDeCambios: líneas de letra antes → después (sin encabezados ni líneas vacías), secciones antes → después, qué se desactiva (las de más al final), entradas del arreglo', () => {
-    const r = Rz.resumenDeCambios(ACTUAL, { letra: 'RELLENO:\nde prueba', secciones: [{ nombre: 'RELLENO' }] })
+  await prueba('resumenDeCambios: líneas de letra antes → después (sin encabezados ni líneas vacías), secciones antes → después, qué se desactiva (las que ninguna parte reclama, estén donde estén), entradas del arreglo', () => {
+    const r = Rz.resumenDeCambios(ACTUAL, { letra: 'RELLENO:\nde prueba', secciones: [{ nombre: 'RELLENO', id: 's0' }] })
     const { afectadas, ...sinAfectadas } = r; assert.ok(Array.isArray(afectadas), 'trae las afectadas del arreglo (se prueban en endurecimiento-arreglo.test.js)')
     assert.deepEqual(sinAfectadas, { hayContenido: true, letraCambia: true, lineas: [4, 1], secciones: [3, 1], seDesactivan: ['Coro', 'Puente'], entradasArreglo: 8 })
-    const igual = Rz.resumenDeCambios(ACTUAL, { letra: ACTUAL.letra + '\n', secciones: [{ nombre: 'a' }, { nombre: 'b' }, { nombre: 'c' }] })
+    const igual = Rz.resumenDeCambios(ACTUAL, { letra: ACTUAL.letra + '\n', secciones: [{ nombre: 'a', id: 's0' }, { nombre: 'b', id: 's1' }, { nombre: 'c', id: 's2' }] })
     assert.equal(igual.letraCambia, false, 'solo un salto de línea al final: la letra no cambia'); assert.deepEqual(igual.seDesactivan, []); assert.deepEqual(igual.secciones, [3, 3])
-    const mas = Rz.resumenDeCambios(ACTUAL, { letra: ACTUAL.letra + '\n\nFINAL:\nfinal de prueba', secciones: [1, 2, 3, 4].map(() => ({ nombre: 'x' })) })
+    assert.deepEqual(Rz.resumenDeCambios(ACTUAL, { letra: 'x', secciones: [{ nombre: 'Verso 1', id: 's0' }, { nombre: 'Puente', id: 's2' }] }).seDesactivan, ['Coro'], 'quitar la de en medio nombra a la de en medio')
+    const mas = Rz.resumenDeCambios(ACTUAL, { letra: ACTUAL.letra + '\n\nFINAL:\nfinal de prueba', secciones: ['s0', 's1', 's2', null].map(id => ({ nombre: 'x', id })) })
     assert.deepEqual(mas.secciones, [3, 4]); assert.deepEqual(mas.seDesactivan, [], 'agregar secciones no desactiva ninguna')
     assert.equal(Rz.resumenDeCambios({ letra: ACTUAL.letra.replace('\n', '\r\n'), secciones: ACTUAL.secciones, arreglo: [] }, { letra: ACTUAL.letra, secciones: [{}, {}, {}] }).letraCambia, false, 'los \\r no cuentan')
   })
@@ -45,7 +46,7 @@ correr(async () => {
   })
   await prueba('pantalla: Guardar pasa primero por el resumen cuando hay contenido, el resumen se pide UNA vez por apertura, y «Guardar» del diálogo es el único camino a la petición (revisión del código fuente)', () => {
     const f = fs.readFileSync(path.join(RAIZ, 'components/canciones/EditorCancionMovil.tsx'), 'utf8')
-    assert.ok(/onClick=\{pedirGuardar\}/.test(f), 'el botón de la cabecera llama a pedirGuardar, no a guardar'); assert.equal((f.match(/void guardar\(/g) || []).length, 2, 'guardar() solo se llama sin contenido o desde el diálogo')
+    assert.ok(/onClick=\{pedirGuardar\}/.test(f), 'el botón de la cabecera llama a pedirGuardar, no a guardar'); assert.deepEqual((f.match(/void guardar\([^)]*\)/g) || []), ['void guardar()', 'void guardar()', 'void guardar(false)', 'void guardar(true)'], 'guardar() solo se llama sin nada que preguntar, desde el aviso de acordes por revisar o desde «Guardar borrador» / «Publicar»')
     assert.ok(/r\.hayContenido && !confirmado/.test(f)); assert.ok(/setConfirmado\(false\)/.test(f), 'cada apertura vuelve a pedirlo')
     assert.ok(/!tono\) \{ setError\(T\.faltaTono\)/.test(f.split('const guardar = async')[0]), 'sin tono el aviso sale antes que el resumen')
   })

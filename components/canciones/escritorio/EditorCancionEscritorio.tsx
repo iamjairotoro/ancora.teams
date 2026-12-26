@@ -8,11 +8,16 @@ import { ChevronDown, ChevronLeft, Paperclip, Redo2, Undo2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import type { Song } from '@/lib/types'
 import type { Cargado } from '@/lib/admin/guardarAcordes'
+import type { LineaF2 } from '@/lib/acordes'
 import Segmentado from '@/app/portal/_components/segmentado/Segmentado'
-import { cambiarTexto, deshacer, desdeSecciones, docVacio, nuevoHistorial, puedeDeshacer, puedeRehacer, registrar, rehacer, type Documento, type Historial, type Quitados } from '@/lib/editorAcordes'
+import { cambiarTexto, conPartes, deshacer, desdeSecciones, docVacio, nuevoHistorial, puedeDeshacer, puedeRehacer, registrar, rehacer, type Documento, type Historial, type Quitados } from '@/lib/editorAcordes'
 import { contarDocumento, cuerpoDeGuardado, documentoDeCarga, filasDeSecciones, hayErrorDeCodigos, limpiarCodigo, podarCodigos, renombrarSeccionTexto, conCodigoAlRenombrar, seccionesParaGuardar, textoParaCopiar, type CodigosPropios } from '@/lib/editorEscritorio'
+import { conIdentidad } from '@/lib/identidadPartes'
 import { resumenDeCambios, type Afectada, type Resumen } from '@/lib/resumenGuardado'
-import { TONOS } from '@/lib/tonos'
+import OpcionesTono from '@/components/OpcionesTono'
+import { cambiaDeModo, tonoVisto } from '@/lib/tonos'
+import { historialAlCambiarTono } from '@/lib/regrado'
+import { cambioDeModo } from '@/lib/textos/datosCancion'
 import { datosDesdeCancion, payloadDatos, validarNueva, type DatosNueva, type ErroresNueva } from '@/lib/nuevaCancion'
 import { esBorrador } from '@/lib/publicada'
 import { TEXTOS_EDITOR as TE, mensajeDeGuardado } from '@/lib/textos/editorAcordes'
@@ -23,6 +28,7 @@ import PasoPublicar from './PasoPublicar'
 import ui from './editor-escritorio.module.css'
 
 const COMPASES = ['4/4', '3/4', '6/8', '12/8', '2/4', '5/4', '7/8']
+const lineasDe = (c: Cargado) => c.secciones as LineaF2[][] | null
 const firma = (a: Afectada[]) => a.map(x => `${x.codigo}:${x.motivo}`).join('|')
 type Paso = 'letra' | 'acordes' | 'publicar'
 type Dialogo = null | { tipo: 'publicar' } | { tipo: 'salir' } | { tipo: 'tono'; a: string } | { tipo: 'guardar'; resumen: Resumen }
@@ -83,8 +89,8 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
     setEstado('cargando'); setError(null)
     const c = await leer()
     if (!c) { setEstado('error'); return }
-    const { doc: doc0, encaja } = documentoDeCarga({ letra: c.letra, secciones: c.secciones as never })
-    setCarga(c); setHist(nuevoHistorial(doc0)); setTono(c.tono || cancion.tono_original || ''); setInicial({ doc: doc0, tono: c.tono || cancion.tono_original || '' }); setQuitados(null); setGuardadasCargadas(false); setConfirmado(false); setArregloOk(null); setPropios({}); setPropiosIni({}); setConflicto(null)
+    const { doc: doc0, encaja } = documentoDeCarga({ letra: c.letra, secciones: c.secciones as never, actual: c.actual })
+    setCarga(c); setHist(nuevoHistorial(doc0)); setTono(c.tono || tonoVisto(cancion.tono_original)); setInicial({ doc: doc0, tono: c.tono || tonoVisto(cancion.tono_original) }); setQuitados(null); setGuardadasCargadas(false); setConfirmado(false); setArregloOk(null); setPropios({}); setPropiosIni({}); setConflicto(null)
     setAviso(c.sinConvertir > 0 ? TE.avisoSinConvertir : c.secciones && !encaja ? TE.avisoAcordesAntiguos : c.origen === 'pendiente' && encaja ? TE.avisoPendiente : null)
     setEstado('listo')
   }, [leer, cancion.tono_original])
@@ -202,7 +208,7 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
     if (e.nombre || e.bpm || e.duracion) { setErrores(e); setDatosAbiertos(e.duracion ? true : datosAbiertos); setError(e.nombre ?? e.bpm ?? e.duracion ?? null); (e.nombre ? tituloRef : tonoRef).current?.focus(); return }
     if (hayErrorDeCodigos(filas)) { setError(T.errorCodigoFormato + ' ' + T.errorCodigoRepetido); return }
     if (!sucioLetra) { void guardar(false); return }
-    const r = carga.actual ? resumenDeCambios({ ...carga.actual, letra: carga.letra }, { letra: doc.texto, secciones: seccionesParaGuardar(doc, propios) }) : null
+    const r = carga.actual ? resumenDeCambios({ ...carga.actual, letra: carga.letra }, { letra: doc.texto, secciones: conIdentidad(doc, seccionesParaGuardar(doc, propios), carga.actual.secciones, lineasDe(carga)).secciones }) : null
     const sinConfirmarArreglo = !!r && r.afectadas.length > 0 && firma(r.afectadas) !== arregloOk
     if (r && ((r.hayContenido && !confirmado) || sinConfirmarArreglo)) { setDialogo({ tipo: 'guardar', resumen: r }); return }
     void guardar(!!r && r.afectadas.length > 0)
@@ -219,12 +225,12 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
     setGuardando(true); setError(null); setGuardadoOk(false)
     try {
       if (sucioLetra) {
-        const r = await fetch('/api/admin/canciones/acordes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpoDeGuardado({ songId, tono, doc, propios, base: carga.huella, confirmarArreglo })) })
+        const r = await fetch('/api/admin/canciones/acordes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpoDeGuardado({ songId, tono, doc, propios, base: carga.huella, guardadas: { secciones: carga.actual?.secciones ?? [], lineas: lineasDe(carga) }, confirmarArreglo })) })
         const j = await r.json().catch(() => null)
         if (!r.ok) {
           if (r.status === 409 && j?.campo === 'arreglo' && Array.isArray(j.afectadas)) {          // el servidor se adelantó a la pantalla: el mismo resumen, con lo que él encontró
             const afectadas = (j.afectadas as Afectada[]).filter(x => x && typeof x.codigo === 'string' && typeof x.nombre === 'string' && Number.isFinite(x.entradas) && (x.motivo === 'baja' || x.motivo === 'cambia'))
-            const base = carga.actual ? resumenDeCambios({ ...carga.actual, letra: carga.letra }, { letra: doc.texto, secciones: seccionesParaGuardar(doc, propios) }) : null
+            const base = carga.actual ? resumenDeCambios({ ...carga.actual, letra: carga.letra }, { letra: doc.texto, secciones: conIdentidad(doc, seccionesParaGuardar(doc, propios), carga.actual.secciones, lineasDe(carga)).secciones }) : null
             if (base && afectadas.length) { setDialogo({ tipo: 'guardar', resumen: { ...base, afectadas } }); setGuardando(false); return }
           }
           const m = mensajeDeGuardado(r.status, j)
@@ -237,7 +243,9 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
       const datosOk = await guardarDatos()
       const fresco = await leer()                      // la base nueva (secciones y huella) para seguir editando sin recargar la pantalla
       if (fresco) setCarga(fresco)
-      setInicial({ doc, tono }); setPropiosIni(propios); setConfirmado(true); setConflicto(null)
+      const guardado = fresco?.actual && fresco.letra === doc.texto ? conPartes(doc, fresco.actual.secciones.map(s => s.id)) : doc      // las partes recién creadas ya tienen su fila: el documento lo sabe desde ahora
+      setHist(h => (h.presente === doc ? { ...h, presente: guardado } : h))
+      setInicial({ doc: guardado, tono }); setPropiosIni(propios); setConfirmado(true); setConflicto(null)
       if (datosOk) setGuardadoOk(true)
       onGuardado()
     } catch { setError(mensajeDeGuardado(0, null).texto) }
@@ -260,7 +268,7 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
   const usarGuardada = () => {
     const c = carga
     if (!c) return
-    const { doc: d2 } = documentoDeCarga({ letra: c.letra, secciones: c.secciones as never })
+    const { doc: d2 } = documentoDeCarga({ letra: c.letra, secciones: c.secciones as never, actual: c.actual })
     setHist(h => registrar(h, d2)); setPropios({}); setPropiosIni({}); setTono(c.tono || tono); setInicial({ doc: d2, tono: c.tono || tono }); setConflicto(null); setQuitados(null); setAviso(T.conflictoUsada)      // entra al historial: Deshacer vuelve al texto de la persona
   }
   const guardarMia = () => { setConflicto(null); pedirGuardar() }
@@ -269,7 +277,7 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
     const g = carga?.guardadas
     if (!g) return
     const d2 = g.secciones ? desdeSecciones(g.letra, g.secciones as never) : null
-    poner(d2 ?? docVacio(g.letra)); setGuardadasCargadas(true); setQuitados(null)
+    poner(conPartes(d2 ?? docVacio(g.letra), g.ids ?? [])); setGuardadasCargadas(true); setQuitados(null)
   }
 
   /* ───────── salir ───────── */
@@ -338,7 +346,7 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
               <label className={`${ui.campo}`}><span>{T.campoTono}</span>
                 <select ref={tonoRef} className={`anc-input ${ui.input}`} value={tono} onChange={e => { pedirTono(e.target.value); setErrores(x => ({ ...x, tono: undefined })) }} aria-invalid={!!errores.tono}>
                   <option value="">{T.sinTono}</option>
-                  {TONOS.map(n => <option key={n} value={n}>{n}</option>)}
+                  <OpcionesTono tonos={[tono, inicial?.tono]} />
                 </select>
               </label>
               <label className={`${ui.campo}`}><span>{T.campoBpm}</span>
@@ -419,11 +427,11 @@ export default function EditorCancionEscritorio({ cancion, recienCreada = false,
             : dialogo.tipo === 'salir'
             ? [{ texto: T.seguir, onClick: () => setDialogo(null) }, { texto: T.salirSi, principal: true, onClick: () => { setDialogo(null); void salir() } }]
             : dialogo.tipo === 'tono'
-              ? [{ texto: TE.cancelar, onClick: () => setDialogo(null) }, { texto: TE.cambiarTonoSi, principal: true, onClick: () => { setTono(dialogo.a); setDialogo(null); setError(null); setGuardadoOk(false) } }]
+              ? [{ texto: TE.cancelar, onClick: () => setDialogo(null) }, { texto: cambiaDeModo(tono, dialogo.a) ? TE.cambiarModoSi : TE.cambiarTonoSi, principal: true, onClick: () => { setHist(h => historialAlCambiarTono(h, tono, dialogo.a)); setTono(dialogo.a); setDialogo(null); setError(null); setGuardadoOk(false) } }]
               : [{ texto: TE.cancelar, onClick: () => setDialogo(null) }, { texto: dialogo.resumen.afectadas.length ? TE.arregloConfirmar : TE.resumenGuardar, principal: true, onClick: () => { const r = dialogo.resumen, conArreglo = r.afectadas.length > 0; setDialogo(null); setConfirmado(true); if (conArreglo) setArregloOk(firma(r.afectadas)); void guardar(conArreglo) } }]}>
           {dialogo.tipo === 'publicar' && <p>{T.publicarCuerpo(d.nombre.trim() || cancion.nombre)}</p>}
           {dialogo.tipo === 'salir' && <p>{T.salirCuerpo}</p>}
-          {dialogo.tipo === 'tono' && <p>{TE.cambiarTonoCuerpo(tono, dialogo.a)}</p>}
+          {dialogo.tipo === 'tono' && <p>{cambiaDeModo(tono, dialogo.a) ? cambioDeModo(tono, dialogo.a) : TE.cambiarTonoCuerpo(tono, dialogo.a)}</p>}
           {dialogo.tipo === 'guardar' && (
             <>
               <ul>

@@ -1,0 +1,200 @@
+[
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "if (d.reemplazar) return { ok: true, ids: d.secciones.map(() => null) }",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: empareja con lo que había y cruza partes"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "if ((letraAntes.trim() || act.length || tonoAntes) && cambia)",
+  "reemplazar": "if (letraAntes !== (d.letra || ''))",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: sin respaldo si la letra es la misma"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "motivo: `${motivo} ${JSON.stringify(fotoDe(e, intento, por))}`",
+  "reemplazar": "motivo",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: el respaldo no dice qué partes ni qué orden había"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "orden: e.song.default_arrangement ?? null, ...(por",
+  "reemplazar": "orden: null, ...(por",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: el orden anterior se pierde"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "body.reemplazar !== true ||",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: acepta cualquier valor"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "body.importar !== undefined || body.quitadas",
+  "reemplazar": "body.quitadas",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: se mezcla con importar"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "|| body.quitadas !== undefined || body.arreglo",
+  "reemplazar": "|| body.arreglo",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: se mezcla con la identidad de las partes"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "|| body.baseOrden === undefined || !Array.isArray(body.secciones)",
+  "reemplazar": "|| !Array.isArray(body.secciones)",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: sin decir qué orden vio"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "|| !body.secciones.length)) return",
+  "reemplazar": "|| false)) return",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: acepta dejar la canción vacía"
+ },
+ {
+  "archivo": "app/api/admin/canciones/acordes/route.ts",
+  "buscar": "if (d.reemplazar && yaReemplazada(a.estado, d)) return",
+  "reemplazar": "if (false) return",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: un reintento de lo que ya quedó da conflicto"
+ },
+ {
+  "archivo": "lib/importar/reemplazar.ts",
+  "buscar": "reemplazar: true, base: v.huella",
+  "reemplazar": "base: v.huella",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: no lo pide"
+ },
+ {
+  "archivo": "lib/importar/reemplazar.ts",
+  "buscar": "k !== 'tono_original' && ",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: cambia el tono aparte y transporta los acordes que se van"
+ },
+ {
+  "archivo": "lib/importar/reemplazar.ts",
+  "buscar": "if (a.visto.huella === visto.huella && a.visto.orden === visto.orden) {",
+  "reemplazar": "if (true) {",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: guarda los datos aunque otra persona cambió la canción"
+ },
+ {
+  "archivo": "lib/importar/reemplazar.ts",
+  "buscar": "const visto = x.visto ?? a.visto",
+  "reemplazar": "const visto = a.visto",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: pisa sin avisar lo que otra persona cambió"
+ },
+ {
+  "archivo": "lib/importar/reemplazar.ts",
+  "buscar": "      p.anotar({ datosListos: { ...ya, ...cambios } })\n",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: repite los datos al reintentar"
+ },
+ {
+  "archivo": "lib/importar/reemplazar.ts",
+  "buscar": " || q.cuerpo?.parcial) {",
+  "reemplazar": ") {",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: tras un corte, el reintento choca consigo mismo"
+ },
+ {
+  "archivo": "lib/importar/reemplazar.ts",
+  "buscar": "if (usar.indexOf(k) >= 0 && ",
+  "reemplazar": "if (",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: cambia datos que nadie eligió"
+ },
+ {
+  "archivo": "lib/importar/reemplazar.ts",
+  "buscar": "completa.indexOf(k) >= 0 || ",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: lo vacío no se pregunta"
+ },
+ {
+  "archivo": "lib/importar/reemplazar.ts",
+  "buscar": "publicar ? {} : { conservarBorrador: true }",
+  "reemplazar": "{}",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: publica un borrador sin permiso"
+ },
+ {
+  "archivo": "lib/importar/borradorImportar.ts",
+  "buscar": "x.visto ? lugarReemplazo(x.id) : x.id",
+  "reemplazar": "x.id",
+  "pruebas": [
+   "tests/auth/reemplazar-letra.test.js"
+  ],
+  "nota": "reemplazar: su borrador se confunde con el de importar"
+ },
+ {
+  "archivo": "components/canciones/FichaMenuHoja.tsx",
+  "buscar": "onClick={onReemplazar}",
+  "reemplazar": "onClick={onArchivar}",
+  "pruebas": [
+   "tests/portal/admin-movil-ficha-menu.test.js"
+  ],
+  "nota": "menú: «Reemplazar letra» archiva"
+ },
+ {
+  "archivo": "components/canciones/CancionesPanel.tsx",
+  "buscar": "setEmpezar({cancion:song,reemplazar:true})",
+  "reemplazar": "setEmpezar({cancion:song})",
+  "pruebas": [
+   "tests/portal/admin-movil-ficha-menu.test.js"
+  ],
+  "nota": "menú: abre «Agregar letra» en vez de reemplazar"
+ }
+]

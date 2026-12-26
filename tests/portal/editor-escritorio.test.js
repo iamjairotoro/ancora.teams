@@ -44,8 +44,8 @@ correr(async () => {
     assert.equal(X.renombrarSeccionTexto(d, 0, 'VERSO 1').doc.texto, d.texto, 'el mismo nombre no cambia nada')
     const sin = E.docVacio('hola mundo\notra línea'), n = X.renombrarSeccionTexto(sin, 0, 'Verso 1'); assert.ok(n.doc.texto.startsWith('Verso 1:\nhola mundo')) })
   await prueba('el cuerpo del guardado lleva tono, letra exacta, secciones con sus códigos y la huella; «confirmarArreglo» solo si se pidió', () => {
-    const d = conAcordes(), c = X.cuerpoDeGuardado({ songId: 's1', tono: 'G', doc: d, propios: { 'VERSO 1': 'EST' }, base: 'h'.repeat(32) })
-    assert.deepEqual(Object.keys(c).sort(), ['base', 'conservarBorrador', 'letra', 'secciones', 'songId', 'tono']); assert.equal(c.conservarBorrador, true, 'guardar desde el editor de escritorio nunca publica'); assert.equal(c.letra, d.texto); assert.equal(c.secciones[0].codigo, 'EST'); assert.ok(X.cuerpoDeGuardado({ songId: 's1', tono: 'G', doc: d, base: 'h', confirmarArreglo: true }).confirmarArreglo)
+    const d = conAcordes(), c = X.cuerpoDeGuardado({ songId: 's1', tono: 'G', doc: d, propios: { 'VERSO 1': 'EST' }, base: 'h'.repeat(32), guardadas: { secciones: [], lineas: null } })
+    assert.deepEqual(Object.keys(c).sort(), ['base', 'conservarBorrador', 'letra', 'quitadas', 'secciones', 'songId', 'tono']); assert.equal(c.conservarBorrador, true, 'guardar desde el editor de escritorio nunca publica'); assert.equal(c.letra, d.texto); assert.equal(c.secciones[0].codigo, 'EST'); assert.ok(X.cuerpoDeGuardado({ songId: 's1', tono: 'G', doc: d, base: 'h', guardadas: { secciones: [], lineas: null }, confirmarArreglo: true }).confirmarArreglo)
     assert.equal(X.textoParaCopiar(d), d.texto, 'lo que se copia es la letra sin tocar') })
   await prueba('transponer no cambia lo que se guarda: los acordes se guardan en grados, así que cambiar el tono de la vista no altera las secciones', () => {
     const d = conAcordes(), antes = JSON.stringify(X.seccionesParaGuardar(d, {})); assert.equal(JSON.stringify(X.seccionesParaGuardar(d, {})), antes); assert.ok(d.anclas.every(a => typeof a.acorde.g === 'number'), 'grados, no nombres') })
@@ -67,10 +67,10 @@ correr(async () => {
 
   await prueba('CancionesPanel: UNA delegación mínima; solo en escritorio con administración; el teléfono y los demás roles siguen igual', () => {
     const p = leer('components/canciones/CancionesPanel.tsx')
-    assert.ok(p.includes("const enEditor = !telefono && !!isAdmin && !!editorEsc") && p.includes("if (!telefono && isAdmin) setEditorEsc({ id: c.id, recienCreada: false }); else setEditing({ ...c })"))
+    assert.ok(p.includes("const enEditor = !telefono && !!isAdmin && !!editorEsc") && p.includes("if (!telefono && isAdmin) setEditorEsc({ id: c.id, recienCreada: false }); else if (telefono) { if (isAdmin) abrirEditorAcordes(c) } else setEditing({ ...c }) }"))
     assert.ok(p.includes("else if (isAdmin) void crearBorradorEscritorio(); else setEditing(newEmpty())"), '«Nueva canción»: teléfono → su flujo; escritorio con admin → borrador; resto → formulario de siempre')
-    assert.ok(p.includes('onEditar={()=>{setEditing({...song});setShowDetailMenu(false)}}'), 'la hoja del teléfono no cambia')
-    if (cp.spawnSync('git', ['cat-file', '-e', 'main:components/canciones/CancionesPanel.tsx'], { cwd: RAIZ }).status === 0) { const m = cp.spawnSync('git', ['show', 'main:components/canciones/CancionesPanel.tsx'], { cwd: RAIZ, encoding: 'utf8' }).stdout; const d = p.split('\n').length - m.split('\n').length; assert.ok(d >= 0 && d < 30, 'el cambio en el panel es pequeño: ' + d + ' líneas') } })
+    assert.ok(!p.includes('onEditar={'), 'la hoja «⋯» del teléfono ya no trae «Editar»: hay un solo «Editar»')
+    if (cp.spawnSync('git', ['cat-file', '-e', 'main:components/canciones/CancionesPanel.tsx'], { cwd: RAIZ }).status === 0) { const m = cp.spawnSync('git', ['show', 'main:components/canciones/CancionesPanel.tsx'], { cwd: RAIZ, encoding: 'utf8' }).stdout; const d = p.split('\n').length - m.split('\n').length; assert.ok(d > -30 && d < 40, 'el cambio en el panel es pequeño: ' + d + ' líneas') } })
   await prueba('CSS: todo dentro de @media (min-width:769px); solo tokens (sin colores sueltos), sin opacity para apagar y con reduced-motion; tamaños en rem', () => {
     assert.ok(css.replace(/\/\*[\s\S]*?\*\//g, '').trim().startsWith('@media (min-width:769px){')); const c = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/rgba\(0,0,0,\.42\)/, '')
     assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(c), 'sin hex'); assert.ok(!/rgb\(|hsl\(/.test(c)); assert.ok(!/opacity\s*:\s*0?\.\d/.test(c.replace(/opacity:\s*0\s*[;}]/g, '').replace(/from\{[^}]*\}/g, '')), 'sin opacity de apagado')

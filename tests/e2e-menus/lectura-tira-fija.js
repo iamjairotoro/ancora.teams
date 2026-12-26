@@ -113,7 +113,7 @@ async function intento(ancho, tema) {
         const act = await activa(), t1 = await rect(CAJA)
         const sI = await rect(`document.getElementById('parte-${i}')`), llegó = Math.abs(sI.y - (t1.b + 10)) <= 2      // al final de la página las últimas secciones no pueden subir hasta la tira
         if (!llegó) finPagina.push(SECS[i][1])
-        else if (act !== i) fallasC.push(`${SECS[i][1]} (activa ${act + 1})`)      // incluidas las cortas (Interludio, Instrumental): la línea de lectura está bajo la tira
+        else if (act !== i && !(act === SECS.length - 1 && await ev('window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2'))) fallasC.push(`${SECS[i][1]} (activa ${act + 1})`)      // al llegar al final de la página se marca la última; incluidas las cortas (Interludio, Instrumental): la línea de lectura está bajo la tira
         const dentro = await ev(`(()=>{const u=${UL}.getBoundingClientRect(),b=${CIRC}[${act}].getBoundingClientRect();return b.left>=u.left-1&&b.right<=u.right+1})()`)
         if (!dentro) fallasC.push(`${SECS[i][1]} (su círculo quedó fuera de la tira)`)
         if (Math.abs(t1.y - zona) > 1) fallasC.push(`${SECS[i][1]} (la tira se movió a ${Math.round(t1.y)} px)`)

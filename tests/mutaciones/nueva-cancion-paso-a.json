@@ -228,8 +228,8 @@
   },
   {
     "archivo": "components/canciones/CancionesPanel.tsx",
-    "buscar": "update({ publicada: true }).eq('id', id)",
-    "reemplazar": "update({ publicada: false }).eq('id', id)",
+    "buscar": ": !(await supabase.from('songs').update({ publicada: true })",
+    "reemplazar": ": !(await supabase.from('songs').update({ publicada: false })",
     "pruebas": [
       "tests/portal/nueva-cancion-paso-a.test.js"
     ],
@@ -246,8 +246,8 @@
   },
   {
     "archivo": "components/canciones/NuevaCancionMovil.tsx",
-    "buscar": "insert(payloadNueva(d))",
-    "reemplazar": "insert({ nombre: d.nombre })",
+    "buscar": "crearCancion(payloadDatos(d))",
+    "reemplazar": "crearCancion({ nombre: d.nombre })",
     "pruebas": [
       "tests/portal/nueva-cancion-paso-a.test.js"
     ],

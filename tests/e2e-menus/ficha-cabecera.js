@@ -1,7 +1,6 @@
 // Ficha de la canción del administrador (Admin móvil, paso 2) en un navegador REAL (Chrome por CDP): 390 y 360 px (teléfono) en claro y oscuro, y 1280 px (escritorio, que NO debe cambiar). Servidor simulado en la página; datos INVENTADOS.
-// Qué comprueba (teléfono): «‹ Canciones» y «✎ Editar» arriba (44 px o más), la portada de 76 de diseño, el título como UN solo h1 visible (22 de diseño), el artista y las pastillas «Tono G» y «72 bpm»; «Letra y acordes» sobre la hoja SOLO si hay letra;
-// «Editar» abre la edición y «Canciones» vuelve a la lista (las mismas acciones de siempre); el menú «⋯» sigue ahí con Editar, Archivar y Eliminar; en la barra de botones ya no está «Editar» (queda Tipografía, Editar con acordes y Adjuntos); la hoja con
-// acordes también sin título repetido; sin desplazamiento lateral; SIN «Agregar a servicio», «Transponer» ni «Usada N veces». Escritorio: la cabecera de siempre (← Canciones, «Editar» en la barra, título dentro de la hoja, sin «Letra y acordes»).
+// Qué comprueba (teléfono): «‹ Canciones» y la cápsula (Adjuntos, Lectura, Más) arriba, de 44 px o más; el título como UN solo h1 visible (el tamaño grande de la app) y UNA línea de datos que abre la hoja «Datos» (sin letra); el «Editar» flotante abre el editor de letra y acordes
+// (el formulario de siempre ya no se abre); sin letra no hay «Editar» flotante; ni «Tipografía» ni «Editar con acordes» ni «Letra y acordes»; sin desplazamiento lateral; SIN «Agregar a servicio», «Transponer» ni «Usada N veces». Escritorio: la cabecera de siempre (← Canciones, «Editar» en la barra, título dentro de la hoja).
 // Uso: construir.sh 3168  →  BASE=http://127.0.0.1:3168 tests/e2e-menus/correr-combinaciones-ficha.sh tests/e2e-menus/ficha-cabecera.js <carpeta-de-capturas>   (usa SOLO="<ancho> <tema>"; 390, 360 o 1280)
 const R = __dirname + '/', { lanzar, sleep } = require(R + 'cdp.js'), fs = require('fs'), M = require(R + 'inv5-letra-mock.js')
 const B = process.env.BASE || 'http://127.0.0.1:3168', OUT = process.argv[2] || '/tmp/ficha-cabecera'
@@ -47,12 +46,12 @@ async function intento(ancho, tema) {
   }
   const medir = () => ev(`(()=>{const d=document,esc=parseFloat(getComputedStyle(d.documentElement).getPropertyValue('--esc'))||1,q=s=>d.querySelector(s),cs=(e,p)=>e?getComputedStyle(e)[p]:null,r=e=>{const b=e.getBoundingClientRect();return[Math.round(b.width),Math.round(b.height)]}
     const h1s=[...d.querySelectorAll('h1')].filter(e=>e.offsetParent!==null&&e.textContent.trim()==='Cuán grande es Él')
-    const barra=[...d.querySelectorAll('button')].find(b=>/Tipografía/.test(b.textContent)).parentElement
-    return JSON.stringify({esc,cab:!!q('[data-ficha=cabecera]'),tit:!!q('[data-ficha=titulo]'),volver:q('.anc-fichaCab__volver')?r(q('.anc-fichaCab__volver')):null,editar:q('.anc-fichaCab__editar')?r(q('.anc-fichaCab__editar')):null,
-      volverTxt:(q('.anc-fichaCab__volver')||{}).textContent,editarTxt:(q('.anc-fichaCab__editar')||{}).textContent,h1visibles:h1s.length,h1font:parseFloat(cs(q('.anc-fichaTit__titulo'),'fontSize')),h1peso:cs(q('.anc-fichaTit__titulo'),'fontWeight'),
+    const barra=[...d.querySelectorAll('button')].find(b=>/Tipografía/.test(b.textContent)),bs=barra?[...barra.parentElement.querySelectorAll('button')]:[]
+    return JSON.stringify({esc,cab:!!q('[data-ficha=cabecera]'),tit:!!q('[data-ficha=titulo]'),volver:q('.anc-fichaCab__volver')?r(q('.anc-fichaCab__volver')):null,editar:q('.anc-fichaEditar')?r(q('.anc-fichaEditar')):null,caps:[...d.querySelectorAll('.anc-fichaCaps button')].map(r),linea:q('.anc-fichaTit__datos')?q('.anc-fichaTit__datos').textContent:null,lineaR:q('.anc-fichaTit__datos')?r(q('.anc-fichaTit__datos')):null,
+      volverTxt:(q('.anc-fichaCab__volver')||{}).textContent,editarTxt:(q('.anc-fichaEditar')||{}).textContent,h1visibles:h1s.length,lineaFont:parseFloat(cs(q('.anc-fichaTit__datos'),'fontSize')),h1font:parseFloat(cs(q('.anc-fichaTit__titulo'),'fontSize')),h1peso:cs(q('.anc-fichaTit__titulo'),'fontWeight'),
       portada:q('.anc-fichaTit__portada')?r(q('.anc-fichaTit__portada')):null,artista:(q('.anc-fichaTit__artista')||{}).textContent,pastillas:[...d.querySelectorAll('.anc-fichaTit__pastillas li')].map(e=>e.textContent),
       seccion:(q('.anc-fichaSeccion')||{}).textContent||null,menu:q('button[aria-label="Más acciones de la canción"]')?r(q('button[aria-label="Más acciones de la canción"]')):null,
-      barra:[...barra.querySelectorAll('button')].map(b=>b.textContent.replace(/\\s+/g,' ').trim()),viejoVolver:!![...d.querySelectorAll('button')].find(b=>b.textContent.trim()==='← Canciones'),
+      barra:bs.map(b=>b.textContent.replace(/\\s+/g,' ').trim()),viejoVolver:!![...d.querySelectorAll('button')].find(b=>b.textContent.trim()==='← Canciones'),
       prohibido:/Agregar a servicio|Transponer|Usada \\d/.test(d.body.innerText),ancho:d.documentElement.scrollWidth,
       tituloEnHoja:(q('.anc-sheet h1')||{}).textContent||null,tituloEnHojaVisible:!!(q('.anc-sheet h1')&&q('.anc-sheet h1').offsetParent!==null)})})()`).then(JSON.parse)
   try {
@@ -63,14 +62,12 @@ async function intento(ancho, tema) {
     // ── con letra, sin hoja con acordes ──
     await abrirFicha('Cuán grande es Él', 'sinhoja'); const m = await medir()
     if (telefono) {
-      ok(m.cab && m.tit && /Canciones$/.test(m.volverTxt) && m.editarTxt === 'Editar', `${et}: cabecera «‹ Canciones» y «✎ Editar» y bloque de título`)
-      ok(m.volver[1] >= 44 && m.editar[1] >= 44 && m.editar[0] >= 44 && m.menu[0] >= 44 && m.menu[1] >= 44, `${et}: «Canciones» (${m.volver}), «Editar» (${m.editar}) y «⋯» (${m.menu}) miden 44 o más`)
+      ok(m.cab && m.tit && /Canciones$/.test(m.volverTxt) && m.editarTxt === 'Editar' && m.caps.length === 3, `${et}: «‹ Canciones», la cápsula de tres botones, el título y un «Editar»`)
+      ok(m.volver[1] >= 44 && m.editar[1] >= 44 && m.lineaR[1] >= 44 && m.caps.every(x => x[0] >= 44 && x[1] >= 44), `${et}: «Canciones» (${m.volver}), «Editar» (${m.editar}), la línea (${m.lineaR}) y la cápsula (${m.caps.join(' / ')}) miden 44 o más`)
       ok(m.h1visibles === 1, `${et}: el título se ve UNA sola vez como h1 (${m.h1visibles}); la hoja no lo repite (en la hoja sigue en el DOM pero oculto: «${m.tituloEnHoja}», visible=${m.tituloEnHojaVisible})`)
-      ok(Math.abs(m.h1font - 22 * m.esc) < 0.6 && m.h1peso === '800', `${et}: título de 22 de diseño × ${m.esc} = ${(22 * m.esc).toFixed(1)} px, medido ${m.h1font} px, peso ${m.h1peso}`)
-      ok(Math.abs(m.portada[0] - 76 * m.esc) < 1.5 && Math.abs(m.portada[1] - 76 * m.esc) < 1.5, `${et}: portada de 76 de diseño × ${m.esc} = ${(76 * m.esc).toFixed(1)} px, medida ${m.portada}`)
-      ok(m.artista === 'Chris Tomlin' && JSON.stringify(m.pastillas) === JSON.stringify(['Tono G', '72 bpm']), `${et}: artista «${m.artista}» y pastillas ${JSON.stringify(m.pastillas)} (la canción no tiene compás: no se inventa)`)
-      ok(m.seccion === 'Letra y acordes', `${et}: «Letra y acordes» sobre la hoja`)
-      ok(!m.barra.includes('Editar') && m.barra.some(t => /Tipografía/.test(t)) && m.barra.includes('Adjuntos'), `${et}: la barra de botones ya no trae «Editar» (${m.barra.join(' · ')})`)
+      ok(m.h1font >= 14.5 && m.h1font > m.lineaFont && m.h1peso === '500', `${et}: el título usa el tamaño grande de la app (${m.h1font} px, peso ${m.h1peso}), mayor que la línea (${m.lineaFont} px)`)
+      ok(m.linea === 'Chris Tomlin, tono G, 72 bpm' && !m.portada && !m.pastillas.length, `${et}: una sola línea «${m.linea}» (la canción no tiene compás: no se inventa)`)
+      ok(m.seccion === null && !m.barra.length && !/Editar con acordes/.test(await ev('document.body.innerText')), `${et}: sin «Letra y acordes», sin barra de «Tipografía» y sin segundo «Editar»`)
       ok(!m.viejoVolver, `${et}: no queda la cabecera «← Canciones» de siempre`)
     } else {
       ok(!m.cab && !m.tit && m.viejoVolver, `${et}: escritorio: la cabecera de siempre («← Canciones»), sin la nueva`)
@@ -83,25 +80,27 @@ async function intento(ancho, tema) {
     await tocar(`document.querySelector('button[aria-label="Más acciones de la canción"]')`, '⋯')
     await esperar(boton('Archivar'), 'el menú «⋯»')
     const items = JSON.parse(await ev(`JSON.stringify([...(${boton('Archivar')}).parentElement.querySelectorAll('button')].map(b=>b.textContent.trim()))`))
-    ok((telefono ? ['Editar datos', 'Archivar', 'Eliminar canción'] : ['Editar', 'Archivar', 'Eliminar']).every(t => items.includes(t)), `${et}: el menú «⋯» sigue con sus tres acciones (${items.join(', ')}; en teléfono es la hoja del paso 5)`); await foto('ficha-menu')
+    ok((telefono ? ['Archivar', 'Eliminar canción'] : ['Editar', 'Archivar', 'Eliminar']).every(t => items.includes(t)) && (!telefono || !items.some(t => /Editar/.test(t))), `${et}: el menú «⋯» con sus acciones (${items.join(', ')})`); await foto('ficha-menu')
     paso = 'cerrar el menú tocando fuera'; await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 4, y: 120, button: 'left', clickCount: 1 }); await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 4, y: 120, button: 'left', clickCount: 1 }); await sleep(400)
     ok(!(await ev(`!!(${boton('Archivar')})`)), `${et}: tocar fuera cierra el menú`)
     if (telefono) {
-      await tocar(`document.querySelector('.anc-fichaCab__editar')`, '«Editar» de la cabecera'); await esperar(`document.querySelector('.anc-edicion')`, 'la edición')
-      ok(/Editar canción/.test(await ev(`document.querySelector('.anc-edicion').innerText`)) && /Cuán grande es Él/.test(await ev(`document.querySelector('.anc-edicion input.anc-input').value`)), `${et}: «Editar» de la cabecera abre la edición de ESTA canción (el mismo formulario de siempre)`)
-      await tocar(boton('Cancelar'), 'Cancelar'); await sleep(300)
-      await tocar(`document.querySelector('.anc-fichaCab__volver')`, '«Canciones»'); await esperar(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='+ Agregar canción')`, 'la lista')
+      await tocar(`document.querySelector('.anc-fichaTit__datos')`, 'la línea de datos'); await esperar(`document.querySelector('[data-ficha=datos]')`, 'la hoja «Datos»')
+      ok(await ev(`!document.querySelector('[role=dialog] textarea')&&[...document.querySelectorAll('[data-ficha=datos] input')].some(e=>e.value==='Cuán grande es Él')`), `${et}: la línea abre «Datos» de ESTA canción, sin la letra`); await sleep(300); await foto('ficha-datos')
+      await tocar(`document.querySelector('[role=dialog] button[aria-label=Cerrar]')`, '✕'); await esperar(`!document.querySelector('[data-ficha=datos]')`, 'que cierre'); await sleep(300)
+      await tocar(`document.querySelector('.anc-fichaEditar')`, '«Editar»'); await esperar(`document.querySelector('[role=dialog][aria-modal=true]')`, 'el editor de letra y acordes')
+      ok(await ev(`!document.querySelector('.anc-edicion')`), `${et}: «Editar» abre el editor nuevo, no el formulario de siempre`); await sleep(400); await tocar(`[...document.querySelectorAll('[role=dialog] button')].find(b=>/Cancelar/.test(b.textContent))`, 'Cancelar'); await sleep(400)
+      await tocar(`document.querySelector('.anc-fichaCab__volver')`, '«Canciones»'); await esperar(`document.querySelector('.anc-songTitle')`, 'la lista')
       ok(true, `${et}: «Canciones» vuelve a la lista`)
       ok((await ev(`JSON.stringify(window.__escrituras)`)) === '[]', `${et}: nada se escribió al abrir, cancelar y volver`)
 
       // ── con hoja con acordes: el título tampoco se repite ──
       await abrirFicha('Cuán grande es Él', 'hoja'); const h = await medir()
-      ok(h.h1visibles === 1 && h.cab && h.seccion === 'Letra y acordes', `${et}: con hoja con acordes: un solo título visible (${h.h1visibles}), cabecera y «Letra y acordes»`)
+      ok(h.h1visibles === 1 && h.cab && h.seccion === null && !!h.editar, `${et}: con hoja con acordes: un solo título visible (${h.h1visibles}), cabecera y «Editar»`)
       ok((await ev(`document.querySelectorAll('.anc-sheet [data-a]').length`)) >= 2, `${et}: con hoja se ven los acordes`); await foto('ficha-con-hoja')
 
       // ── sin letra: el estado vacío de siempre, sin «Letra y acordes» ──
       await abrirFicha('Santo', 'sinhoja'); const v = await medir()
-      ok(v.cab && v.seccion === null && /Santo/.test(await ev(`document.querySelector('.anc-fichaTit__titulo').textContent`)), `${et}: sin letra: cabecera con el título, SIN «Letra y acordes» sobre el estado vacío`)
+      ok(v.cab && v.seccion === null && !v.editar && /Santo/.test(await ev(`document.querySelector('.anc-fichaTit__titulo').textContent`)), `${et}: sin letra: cabecera con el título, SIN «Editar» flotante (la entrada es «Agregar letra»)`)
       ok(await ev(`!!document.querySelector('[data-ficha=vacia]')&&!document.querySelector('.anc-lyrEmpty')`), `${et}: sin letra: el estado vacío nuevo (paso 3), no el de antes`); await foto('ficha-sin-letra')
     }
   } finally { await c.cerrar() }

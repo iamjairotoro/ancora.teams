@@ -8,6 +8,7 @@ import TiraPartes, { type ParteTira } from '@/components/canciones/lectura/TiraP
 import coloresUi from '@/components/canciones/lectura/partes.module.css'
 import { tonoDeLectura, type HojaAcordesDatos } from '@/lib/lecturaAcordes'
 import { parteDe } from '@/lib/partesCancion'
+import { lineaActiva, toqueDeTira } from '@/lib/parteActiva'
 import { TEXTOS_ACORDES as T } from '@/lib/textos/acordesLectura'
 import type { LyricPrefs } from '@/lib/lyricPrefs'
 import { useLecturaAcordes } from '../useLecturaAcordes'
@@ -39,31 +40,31 @@ export default function LecturaCancion({ token, hoja, artista, bpm, acordes, act
 }) {
   const { prefs, elegir, errPrefs } = useLecturaAcordes(token)
   const [tonoLocal, setTonoLocal] = useState<string | null>(null), [activa, setActiva] = useState(0), [prefsAbiertas, setPrefsAbiertas] = useState(false), [tonoAbierto, setTonoAbierto] = useState<{ alAbrir: string | null } | null>(null)
-  const bloqueo = useRef(0)
+  const [tocada] = useState(() => toqueDeTira(() => window.scrollY))
   const partes: ParteTira[] = useMemo(() => acordes.secciones.map(s => { const p = parteDe(s.code, s.name); return { abrev: p.abrev, clave: p.clave, nombre: s.name || p.abrev, repeat: s.repeat } }), [acordes])
   const base = tonoDeLectura({ original: acordes.tono, servicio: tonoServicio }), tono = tonoDeLectura({ original: acordes.tono, servicio: tonoServicio, local: tonoLocal }).tono
   const servicio = base.origen === 'servicio' ? base.tono : null
   const elegirTono = useCallback((t: string) => setTonoLocal(t === base.tono ? null : t), [base.tono])      // elegir el tono del servicio (o el de lectura de base) quita la elección local
 
   // La parte activa sigue a la lectura: la última sección cuyo borde de arriba ya llegó a la línea de lectura, que es justo debajo de la tira fija (su borde de abajo + un respiro). Sin la tira a mano (no debería pasar) vale el 30 % de la pantalla.
-  // Al saltar desde la tira se fija de inmediato y el desplazamiento no la mueve durante un momento.
+  // En la última pantalla esa línea baja hasta el borde de abajo (lib/parteActiva.ts): las últimas partes no pueden subir hasta la tira y sin esto nunca se marcaban. La parte que se tocó en la tira manda hasta que la persona se desplaza.
   useEffect(() => {
-    let raf = 0, espera: ReturnType<typeof setTimeout> | null = null
+    let raf = 0
     const calcular = () => {
       raf = 0
-      const falta = bloqueo.current - Date.now()
-      if (falta > 0) { if (espera) clearTimeout(espera); espera = setTimeout(calcular, falta + 20); return }      // durante el salto no se mueve; al terminar se recalcula (si la persona siguió desplazándose, la activa no se queda vieja)
+      if (tocada.current !== null) { setActiva(tocada.current); return }
       const tira = document.querySelector(`ul[aria-label="${T.partes}"]`)?.parentElement
-      const linea = lineaDeLectura(tira ? tira.getBoundingClientRect().bottom : null, window.innerHeight)
-      setActiva(parteActiva(partes.map((_, i) => document.getElementById(`parte-${i}`)?.getBoundingClientRect().top ?? null), linea))
+      const recorrido = document.documentElement.scrollHeight - window.innerHeight, tops = partes.map((_, i) => document.getElementById(`parte-${i}`)?.getBoundingClientRect().top ?? null), linea = lineaActiva({ tops, arriba: lineaDeLectura(tira ? tira.getBoundingClientRect().bottom : null, window.innerHeight), abajo: window.innerHeight, pos: window.scrollY, recorrido })
+      setActiva(parteActiva(tops, linea))
     }
     const alDesplazar = () => { if (!raf) raf = requestAnimationFrame(calcular) }
-    window.addEventListener('scroll', alDesplazar, { passive: true })
-    return () => { window.removeEventListener('scroll', alDesplazar); if (raf) cancelAnimationFrame(raf); if (espera) clearTimeout(espera) }
+    const suelta = () => { tocada.current = null }, alMover = () => { tocada.mover(); alDesplazar() }
+    window.addEventListener('scroll', alMover, { passive: true }); window.addEventListener('touchmove', suelta, { passive: true }); window.addEventListener('wheel', suelta, { passive: true })
+    return () => { tocada.fin(); window.removeEventListener('scroll', alMover); window.removeEventListener('touchmove', suelta); window.removeEventListener('wheel', suelta); if (raf) cancelAnimationFrame(raf) }
   }, [partes])
 
   const irA = useCallback((i: number) => {
-    setActiva(i); bloqueo.current = Date.now() + 900
+    setActiva(i); tocada.current = i
     const reducido = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     document.getElementById(`parte-${i}`)?.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' })
   }, [])

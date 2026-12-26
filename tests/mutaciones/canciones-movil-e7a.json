@@ -1,0 +1,164 @@
+[
+ {
+  "archivo": "app/api/admin/canciones/acordes/route.ts",
+  "buscar": "if (d.importar && !sePuedeImportar(a.estado, d))",
+  "reemplazar": "if (false && !sePuedeImportar(a.estado, d))",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: servidor: importa sobre una canción con partes"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "i.nota === true && ",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: nota: acepta cualquier marca"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "textoCorto(i.texto, MAX_NOTA)",
+  "reemplazar": "textoCorto(i.texto, 9999)",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: nota: sin largo máximo"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "typeof body.importar !== 'boolean'",
+  "reemplazar": "false",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: servidor: importar con cualquier valor"
+ },
+ {
+  "archivo": "lib/editorAcordes.ts",
+  "buscar": "nota: true }) as ItemCompas",
+  "reemplazar": "}) as ItemCompas",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: la indicación pierde su marca"
+ },
+ {
+  "archivo": "lib/importar/guardarImportada.ts",
+  "buscar": "existe = q === 'existe' }",
+  "reemplazar": "existe = false }",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: reintento: no actualiza los datos de la ya creada"
+ },
+ {
+  "archivo": "lib/importar/guardarImportada.ts",
+  "buscar": "p.anotar({ creada: true })",
+  "reemplazar": "void 0",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: no recuerda que ya se creó"
+ },
+ {
+  "archivo": "lib/importar/guardarImportada.ts",
+  "buscar": "importar: true, ...(publicar",
+  "reemplazar": "...(publicar",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: el guardado no dice que es una importación"
+ },
+ {
+  "archivo": "lib/importar/guardarImportada.ts",
+  "buscar": "...(publicar ? {} : { conservarBorrador: true })",
+  "reemplazar": "...{}",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: «Guardar borrador» publica"
+ },
+ {
+  "archivo": "lib/importar/guardarImportada.ts",
+  "buscar": "void _i; q = await mandar({ ...normal, confirmarArreglo: true })",
+  "reemplazar": "void _i; void normal",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: lo editado tras un corte se pierde"
+ },
+ {
+  "archivo": "lib/importar/datosPdf.ts",
+  "buscar": "distinto.filter(x => usar.indexOf(x) >= 0)",
+  "reemplazar": "distinto",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: pisa datos ya escritos sin preguntar"
+ },
+ {
+  "archivo": "lib/importar/datosPdf.ts",
+  "buscar": "if (!out.tono) out.tono",
+  "reemplazar": "out.tono",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: el tono sugerido pisa el escrito"
+ },
+ {
+  "archivo": "lib/importar/datosPdf.ts",
+  "buscar": "k === 'bpm' ? Number(a) === Number(b) : ",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: 74 y 74.0 distintos"
+ },
+ {
+  "archivo": "lib/importar/cancionPdf.ts",
+  "buscar": "{ a, at: p, dudoso: true } : { a, at: b, dudoso: true })",
+  "reemplazar": "{ a, at: p, dudoso: false } : { a, at: b, dudoso: false })",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: acorde dentro de una palabra sin avisar"
+ },
+ {
+  "archivo": "lib/importar/cancionPdf.ts",
+  "buscar": "if (x.at <= previo) {",
+  "reemplazar": "if (false) {",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: dos acordes en el mismo lugar"
+ },
+ {
+  "archivo": "lib/importar/cancionPdf.ts",
+  "buscar": "...(a.dudoso ? { rev: true as const } : {})",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: la duda no llega al editor"
+ },
+ {
+  "archivo": "lib/importar/cancionPdf.ts",
+  "buscar": "antes.push({ a, at: 0, dudoso: raro }); continue",
+  "reemplazar": "continue",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: acorde antes de la letra perdido"
+ },
+ {
+  "archivo": "lib/importar/cancionPdf.ts",
+  "buscar": "despues.push({ a, at: 0, dudoso: raro }); continue",
+  "reemplazar": "continue",
+  "pruebas": [
+   "tests/portal/importar-cancion.test.js"
+  ],
+  "nota": "importar: acorde tras la letra perdido"
+ }
+]

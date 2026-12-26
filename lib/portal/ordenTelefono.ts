@@ -1,5 +1,6 @@
 // La ficha de cada canción del Orden del servicio EN TELÉFONO (Portal-Orden-A). Lógica pura (sin datos ni servidor): de un bloque del setlist saca SOLO lo que existe — lo que falta (tono, BPM, líder, observaciones) no se muestra, sin fila vacía.
 //   · tono: `service_blocks.tono` (dato del servicio: llega a quien confirmó, con o sin biblioteca).   · BPM: `songs.bpm` (solo con acceso a la biblioteca).   · líder: `lead.nombre` + `lead_es_yo` (booleano del servidor).   · observaciones: `service_blocks.notas` (las del BLOQUE).
+import { tonoVisto } from '@/lib/tonos'
 export interface BloqueOrden {
   tipo?: string; titulo?: string | null; tono?: string | null; duracion_min?: number | null; notas?: string | null
   song_id?: string | null; lead_id?: string | null; /** Lo calcula el servidor (¿lo lidera quien consulta?); sin biblioteca no viaja `lead_id`. */ lead_es_yo?: boolean; lead?: { nombre?: string | null } | null
@@ -28,7 +29,7 @@ export function fichaOrden(it: BloqueOrden, i: number, yoId: string | null | und
     numero: i + 1,
     titulo: (esCancion ? limpio(it.song?.nombre) || limpio(it.titulo) : limpio(it.titulo) || limpio(it.song?.nombre)) || '—',
     artista: esCancion ? limpio(it.song?.artista) : null,
-    tono: esCancion ? limpio(it.tono) : null,
+    tono: esCancion ? tonoVisto(limpio(it.tono)) || null : null,
     bpm: esCancion ? textoBpm(it.song?.bpm) : null,
     lider: yo || nombreLider ? { nombre: nombreLider ?? '', iniciales: iniciales(nombreLider ?? ''), yo } : null,
     notas: limpio(it.notas),

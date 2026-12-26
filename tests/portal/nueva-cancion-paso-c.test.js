@@ -36,10 +36,6 @@ correr(async () => {
     assert.equal(c(TEXTO.indexOf('CORO:')), 1); assert.equal(c(TEXTO.indexOf('línea del coro') + 3), 1); assert.equal(c(TEXTO.indexOf('PUENTE:')), 2); assert.equal(c(TEXTO.length), 2)
     assert.equal(E.parteDeCaret('', 0), 0); assert.equal(E.parteDeCaret('   \n', 2), 0) })
 
-  await prueba('parteAlcanzada: la última cuyo borde de arriba ya llegó a la línea; ninguna → 0; las ausentes (null) no cuentan; una justo en la línea cuenta', () => {
-    assert.equal(E.parteAlcanzada([-300, -40, 90, 400], 24), 1); assert.equal(E.parteAlcanzada([10, 200], 24), 0); assert.equal(E.parteAlcanzada([100, 200], 24), 0, 'ninguna llegó: la primera')
-    assert.equal(E.parteAlcanzada([-100, 24, 300], 24), 1, 'justo en la línea'); assert.equal(E.parteAlcanzada([-100, null, -50], 24), 2); assert.equal(E.parteAlcanzada([-100, null, null], 24), 0); assert.equal(E.parteAlcanzada([], 24), 0) })
-
   await prueba('la tira: con `agregar` dibuja al final el «+» punteado (con su nombre accesible y de 44 px por CSS); sin `agregar` es la de siempre (sin «+»)', () => {
     const sin = R(h(Tira, { partes: PARTES, activa: 0, onIr() {} })), con = R(h(Tira, { partes: PARTES, activa: 0, onIr() {}, agregar: { etiqueta: 'Agregar una parte', onClick() {} } }))
     assert.ok(!sin.includes('circAgregar') && !sin.includes('Agregar una parte') && !sin.includes('>+<')); assert.equal((sin.match(/<li>/g) || []).length, 2)
@@ -52,22 +48,5 @@ correr(async () => {
     assert.ok(!/agregar=/.test(leer('app/portal/_components/lectura/LecturaCancion.tsx'))); const T = require(path.join(RAIZ, 'components/canciones/lectura/TiraPartes.tsx'))
     assert.deepEqual(Object.keys(T).sort(), ['corrimientoParaVer', 'default', 'globoVaAbajo']) })
 
-  await prueba('el editor: la tira solo existe en el flujo nuevo (`nueva`), con las partes del documento y el «+» que abre «Agregar parte»; el botón «+ Parte» de antes se fue; sin `nueva` no se dibuja nada nuevo', () => {
-    const f = leer('components/canciones/EditorCancionMovil.tsx')
-    assert.match(f, /\{nueva && estado === 'listo' && \(\s*\n\s*<div className=\{`\$\{coloresUi\.colores\} \$\{ui\.tiraEditor\}`\}>\s*\n\s*<div className=\{ui\.estructuraCab\}>[^\n]*\n\s*<TiraPartes partes=\{partesTira\} activa=\{Math\.min\(pasoActivo\(pasos, nombresPartes, activaSec, pasoSel\), Math\.max\(0, partesTira\.length - 1\)\)\} onIr=\{irAPaso\} onMenu=\{alMenu\} agregar=\{\{ etiqueta: TEXTOS_NUEVA\.agregarParteBoton, onClick: \(\) => setAgregando\(true\) \}\} \/>/)
-    assert.ok(!f.includes('masParte') && !f.includes('+ Parte') && !leer('lib/nuevaCancion.ts').includes("'+ Parte'") && !leer('components/canciones/editor-cancion-movil.module.css').includes('masParte'))
-    assert.match(f, /const nombresPartes = useMemo\(\(\) => \(nueva \? partesDeDocumento\(doc\.texto\)\.map\(p => p\.nombre\) : \[\]\), \[nueva, doc\.texto\]\)/, 'sin `nueva` no se calcula nada'); assert.match(f, /const partesTira: ParteTira\[\] = useMemo\(\(\) => \{\s*\n\s*const rep = repetidas\(pasos\)/)
-    assert.equal((f.match(/<TiraPartes/g) || []).length, 1); assert.equal((f.match(/fetch\(/g) || []).length, 2, 'solo leer y guardar (la tira no escribe)'); assert.ok(!/supabase/.test(f))
-    assert.match(f, /if \(!nueva \|\| estado !== 'listo' \|\| vacioNueva\) return/, 'los oyentes de cursor y desplazamiento solo en el flujo nuevo') })
-
-  await prueba('ir a una parte: en modo Texto pone el cursor en su encabezado y desplaza el cuadro; en modo Acordes lleva esa sección a la parte de arriba del cuerpo; la parte activa sigue al cursor (selectionchange) y al desplazamiento', () => {
-    const f = leer('components/canciones/EditorCancionMovil.tsx')
-    assert.match(f, /a\.focus\(\{ preventScroll: true \}\); a\.setSelectionRange\(p\.ini, p\.ini\); a\.scrollTop = desplazamientoHasta\(a, p\.ini\)/)
-    assert.match(f, /cuerpoEl\(\)\?\.querySelectorAll\('section\[class\*="_sec__"\]'\)\[i\]\?\.scrollIntoView\(\{ behavior: reducido \? 'auto' : 'smooth', block: 'start' \}\)/)
-    assert.match(f, /document\.addEventListener\('selectionchange', alMover\)/); assert.match(f, /setActivaSec\(parteDeCaret\(a\.value, a\.selectionStart \?\? 0\)\)/); assert.match(f, /parteAlcanzada\(Array\.from\(c\.querySelectorAll\('section\[class\*="_sec__"\]'\)\)\.map\(x => x\.getBoundingClientRect\(\)\.top\), arriba \+ 24\)/)
-    assert.match(f, /setActivaSec\(Math\.max\(0, partesDeDocumento\(r\.doc\.texto\)\.length - 1\)\)/, 'al agregar una parte queda activa la nueva')
-    assert.match(f, /alDesplazar\(\)      \/\/ al entrar al modo Acordes la activa se recalcula/, 'al entrar al modo Acordes la activa se recalcula')
-    const m = leer('components/canciones/nueva/posicionTexto.ts'); assert.match(m, /return Math\.max\(0, alto - linea - respiro\)/, 'la primera parte queda en scrollTop 0'); assert.match(m, /white-space:pre-wrap/); assert.match(m, /area\.clientWidth - \(parseFloat\(cs\.paddingLeft\) \|\| 0\) - \(parseFloat\(cs\.paddingRight\) \|\| 0\)/)
-    assert.ok(N.TEXTOS_NUEVA.agregarParteBoton === 'Agregar una parte' && N.TEXTOS_NUEVA.parteSinNombre === 'Sin nombre') })
   terminar()
 })

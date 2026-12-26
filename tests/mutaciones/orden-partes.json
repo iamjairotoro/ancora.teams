@@ -1,0 +1,299 @@
+[
+ {
+  "archivo": "lib/ordenPartes.ts",
+  "buscar": "while (j >= 0 && j < o.length && o[j] === o[lugar]) j += d",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "mover entre iguales no se nota"
+ },
+ {
+  "archivo": "lib/ordenPartes.ts",
+  "buscar": "s.splice(lugar + 1, 0, parte)",
+  "reemplazar": "s.push(parte)",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "repetir queda al final"
+ },
+ {
+  "archivo": "lib/ordenPartes.ts",
+  "buscar": "[...o.slice(0, sitio), n, ...o.slice(sitio)]",
+  "reemplazar": "[...o, n]",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "una parte nueva queda al final"
+ },
+ {
+  "archivo": "lib/ordenPartes.ts",
+  "buscar": "o.filter((_, i) => i !== lugar)",
+  "reemplazar": "o.filter(k => k !== o[lugar])",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "quitar un lugar quita todos"
+ },
+ {
+  "archivo": "lib/ordenPartes.ts",
+  "buscar": "return perm.every((k, i) => k === i) ? doc : reordenar(doc, perm)",
+  "reemplazar": "return doc",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "el texto no sigue el orden"
+ },
+ {
+  "archivo": "lib/ordenPartes.ts",
+  "buscar": "interludios: mover(doc.interludios)",
+  "reemplazar": "interludios: doc.interludios",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "los compases se cruzan al mover"
+ },
+ {
+  "archivo": "lib/ordenPartes.ts",
+  "buscar": "...(doc.partes ? { partes: mover(doc.partes) } : {}) }\n  return conOrden",
+  "reemplazar": "}\n  return conOrden",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "la identidad se cruza al mover"
+ },
+ {
+  "archivo": "lib/ordenPartes.ts",
+  "buscar": "  if (acordesDe(doc, k) || compasesDe(doc, k) || de === k) return null\n",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "copiar pisa acordes"
+ },
+ {
+  "archivo": "lib/ordenPartes.ts",
+  "buscar": "rev = rev || !iguales || dentro !== 0",
+  "reemplazar": "rev = rev || dentro !== 0",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "lo que no calza queda firme"
+ },
+ {
+  "archivo": "lib/ordenPartes.ts",
+  "buscar": "sobran += suyos.length; return",
+  "reemplazar": "return",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "no se cuenta lo que sobra"
+ },
+ {
+  "archivo": "lib/ordenPartes.ts",
+  "buscar": "&& !doc.partes?.some(p => p.at >= l.ini && p.at <= l.fin)",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "se borra una parte guardada sin letra"
+ },
+ {
+  "archivo": "lib/ordenPartes.ts",
+  "buscar": "doc.anclas.filter(a => a.at >= desde && a.at <= b.fin).map",
+  "reemplazar": "[].map",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "duplicar pierde los acordes"
+ },
+ {
+  "archivo": "lib/ordenPartes.ts",
+  "buscar": "i !== k && x.replace",
+  "reemplazar": "x.replace",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "un nombre choca consigo mismo"
+ },
+ {
+  "archivo": "lib/editorAcordes.ts",
+  "buscar": "for (let j = k - 1; j >= 0 && en < 0; j--) en = out.indexOf(j); out.splice(en + 1, 0, k)",
+  "reemplazar": "out.push(k)",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "dividir manda la mitad al final"
+ },
+ {
+  "archivo": "lib/editorAcordes.ts",
+  "buscar": "JSON.stringify([a.texto, a.anclas, a.interludios, a.orden ?? null])",
+  "reemplazar": "JSON.stringify([a.texto, a.anclas, a.interludios, null])",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "cambiar solo el orden no es un cambio"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "if (defecto) return tieneArregloPropio(previo) ? null : undefined",
+  "reemplazar": "if (defecto) return undefined",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "volver al orden de siempre no se guarda"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "&& !sueltas.has(id)) u.repeat++",
+  "reemplazar": ") u.repeat++",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "las apariciones separadas se juntan"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "if (mismasLineas(viejas.length ? antes : act, ahora)) return undefined",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "se escribe el orden sin cambios"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "op.exige ? r.data.length === 1 : r.data.length <= 1",
+  "reemplazar": "r.data.length <= 1",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "el orden no se guardó y dice que sí"
+ },
+ {
+  "archivo": "lib/admin/guardarAcordes.ts",
+  "buscar": "(body.baseOrden === undefined && usadas.size !== n)",
+  "reemplazar": "false",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "una pestaña de antes puede omitir partes"
+ },
+ {
+  "archivo": "app/api/admin/canciones/acordes/route.ts",
+  "buscar": "d.baseOrden !== undefined && d.baseOrden !== huellaDelOrden(a.estado)",
+  "reemplazar": "false",
+  "pruebas": [
+   "tests/portal/endurecimiento-arreglo.test.js"
+  ],
+  "nota": "dos personas cambian el orden y gana la última"
+ },
+ {
+  "archivo": "components/canciones/nueva/MenuParte.tsx",
+  "buscar": "onClick={() => onMover(-1)} disabled={!puedeSubir}",
+  "reemplazar": "onClick={() => onMover(-1)}",
+  "pruebas": [
+   "tests/portal/partes-pantalla.test.js"
+  ],
+  "nota": "Subir no se apaga"
+ },
+ {
+  "archivo": "components/canciones/nueva/MenuParte.tsx",
+  "buscar": "data-hoja-parte=\"parte\"",
+  "reemplazar": "data-hoja=\"parte\"",
+  "pruebas": [
+   "tests/portal/partes-pantalla.test.js"
+  ],
+  "nota": "la hoja queda fuera de la pantalla"
+ },
+ {
+  "archivo": "components/canciones/nueva/HojaNombreParte.tsx",
+  "buscar": "disabled={!nombre || ocupado}",
+  "reemplazar": "disabled={!nombre}",
+  "pruebas": [
+   "tests/portal/partes-pantalla.test.js"
+  ],
+  "nota": "deja repetir un nombre"
+ },
+ {
+  "archivo": "components/canciones/ModoAcordes.tsx",
+  "buscar": "lugares.concat(fueraDelOrden(doc))",
+  "reemplazar": "lugares",
+  "pruebas": [
+   "tests/portal/partes-pantalla.test.js"
+  ],
+  "nota": "una parte fuera del orden no se ve"
+ },
+ {
+  "archivo": "components/canciones/ModoAcordes.tsx",
+  "buscar": "lugar !== null && lugares.indexOf(k) < lugar",
+  "reemplazar": "false",
+  "pruebas": [
+   "tests/portal/partes-pantalla.test.js"
+  ],
+  "nota": "la repetición se edita como si fuera otra"
+ },
+ {
+  "archivo": "lib/partesCancion.ts",
+  "buscar": "  if (/^(transicion|transition)\\b/.test(n)) return 'tr'\n",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/orden-partes.test.js"
+  ],
+  "nota": "Transición sale gris"
+ },
+ {
+  "archivo": "lib/parteActiva.ts",
+  "buscar": "> HOLGURA_PX) this.current = null",
+  "reemplazar": "> HOLGURA_PX) return",
+  "pruebas": [
+   "tests/portal/lectura-c3a.test.js"
+  ],
+  "nota": "la marca se queda pegada al volver arriba sin tocar"
+ },
+ {
+  "archivo": "lib/parteActiva.ts",
+  "buscar": "if (asiento === null) reposar()",
+  "reemplazar": "if (asiento === null) this.current = null",
+  "pruebas": [
+   "tests/portal/lectura-c3a.test.js"
+  ],
+  "nota": "el salto propio suelta la parte tocada"
+ },
+ {
+  "archivo": "lib/parteActiva.ts",
+  "buscar": "parte = i; asiento = null;",
+  "reemplazar": "parte = i;",
+  "pruebas": [
+   "tests/portal/lectura-c3a.test.js"
+  ],
+  "nota": "un segundo toque se suelta a mitad del salto"
+ },
+ {
+  "archivo": "components/canciones/EditorCancionMovil.tsx",
+  "buscar": "partePuesta.current = caret }",
+  "reemplazar": "void caret }",
+  "pruebas": [
+   "tests/portal/partes-pantalla.test.js"
+  ],
+  "nota": "tras un instrumental la parte siguiente cae antes de él"
+ },
+ {
+  "archivo": "lib/parteActiva.ts",
+  "buscar": "return !falta || o.pos < desde ? o.arriba :",
+  "reemplazar": "return true ? o.arriba :",
+  "pruebas": [
+   "tests/portal/lectura-c3a.test.js"
+  ],
+  "nota": "las últimas partes nunca se marcan"
+ },
+ {
+  "archivo": "lib/parteActiva.ts",
+  "buscar": "desde = Math.max(0, ...alcanzan)",
+  "reemplazar": "desde = 0",
+  "pruebas": [
+   "tests/portal/lectura-c3a.test.js"
+  ],
+  "nota": "la marca se adelanta a la parte que se lee"
+ }
+]

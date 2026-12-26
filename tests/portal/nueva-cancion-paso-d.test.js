@@ -115,16 +115,8 @@ correr(async () => {
     assert.match(t, /if \(i === activa\) \{ if \(onMenu\) onMenu\(i\); else mostrar\(i, e\.currentTarget\); return \}/); assert.match(t, /fueLargo\.current = true; if \(onMenu\) onMenu\(i\); else mostrar\(i, el\)/)
     assert.ok(!/onMenu=/.test(leer('app/portal/_components/lectura/LecturaCancion.tsx')), 'la lectura no abre menús') })
 
-  await prueba('el editor: el menú solo en el flujo nuevo; «Repetir» guarda con conRepeticion en memoria; el guardado manda `arreglo` solo en el flujo nuevo y sin arreglo propio; el menú sale bloqueado con `arregloPropio`; la tira lleva las repeticiones', () => {
-    const f = leer('components/canciones/EditorCancionMovil.tsx')
-    assert.match(f, /const entradas = nueva && !carga\.arregloPropio \? estructuraParaGuardar\(pasos, nombresPartes\) : undefined/); assert.match(f, /\.\.\.\(entradas \? \{ estructura: entradas \} : \{\}\) \}\)/)
-    assert.match(f, /onMenu=\{alMenu\}/); assert.match(f, /const alMenu = \(k: number\) => \{ setPasoSel\(k\); setActivaSec\([^\n]*setMenuPaso\(k\) \}/); assert.equal((f.match(/fetch\(/g) || []).length, 2, 'la estructura viaja en el guardado de siempre, sin peticiones nuevas'); assert.ok(!/supabase/.test(f))
-    assert.match(f, /type Cargado = \{ arregloPropio\?: boolean;/)
-    assert.match(f, /const toqueSec = useRef<number \| null>\(null\)/); assert.match(f, /setActivaSec\(i\); toqueSec\.current = i/, 'tocar un círculo recuerda la parte tocada')
-    assert.match(f, /const alFinal = c\.scrollTop >= c\.scrollHeight - c\.clientHeight - 2\s*\n\s*if \(!alFinal\) toqueSec\.current = null/, 'al alejarse del final vuelve la regla normal'); assert.match(f, /setActivaSec\(alFinal && toqueSec\.current !== null \? toqueSec\.current : calculada\)/, 'al final del desplazamiento manda la parte tocada') })
-
   await prueba('la ruta y el esquema no cambian: la ruta de guardado sigue igual (el campo viaja en `d`), sin migraciones nuevas; las protecciones (huella, 409 del arreglo, respaldo) están intactas', () => {
-    const ruta = leer('app/api/admin/canciones/acordes/route.ts'); assert.match(ruta, /const afectadas = seccionesDelArregloAfectadas\(a\.estado, d\)/); assert.match(ruta, /construirCarga\(a\.estado\)\.huella !== d\.base/); assert.match(ruta, /planificar\(a\.estado, d, new Date\(\), randomUUID\)/)
+    const ruta = leer('app/api/admin/canciones/acordes/route.ts'); assert.match(ruta, /const afectadas = d\.baseOrden \? \[\] : seccionesDelArregloAfectadas\(a\.estado, d\)/); assert.match(ruta, /construirCarga\(a\.estado\)\.huella !== d\.base/); assert.match(ruta, /planificar\(a\.estado, d, new Date\(\), randomUUID, await quienGuarda\(admin, a\.email\)\)/)
     const g = leer('lib/admin/guardarAcordes.ts'); assert.match(g, /op\.previo === null \? q\.is\('default_arrangement', null\) : q\.eq\('default_arrangement', JSON\.stringify\(op\.previo\)\)\)\.select\('id'\)/, 'sin arreglo, la comprobación «sigue vacío» (is null) va dentro del propio update'); assert.ok(!fs.readdirSync(path.join(RAIZ, 'migrations')).some(x => /^056[a-z]?-.*arreglo|^057(?!-sirve-en-otro-equipo-aditiva)/.test(x)), 'sin migraciones nuevas') })
   terminar()
 })

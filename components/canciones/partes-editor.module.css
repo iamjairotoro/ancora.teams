@@ -1,0 +1,10 @@
+/* Las partes en el editor del teléfono (canciones, etapa 6): un lugar donde la parte se repite y una parte que el músico no ve. Solo tokens --anc-*. */
+.rep{ margin:0 0 14px; padding:4px 12px 4px; border:1px dashed var(--anc-ink-3); border-radius:16px; }
+.misma{ margin:0 0 6px; color:var(--anc-ink-2); font-size:var(--fs-p8125rem); line-height:1.35; }
+.copia{ color:var(--anc-ink-2); }
+.copia > div > *{ cursor:default; }
+.letra{ --ac-fs:0; --ac-lh:0; display:flex; flex-wrap:wrap; column-gap:.25em; margin:0 0 6px; font-size:var(--fs-17px); line-height:1.4; }
+.letra [data-a]{ display:none; }
+.ac{ margin:0; color:var(--anc-modo-ink); font-size:.85em; font-weight:var(--w-negrita); }
+.fuera{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin:0 0 6px; color:var(--anc-ink-2); font-size:var(--fs-p8125rem); }
+.fuera button{ min-height:44px; padding:0; border:0; background:none; color:var(--anc-modo-ink); font:inherit; font-weight:var(--w-negrita); cursor:pointer; }

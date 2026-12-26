@@ -9,8 +9,8 @@ const ORG = '00000000-0000-0000-0000-000000000001'
 const sesion = { rol: 'admin', org: ORG, email: true }                           // quién llama: rol 'admin' | 'miembro' | null (sin sesión), y de qué organización es administrador
 const respuesta = (status, error) => ({ status, body: { error } })
 stubs['@/lib/auth/authorize'] = {
-  requireOrgAdmin: async orgId => !sesion.email ? { ok: false, response: respuesta(401, 'No autorizado') } : (sesion.rol === 'admin' && orgId === sesion.org ? { ok: true, email: 'a@b.test' } : { ok: false, response: respuesta(403, 'No autorizado') }),
-  requireOrgAdminDeLaSesion: async () => !sesion.email ? { ok: false, response: respuesta(401, 'No autorizado') } : (sesion.rol === 'admin' ? { ok: true, email: 'a@b.test', organizationId: sesion.org } : { ok: false, response: respuesta(403, 'No autorizado') }),
+  requireLibraryEditor: async orgId => !sesion.email ? { ok: false, response: respuesta(401, 'No autorizado') } : (sesion.rol === 'admin' && orgId === sesion.org ? { ok: true, email: 'a@b.test' } : { ok: false, response: respuesta(403, 'No autorizado') }),
+  requireLibraryEditorDeLaSesion: async () => !sesion.email ? { ok: false, response: respuesta(401, 'No autorizado') } : (sesion.rol === 'admin' ? { ok: true, email: 'a@b.test', organizationId: sesion.org } : { ok: false, response: respuesta(403, 'No autorizado') }),
 }
 const { GET, POST } = require(resolver(path.join(RAIZ, 'app/api/admin/canciones/acordes/route'))), E = require(path.join(RAIZ, 'lib/editorAcordes.ts'))
 const TEXTO = 'VERSO 1:\nAquí va la letra\nsegunda línea\n\nCORO:\nCuán grande es Él'
@@ -48,7 +48,7 @@ correr(async () => {
     const { id } = preparar(); const r = await post(await cuerpo(id)); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.ok, true)
     assert.equal(db.song_sections.length, 2); assert.equal(db.song_section_variants.filter(v => v.is_default && v.formato === 2 && v.label === 'Principal').length, 2)
     assert.ok(!estado.escrituras.some(e => e.op === 'delete')); const c = (await get(id)).body.cancion; assert.equal(c.origen, 'formato2'); assert.equal(c.huella, r.body.huella)
-    const orden = estado.escrituras.map(e => e.tabla + ':' + e.op); assert.deepEqual(orden, ['song_sections:insert', 'song_sections:insert', 'song_section_variants:insert', 'song_section_variants:insert', 'songs:update', 'song_section_variants:update', 'song_section_variants:update']) })
+    const orden = estado.escrituras.map(e => e.tabla + ':' + e.op); assert.deepEqual(orden, ['song_text_backups:insert', 'song_sections:insert', 'song_sections:insert', 'song_section_variants:insert', 'song_section_variants:insert', 'songs:update', 'song_section_variants:update', 'song_section_variants:update']) })
   await prueba('guardar de nuevo: lo anterior queda como Respaldo con las mismas líneas (nada borrado, ninguna fila menos)', async () => {
     const { id } = preparar(); await post(await cuerpo(id)); const antes = JSON.parse(JSON.stringify(db.song_section_variants)); estado.escrituras.length = 0
     const nuevo = E.aSecciones({ texto: TEXTO, anclas: [{ at: 9, acorde: A(4) }], interludios: [] }); const r = await post(await cuerpo(id, { secciones: nuevo })); assert.equal(r.status, 200, JSON.stringify(r.body))
@@ -100,7 +100,7 @@ correr(async () => {
     const { id } = preparar(); const antes = (await get(id)).body.cancion; assert.equal((await get(id)).body.hojaFicha.hoja, null, 'sin secciones: sin hoja')
     assert.equal((await post(await cuerpo(id))).status, 200); const g = await get(id); assert.equal(g.status, 200)
     assert.ok(g.body.hojaFicha.hoja && g.body.hojaFicha.hoja.tono === 'G' && g.body.hojaFicha.hoja.secciones.length === 2, 'hay hoja con las dos secciones')
-    assert.deepEqual(Object.keys(g.body).sort(), ['cancion', 'hojaFicha']); assert.deepEqual(Object.keys(g.body.cancion).sort(), Object.keys(antes).sort(), 'cancion trae las mismas claves de siempre')
+    assert.deepEqual(Object.keys(g.body).sort(), ['cancion', 'hayVersiones', 'hojaFicha']); assert.deepEqual(Object.keys(g.body.cancion).sort(), Object.keys(antes).sort(), 'cancion trae las mismas claves de siempre')
     db.songs[0].tono_original = null; assert.equal((await get(id)).body.hojaFicha.hoja, null, 'sin tono: sin hoja'); db.songs[0].tono_original = 'G'
     db.song_section_variants.forEach(v => { v.formato = 1; v.lines = [{ kind: 'lyric', segments: [{ text: 'una de prueba', chord: 'G' }] }] }); assert.equal((await get(id)).body.hojaFicha.hoja, null, 'formato antiguo: sin hoja')
     estado.escrituras.length = 0; await get(id); sinEscrituras()

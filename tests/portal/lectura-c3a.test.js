@@ -27,7 +27,7 @@ correr(async () => {
     for (const [c, n, clave, abrev] of t) assert.deepEqual(P.parteDe(c, n), { clave, abrev }, `${c} | ${n}`)
     assert.deepEqual(P.parteDe('INT', ''), { clave: 'it', abrev: 'It' }); assert.deepEqual(P.parteDe('INT', 'Sección rara'), { clave: 'it', abrev: 'It' }, 'INT sin un nombre que lo desmienta es interludio')
     assert.deepEqual(P.parteDe('C', 'Verso 3'), { clave: 'v', abrev: 'V3' }, 'el nombre manda sobre el código')
-    assert.deepEqual(P.COLORES_PARTES, { v: '#6C7BF2', pc: '#E8590C', c: '#F59F00', it: '#F03E3E', bd: '#2F9E44', is: '#82C91E', tg: '#E64980', e: '#15AABF' })
+    assert.deepEqual(P.COLORES_PARTES, { v: '#6C7BF2', pc: '#E8590C', c: '#F59F00', it: '#F03E3E', bd: '#2F9E44', is: '#82C91E', tg: '#E64980', e: '#15AABF', tr: '#CC5DE8' })
     const css = leer('components/canciones/lectura/partes.module.css')
     for (const [k, hex] of Object.entries(P.COLORES_PARTES)) assert.ok(new RegExp(`\\[data-parte="${k}"\\]\\{ --p:${hex};`, 'i').test(css), 'el CSS usa el color de ' + k)
     assert.ok(/\[data-parte\]\{ --p:var\(--anc-ink-3\);/.test(css), 'intro y raras: gris neutro del tema')
@@ -79,10 +79,27 @@ correr(async () => {
     for (const [n, css] of [['partes', c], ['barra', b], ['hoja', x]]) { assert.ok(!/#[0-9a-f]{3,8}\b/i.test(css.replace(/#111\b/g, '')), n + ': sin colores fijos (salvo #111 del texto sobre el color de la parte)'); assert.deepEqual([...css.matchAll(/(?<![\w.-])(\d*\.?\d+)px/g)].filter(m => parseFloat(m[1]) > 2 && parseFloat(m[1]) !== 44).map(m => m[0]), [], n + ': solo 44 px y hairlines en px') }
     assert.ok(/overflow-x:auto/.test(c) && /scrollbar-width:none/.test(c), 'la tira se desliza')
   })
-  await prueba('la parte activa sigue a la lectura aunque la persona siga desplazándose durante el salto de la tira: al terminar el bloqueo se recalcula (la activa no se queda vieja) y el temporizador se limpia al salir', () => {
-    const f = leer('app/portal/_components/lectura/LecturaCancion.tsx')
-    assert.ok(/const falta = bloqueo\.current - Date\.now\(\)/.test(f) && /espera = setTimeout\(calcular, falta \+ 20\)/.test(f), 'durante el bloqueo se agenda un recálculo')
-    assert.ok(/if \(espera\) clearTimeout\(espera\)/.test(f.split('return () =>')[1] || ''), 'se limpia al salir'); assert.ok(f.includes('bloqueo.current = Date.now() + 900'))
+  await prueba('la parte activa: la que se tocó en la tira manda hasta que la persona se desplaza; en la última pantalla la línea de lectura baja hasta el borde, y así todas se marcan y al final la última', () => {
+    const f = leer('app/portal/_components/lectura/LecturaCancion.tsx'), { lineaActiva: L } = require(path.join(RAIZ, 'lib/parteActiva.ts'))
+    assert.ok(/if \(tocada\.current !== null\) \{ setActiva\(tocada\.current\); return \}/.test(f) && /addEventListener\('touchmove', suelta/.test(f) && /removeEventListener\('touchmove', suelta\)/.test(f)); assert.ok(!/bloqueo/.test(f))
+    const en = (abs, y, recorrido) => { const tops = abs.map(t => t - y), l = L({ tops, arriba: 100, abajo: 700, pos: y, recorrido }); let a = 0; tops.forEach((t, i) => { if (t <= l) a = i }); return a }
+    assert.equal(en([100, 300], 0, 0), 0, 'una canción que cabe entera: la primera'); assert.equal(L({ tops: [null, 100], arriba: 100, abajo: 700, pos: 0, recorrido: 0 }), 100)
+    // canciones de 2 a 14 partes de altos distintos. Cada parte que puede subir hasta la tira se marca justo al llegar, ni antes ni después; las que no pueden se marcan en orden antes del final, y al final la última
+    for (let n = 2; n < 15; n++) for (let f = 0; f < 6; f++) { const altos = Array.from({ length: n }, (_, i) => 90 + ((i * 137 + f * 71) % 260)), abs = altos.map((_, i) => 100 + altos.slice(0, i).reduce((a, b) => a + b, 0)), rec = Math.max(0, altos.reduce((a, b) => a + b, 0) - 600), vistas = []; if (!rec) continue
+      abs.forEach((t, i) => { if (t - 100 <= rec && i < n - 1 && t - 100 !== rec) { assert.equal(en(abs, t - 100, rec), i, 'al llegar'); if (i) assert.equal(en(abs, t - 101, rec) < i, true, 'antes no') } })
+      for (let y = 0; y <= rec; y += 0.25) { const a = en(abs, y, rec); if (vistas[vistas.length - 1] !== a) vistas.push(a) }
+      assert.deepEqual(vistas, vistas.slice().sort((a, b) => a - b), 'sin volver atrás'); assert.equal(vistas[vistas.length - 1], n - 1, 'al final, la última')
+      const libre = rec - Math.max(...abs.filter(t => t - 100 <= rec).map(t => t - 100)); if (libre > 10) assert.deepEqual(vistas, altos.map((_, i) => i), n + ' partes') } })
+  await prueba('volver arriba sin dedo ni rueda (la barra de estado del iPhone, el lector de pantalla) también suelta la parte tocada; el salto propio no', () => {
+    const { toqueDeTira } = require(path.join(RAIZ, 'lib/parteActiva.ts')), st = global.setTimeout, ct = global.clearTimeout; let y = 0, f = null
+    global.setTimeout = g => (f = g, 1); global.clearTimeout = () => { f = null }; const pasa = () => { const g = f; f = null; if (g) g() }
+    try {
+      const t = toqueDeTira(() => y); assert.equal(t.current, null); t.mover(); assert.equal(f, null, 'sin parte tocada no hace nada')
+      t.current = 4; for (y = 100; y <= 900; y += 100) t.mover(); assert.equal(t.current, 4, 'el salto a la parte'); y = 900; pasa(); y = 870; t.mover(); assert.equal(t.current, 4, 'un ajuste corto'); y = 700; t.mover(); assert.equal(t.current, null)
+      t.current = 2; pasa(); t.current = 5; y = 0; t.mover(); assert.equal(t.current, 5, 'otro toque empieza de nuevo'); pasa(); y = 60; t.mover(); assert.equal(t.current, null)
+      t.current = 3; t.fin(); assert.equal(f, null, 'al salir no queda nada pendiente')
+    } finally { global.setTimeout = st; global.clearTimeout = ct }
+    for (const a of ['app/portal/_components/lectura/LecturaCancion.tsx', 'components/canciones/EditorCancionMovil.tsx']) assert.ok(/addEventListener\('scroll', alMover/.test(leer(a)) && /(tocada|tocado)\.mover\(\)/.test(leer(a)), a)
   })
   terminar()
 })

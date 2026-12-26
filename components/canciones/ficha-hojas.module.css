@@ -1,0 +1,19 @@
+/* Hojas «Datos» y «Lectura» de la ficha en teléfono. Solo tokens --anc-*; todo lo que se toca mide 44 px o más. */
+.cuerpo{ flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:2px 2px 8px; }
+.trio{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+.pie{ flex:none; display:flex; flex-direction:column; gap:8px; padding:10px 0 calc(var(--safe-bottom, 0px) + 12px); }
+.dos{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.ayuda{ margin:2px 0 0; color:var(--anc-ink-3); font-size:var(--fs-p8125rem); }
+.aviso{ margin:0 0 14px; padding:12px; border-radius:14px; background:var(--anc-sunk); color:var(--anc-ink); font-size:var(--fs-p875rem); line-height:1.4; }
+.aviso p{ margin:0 0 10px; }
+.boton{ min-height:44px; padding:0 14px; border:0; border-radius:999px; background:var(--anc-panel-solid); color:var(--anc-ink); font:inherit; font-size:var(--fs-p875rem); font-weight:var(--w-negrita); cursor:pointer; box-shadow:inset 0 0 0 1px var(--anc-ring); }
+.pregunta{ margin:0 0 14px; padding:12px; border:0; border-radius:14px; background:var(--anc-sunk); }
+.pregunta legend{ float:left; width:100%; margin:0 0 8px; padding:0; color:var(--anc-ink); font-size:var(--fs-p9375rem); font-weight:var(--w-negrita); }
+.opcion{ clear:both; display:flex; align-items:flex-start; gap:10px; min-height:44px; padding:8px 0; color:var(--anc-ink); cursor:pointer; }
+.opcion input{ flex:none; width:20px; height:20px; margin:1px 0 0; accent-color:var(--anc-ink); }
+.opcion b{ display:block; font-size:var(--fs-p9375rem); font-weight:var(--w-negrita); }
+.opcion small{ display:block; margin-top:2px; color:var(--anc-ink-2); font-size:var(--fs-p8125rem); line-height:1.35; }
+.seccion{ margin:6px 0 12px; color:var(--anc-ink); font-size:var(--fs-1rem); font-weight:var(--w-negrita); }
+.lectura button{ min-height:44px; min-width:44px; }
+.lectura [role="switch"]{ position:relative; min-height:0; min-width:0; }
+.lectura [role="switch"]::before{ content:''; position:absolute; inset:-12px -6px; }

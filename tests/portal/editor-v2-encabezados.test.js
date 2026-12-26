@@ -8,7 +8,7 @@ const Module = require('module'), ts = require(path.join(RAIZ, 'node_modules/typ
 Module._extensions['.tsx'] = (mod, file) => mod._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: 'commonjs', target: 'es2022', esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX } }).outputText, file)
 Module._extensions['.css'] = mod => { mod.exports = new Proxy({}, { get: (_, k) => (k === '__esModule' ? false : String(k)) }) }
 const previo = Module._resolveFilename
-Module._resolveFilename = function (req, ...r) { if (req.startsWith('@/')) { const b = path.join(RAIZ, req.slice(2)); for (const c of [b + '.tsx', b + '.ts', path.join(b, 'index.tsx')]) if (fs.existsSync(c)) return c } return previo.call(this, req, ...r) }
+Module._resolveFilename = function (req, ...r) { if (req.startsWith('@/')) { const b = path.join(RAIZ, req.slice(2)); for (const c of [b + '.tsx', b + '.ts', path.join(b, 'index.tsx'), b]) if (fs.existsSync(c)) return c } return previo.call(this, req, ...r) }
 const E = require(path.join(RAIZ, 'lib/editorAcordes.ts')), { looksLikeHeader, parseLyrics } = require(path.join(RAIZ, 'lib/parseLyrics.ts')), { TEXTOS_EDITOR: T } = require(path.join(RAIZ, 'lib/textos/editorAcordes.ts'))
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8')
 const sinComentarios = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1')
@@ -88,20 +88,20 @@ correr(async () => {
     const h = E.nuevoHistorial(d), h2 = E.registrar(h, r.doc), h3 = E.deshacer(h2); assert.equal(h3.presente, d, 'Deshacer devuelve la sección con sus acordes (el documento anterior entero)'); assert.equal(E.rehacer(h3).presente, r.doc)
     assert.deepEqual(E.aSecciones(r.doc).map(s => s.nombre), ['VERSO 1', 'PUENTE'])
   })
-  await prueba('pantalla (modo Texto): botones «+ Verso, + Pre coro, + Coro, + Puente, + Interludio, + Instrumental, + Tag, + Final» en una fila deslizable que no le quita el foco al cuadro; «♪ Acordes» para volver; menú de sección con tipos, renumerar, borrar y cerrar', () => {
-    const f = sinComentarios(leer('components/canciones/EditorCancionMovil.tsx')), css = leer('components/canciones/editor-cancion-movil.module.css'), m = sinComentarios(leer('components/canciones/ModoAcordes.tsx'))
-    assert.ok(/TIPOS_SECCION\.map\(tp => <button key=\{tp\} type="button" onMouseDown=\{e => e\.preventDefault\(\)\} onClick=\{\(\) => insertarSeccion\(tp\)\}>\{T\.secciones\[tp\]\}/.test(f), 'cada botón inserta su tipo y no roba el foco')
+  await prueba('pantalla (modo Letra): botones «+ Verso, + Pre coro, + Coro, + Puente, + Interludio, + Instrumental, + Tag, + Final» en una fila deslizable que no le quita el foco al cuadro; «♪ Acordes» para volver; menú de sección con tipos, renumerar, borrar y cerrar', () => {
+    const f = sinComentarios(leer('components/canciones/EditorCancionMovil.tsx')), css = leer('components/canciones/editor-cancion-movil.module.css'), m = sinComentarios(leer('components/canciones/nueva/HojaNombreParte.tsx') + leer('components/canciones/nueva/MenuParte.tsx')), u = sinComentarios(leer('components/canciones/useEdicionLetra.ts')), md = sinComentarios(leer('components/canciones/ModoAcordes.tsx')), ml = sinComentarios(leer('components/canciones/ModoLetra.tsx'))
+    assert.ok(/TIPOS_MOVIL\.map\(tp => <button key=\{tp\} type="button" onMouseDown=\{e => e\.preventDefault\(\)\} onClick=\{\(\) => insertarSeccion\(tp\)\}>\{T\.secciones\[tp\]\}/.test(f), 'cada botón inserta su tipo y no roba el foco')
     assert.ok(/\.encabezados\{[^}]*overflow-x:auto/.test(css) && /\.encabezados button\{[^}]*flex:none[^}]*min-height:44px/.test(css), 'fila deslizable, botones de 44 px')
     assert.ok(/\.barraTexto\{[^}]*flex:none/.test(css) && /useTecladoPantalla\(raizRef\)/.test(f) && /ref=\{raizRef\}/.test(f), 'la barra va pegada sobre el teclado (useTecladoPantalla)')
-    assert.ok(/setModo\(m => \(m === 'texto' \? 'acordes' : 'texto'\)\)/.test(f) && /modo === 'texto' \? T\.volverAcordes : T\.modoTexto/.test(f) && /setModo\('acordes'\)/.test(f), '«✎ Texto» y «♪ Acordes» alternan el modo')
+    assert.ok(/cambiarModo\(modo === 'texto' \? 'acordes' : 'texto'\)/.test(f) && /modo === 'texto' \? T\.volverAcordes : T\.modoTexto/.test(f) && /cambiarModo\('acordes'\)/.test(f), '«✎ Letra» y «♪ Acordes» alternan el modo')
     assert.ok(!/fetch\(|XMLHttpRequest|localStorage|sendBeacon/.test(m), 'el menú no llama a la red'); assert.equal((f.match(/fetch\(/g) || []).length, 2)
-    assert.ok(/insertarEncabezado\(doc, area\?\.selectionStart \?\? doc\.texto\.length, tipo\)/.test(f), 'el encabezado va donde está el cursor del cuadro')
-    assert.ok(/if \(d && d !== doc\) onCambio\(d\); cerrar\(\) \}\}>\{T\.tiposSeccion\[tp\]\}/.test(m) && /setSel\(null\); cerrar\(\) \}\}>\{T\.borrarSeccion\}/.test(m), 'cambiar de tipo aplica el cambio; borrar suelta la selección y cierra el menú')
-    assert.ok(/cambiarTipoSeccion\(doc, menu, tp\)/.test(m) && /renumerarVersos\(doc\)/.test(m) && /borrarSeccion\(doc, menu\)/.test(m) && /T\.seccionBorrada\(r\.nombre, r\.quitados\.acordes, r\.quitados\.interludios\)/.test(m))
-    assert.ok(/\.tipos button\{[^}]*min-height:44px/.test(css) && /\.fila2\{[^}]*min-height:48px/.test(css) && /\.secNombre\{[^}]*min-height:44px/.test(css))
-    assert.ok(/<span>\{T\.ayudaTexto\}<\/span>/.test(f) && T.ayudaTexto === 'Cada acorde se queda con su palabra.')
+    assert.ok(/insertarEncabezado\(d, l \? l\.ini : d\.texto\.length, tipo\)/.test(u) && /letra\.parte\(tipo\)/.test(f), 'el encabezado va en la línea abierta')
+    assert.ok(/elegir\(null\); onParte\(lugar\)/.test(md) && /renumerarVersos\(doc\)/.test(f) && /T\.seccionBorrada\(n, m\.quitados\.acordes, m\.quitados\.interludios\)/.test(f), 'abrir la hoja suelta la selección; quitar cuenta lo que se llevó')
+    assert.ok(/onParte\(lugar\)/.test(md) && /onParte\(lugar\)/.test(ml) && (f.match(/<MenuParte /g) || []).length === 1, 'los dos modos abren la misma hoja')
+    assert.ok(/\.fila2\{[^}]*min-height:48px/.test(css) && /\.secNombre\{[^}]*min-height:44px/.test(css))
+    assert.ok(/\{T\.ayudaTexto\}/.test(f) && T.ayudaTexto === 'Toca una línea para corregirla. Cada acorde se queda con su palabra.')
     assert.equal(T.seccionBorrada('CORO', 2, 1), 'Se borró la sección «CORO» · Se quitaron 2 acordes · Se quitó 1 línea de acordes'); assert.equal(T.seccionBorrada('', 0, 0), 'Se borró la sección sin nombre')
-    assert.ok(/\{quitados && <p className=\{ui\.aviso\} role="status">\{quitados\}\{puedeDeshacer\(hist\) && <> <button type="button" className=\{ui\.texto\} onClick=\{\(\) => \{ setHist\(deshacer\); setQuitados\(null\) \}\}>\{T\.deshacer\}/.test(f), 'el aviso trae «Deshacer»')
+    assert.ok(/\{quitados && <p className=\{ui\.aviso\} role="status">\{quitados\}\{puedeDeshacer\(hist\) && <> <button type="button" className=\{ui\.texto\} onClick=\{alDeshacer\}>\{T\.deshacer\}/.test(f), 'el aviso trae «Deshacer»')
     assert.ok(!/(en vivo|al instante)/i.test(f + m + leer('lib/textos/editorAcordes.ts')))
     if (hayBase) for (const x of ['components/canciones/LineaConAcordes.tsx', 'lib/palabrasConAcordes.ts']) assert.equal(require('child_process').spawnSync('git', ['diff', '--quiet', BASE, '--', x], { cwd: RAIZ }).status, 0, `${x} igual que antes del editor v2`)
   })

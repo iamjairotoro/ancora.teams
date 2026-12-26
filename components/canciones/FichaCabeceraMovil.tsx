@@ -1,34 +1,32 @@
 'use client'
-// La cabecera de la ficha de la canción del ADMINISTRADOR en teléfono (tablero «Canción · Móvil · Detalle»): «‹ Canciones» y «✎ Editar» arriba; debajo, la portada, el título, el artista y las pastillas de tono, bpm y compás.
-// Solo dibuja y reenvía: «Editar» y «volver» hacen lo mismo que antes (los pasa la pantalla) y el menú «⋯» (Archivar, Eliminar) llega como hijo, sin cambios. Lo que la canción no tiene (artista, tono, bpm, compás) no se muestra.
-// Sin portada se dibuja un cuadro neutro con una nota musical (solo tokens, nada inventado). El escritorio no la usa.
-import { ChevronLeft, Music, Pencil } from 'lucide-react'
+// La cabecera de la ficha de la canción del ADMINISTRADOR en teléfono: «‹ Canciones» y la cápsula (Adjuntos, Lectura, Más) arriba; debajo, el título y UNA línea con artista, tono, bpm y compás que al tocarla abre la hoja «Datos».
+// Solo dibuja y reenvía. Lo que la canción no tiene no se muestra. Sin `onDatos` u `onMas` (quien no administra) la línea es texto y la cápsula no trae «Más». El escritorio no la usa.
+import { ChevronLeft, ChevronRight, MoreHorizontal, Paperclip } from 'lucide-react'
 import PuntoActualizando from '@/components/servicio-movil/PuntoActualizando'
 import type { Song } from '@/lib/types'
 import { TEXTOS_CANCIONES_ADMIN as T } from '@/lib/textos/cancionesAdmin'
+import { lineaDeDatos, TEXTOS_DATOS as D } from '@/lib/textos/datosCancion'
 
-export default function FichaCabeceraMovil({ cancion, onVolver, onEditar, children, actualizando = false }: { actualizando?: boolean; cancion: Song; onVolver: () => void; onEditar: () => void; children?: React.ReactNode }) {
-  const pastillas = [cancion.tono_original ? T.fichaTono(cancion.tono_original) : '', cancion.bpm ? T.fichaBpm(cancion.bpm) : '', cancion.compas || ''].filter(Boolean)
+export default function FichaCabeceraMovil({ cancion, onVolver, onDatos, onAdjuntos, onLectura, onMas, adjuntos = 0, menuAbierto = false, actualizando = false }: {
+  cancion: Song; onVolver: () => void; onDatos?: () => void; onAdjuntos: () => void; onLectura: () => void; onMas?: () => void; adjuntos?: number; menuAbierto?: boolean; actualizando?: boolean
+}) {
+  const linea = lineaDeDatos(cancion)
   return (
     <>
       <div className="anc-fichaCab" data-ficha="cabecera">
         <button type="button" className="anc-fichaCab__volver" onClick={onVolver}><ChevronLeft size={18} aria-hidden="true" />{T.fichaVolver}</button>
-        <div className="anc-fichaCab__der">
-          <button type="button" className="anc-fichaCab__editar" onClick={onEditar}><Pencil size={16} aria-hidden="true" />{T.fichaEditar}</button>
-          {children}
+        <div className="anc-fichaCaps" role="group" aria-label={D.capsula}>
+          <button type="button" onClick={onAdjuntos} aria-label={D.adjuntos(adjuntos)} aria-haspopup="dialog"><Paperclip size={20} aria-hidden="true" />{adjuntos > 0 && <span className="anc-fichaCaps__n" aria-hidden="true">{adjuntos > 99 ? '99+' : adjuntos}</span>}</button>
+          <button type="button" onClick={onLectura} aria-label={D.lectura} aria-haspopup="dialog"><span aria-hidden="true">Aa</span></button>
+          {onMas && <button type="button" onClick={onMas} aria-label={D.mas} aria-haspopup="dialog" aria-expanded={menuAbierto}><MoreHorizontal size={20} aria-hidden="true" /></button>}
         </div>
       </div>
       <div className="anc-fichaTit" data-ficha="titulo">
-        {cancion.caratula_url
-          // eslint-disable-next-line @next/next/no-img-element
-          ? <img className="anc-fichaTit__portada" src={cancion.caratula_url} alt="" />
-          : <span className="anc-fichaTit__portada anc-fichaTit__portada--vacia" aria-hidden="true"><Music size={32} /></span>}
-        <div className="anc-fichaTit__texto">
-          <h1 className="anc-fichaTit__titulo">{cancion.nombre}{actualizando && <PuntoActualizando />}</h1>
-          {cancion.artista && <p className="anc-fichaTit__artista">{cancion.artista}</p>}
-        </div>
+        <h1 className="anc-fichaTit__titulo">{cancion.nombre}{actualizando && <PuntoActualizando />}</h1>
+        {onDatos
+          ? <button type="button" className="anc-fichaTit__datos" onClick={onDatos} aria-haspopup="dialog" aria-label={linea ? `${D.editarDatos}: ${linea}` : D.agregarDatos}><span>{linea || D.agregarDatos}</span><ChevronRight size={16} aria-hidden="true" /></button>
+          : linea && <p className="anc-fichaTit__datos"><span>{linea}</span></p>}
       </div>
-      {pastillas.length > 0 && <ul className="anc-fichaTit__pastillas">{pastillas.map(p => <li key={p}>{p}</li>)}</ul>}
     </>
   )
 }

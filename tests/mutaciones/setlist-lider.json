@@ -1,0 +1,371 @@
+[
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "!c.esAdmin && convocatoriaCerrada",
+  "reemplazar": "false && convocatoriaCerrada",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "servicio pasado abierto"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "  if (estaCerrado(c)) return",
+  "reemplazar": "  if (false) return",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "no rechaza el servicio pasado"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "f && f.tipo !== 'cancion' ? no(403, E.soloCanciones) : f",
+  "reemplazar": "f",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "se tocan otros bloques"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "if (fijos(ids) !== fijos(base)) return",
+  "reemplazar": "if (false) return",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "el líder reordena otros bloques"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "  if (!c.esAdmin) { const fijos",
+  "reemplazar": "  if (true) { const fijos",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "el administrador no puede mover bloques"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "if (!ids.includes(d.lidera)) return",
+  "reemplazar": "if (false) return",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "dirige cualquiera"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "d.lidera && d.lidera !== antes?.lidera",
+  "reemplazar": "d.lidera",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "se rechaza a quien ya estaba"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "!x || x.archived_at || x.publicada === false",
+  "reemplazar": "!x",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "canción archivada o borrador"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": ".eq('id', d.cancion).eq('organization_id', c.organizationId)",
+  "reemplazar": ".eq('id', d.cancion)",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "canción de otra organización"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "v === null ? x.is(COLUMNA[k], null) : x.eq(COLUMNA[k], v)",
+  "reemplazar": "x",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "sin comparar lo que veía"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": ".eq('service_id', c.servicio.id).eq('orden', desde)",
+  "reemplazar": ".eq('service_id', c.servicio.id)",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "ordenar sin condición"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "!mismos(base, filas.map(f => f.id)) || base.some",
+  "reemplazar": "base.some",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "orden de una lista vieja"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": " || base.some((x, i) => i > 0 && de.get(base[i - 1])!.orden > de.get(x)!.orden)",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "no nota que otra persona ordenó"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "if (r[i] !== 'cambio') try",
+  "reemplazar": "if (false) try",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "no deshace lo movido"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "if (r[i] !== 'cambio') try",
+  "reemplazar": "if (r[i] === 'ok') try",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "no deshace lo de respuesta perdida"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "(w.error as { code?: string }).code === '23505'",
+  "reemplazar": "false",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "reintentar agregar falla"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": ".select(COLUMNAS).eq('id', id).eq('service_id', c.servicio.id)",
+  "reemplazar": ".select(COLUMNAS).eq('id', id)",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "bloque de otro servicio"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "Object.keys(b).some(k => !(x.campos as readonly string[]).includes(k))",
+  "reemplazar": "false",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "campos de más"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "Object.keys(v).some(k => !(LLAVES as readonly string[]).includes(k))",
+  "reemplazar": "false",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "datos de más"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "(tono && !esTonoValido(tono)) || ",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "tono inventado"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": ".eq('library_access', true)",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "equipos sin biblioteca"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "filter(x => !x.archived_at && x.publicada !== false)",
+  "reemplazar": "filter(() => true)",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "lista con borradores"
+ },
+ {
+  "archivo": "app/api/lider/setlist/route.ts",
+  "buscar": "  if (!s.ok) return prohibido(s.response.status)",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "sin comprobar a la persona"
+ },
+ {
+  "archivo": "app/api/lider/setlist/route.ts",
+  "buscar": "sv.organization_id === s.organizationId ? s : await requireLibraryEditor(sv.organization_id)",
+  "reemplazar": "s",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "sirve en otra organización"
+ },
+ {
+  "archivo": "app/api/lider/servicio/route.ts",
+  "buscar": "x.library_access === true && ",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "botón para cualquier líder"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "return yaGuardada(ya, d) ? bien({ id: b.bloque }) : conflicto()",
+  "reemplazar": "return bien({ id: b.bloque })",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "reintento con otra canción"
+ },
+ {
+  "archivo": "components/lider-movil/SetlistLider.tsx",
+  "buscar": "if (!r.ok && !r.actual) return r.error",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "un fallo cierra la hoja"
+ },
+ {
+  "archivo": "lib/lider/setlistCliente.ts",
+  "buscar": "actual: !!(d?.conflicto || d?.cerrado)",
+  "reemplazar": "actual: false",
+  "pruebas": [
+   "tests/portal/orden-mover-telefono.test.js"
+  ],
+  "nota": "el conflicto no vuelve a leer"
+ },
+ {
+  "archivo": "components/orden/OrdenTelefono.tsx",
+  "buscar": "const suyo = esCancion || !soloCanciones",
+  "reemplazar": "const suyo = true",
+  "pruebas": [
+   "tests/portal/orden-mover-telefono.test.js"
+  ],
+  "nota": "el líder abre otros bloques"
+ },
+ {
+  "archivo": "components/servicio-movil/useArrastreChecklist.tsx",
+  "buscar": "el.addEventListener('touchmove', sinScroll, { passive: false }); ",
+  "reemplazar": "",
+  "pruebas": [
+   "tests/portal/checklist-arrastre.test.js"
+  ],
+  "nota": "el navegador cancela el arrastre"
+ },
+ {
+  "archivo": "components/orden/HojaBloqueOrden.tsx",
+  "buscar": "tono: tono || null",
+  "reemplazar": "tono: tono || undefined",
+  "pruebas": [
+   "tests/portal/orden-hoja-telefono.test.js"
+  ],
+  "nota": "«—» no se guarda"
+ },
+ {
+  "archivo": "components/orden/HojaBloqueOrden.tsx",
+  "buscar": "lead_id: leadId || null",
+  "reemplazar": "lead_id: leadId || undefined",
+  "pruebas": [
+   "tests/portal/orden-hoja-telefono.test.js"
+  ],
+  "nota": "«Sin asignar» no se guarda"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "  if (marca) {",
+  "reemplazar": "  if (false) {",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "bloque: no reemplaza"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "if (marca.id !== b.bloque) return",
+  "reemplazar": "if (false) return",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "bloque: reemplaza aunque se veía otro orden"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": ".eq('tipo', 'bloque').eq('titulo', 'Canciones').select",
+  "reemplazar": "  .select",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "bloque: pisa un cambio simultáneo"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "f.tipo === 'bloque' && f.titulo === 'Canciones'",
+  "reemplazar": "f.tipo === 'bloque'",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "bloque: reemplaza cualquier bloque"
+ },
+ {
+  "archivo": "lib/lider/setlist.ts",
+  "buscar": "...(d.nota ? { notas: d.nota } : {})",
+  "reemplazar": "notas: d.nota",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "bloque: borra la nota del bloque"
+ },
+ {
+  "archivo": "components/lider-movil/SetlistLider.tsx",
+  "buscar": "bloques.find(x => x.tipo === 'bloque' && x.titulo === 'Canciones')?.id ?? nuevoId()",
+  "reemplazar": "nuevoId()",
+  "pruebas": [
+   "tests/auth/setlist-lider.test.js"
+  ],
+  "nota": "bloque: la pantalla no lo pide"
+ },
+ {
+  "archivo": "components/OrdenDelServicio.tsx",
+  "buscar": "{tono:e.target.value||null}",
+  "reemplazar": "{tono:e.target.value||undefined}",
+  "pruebas": [
+   "tests/portal/orden-hoja-telefono.test.js"
+  ],
+  "nota": "escritorio: tono"
+ },
+ {
+  "archivo": "components/OrdenDelServicio.tsx",
+  "buscar": "{lead_id:e.target.value||null}",
+  "reemplazar": "{lead_id:e.target.value||undefined}",
+  "pruebas": [
+   "tests/portal/orden-hoja-telefono.test.js"
+  ],
+  "nota": "escritorio: dirige"
+ },
+ {
+  "archivo": "components/OrdenDelServicio.tsx",
+  "buscar": "lead_id: leadId || null",
+  "reemplazar": "lead_id: leadId || undefined",
+  "pruebas": [
+   "tests/portal/orden-hoja-telefono.test.js"
+  ],
+  "nota": "escritorio: panel"
+ }
+]

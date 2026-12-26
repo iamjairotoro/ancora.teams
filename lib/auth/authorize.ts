@@ -123,3 +123,48 @@ export async function requireLiderDeLaSesion(): Promise<AuthLiderResult> {
   if (comprobado && esAdmin !== true && equiposLiderados.size === 0) return no()
   return { ok: true, email, memberId: found.id, organizationId, esAdmin: esAdmin === true, equiposLiderados, admin }
 }
+
+type AuthEditorResult =
+  | { ok: true; email: string; organizationId: string; esAdmin: boolean }
+  | { ok: false; response: NextResponse }
+
+/** ¿Lidera algún equipo ACTIVO de esa organización que tenga acceso a la biblioteca? La misma regla que `can_manage_library_files` (migración 036), leída con la llave de servicio: por la marca del equipo (`teams.library_access`), nunca por su nombre.
+ *  Lanza si no se pudo leer: quien la llama cierra. */
+export async function lideraConBiblioteca(admin: ReturnType<typeof createAdminSupabase>, memberId: string, organizationId: string): Promise<boolean> {
+  const tm = await admin.from('team_members').select('team_id').eq('member_id', memberId).eq('organization_id', organizationId).eq('is_leader', true)
+  if (tm.error) throw new Error('no se pudo leer team_members')
+  const ids = (tm.data || []).map((x: { team_id: string }) => x.team_id)
+  if (!ids.length) return false
+  const t = await admin.from('teams').select('id').in('id', ids).eq('organization_id', organizationId).eq('library_access', true).is('archived_at', null)
+  if (t.error) throw new Error('no se pudo leer teams')
+  return (t.data || []).length > 0
+}
+
+/** Quién EDITA las canciones de una organización (crear, editar, importar, reemplazar, volver a una versión y publicar): administrador/owner, o líder de un equipo activo con biblioteca (`lideraConBiblioteca`).
+ *  Archivar y eliminar NO pasan por aquí: siguen siendo solo del administrador. Sin sesión 401; sin rol u otra organización, el 403 genérico; si no se puede comprobar, 503. */
+export async function requireLibraryEditor(organizationId: string): Promise<AuthEditorResult> {
+  const a = await requireOrgAdmin(organizationId)
+  if (a.ok) return { ok: true, email: a.email, organizationId, esAdmin: true }
+  if (a.response.status !== 403) return a
+  const cerrado = () => ({ ok: false as const, response: NextResponse.json({ error: MSG.servicioNoDisponible }, { status: 503 }) })
+  try {
+    const email = await getVerifiedEmail(); if (!email) return a
+    const admin = createAdminSupabase(), found = await findMemberByEmail(email, admin)
+    if (found.status === 'error') return cerrado()
+    if (found.status !== 'found' || !(await lideraConBiblioteca(admin, found.id, organizationId))) return a
+    return { ok: true, email, organizationId, esAdmin: false }
+  } catch { return cerrado() }
+}
+
+/** Lo mismo, cuando no hay una canción de la que sacar la organización (la lista, crear una): sale de la SESIÓN, nunca de un parámetro. */
+export async function requireLibraryEditorDeLaSesion(): Promise<AuthEditorResult> {
+  const email = await getVerifiedEmail()
+  if (!email) return { ok: false, response: NextResponse.json({ error: MSG.noAutorizado }, { status: 401 }) }
+  const no = () => ({ ok: false as const, response: NextResponse.json({ error: MSG.noAutorizado }, { status: 403 }) })
+  try {
+    const admin = createAdminSupabase(), found = await findMemberByEmail(email, admin)
+    if (found.status !== 'found') return no()
+    const { data: m } = await admin.from('members').select('organization_id').eq('id', found.id).maybeSingle()
+    return m?.organization_id ? await requireLibraryEditor(m.organization_id as string) : no()
+  } catch { return { ok: false, response: NextResponse.json({ error: MSG.servicioNoDisponible }, { status: 503 }) } }
+}

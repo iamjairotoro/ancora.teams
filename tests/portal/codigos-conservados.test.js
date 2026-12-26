@@ -25,7 +25,7 @@ correr(async () => {
   const estado = (secs, arreglo) => ({ song: { id: 'S', organization_id: 'O', tono_original: 'G', letra: 'x', default_arrangement: arreglo }, secciones: secs.map(([id, code, name], i) => ({ id, code, name, sort_order: i, variantes: [{ id: 'v' + i, section_id: id, label: 'Principal', lines: [lin('línea de prueba ' + i, 1)], is_default: true, formato: 2 }] })) })
   const SECS = [['s0', 'V1', 'VERSO 1'], ['s1', 'INT', 'INSTRUMENTAL'], ['s2', 'T', 'TAG']]
   const ARREGLO = [{ sectionId: 's0', label: 'V1', repeat: 1 }, { sectionId: 's1', label: 'INT', repeat: 1 }, { sectionId: 's2', label: 'T', repeat: 1 }, { sectionId: 's1', label: 'INT', repeat: 1 }]
-  const cuerpo = (cod) => ({ songId: 'S', tono: 'G', letra: 'x', base: 'a'.repeat(32), secciones: [['VERSO 1', cod[0]], ['INSTRUMENTAL', cod[1]], ['TAG', cod[2]]].map(([nombre, codigo]) => ({ nombre, codigo, lineas: [lin('línea de prueba', 1)] })) })
+  const cuerpo = (cod) => ({ songId: 'S', tono: 'G', letra: 'x', base: 'a'.repeat(32), quitadas: [], secciones: [['VERSO 1', cod[0]], ['INSTRUMENTAL', cod[1]], ['TAG', cod[2]]].map(([nombre, codigo], i) => ({ id: 's' + i, nombre, codigo, lineas: [lin('línea de prueba', 1)] })) })
   await prueba('guardado: una sección del arreglo guardada como INT o T NO cambia de código al volver a guardar (el plan no la toca), no pide confirmar y el arreglo sigue intacto', () => {
     const e = estado(SECS, ARREGLO), d = cuerpo(['V1', 'Inst', 'Tg'])
     const ops = G.planificar(e, d, new Date('2026-11-10T00:00:00Z'), (() => { let n = 0; return () => `id-${++n}-00000000` })())
@@ -34,9 +34,10 @@ correr(async () => {
   })
   await prueba('un cambio de código REAL sigue pidiendo confirmación: pasar una sección del arreglo de Interludio a Instrumental, o quitarla, o cambiarle el tipo', () => {
     const e = estado([['s0', 'V1', 'VERSO 1'], ['s1', 'INT', 'INTERLUDIO']], [{ sectionId: 's0', label: 'V1', repeat: 1 }, { sectionId: 's1', label: 'INT', repeat: 1 }])
-    const a = G.seccionesDelArregloAfectadas(e, { secciones: [cn('V1', 'VERSO 1'), cn('Inst', 'INSTRUMENTAL')] }); assert.deepEqual(a.map(x => [x.codigo, x.motivo]), [['INT', 'cambia']], 'Interludio → Instrumental')
-    assert.deepEqual(G.seccionesDelArregloAfectadas(e, { secciones: [cn('V1', 'VERSO 1')] }).map(x => x.motivo), ['baja']); assert.deepEqual(G.seccionesDelArregloAfectadas(e, { secciones: [cn('V1', 'VERSO 1'), cn('C', 'CORO')] }).map(x => x.motivo), ['cambia'])
-    const r = Rz.resumenDeCambios({ letra: 'x', secciones: [{ id: 's0', codigo: 'V1', nombre: 'VERSO 1' }, { id: 's1', codigo: 'INT', nombre: 'INTERLUDIO' }], arreglo: ['s0', 's1'] }, { letra: 'x', secciones: [cn('V1', 'VERSO 1'), cn('Inst', 'INSTRUMENTAL')] }); assert.deepEqual(r.afectadas.map(x => x.motivo), ['cambia'])
+    const con = (id, codigo, nombre) => ({ id, ...cn(codigo, nombre) }), v1 = con('s0', 'V1', 'VERSO 1')
+    const a = G.seccionesDelArregloAfectadas(e, { secciones: [v1, con('s1', 'Inst', 'INSTRUMENTAL')], quitadas: [] }); assert.deepEqual(a.map(x => [x.codigo, x.motivo]), [['INT', 'cambia']], 'Interludio → Instrumental')
+    assert.deepEqual(G.seccionesDelArregloAfectadas(e, { secciones: [v1], quitadas: ['s1'] }).map(x => x.motivo), ['baja']); assert.deepEqual(G.seccionesDelArregloAfectadas(e, { secciones: [v1, con('s1', 'C', 'CORO')], quitadas: [] }).map(x => x.motivo), ['cambia'])
+    const r = Rz.resumenDeCambios({ letra: 'x', secciones: [{ id: 's0', codigo: 'V1', nombre: 'VERSO 1' }, { id: 's1', codigo: 'INT', nombre: 'INTERLUDIO' }], arreglo: ['s0', 's1'] }, { letra: 'x', secciones: [v1, con('s1', 'Inst', 'INSTRUMENTAL')] }); assert.deepEqual(r.afectadas.map(x => x.motivo), ['cambia'])
   })
   await prueba('el arreglo se enlaza con las secciones por sectionId: la hoja y la tira salen IGUAL aunque el código de una sección (o la etiqueta del arreglo) cambie', () => {
     const filas = cods => cods.map((c, i) => ({ id: 's' + i, code: c, name: ['Verso 1', 'Instrumental', 'Tag'][i], sort_order: i })), vars = [0, 1, 2].map(i => ({ section_id: 's' + i, label: 'Principal', is_default: true, formato: 2, lines: [lin('línea de prueba ' + i, 1)] }))
