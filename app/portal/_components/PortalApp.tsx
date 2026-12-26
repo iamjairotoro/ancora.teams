@@ -212,7 +212,7 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
     }
     const data = await portalRes.json()
     // Si no cargó la agenda se dice («Reintentar»): antes se veía el mensaje de «no tienes nada» como si no hubiera servicios.
-    if(!portalRes.ok||data.error){ console.error('[portal] no se pudo cargar la agenda: respondió',portalRes.status); if(esRecarga&&hayDatos.current){ avisar(true); return } setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false); return }
+    if(!portalRes.ok||data.error){ console.error('[portal] no se pudo cargar la agenda: respondió',portalRes.status); if(hayDatos.current){ avisar(true); return } setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false); return }
     setMember(data.member); setDeGuardado(false)
     const merged = [...(data.services||[]), ...(data.ensayos||[])].sort((a:any,b:any)=>a.service.fecha.localeCompare(b.service.fecha))
     setServices(merged)
@@ -222,7 +222,7 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
     if(soloAgenda||!svcsRes) return      // lo demás no cambia con una respuesta a la convocatoria (y sin respuesta de servicios solo pasa en este modo)
     // Biblioteca (punto 59): sin acceso NO se piden ni el catálogo ni las favoritas (el servidor igual respondería 403),
     // el menú queda sin «Canciones» y una pestaña restaurada de la sesión cae a Inicio.
-    const parcial = esRecarga&&hayDatos.current      // recarga con datos en pantalla: lo que no responda se conserva como estaba y se avisa
+    const parcial = hayDatos.current      // con datos en pantalla (recarga, o lo guardado): lo que no responda se conserva como estaba y se avisa
     let fallo = false
     const access = data.libraryAccess===true
     setLibraryAccess(access)
@@ -252,7 +252,7 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
     await bloqueosListos
     hayDatos.current=true; avisar(fallo)      // una recarga completa y buena apaga el aviso
     setLoading(false)
-    }catch(e:any){ console.error('[portal] no se pudo cargar:',e?.message||e); if(esRecarga&&hayDatos.current){ avisar(true); return } setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false) }
+    }catch(e:any){ console.error('[portal] no se pudo cargar:',e?.message||e); if(hayDatos.current){ avisar(true); return } setErrorCarga('agenda'); setTab(t=>pestanaTrasCarga(t,'agenda',esRecarga) as Tab); setLoading(false) }
     finally{ if(!esRecarga) setCancionesCargando(false) }
   },[token,isMe,cargarBloqueos])
   const [deGuardado, setDeGuardado] = useState(false)
@@ -265,6 +265,12 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
     setLibraryAccess(previo.libraryAccess===true); setAllServices(previo.allServices||[]); setAllSongs(previo.songs||[]); setFavoriteIds(new Set<string>(previo.favoritos||[]))
     hayDatos.current=true; setDeGuardado(true); setLoading(false)
   },[token,persona])
+  // Lo guardado no se queda «Actualizando…» para siempre: si en 10 s no llegó lo nuevo (red colgada), se dice y se ofrece reintentar.
+  useEffect(()=>{
+    if(!deGuardado||avisoRecarga) return
+    const t=setTimeout(()=>setAvisoRecarga(true),10000)
+    return ()=>clearTimeout(t)
+  },[deGuardado,avisoRecarga])
   const loadData = useCallback(()=>cargar(false),[cargar])
   useEffect(()=>{
     if(token!==null||deGuardado||loading||errorCarga||avisoRecarga||cancionesCargando||!member) return
@@ -564,7 +570,7 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
 
       {/* Sin barra superior en el teléfono (punto 54, commit 7): cada pantalla lleva su título grande, el saludo vive en Inicio y el perfil es una pestaña del menú; el margen de la muesca lo pone `.contenido`. En escritorio la marca y el perfil son piezas del menú. */}
       <div className={`portal-content-wrap ${ui.contenido}`}>
-      <SoloLectura activo={deGuardado&&telefonoYa}>
+      <SoloLectura activo={deGuardado&&telefonoYa} fallo={avisoRecarga}>
 
       {/* ── INICIO (punto 54, commit 7): componente suelto, ver ./inicio ── */}
       {tabC==='home'&&(errorCarga==='agenda'?bloqueError('No se pudo cargar tu agenda. '+TEXTOS.revisaConexion):(
@@ -635,7 +641,7 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
       {avisoRecarga&&!menuOculto&&(
         <div className={`${ui.avisoRecarga}${audioActivo?` ${ui.avisoRecargaConAudio}`:''}`} role="status">
           <span>{TEXTOS.noPudimosActualizar}</span>
-          <button type="button" onClick={()=>{ void recargarAlVolver() }}>{TEXTOS.reintentar}</button>
+          <button type="button" onClick={()=>{ setAvisoRecarga(false); void recargarAlVolver() }}>{TEXTOS.reintentar}</button>
         </div>
       )}
 

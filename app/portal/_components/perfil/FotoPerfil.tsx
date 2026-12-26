@@ -41,7 +41,7 @@ export default function FotoPerfil({ token, url, nombre, apellido, onFoto, onErr
       <span className={ui.fotoImg} aria-hidden="true">
         {url ? <img src={url} alt="" /> : <span className={ui.iniciales}>{iniciales}</span>}
       </span>
-      <button type="button" className={ui.camara} aria-label="Cambiar foto de perfil" aria-busy={subiendo} disabled={subiendo} onClick={() => entrada.current?.click()}>
+      <button type="button" className={ui.camara} data-guarda aria-label="Cambiar foto de perfil" aria-busy={subiendo} disabled={subiendo} onClick={() => entrada.current?.click()}>
         {subiendo ? <span className={ui.girando} aria-hidden="true" /> : <Camera size={14} aria-hidden="true" />}
       </button>
       <input ref={entrada} type="file" accept="image/png,image/jpeg,image/webp" className={ui.sr} tabIndex={-1} aria-hidden="true" onChange={alElegir} />

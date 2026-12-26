@@ -37,7 +37,7 @@ function FilaNotificaciones({ push }: { push: ControlPush }) {
   if (push.esIOS && !push.instalada) return info(<>Para recibir notificaciones en iPhone, agrega esta app a tu pantalla de inicio: toca <b>Compartir</b> (el cuadrado con la flecha) en Safari y luego <b>«Agregar a pantalla de inicio»</b>.</>)
   return (
     <>
-      <button type="button" role="switch" aria-checked={push.activadas} aria-labelledby={t} aria-describedby={d} className={ui.fila} disabled={push.cargando} onClick={push.alternar}>
+      <button type="button" data-guarda role="switch" aria-checked={push.activadas} aria-labelledby={t} aria-describedby={d} className={ui.fila} disabled={push.cargando} onClick={push.alternar}>
         {Icono}
         <span className={ui.txt}><span className={ui.t} id={t}>Notificaciones</span><span className={ui.s} id={d}>Convocatorias y recordatorios</span></span>
         <span className={ui.sw}>{push.activadas ? 'Activadas' : 'Desactivadas'}<span className={ui.pista} aria-hidden="true"><span className={ui.perilla} /></span></span>
