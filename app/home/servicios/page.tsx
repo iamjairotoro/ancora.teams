@@ -76,7 +76,7 @@ function Inner() {
           )}
         </AppShell>
       </div>
-      {(verificando || telefono === null) && <PantallaArranque />}
+      {verificando && <PantallaArranque />}
     </div>
   )
 }
