@@ -2,9 +2,10 @@
 // (env(safe-area-inset-*)) valga algo: el menú inferior y las hojas dependen de ella. Los campos de texto de lo nuevo (.admin-movil) quedan en 16 px.
 import type { Viewport } from 'next'
 import EscalaMovil from '@/components/EscalaMovil'
+import Bienvenida from '@/components/comunidad/Bienvenida'
 
 export const viewport: Viewport = { viewportFit: 'cover' }
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <><EscalaMovil selectorCampos=".admin-movil" />{children}</>
+  return <><EscalaMovil selectorCampos=".admin-movil" />{children}<Bienvenida /></>
 }

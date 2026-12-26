@@ -8,9 +8,10 @@
 // el factor 0.85 se cambia ahí, y vale para todo).
 import type { Viewport } from 'next'
 import EscalaMovil from '@/components/EscalaMovil'
+import Bienvenida from '@/components/comunidad/Bienvenida'
 
 export const viewport: Viewport = { viewportFit: 'cover' }
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
-  return <><EscalaMovil selectorCampos=".portal-root" />{children}</>
+  return <><EscalaMovil selectorCampos=".portal-root" />{children}<Bienvenida /></>
 }

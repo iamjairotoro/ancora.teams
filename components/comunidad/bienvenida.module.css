@@ -1,0 +1,11 @@
+/* «Queremos conocerte» (solo se dibuja en teléfono). La capa de las ventanas: queda sobre el menú y las hojas, y bajo la apertura. */
+.capa{ position:fixed; inset:0; z-index:var(--z-ventana); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; background:var(--anc-bg); color:var(--anc-ink); outline:none; }
+.hoja{ box-sizing:border-box; max-width:30rem; margin:0 auto; padding:calc(env(safe-area-inset-top, 0px) + 1.75rem) 1.25rem calc(env(safe-area-inset-bottom, 0px) + 1.75rem); }
+.titulo{ margin:0; font-size:var(--fs-1p5rem); font-weight:var(--w-negrita--principal); text-align:center; }
+.foto{ display:flex; flex-direction:column; align-items:center; gap:0.625rem; }
+.circulo{ display:flex; align-items:center; justify-content:center; width:5.5rem; height:5.5rem; border-radius:50%; overflow:hidden; background:var(--anc-sunk); color:var(--anc-ink-3); }
+.circulo img{ width:100%; height:100%; object-fit:cover; }
+.fotoBt{ min-height:44px; }
+.seguir{ width:100%; min-height:max(48px, 3rem); justify-content:center; }
+.sinGuardar{ min-height:44px; border:0; background:none; font:inherit; font-size:var(--fs-1rem); color:var(--anc-ink-2); text-decoration:underline; cursor:pointer; }
+.capa input{ font-size:16px; }      /* Safari hace zoom al tocar campos menores */

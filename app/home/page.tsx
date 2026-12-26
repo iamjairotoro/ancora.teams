@@ -64,6 +64,7 @@ import { hoyEnSantiago } from '@/lib/portal/fechas'
 import { buildPositionIndex } from '@/lib/personPositions'
 import DayBlocksPanel from '@/components/DayBlocksPanel'
 import TeamBlocksCalendar from '@/components/TeamBlocksCalendar'
+import { EVENTO_PERFIL } from '@/components/comunidad/Bienvenida'
 import { useRefreshOnVisible } from '@/lib/useRefreshOnVisible'
 import { resumenPorPersona } from '@/lib/resumenConvocatorias'
 import { esDeOtroEquipo, estadoConvocatoria, textoAceptoEn } from '@/lib/convocatoriaEstado'
@@ -229,6 +230,8 @@ function HomePageInner() {
     if (!error) setDateBlocks((data || []) as TeamBlockRow[])
   }, [])
   useRefreshOnVisible(() => { if (baseLoaded) loadBlocks() })
+  // «Queremos conocerte» guardó el nombre, el apodo o la foto: se vuelven a leer.
+  useEffect(() => { const f = () => { void loadBase() }; window.addEventListener(EVENTO_PERFIL, f); return () => window.removeEventListener(EVENTO_PERFIL, f) }, [loadBase])
 
   // punto 14 — el equipo que este líder administra (null si es admin/owner,
   // que ven todo, o si por algún motivo no lidera ningún equipo).

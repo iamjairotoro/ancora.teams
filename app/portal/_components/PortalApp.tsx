@@ -1,4 +1,5 @@
 'use client'
+import { EVENTO_PERFIL } from '@/components/comunidad/Bienvenida'
 import { useAperturaLista } from '@/lib/apertura/useAperturaLista'
 import Fundido from '@/components/movil/Fundido'
 import PantallaArranque from '@/components/arranque/PantallaArranque'
@@ -272,6 +273,8 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
     return ()=>clearTimeout(t)
   },[deGuardado,avisoRecarga])
   const loadData = useCallback(()=>cargar(false),[cargar])
+  // «Queremos conocerte» guardó el nombre, el apodo o la foto: se vuelven a leer.
+  useEffect(()=>{ const f=()=>{ void cargar(true) }; window.addEventListener(EVENTO_PERFIL,f); return ()=>window.removeEventListener(EVENTO_PERFIL,f) },[cargar])
   useEffect(()=>{
     if(token!==null||deGuardado||loading||errorCarga||avisoRecarga||cancionesCargando||!member) return
     guardar('portal', persona, { member, services, equipos, administracion, cumpleanos, libraryAccess, allServices, songs: allSongs, favoritos: Array.from(favoriteIds) })
