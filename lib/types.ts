@@ -7,6 +7,8 @@ export type Genero = 'femenino' | 'masculino' | 'otro'
 export type EstadoCivil = 'soltero' | 'casado' | 'otro'
 
 export interface Member {
+  /** «¿Cómo te dicen?» (SQL 071). */
+  apodo?: string | null
   id: string
   nombre: string
   apellido: string

@@ -64,6 +64,7 @@ import { hoyEnSantiago } from '@/lib/portal/fechas'
 import { buildPositionIndex } from '@/lib/personPositions'
 import DayBlocksPanel from '@/components/DayBlocksPanel'
 import TeamBlocksCalendar from '@/components/TeamBlocksCalendar'
+import { comoLeDicen } from '@/lib/comunidad/apodo'
 import { EVENTO_PERFIL } from '@/components/comunidad/Bienvenida'
 import { useRefreshOnVisible } from '@/lib/useRefreshOnVisible'
 import { resumenPorPersona } from '@/lib/resumenConvocatorias'
@@ -559,11 +560,11 @@ function HomePageInner() {
   const birthdayToday: Birthday|null = useMemo(() => {
     const hit = birthdayEntries.find(x=>x.day===today.getDate())
     if (!hit) return null
-    return { id: hit.m.id, dayNumber: String(hit.day), name: `${hit.m.nombre} ${hit.m.apellido}`, roleLabel: teamMembersFlat.find(tm=>tm.member_id===hit.m.id) ? (teamPositions.find(p=>teamMemberPositions.some(tmp=>tmp.team_position_id===p.id && teamMembersFlat.some(tm=>tm.id===tmp.team_member_id && tm.member_id===hit.m.id)))?.name || '') : ''
+    return { id: hit.m.id, dayNumber: String(hit.day), name: hit.m.apodo || `${hit.m.nombre} ${hit.m.apellido}`, roleLabel: teamMembersFlat.find(tm=>tm.member_id===hit.m.id) ? (teamPositions.find(p=>teamMemberPositions.some(tmp=>tmp.team_position_id===p.id && teamMembersFlat.some(tm=>tm.id===tmp.team_member_id && tm.member_id===hit.m.id)))?.name || '') : ''
     }
   }, [birthdayEntries, teamMembersFlat, teamPositions, teamMemberPositions])
   const birthdaysThisMonth: Birthday[] = birthdayEntries.filter(x=>x.day!==today.getDate()).map(x => ({
-    id: x.m.id, dayNumber: String(x.day), name: `${x.m.nombre} ${x.m.apellido}`, roleLabel: '',
+    id: x.m.id, dayNumber: String(x.day), name: x.m.apodo || `${x.m.nombre} ${x.m.apellido}`, roleLabel: '',
   }))
 
   const monthDate = new Date(today.getFullYear(), today.getMonth()+monthOffset, 1)
@@ -685,7 +686,7 @@ function HomePageInner() {
     loading: !baseLoaded,
     error: baseError,
     onRetry: loadBase,
-    greeting: `Hola, ${currentMember?.nombre || ''}`,
+    greeting: `Hola, ${comoLeDicen(currentMember)}`,
     todayLabel: `${cap(DIAS[today.getDay()])} ${today.getDate()} de ${cap(MESES_FULL[today.getMonth()])}${nextService ? ' · el próximo servicio es ' + relativeServiceLabel(nextService.fecha) : ''}`,
     next: nextService ? {
       whenLabel: relativeServiceLabel(nextService.fecha).toUpperCase() + (nextService.hora_inicio ? ` · ${nextService.hora_inicio.slice(0,5)}` : ''),
@@ -732,7 +733,7 @@ function HomePageInner() {
   }
 
   // ── Teléfono: lo que necesita HomeAdminMovil, armado SOLO con lo que ya está calculado arriba (nada nuevo que consultar) ──
-  const cumplesMovil = proximosCumpleanos(miembrosVisibles.map(m => ({ id: m.id, nombre: m.nombre, apellido: m.apellido, avatar_url: m.avatar_url, fecha_nacimiento: m.fecha_nacimiento })), hoyEnSantiago(), { limite: 5, ventana: 30 })
+  const cumplesMovil = proximosCumpleanos(miembrosVisibles.map(m => ({ id: m.id, nombre: comoLeDicen(m), apellido: m.apodo ? null : m.apellido, avatar_url: m.avatar_url, fecha_nacimiento: m.fecha_nacimiento })), hoyEnSantiago(), { limite: 5, ventana: 30 })
   const abrirServicios = (servicioId?: string, teamId?: string) => router.push(urlServicioAdmin(servicioId, teamId))
   const destino = saliendo ? (viewerIsAdmin ? ITEMS_MENU : ITEMS_MENU_LIDER).find(i => i.label === saliendo)?.key ?? 'home' : 'home'      // la misma clave que usa la pantalla que llega: el fundido sigue, no se repite
   const homeMovil = <EntradaPestana clave={destino}>{saliendo ? <PantallaDeSalida titulo={saliendo} /> : (

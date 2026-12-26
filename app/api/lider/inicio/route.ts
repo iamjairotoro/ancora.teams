@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase-server'
 import { createAdminSupabase } from '@/lib/supabase/admin'
+import { apodosDe } from '@/lib/comunidad/disponible'
 import { findMemberByEmail } from '@/lib/findMemberByEmail'
 import { leerInicio } from '@/lib/lider/inicio'
 import { recortarInicio } from '@/lib/lider/recorteInicio'
@@ -54,6 +55,9 @@ export async function GET(req: NextRequest) {
     // Sin una persona clara (no hallada o repetida) no se sabe qué equipos lidera: todos van recortados.
     const entrega = yo ? recortarInicio(datos, yo.status === 'found' ? yo.id : null, ahora) : datos
     if (yo?.status === 'found' && await lideraConBiblioteca(createAdminSupabase(), yo.id, DEFAULT_ORG).catch(() => false)) entrega.editaCanciones = true      // si no se pudo leer, no se ofrece
+    // El apodo se lee aparte (SQL 071): sin la columna no se agrega nada.
+    const apodos = await apodosDe(createAdminSupabase(), DEFAULT_ORG)
+    if (apodos.size) entrega.members = entrega.members.map(m => (apodos.has(m.id as string) ? { ...m, apodo: apodos.get(m.id as string) } : m))
     // El id de la cuenta que pregunta (el suyo propio, el mismo que ya recibe de /api/sesion): el navegador lo compara con el de la puerta antes de usar una respuesta pedida por adelantado.
     return conTiempos(NextResponse.json(entrega, { headers: { ...NO_STORE, 'X-Usuario-Id': user.id } }), t)
   } catch {

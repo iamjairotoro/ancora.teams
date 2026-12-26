@@ -1,4 +1,5 @@
 'use client'
+import { comoLeDicen } from '@/lib/comunidad/apodo'
 import { EVENTO_PERFIL } from '@/components/comunidad/Bienvenida'
 import { useAperturaLista } from '@/lib/apertura/useAperturaLista'
 import Fundido from '@/components/movil/Fundido'
@@ -577,7 +578,7 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
 
       {/* ── INICIO (punto 54, commit 7): componente suelto, ver ./inicio ── */}
       {tabC==='home'&&(errorCarga==='agenda'?bloqueError('No se pudo cargar tu agenda. '+TEXTOS.revisaConexion):(
-        <Inicio avisos={avisos.tipo&&<InvitacionAvisos tipo={avisos.tipo} fase={avisos.fase} onActivar={avisos.activar} onAhoraNo={avisos.ahoraNo} onEntendido={avisos.entendido}/>} nombre={member?.nombre||''} administracion={administracion} entradas={services} conv={conv} cumpleanos={cumpleanos}
+        <Inicio avisos={avisos.tipo&&<InvitacionAvisos tipo={avisos.tipo} fase={avisos.fase} onActivar={avisos.activar} onAhoraNo={avisos.ahoraNo} onEntendido={avisos.entendido}/>} nombre={comoLeDicen(member)} administracion={administracion} entradas={services} conv={conv} cumpleanos={cumpleanos}
           onAbrirServicio={(id,eq)=>abrirServicio(id,eq,'home')} onIrServicios={()=>{setSegServicios('convocatorias');setTab('servicios')}}
           equipos={equipos} favoritas={libraryAccess?fichasFavoritas(allSongs,favoriteIds):null} favoritasCargando={esperandoFavoritas} bloqueos={bloqueos} token={token} onFilasBloqueos={f=>setBloqueos(p=>({...p,filas:f(p.filas)}))} onRecargarBloqueos={cargarBloqueos}
           onAbrirCancion={id=>{const c=allSongs.find(x=>x.id===id); if(c) abrirCancion(c)}} onVerFavoritas={()=>{setSegmentoCanciones('favoritas');setTab('canciones')}}/>

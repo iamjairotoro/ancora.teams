@@ -1,3 +1,4 @@
+import { apodosDe } from '@/lib/comunidad/disponible'
 import { MSG } from '@/lib/textos/mensajes'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabase } from '@/lib/supabase/admin'
@@ -80,10 +81,11 @@ export async function POST(req: NextRequest) {
 
   const preview = content.length > 90 ? content.slice(0, 90) + '…' : content
 
+  const apodos = await apodosDe(admin, org)
   let pushResult = { totalSubs: 0, totalDelivered: 0, membersWithNoSub: recipientIds.length }
   try {
     pushResult = await sendPushToMembers(recipientIds, {
-      title: sender?.nombre ? `💬 ${sender.nombre}` : '💬 Nuevo mensaje',
+      title: sender?.nombre ? `💬 ${apodos.get(senderMemberId) || sender.nombre}` : '💬 Nuevo mensaje',
       body: preview,
       url: '/portal',
       tag: servicio ? `chat-${servicio}` : 'chat-general',

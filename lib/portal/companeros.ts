@@ -3,6 +3,7 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { hoyEnSantiago } from '@/lib/portal/fechas'
+import { apodosDe } from '@/lib/comunidad/disponible'
 import { proximosCumpleanos, type Cumple } from '@/lib/portal/cumpleanos'
 
 export async function companerosDeEquipo(admin: SupabaseClient, me: string, orgId: string | null): Promise<string[]> {
@@ -29,5 +30,6 @@ export async function cumpleanosDeEquipos(admin: SupabaseClient, me: string, aho
   const ids = await companerosDeEquipo(admin, me, orgId)
   if (!orgId || !ids.length) return []
   const { data } = await admin.from('members').select('id, nombre, apellido, avatar_url, fecha_nacimiento').in('id', ids).eq('organization_id', orgId)
-  return proximosCumpleanos((data || []) as any[], hoyEnSantiago(ahora))
+  const apodos = await apodosDe(admin, orgId)      // quien tiene apodo aparece solo con él
+  return proximosCumpleanos(((data || []) as any[]).map(m => (apodos.has(m.id) ? { ...m, nombre: apodos.get(m.id), apellido: null } : m)), hoyEnSantiago(ahora))
 }

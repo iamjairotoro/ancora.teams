@@ -10,6 +10,7 @@
 //                                      nunca del cuerpo. Texto recortado, 1 a 2000 caracteres.
 // Leer, escribir y el resumen (de donde salen los no leídos) usan la MISMA regla. Si una lectura falla se responde 503: nunca «sin acceso» ni un hilo vacío.
 // El navegador consulta cada ~5 s el hilo abierto y cada 45 s el resumen, solo con la pestaña visible.
+import { apodosDe } from '@/lib/comunidad/disponible'
 import { MSG } from '@/lib/textos/mensajes'
 import { NextRequest } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -98,12 +99,15 @@ async function leer(req: NextRequest) {
       const no = await sinAcceso(admin, me, chat)
       if (no) return no
     }
-    return portalJson({ messages: await thread(admin, me, chat, THREAD_LIMIT, chat === 'team' ? await orgOf(admin, me) : null) })
+    const orgId = await orgOf(admin, me)
+    const [mensajes, apodos] = await Promise.all([thread(admin, me, chat, THREAD_LIMIT, chat === 'team' ? orgId : null), apodosDe(admin, orgId)])
+    return portalJson({ messages: mensajes.map(m => (m.member && apodos.has(m.member_id) ? { ...m, member: { ...m.member, nombre: apodos.get(m.member_id) } } : m)) })
   }
 
   const scope = await loadChatScope(admin, me)
   const ids = ['team', ...scope.serviceIds, ...scope.dmPartnerIds.map(p => dmChatId(me, p))]
   const lasts = await Promise.all(ids.map(id => thread(admin, me, id, 1, scope.orgId)))
+  const apodos = await apodosDe(admin, scope.orgId)      // en el chat, el apodo
   const servicioDe = new Map(scope.servicios.map(s => [s.id, s]))
   const chats = ids.map((id, i) => {
     const m = lasts[i][0]
@@ -112,7 +116,7 @@ async function leer(req: NextRequest) {
       kind: id === 'team' ? 'team' : id.startsWith('dm_') ? 'dm' : 'service',
       ...(servicioDe.has(id) ? { servicio: servicioDe.get(id) } : {}),      // un servicio que cruza la medianoche ya no está en la agenda, pero su chat sigue abierto: la lista lo dibuja con esto
       partnerId: id.startsWith('dm_') ? dmPartnerOf(id, me) : null,
-      last: m ? { content: m.content, created_at: m.created_at, memberId: m.member_id, memberName: m.member?.nombre || '' } : null,
+      last: m ? { content: m.content, created_at: m.created_at, memberId: m.member_id, memberName: apodos.get(m.member_id) || m.member?.nombre || '' } : null,
     }
   })
 
@@ -125,7 +129,7 @@ async function leer(req: NextRequest) {
   if (peopleIds.length && scope.orgId) {
     const { data } = await admin.from('members').select('id, nombre, apellido, avatar_url').in('id', peopleIds).eq('organization_id', scope.orgId).order('nombre')
     people = (data || []).map((m: { id: string; nombre: string; apellido: string | null; avatar_url: string | null }) =>
-      ({ id: m.id, nombre: m.nombre, apellido: m.apellido, avatar_url: m.avatar_url }))
+      ({ id: m.id, nombre: apodos.get(m.id) || m.nombre, apellido: apodos.has(m.id) ? null : m.apellido, avatar_url: m.avatar_url }))
   }
   // El nombre del chat general = el de la organización (punto 54, commit 6); sin él, la pantalla dice «General».
   let orgNombre: string | null = null
