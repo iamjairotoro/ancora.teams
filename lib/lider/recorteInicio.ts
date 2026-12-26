@@ -2,7 +2,7 @@
 // No sale el motivo, ni si declinó, ni si falta notificarle, ni que cambió de posición: el cálculo se hace aquí, en el servidor, y viaja el resultado. Cada fila se arma CAMPO POR CAMPO. PURO, sin acceso a datos.
 // Las filas de los equipos que lidera quedan como estaban. «3 de 5 confirmados» y la carga cuentan personas de TODOS los equipos: esos números salen ya sumados. Los PENDIENTES (el total y el aviso «sin confirmar a menos de
 // 24 horas») son solo de los equipos que lidera.
-// PERSONAS: correo, teléfono, nacimiento, última conexión e instalación, solo de la gente de los equipos que lidera (y de sí mismo). De alguien que ocupa un lugar en su equipo sin ser integrante, id, nombre y apellido. De los demás, nada:
+// PERSONAS: correo, teléfono, cumpleaños (día y mes, sin año), última conexión e instalación, solo de la gente de los equipos que lidera (y de sí mismo). De alguien que ocupa un lugar en su equipo sin ser integrante, id, nombre y apellido. De los demás, nada:
 // ninguna pantalla de Inicio los nombra. Igual dentro de cada asignación (`banda[].member`).
 import { resultadoAjeno } from '../convocatoriaEstado'
 import { resumenPorPersona } from '../resumenConvocatorias'
@@ -44,7 +44,9 @@ export function recortarInicio(d: DatosInicio, memberId: string | null, ahora: s
   const conContacto = new Set(deMisEquipos); if (memberId) conContacto.add(memberId)
   const conNombre = new Set([...(d.proximo?.banda ?? []).filter(enMiEquipo), ...(d.proximo?.invitaciones ?? []).filter(propia), ...d.bloqueos.filter(b => mios.has(b.team_id))].map(x => x.member_id as string).filter(Boolean))
   const soloNombre = (m: Fila) => ({ id: m.id, nombre: m.nombre, apellido: m.apellido })
-  const members = d.members.flatMap(m => (conContacto.has(m.id) ? [m] : conNombre.has(m.id) ? [soloNombre(m)] : []))
+  // Cumpleaños: la fecha completa solo para el administrador y la propia persona. A un líder, de su gente le llega día y mes con el año en «0000» (el mismo formato que ya guarda el teléfono, lib/cache/listaBlanca.ts).
+  const sinAno = (m: Fila): Fila => (m.id === memberId || !m.fecha_nacimiento ? m : { ...m, fecha_nacimiento: `0000-${String(m.fecha_nacimiento).slice(5, 10)}` })
+  const members = d.members.flatMap(m => (conContacto.has(m.id) ? [sinAno(m)] : conNombre.has(m.id) ? [soloNombre(m)] : []))
   const personaDe = new Map(d.members.map(m => [m.id as string, m] as const))
   const banda = (filasBanda: Fila[]) => filasBanda.map(({ member: _m, ...b }) => { const m = enMiEquipo(b) ? personaDe.get(b.member_id) : undefined; return m ? { ...b, member: soloNombre(m) } : b })
   return {
