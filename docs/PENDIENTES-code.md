@@ -2621,3 +2621,6 @@ El rollback de la 064 no devuelve los permisos de escribir que tenía una sesió
 - **Bloque «Canciones» de las plantillas (decisión de Claudia, 24 dic):** la primera canción lo reemplaza y ocupa su lugar, en el escritorio y en el teléfono, para el administrador y el líder; las siguientes van al final. Es el único bloque que el líder puede reemplazar. El bloque convertido conserva su id, duración y nota.
 - **Arrastre con el dedo del checklist, error anterior corregido aquí:** en Chrome (emulando teléfono) la fila se levantaba y volvía a su sitio: al salir del árbol, sus `touchmove` no llegaban al freno del scroll y el navegador cancelaba el gesto. Está igual en `dev`; el arreglo va solo en esta rama. En un iPhone real no se ha probado.
 - **Al reencender los avisos:** `trg_notify_setlist_change` (apagado) avisa por CUALQUIER cambio en `service_blocks`, así que los cambios del líder también avisarían. Decidirlo en esa fase.
+
+## Primera apertura: adelantar los datos (26 dic 2026) — pendiente, no programar
+- En un iPhone la primera apertura puede esperar entre 0,3 y 0,5 s con el logo quieto, porque los datos se piden después de cargar la app. Se podrían pedir desde el guion del HTML. Claudia decidió no programarlo por ahora.
