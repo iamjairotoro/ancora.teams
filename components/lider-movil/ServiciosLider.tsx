@@ -47,7 +47,7 @@ function Falla({ c, onReintentar }: { c: Carga<unknown>; onReintentar: () => voi
 function ListaServicios({ irA }: { irA: (d: DestinoLider) => void }) {
   const [c, recargar, deGuardado] = useCarga<{ servicios: ServicioDeLista[]; colorEquipo?: string | null }>('/api/lider/servicios', 'liderServicios')
   return (
-    <SoloLectura activo={deGuardado}>
+    <SoloLectura activo={deGuardado} atenuar>
     <div className={lista.raiz}>
       <div className={lista.cab}><h1 className={lista.titulo}>{TA.titulo}</h1></div>
       <Fundido>{c.estado === 'cargando' ? <EsqueletoLista seccion />

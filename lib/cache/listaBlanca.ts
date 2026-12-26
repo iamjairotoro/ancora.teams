@@ -52,7 +52,7 @@ export const FORMAS = {
   inicio: {
     members: PERSONA_DE_LISTA, teams: EQUIPO, teamPositions: POSICION, teamMembers: campos('id member_id team_id is_leader'),
     teamMemberPositions: campos('team_member_id team_position_id'), services: SERVICIO, bloqueos: campos('member_id team_id blocked_date'), roles: campos('person_id role'),
-    proximo: PROXIMO, segundo: PROXIMO, conAcordes: LISTA,
+    proximo: PROXIMO, segundo: PROXIMO, conAcordes: LISTA, editaCanciones: true,
     ventana: { banda: campos('service_id team_position_id member_id'), invitaciones: campos('service_id member_id team_id status sent_at'), convocados: LISTA },
   } as Forma,
   /** Resumen de servicios (solo conteos y estados). */
@@ -68,7 +68,7 @@ export const FORMAS = {
   } as Forma,
   /** Administración: listas de Servicios, Personas y Canciones. */
   admin: {
-    services: SERVICIO, members: PERSONA_DE_LISTA, songs: { ...CANCION, publicada: true },
+    services: SERVICIO, members: PERSONA_DE_LISTA, songs: { ...CANCION, publicada: true, archived_at: true },
     teams: EQUIPO, sections: campos('id organization_id team_id name sort_order archived_at created_at'), positions: POSICION,
     teamMembers: campos('id member_id team_id is_leader'), teamMemberPositions: campos('team_member_id team_position_id'), tools: campos('id team_id tool_type label sort_order hidden_at'),
     roles: campos('person_id role'),

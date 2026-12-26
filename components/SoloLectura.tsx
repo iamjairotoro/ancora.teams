@@ -10,10 +10,11 @@ export const useEsperaDeGuardado = () => useContext(Espera)
 
 const frenar = (e: SyntheticEvent) => { e.preventDefault(); e.stopPropagation() }
 
-export default function SoloLectura({ activo, fallo = false, children }: { activo: boolean; fallo?: boolean; children: React.ReactNode }) {
+// `atenuar`: la pantalla entera se ve atenuada mientras dura (Canciones y setlist del admin y del líder). Solo cambia el estilo del envoltorio: nada se vuelve a montar.
+export default function SoloLectura({ activo, fallo = false, atenuar = false, children }: { activo: boolean; fallo?: boolean; atenuar?: boolean; children: React.ReactNode }) {
   const f = activo ? frenar : undefined
   return (
-    <div style={{ display: 'contents' }} aria-busy={(activo && !fallo) || undefined} data-solo-lectura={activo || undefined}
+    <div style={activo && atenuar ? { opacity: .55 } : { display: 'contents' }} aria-busy={(activo && !fallo) || undefined} data-solo-lectura={activo || undefined}
       onClickCapture={f} onPointerDownCapture={activo ? e => e.stopPropagation() : undefined} onKeyDownCapture={f} onChangeCapture={f} onSubmitCapture={f} onContextMenuCapture={f}>
       <Espera.Provider value={activo ? (fallo ? 'fallo' : 'actualizando') : null}>{children}</Espera.Provider>
     </div>

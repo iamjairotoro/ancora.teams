@@ -899,7 +899,7 @@ function AdminPageInner() {
         loadPerson={loadPerson}
         onEditPerson={onEditPerson}
       >
-        <SoloLectura activo={telefono===true && ((deGuardado && tab!=='setlist' && tab!=='admin') || (listaMovil && resumenServicios.deGuardado))}>
+        <SoloLectura activo={telefono===true && ((deGuardado && tab!=='admin') || (listaMovil && resumenServicios.deGuardado))} atenuar={tab==='setlist' || tab==='canciones'}>
         {saliendo ? <PantallaDeSalida titulo={saliendo} /> : null}
         <div style={{display: saliendo ? 'none' : 'contents'}}>
         <EntradaPestana clave={tab==='admins' ? 'personas' : tab}>

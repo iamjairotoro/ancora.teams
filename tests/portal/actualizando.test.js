@@ -25,4 +25,11 @@ prueba('si lo nuevo no llega (error o 10 s sin respuesta) se avisa sin tapar lo 
   assert.ok(/if\(!deGuardado\|\|avisoRecarga\) return\s+const t=setTimeout\(\(\)=>setAvisoRecarga\(true\),10000\)/.test(s))
   assert.ok(/setAvisoRecarga\(false\); void recargarAlVolver\(\)/.test(s))
 })
+prueba('Canciones y setlist (admin y líder): atenuadas y en solo lectura con lo guardado, también el detalle de un servicio; lo archivado y el botón «Canciones» del líder se recuerdan', () => {
+  assert.ok(/<SoloLectura activo=\{telefono===true && \(\(deGuardado && tab!=='admin'\) \|\| \(listaMovil && resumenServicios\.deGuardado\)\)\} atenuar=\{tab==='setlist' \|\| tab==='canciones'\}>/.test(leer('app/admin/page.tsx')))
+  assert.ok(leer('components/lider-movil/ServiciosLider.tsx').includes('<SoloLectura activo={deGuardado} atenuar>'))
+  assert.ok(leer('components/SoloLectura.tsx').includes("activo && atenuar ? { opacity: .55 } : { display: 'contents' }"))
+  const lista = leer('lib/cache/listaBlanca.ts')
+  assert.ok(/songs: \{ \.\.\.CANCION, publicada: true, archived_at: true \}/.test(lista) && /conAcordes: LISTA, editaCanciones: true/.test(lista))
+})
 console.log(`\n${n} comprobaciones OK`)
