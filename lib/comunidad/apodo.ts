@@ -15,3 +15,9 @@ export function nombreConApodo(nombreCompleto: string, apodo?: string | null): s
   const a = limpiarApodo(apodo)
   return a ? `${nombreCompleto} (${a})` : nombreCompleto
 }
+
+/** Para las rutas que solo LEEN (listas del líder, moderación): el apodo va pegado al apellido (o al nombre si no hay apellido, así las iniciales no cambian). Nunca usar sobre datos que se puedan volver a guardar. */
+export function conApodoAlLado<T extends { nombre?: string | null; apellido?: string | null }>(p: T, apodo?: string | null): T {
+  if (!limpiarApodo(apodo)) return p
+  return p.apellido ? { ...p, apellido: nombreConApodo(p.apellido, apodo) } : { ...p, nombre: nombreConApodo(p.nombre || '', apodo) }
+}

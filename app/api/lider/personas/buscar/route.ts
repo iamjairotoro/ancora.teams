@@ -1,5 +1,7 @@
 // GET /api/lider/personas/buscar?equipo=…&q=… — el selector de «Agregar persona»: personas que YA existen en la organización, por nombre, que todavía no están en ese equipo. Devuelve SOLO id, nombre y apellido (nunca
 // teléfono ni correo), máximo 30. Se exigen al menos 2 letras (con menos devuelve una lista vacía: ninguna ruta entrega la lista completa). El equipo del pedido se valida contra los equipos que lidera (el mismo 403 genérico de siempre).
+import { apodosDe } from '@/lib/comunidad/disponible'
+import { conApodoAlLado } from '@/lib/comunidad/apodo'
 import { NextRequest, NextResponse } from 'next/server'
 import { entrarLectura, equipoDeLaPersona, falloDeBase, NO_STORE, prohibido } from '@/lib/lider/escritura'
 
@@ -27,5 +29,6 @@ export async function GET(req: NextRequest) {
   const vistos = new Set<string>(), personas: { id: string; nombre: string; apellido: string }[] = []
   for (const m of [...(porNombre.data || []), ...(porApellido.data || [])] as any[]) { if (yaEstan.has(m.id) || vistos.has(m.id)) continue; vistos.add(m.id); personas.push({ id: m.id, nombre: m.nombre || '', apellido: m.apellido || '' }) }
   personas.sort((x, y) => x.nombre.localeCompare(y.nombre, 'es') || x.apellido.localeCompare(y.apellido, 'es'))
-  return NextResponse.json({ personas: personas.slice(0, MAX_RESULTADOS) }, { headers: NO_STORE })
+  const apodos = await apodosDe(admin, a.organizationId)
+  return NextResponse.json({ personas: personas.slice(0, MAX_RESULTADOS).map(p => conApodoAlLado(p, apodos.get(p.id))) }, { headers: NO_STORE })
 }

@@ -34,5 +34,9 @@ correr(async () => {
     const escrito = [], db = { from: () => ({ update: v => ({ eq: async () => { escrito.push(v); return { error: null } } }) }) }
     for (const b of [{ nombre: 'A' }, { nombre: 'A', apodo: '  Pepa ' }, { nombre: 'A', apodo: '' }]) await actualizarPerfil(db, 'yo', b)
     assert.ok(!('apodo' in escrito[0])); assert.equal(escrito[1].apodo, 'Pepa'); assert.equal(escrito[2].apodo, null) })
+  await prueba('listas: el apodo al lado del nombre completo, sin cambiar las iniciales ni tocar el original', async () => {
+    const p = { nombre: 'Josefa', apellido: 'Soto' }, q = A.conApodoAlLado(p, 'Pepa')
+    assert.deepEqual(q, { nombre: 'Josefa', apellido: 'Soto (Pepa)' }); assert.equal(p.apellido, 'Soto'); assert.equal(q.apellido[0], 'S')
+    assert.deepEqual(A.conApodoAlLado({ nombre: 'Josefa', apellido: '' }, 'Pepa'), { nombre: 'Josefa (Pepa)', apellido: '' }); assert.equal(A.conApodoAlLado(p, '  '), p) })
   terminar()
 })

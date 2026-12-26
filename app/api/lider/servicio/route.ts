@@ -1,5 +1,7 @@
 // GET /api/lider/servicio?id=… — el detalle de UN servicio para un LÍDER (Servicio-Lider-A): su equipo completo (con lo que hace falta para cambiarlo) y los demás equipos con lo mínimo (lib/lider/servicioLider.ts).
 // Un servicio que no existe, que es de otra organización o un id mal escrito responden lo MISMO que quien no tiene rol (403 genérico): no se puede averiguar qué ids existen. Solo lee. Cache-Control: no-store siempre.
+import { apodosDe } from '@/lib/comunidad/disponible'
+import { conApodoAlLado } from '@/lib/comunidad/apodo'
 import { soloActivas } from '@/lib/portal/herramientas'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireLiderDeLaSesion } from '@/lib/auth/authorize'
@@ -54,6 +56,8 @@ export async function GET(req: NextRequest) {
   const idsPersonas = unicos([...(asig.data || []).map((r: any) => r.member_id), ...(membresias.data || []).map((r: any) => r.member_id)])
   const personas = idsPersonas.length ? await admin.from('members').select('id, nombre, apellido').in('id', idsPersonas).eq('organization_id', organizationId) : vacio
   if (enlaces.error || personas.error) return falla()
+  const apodos = await apodosDe(admin, organizationId)
+  const miembros = ((personas.data || []) as any[]).map(m => conApodoAlLado(m, apodos.get(m.id)))
   // Quién bloqueó ESTE día: solo de las personas de los equipos que lidera, y solo filas «todos los equipos» (team_id nulo) o de un equipo que lidera; sin el motivo. Un bloqueo de otro equipo no se lee.
   const idsDeEquipos = unicos((membresias.data || []).map((r: any) => r.member_id)), bloqueos: { member_id: string; team_id: string | null }[] = []
   for (let i = 0; i < idsDeEquipos.length; i += 80) {
@@ -68,7 +72,7 @@ export async function GET(req: NextRequest) {
 
   const positions = [...(posAsig.data || []), ...(posPropias.data || []), ...(posTodas.data || [])].filter((p: any, i, todas: any[]) => todas.findIndex(q => q.id === p.id) === i)
   const equipos = armarEquipos({
-    teams: (teams.data || []) as any, positions: positions as any, asignaciones: (asig.data || []) as any, invitaciones: (inv.data || []) as any, miembros: (personas.data || []) as any,
+    teams: (teams.data || []) as any, positions: positions as any, asignaciones: (asig.data || []) as any, invitaciones: (inv.data || []) as any, miembros: miembros as any,
     herramientas: soloActivas((tools.data || []) as any[]), cupos: (cupos.data || []) as any, membresias: (membresias.data || []) as any, posicionesDeMembresia: (enlaces.data || []) as any, bloqueos,
     posicionesDeTodos: (posTodas.data || []) as any, herramientasDeTodos: soloActivas((toolsTodas.data || []) as any[]),
   }, a.equiposLiderados)

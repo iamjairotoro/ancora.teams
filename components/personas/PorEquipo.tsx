@@ -1,6 +1,7 @@
 'use client'
 // «Personas · por equipo» (Personas · A): un bloque desplegable por equipo (monograma con el color del equipo, nombre, «N personas») con sus personas dentro, más «Sin equipo». Cada persona abre su ficha;
 // «Gestionar equipo» lleva a la pantalla de gestión de ese equipo (TeamsAdminPanel, sin cambios). Sin estados de cumplimiento. Solo dibuja lo que recibe: el agrupado está en lib/admin/personasPorEquipo.ts.
+import { nombreConApodo } from '@/lib/comunidad/apodo'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, Search, SlidersHorizontal } from 'lucide-react'
 import PersonAvatar from '../PersonAvatar'
@@ -70,12 +71,12 @@ export default function PorEquipo({ grupos, consulta, onConsulta, onAbrirPersona
                   {g.personas.map(p => (
                     <button key={p.id} type="button" className={telefonoYa ? `${ui.persona} ${claseFilaPersona}` : ui.persona} onClick={() => onAbrirPersona(p.id)}>
                       {telefonoYa
-                        ? <PersonaCelda avatarUrl={p.avatar_url} iniciales={iniciales(p)} nombre={`${p.nombre} ${p.apellido}`} etiqueta={p.lider ? 'Líder' : null} secundaria={p.posiciones.length > 0 ? p.posiciones.join(' · ') : null} />
+                        ? <PersonaCelda avatarUrl={p.avatar_url} iniciales={iniciales(p)} nombre={nombreConApodo(`${p.nombre} ${p.apellido}`, p.apodo)} etiqueta={p.lider ? 'Líder' : null} secundaria={p.posiciones.length > 0 ? p.posiciones.join(' · ') : null} />
                         : (
                           <>
                             <PersonAvatar className={ui.av} url={p.avatar_url} initials={iniciales(p)} />
                             <span className={ui.quien}>
-                              <span className={ui.nm}>{p.nombre} {p.apellido}</span>
+                              <span className={ui.nm}>{nombreConApodo(`${p.nombre} ${p.apellido}`, p.apodo)}</span>
                               {(p.lider || p.posiciones.length > 0) && (
                                 <span className={ui.sub}>{p.lider && <span className={ui.lider}>Líder</span>}{p.lider && p.posiciones.length > 0 ? ' · ' : ''}{p.posiciones.join(' · ')}</span>
                               )}

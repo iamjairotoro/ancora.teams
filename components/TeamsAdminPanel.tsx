@@ -1,4 +1,5 @@
 'use client'
+import { nombreConApodo } from '@/lib/comunidad/apodo'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
 import { confirmar } from '@/lib/ventanas/ventanas'
 import MenuFlotante from '@/components/MenuFlotante'
@@ -901,7 +902,7 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
 
                       <div className={styles.cellName}>
                         <button className={styles.name} onClick={() => open(row.member_id)}>
-                          {row.member?.nombre} {row.member?.apellido}
+                          {nombreConApodo(`${row.member?.nombre ?? ''} ${row.member?.apellido ?? ''}`.trim(), row.member?.apodo)}
                           {row.is_leader && !isPositionScope && <span className={styles.tagLeader} style={{marginLeft:6}}>Líder</span>}
                         </button>
                         <span className={styles.email}>{row.member?.email}</span>
@@ -974,7 +975,7 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
                             <button key={m.id} onMouseDown={() => addPersonAndAssign(m.id)} disabled={addingMember}
                               style={{width:'100%',textAlign:'left',padding:'8px 12px',background:'none',border:'none',cursor:addingMember?'progress':'pointer',display:'block',opacity:addingMember?0.6:1}}>
                               <p style={{fontSize:13,fontWeight:500,color:'var(--ink)'}}>
-                                {m.nombre} {m.apellido}
+                                {nombreConApodo(`${m.nombre} ${m.apellido}`, m.apodo)}
                                 {!inSomeTeam.has(m.id) && <span style={{marginLeft:7,fontSize:10,fontWeight:700,padding:'1px 6px',borderRadius:6,color:'var(--anc-pe)',background:'var(--anc-pe-bg)'}}>Sin equipo</span>}
                               </p>
                               <p style={{fontSize:11,color:'var(--ink-3)'}}>{m.email}</p>
@@ -1011,7 +1012,7 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
               esPosicion={isPositionScope}
               personas={[...allMembers].filter(m => !isPositionScope || parentMemberIds.has(m.id))
                 .sort((a, b) => `${a.nombre} ${a.apellido}`.localeCompare(`${b.nombre} ${b.apellido}`, 'es'))
-                .map(m => ({ id: m.id, nombre: `${m.nombre} ${m.apellido}`.trim(), email: m.email, yaEsta: assignedIds.has(m.id) }))}
+                .map(m => ({ id: m.id, nombre: nombreConApodo(`${m.nombre} ${m.apellido}`.trim(), m.apodo), email: m.email, yaEsta: assignedIds.has(m.id) }))}
               onAgregar={agregarVarias}
               onCrear={texto => openCreatePerson(texto)}
               onCerrar={() => setShowAddPerson(false)} />

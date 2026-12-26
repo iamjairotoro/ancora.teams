@@ -2,6 +2,8 @@
 //   GET               → los últimos 200 mensajes grupales de la organización, del más nuevo al más viejo.
 //   DELETE {id}       → borra UN mensaje grupal de la organización. Uno directo, de otra organización o que no existe responde lo mismo: 404.
 // La organización sale de la SESIÓN del administrador (requireOrgAdminDeLaSesion), nunca de un parámetro. Un mensaje es de la organización de su servicio; el del chat general, de la de quien lo escribió.
+import { apodosDe } from '@/lib/comunidad/disponible'
+import { conApodoAlLado } from '@/lib/comunidad/apodo'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireOrgAdminDeLaSesion } from '@/lib/auth/authorize'
 import { createAdminSupabase } from '@/lib/supabase/admin'
@@ -29,10 +31,11 @@ export async function GET() {
     console.error('[admin/chats] no se pudo leer:', (general.error || servicios.error)?.message)
     return responder({ error: MSG.servicioNoDisponible }, 503)
   }
+  const apodos = await apodosDe(db, org)
   const messages = [...(general.data || []), ...(servicios.data || [])].map((m: any) => {
     const persona = uno(m.member), s = uno(m.service)
     return { id: m.id, content: m.content, created_at: m.created_at, member_id: m.member_id, service_id: m.service_id,
-      member: persona && { nombre: persona.nombre, apellido: persona.apellido }, service: s && { fecha: s.fecha, titulo: s.titulo, tipo: s.tipo } }
+      member: persona && conApodoAlLado({ nombre: persona.nombre, apellido: persona.apellido }, apodos.get(m.member_id)), service: s && { fecha: s.fecha, titulo: s.titulo, tipo: s.tipo } }
   }).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, LIMITE)
   return responder({ messages })
 }

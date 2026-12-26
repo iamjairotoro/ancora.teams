@@ -6,6 +6,7 @@
 // del cupo (lib/teamBlocks.ts → blockedIdsForTeam). Nunca nombra un
 // bloqueo de otro equipo.
 
+import { nombreConApodo } from '@/lib/comunidad/apodo'
 export type HintTag = { kind: 'ok' | 'no' | 'neu'; text: string }
 
 // Los textos de los avisos. Se exportan para que la hoja de asignar del teléfono los reconozca (y concuerde «asignada») sin leer el texto a ciegas.
@@ -22,7 +23,7 @@ export interface AssignOption {
   isCurrent: boolean
 }
 
-interface Candidate { id: string; nombre?: string; apellido?: string }
+interface Candidate { id: string; nombre?: string; apellido?: string; apodo?: string | null }
 // team_position_id: la posición por id (punto 52). `posicion` (texto) solo trae las filas heredadas, sin id.
 // team_position: el join (nombre y equipo) que trae la carga del servicio; sirve para posiciones ARCHIVADAS, que ya no están en las secciones.
 interface BandaRow { team_position_id?: string | null; posicion?: string | null; member_id?: string | null; team_position?: { name?: string | null; team_id?: string | null } | null }
@@ -90,7 +91,7 @@ export function buildAssignOptions(p: {
     if (blocked) tags.push({ kind: 'no', text: AVISO_BLOQUEO })
     if (!tags.length) tags.push({ kind: 'ok', text: AVISO_DISPONIBLE })
 
-    const name = `${m.nombre || ''} ${m.apellido || ''}`.trim()
+    const name = nombreConApodo(`${m.nombre || ''} ${m.apellido || ''}`.trim(), m.apodo)
     out.push({
       id: m.id, name,
       initials: `${m.nombre?.[0] || ''}${m.apellido?.[0] || ''}`.toUpperCase(),

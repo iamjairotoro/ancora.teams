@@ -64,7 +64,7 @@ import { hoyEnSantiago } from '@/lib/portal/fechas'
 import { buildPositionIndex } from '@/lib/personPositions'
 import DayBlocksPanel from '@/components/DayBlocksPanel'
 import TeamBlocksCalendar from '@/components/TeamBlocksCalendar'
-import { comoLeDicen } from '@/lib/comunidad/apodo'
+import { comoLeDicen, nombreConApodo } from '@/lib/comunidad/apodo'
 import { EVENTO_PERFIL } from '@/components/comunidad/Bienvenida'
 import { useRefreshOnVisible } from '@/lib/useRefreshOnVisible'
 import { resumenPorPersona } from '@/lib/resumenConvocatorias'
@@ -387,7 +387,7 @@ function HomePageInner() {
     const quarterAgoStr = quarterAgo.toISOString().slice(0,10)
     return {
       id: personId,
-      fullName: member ? `${member.nombre} ${member.apellido}` : '',
+      fullName: member ? nombreConApodo(`${member.nombre} ${member.apellido}`, member.apodo) : '',
       initials: member ? `${member.nombre?.[0]||''}${member.apellido?.[0]||''}`.toUpperCase() : '',
       email: member?.email || '',
       phone: member?.telefono,

@@ -23,6 +23,7 @@
      a montar la lista (Equipos → Personas) no lo reabre.
    Sin consultas por fila: usa las listas que TeamPanel ya carga.
    ═══════════════════════════════════════════════════════════════════════ */
+import { nombreConApodo } from '@/lib/comunidad/apodo'
 import MenuFlotante from '@/components/MenuFlotante'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
@@ -235,13 +236,13 @@ export default function PersonasList({ members, teams, teamMembers, positionInde
                   tabIndex={sel ? 0 : -1} aria-current={sel ? 'true' : undefined}
                   onClick={() => pick(m.id, 'click')}>
                   {telefono
-                    ? <PersonaCelda avatarUrl={m.avatar_url} iniciales={initials(m)} nombre={`${m.nombre} ${m.apellido}`} etiqueta={roleOf(m.id)} secundaria={summary(m)} />
+                    ? <PersonaCelda avatarUrl={m.avatar_url} iniciales={initials(m)} nombre={nombreConApodo(`${m.nombre} ${m.apellido}`, m.apodo)} etiqueta={roleOf(m.id)} secundaria={summary(m)} />
                     : (
                       <>
                         <PersonAvatar className={styles.av} url={m.avatar_url} initials={initials(m)} />
                         <span className={styles.who}>
                           <span className={styles.nmRow}>
-                            <span className={styles.nm}>{m.nombre} {m.apellido}</span>
+                            <span className={styles.nm}>{nombreConApodo(`${m.nombre} ${m.apellido}`, m.apodo)}</span>
                             {roleOf(m.id) && (
                               <span className={roleOf(m.id) === 'Admin' ? styles.rtag : `${styles.rtag} ${styles.rtagOwn}`}>{roleOf(m.id)}</span>
                             )}

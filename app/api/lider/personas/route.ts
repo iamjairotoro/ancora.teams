@@ -1,5 +1,7 @@
 // GET /api/lider/personas — la pantalla Personas del LÍDER: SU equipo con nombre, posiciones, teléfono y correo, y los demás equipos solo con nombre y posiciones (lib/lider/personasLider.ts). Lo decide el servidor con la llave
 // de servicio; la persona y la organización salen de la SESIÓN. Un administrador pasa la autorización pero, si no lidera ningún equipo, recibe todos como ajenos (sin contacto). Sin rol 403, sin sesión 401; no-store; solo lee.
+import { apodosDe } from '@/lib/comunidad/disponible'
+import { conApodoAlLado } from '@/lib/comunidad/apodo'
 import { NextResponse } from 'next/server'
 import { requireLiderDeLaSesion } from '@/lib/auth/authorize'
 import { armarPersonas } from '@/lib/lider/personasLider'
@@ -36,6 +38,8 @@ export async function GET() {
     enTrozos(unicos(filas.map(m => m.member_id)), parte => admin.from('members').select('id, nombre, apellido').in('id', parte).eq('organization_id', organizationId)),
   ])
   if (contactos.error || nombres.error) return falla()
-  const equipos = armarPersonas({ teams: (teams.data || []) as any, positions: (positions.data || []) as any, membresias: filas, enlaces: enlaces.data, contactos: contactos.data, nombres: nombres.data }, a.equiposLiderados, a.memberId)
+  const apodos = await apodosDe(admin, organizationId)
+  const conApodo = (filas: any[]) => filas.map(m => conApodoAlLado(m, apodos.get(m.id)))
+  const equipos = armarPersonas({ teams: (teams.data || []) as any, positions: (positions.data || []) as any, membresias: filas, enlaces: enlaces.data, contactos: conApodo(contactos.data), nombres: conApodo(nombres.data) }, a.equiposLiderados, a.memberId)
   return NextResponse.json({ equipos }, { headers: NO_STORE })
 }

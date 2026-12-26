@@ -8,7 +8,7 @@ import type { PositionGroup } from './personPositions'
 /** 'all' | 'none' (sin equipo) | 'admins' (administradores: owner y admin) | id de un equipo */
 export type PersonFilter = 'all' | 'none' | string
 
-interface MemberLike { id: string; nombre?: string | null; apellido?: string | null; email?: string | null; telefono?: string | null }
+interface MemberLike { id: string; nombre?: string | null; apellido?: string | null; apodo?: string | null; email?: string | null; telefono?: string | null }
 interface TeamLike { id: string; name: string }
 interface TeamMemberLike { member_id: string; team_id: string }
 
@@ -52,7 +52,7 @@ export function filterMembers<M extends MemberLike>(a: {
     if (!q) return true
     if (qDigits.length >= 3 && (m.telefono || '').replace(/\D/g, '').includes(qDigits)) return true
     const haystack = normalizeText([
-      m.nombre, m.apellido, m.email, m.telefono,
+      m.nombre, m.apellido, m.apodo, m.email, m.telefono,
       ...ids.map(id => teamName.get(id) || ''),
       ...(a.positionIndex.get(m.id) || []).flatMap(g => g.positions),
     ].join(' '))

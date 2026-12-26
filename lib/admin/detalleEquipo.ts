@@ -1,12 +1,13 @@
 // Detalle de un equipo en teléfono (Personas › Equipos › un equipo): lo que se puede probar sin pantalla. Arma las filas de integrantes a partir de las listas que ya carga el panel
 // (team_members, members, team_member_positions, team_positions), filtra por ficha («Todos», «Líderes» o una posición) y calcula qué posiciones agregar o quitar al «Cambiar posiciones».
+import { nombreConApodo } from '@/lib/comunidad/apodo'
 import { enOrden } from './ordenEquipos'
 
 export interface PosicionBase { id: string; name: string; sort_order: number; team_id?: string }
 export interface FilaIntegrante { id: string; memberId: string; nombre: string; email: string; esLider: boolean; posiciones: { id: string; name: string }[] }
 
 interface TM { id: string; member_id: string; team_id: string; is_leader: boolean }
-interface Persona { id: string; nombre: string; apellido?: string | null; email?: string | null }
+interface Persona { id: string; nombre: string; apellido?: string | null; apodo?: string | null; email?: string | null }
 interface Vinculo { team_member_id: string; team_position_id: string }
 
 /** Las filas del equipo, en orden alfabético; las posiciones de cada una, en el orden real de las posiciones del equipo. */
@@ -15,7 +16,7 @@ export function armarFilas(a: { equipoId: string; teamMembers: readonly TM[]; pe
   return a.teamMembers.filter(t => t.team_id === a.equipoId).map(t => {
     const m = personaDe.get(t.member_id)
     const pos = a.vinculos.filter(v => v.team_member_id === t.id && porId.has(v.team_position_id)).map(v => porId.get(v.team_position_id)!).sort((x, y) => x.i - y.i).map(x => ({ id: x.p.id, name: x.p.name }))
-    return { id: t.id, memberId: t.member_id, nombre: m ? `${m.nombre} ${m.apellido || ''}`.trim() : '(sin nombre)', email: m?.email || '', esLider: !!t.is_leader, posiciones: pos }
+    return { id: t.id, memberId: t.member_id, nombre: m ? nombreConApodo(`${m.nombre} ${m.apellido || ''}`.trim(), m.apodo) : '(sin nombre)', email: m?.email || '', esLider: !!t.is_leader, posiciones: pos }
   }).sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'))
 }
 

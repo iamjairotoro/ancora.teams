@@ -2,12 +2,12 @@
 // NO lleva estados de cumplimiento ni de confirmación por persona: solo quién es, si lidera y qué posiciones tiene en ESE equipo.
 import { normalizeText } from '@/lib/personFilters'
 
-interface MiembroLike { id: string; nombre?: string | null; apellido?: string | null; avatar_url?: string | null }
+interface MiembroLike { id: string; nombre?: string | null; apellido?: string | null; apodo?: string | null; avatar_url?: string | null }
 interface EquipoLike { id: string; name: string; color?: string | null }
 interface MembresiaLike { member_id: string; team_id: string; is_leader: boolean }
 interface GrupoDePosiciones { teamId: string; positions: string[] }
 
-export interface PersonaDeGrupo { id: string; nombre: string; apellido: string; avatar_url: string | null; lider: boolean; posiciones: string[] }
+export interface PersonaDeGrupo { apodo?: string; id: string; nombre: string; apellido: string; avatar_url: string | null; lider: boolean; posiciones: string[] }
 export interface GrupoPorEquipo {
   /** id del equipo, o 'sin-equipo'. */
   clave: string
@@ -37,7 +37,7 @@ export function agruparPorEquipo(a: {
   const miembro = new Map(a.members.map(m => [m.id, m] as [string, MiembroLike]))
   const activos = new Set(a.teams.map(t => t.id))
   const persona = (m: MiembroLike, lider: boolean, teamId: string | null): PersonaDeGrupo => ({
-    id: m.id, nombre: m.nombre ?? '', apellido: m.apellido ?? '', avatar_url: m.avatar_url ?? null, lider,
+    id: m.id, nombre: m.nombre ?? '', apellido: m.apellido ?? '', avatar_url: m.avatar_url ?? null, lider, ...(m.apodo ? { apodo: m.apodo } : {}),
     posiciones: teamId ? (a.positionIndex?.get(m.id)?.find(g => g.teamId === teamId)?.positions ?? []) : [],
   })
   const coincide = (m: MiembroLike) => !q || normalizeText(nombreCompleto(m)).includes(q)

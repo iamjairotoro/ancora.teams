@@ -1,4 +1,5 @@
 'use client'
+import { nombreConApodo } from '@/lib/comunidad/apodo'
 import { useAperturaLista } from '@/lib/apertura/useAperturaLista'
 import { generacionActual, guardarCache, leerCache } from '@/lib/cache/datosMovil'
 import PantallaDeSalida from '@/components/movil/PantallaDeSalida'
@@ -337,7 +338,7 @@ function AdminPageInner() {
 
     return {
       id: personId,
-      fullName: member ? `${member.nombre} ${member.apellido}` : '',
+      fullName: member ? nombreConApodo(`${member.nombre} ${member.apellido}`, member.apodo) : '',
       initials: member ? `${member.nombre?.[0]||''}${member.apellido?.[0]||''}`.toUpperCase() : '',
       email: member?.email || '',
       phone: member?.telefono,

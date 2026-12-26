@@ -2,6 +2,8 @@
 // El equipo sale de la fila del integrante (team_members.team_id); solo en «agregar», donde el recurso es el propio equipo, viene en el pedido y se valida contra los equipos que lidera.
 // Escribe SOLO team_members (member_id, team_id, organization_id, is_leader SIEMPRE false) y team_member_positions. NUNCA toca is_leader (ni lo acepta), roles, team_admins ni datos de la persona; crear personas nuevas o cambiar correos
 // es de quien administra. No se puede quitar a un líder ni quitarse a uno mismo, ni a quien tenga asignaciones o convocatorias en servicios próximos de ese equipo (409 con el detalle; limpiar eso es de quien administra).
+import { apodosDe } from '@/lib/comunidad/disponible'
+import { conApodoAlLado } from '@/lib/comunidad/apodo'
 import { NextRequest, NextResponse } from 'next/server'
 import { entrar, entrarLectura, equipoDeLaPersona, esId, falloDeBase, listo, NO_STORE, prohibido, puedeEnEquipo, rechazo, registrar } from '@/lib/lider/escritura'
 import { findMemberByEmail } from '@/lib/findMemberByEmail'
@@ -31,7 +33,8 @@ export async function GET(req: NextRequest) {
   if (enlaces.error) return falloDeBase()
   const personas = filas.length ? await admin.from('members').select('id, nombre, apellido').in('id', filas.map(x => x.member_id)).eq('organization_id', a.organizationId) : { data: [] as any[], error: null }
   if (personas.error) return falloDeBase()
-  const nombre = new Map(((personas.data || []) as any[]).map(m => [m.id, m]))
+  const apodos = await apodosDe(admin, a.organizationId)
+  const nombre = new Map(((personas.data || []) as any[]).map(m => [m.id, conApodoAlLado(m, apodos.get(m.id))]))
   return NextResponse.json({
     posiciones: ((pos.data || []) as any[]).map(p => ({ id: p.id, nombre: p.name })),
     integrantes: filas.filter(x => nombre.get(x.member_id)).map(x => ({ id: x.id, nombre: nombre.get(x.member_id).nombre || '', apellido: nombre.get(x.member_id).apellido || '', esLider: !!x.is_leader, posiciones: ((enlaces.data || []) as any[]).filter(l => l.team_member_id === x.id).map(l => l.team_position_id) }))
