@@ -41,7 +41,8 @@ try{
  function pinta(t,sal){
   c.setTransform(D,0,0,D,0,0);c.globalAlpha=1;c.clearRect(0,0,W,H);
   var q=red?1:out(cl(t/INTRO)),e=.86+.14*q,g=red?0:-.10*(1-q),dy=0,al=1;
-  if(sal>0){c.globalAlpha=1-out(cl(red?sal:(sal-.12)/.7));c.fillStyle='#1b1b1b';c.fillRect(0,0,W,H);dy=red?0:-22*out(cl(sal/.55));al=red?c.globalAlpha:1-cl(sal/.5)}
+  // El ingreso tiene su propio logo: el nuestro se va ENTERO antes de que el fondo empiece a abrirse, para que nunca se vean dos.
+  if(sal>0){var ing=d.querySelector('[data-ingreso]');c.globalAlpha=1-out(cl(ing?(sal-.34)/.66:red?sal:(sal-.12)/.7));c.fillStyle='#1b1b1b';c.fillRect(0,0,W,H);dy=red?0:-22*out(cl(sal/.55));al=ing?1-cl(sal/.34):red?c.globalAlpha:1-cl(sal/.5)}
   else{c.fillStyle='#1b1b1b';c.fillRect(0,0,W,H)}
   logo(t);c.save();c.globalAlpha=al;c.translate(W/2,H/2+dy);c.rotate(g);c.scale(e,e);c.drawImage(of,-L*.65,-L*.65,L*1.3,L*1.3);c.restore();
   var esp=t-INTRO-240;

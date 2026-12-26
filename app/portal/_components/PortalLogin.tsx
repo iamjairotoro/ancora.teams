@@ -1,4 +1,5 @@
 'use client'
+import { useAperturaLista } from '@/lib/apertura/useAperturaLista'
 import { useEffect, useState } from 'react'
 import { cargarSupabase, precargarEnReposo, precargarSupabase } from '@/lib/supabaseBajoDemanda'
 import TexBg from '@/components/TexBg'
@@ -14,6 +15,7 @@ export default function PortalLogin({ notice }: { notice?: string | null }) {
 
   // El cliente de Supabase se baja en reposo (y al enfocar o tocar el botón): el primer toque no espera (lib/supabaseBajoDemanda.ts).
   useEffect(() => precargarEnReposo(), [])
+  useAperturaLista(true)      // sin sesión, la apertura termina aquí
 
   async function loginWithGoogle() {
     setLoading(true)
@@ -31,7 +33,7 @@ export default function PortalLogin({ notice }: { notice?: string | null }) {
 
   return (
     <TexBg className="min-h-screen">
-      <div className={ui.entrada}>
+      <div className={ui.entrada} data-ingreso="">
         <div className={ui.centro}>
         <div className={ui.marca}>
           {/* Versión clara del logo (crema): el fondo de esta pantalla es negro en cualquier tema, y el verde no se ve sobre negro */}

@@ -27,4 +27,6 @@ assert.ok(!guion.includes('</script') && !/fetch\(|XMLHttpRequest/.test(guion));
 const M = JSON.parse(leer('public/manifest.json')); assert.strictEqual(M.background_color, '#1B1B1B'); assert.strictEqual(M.theme_color, '#FAFAFA')
 for (const i of modulo('lib/apertura/splash.ts').IMAGENES_DE_INICIO) assert.ok(fs.existsSync(path.join(RAIZ, 'public', i.url)), i.url)
 console.log('  ok manifiesto e imágenes de inicio')
-console.log('6 comprobaciones OK')
+for (const p of ['app/login/page.tsx', 'app/portal/_components/PortalLogin.tsx']) { const s = leer(p); assert.ok(s.includes('useAperturaLista(true)') && s.includes('data-ingreso'), p) }
+console.log('  ok las dos pantallas de ingreso avisan que están listas y piden el fundido de un solo logo')
+console.log('7 comprobaciones OK')

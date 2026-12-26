@@ -49,7 +49,7 @@ function LoginContent() {
       {/* Velo oscuro en degradado sobre la foto: más sombra donde va el texto (marca al centro, botón y ayuda abajo). Contraste medido en tests/e2e-menus/login-contraste.js */}
       <div className={ui.velo} aria-hidden="true"/>
       {/* Mismo diseño que la entrada del portal (PortalLogin): sin tarjeta, marca centrada, botón píldora abajo. Estilos reutilizados de acceso.module.css */}
-      <div className={`${acceso.entrada} ${ui.contenido}`}>
+      <div className={`${acceso.entrada} ${ui.contenido}`} data-ingreso="">
         <div className={acceso.centro}>
           <div className={acceso.marca}>
             <img className={acceso.marcaLogo} src="/logo-icon-cream.png" alt="Áncora" />
