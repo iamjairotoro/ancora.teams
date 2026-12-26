@@ -42,8 +42,7 @@ import { TEXTOS } from '@/lib/textos/comun'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
-import type { Genero, EstadoCivil, Member } from '@/lib/types'
-import { GENERO_OPTIONS, ESTADO_CIVIL_OPTIONS } from '@/lib/personForm'
+import type { Member } from '@/lib/types'
 import styles from './add-person-dialog.module.css'
 import { useTecladoHoja } from './useTecladoHoja'
 import { atributosHoja, useCongelado, usePresencia } from '@/lib/usePresencia'
@@ -56,10 +55,6 @@ export interface NewPersonPayload {
   email: string
   telefono: string
   fecha_nacimiento: string | null
-  direccion: string | null
-  genero: Genero | null
-  estado_civil: EstadoCivil | null
-  fecha_aniversario: string | null
 }
 export interface SubmitError { code?: string; message: string }
 
@@ -102,13 +97,11 @@ interface Props {
 
 type Draft = {
   nombre: string; apellido: string; email: string; telefono: string
-  fecha_nacimiento: string; direccion: string; genero: '' | Genero; estado_civil: '' | EstadoCivil
-  fecha_aniversario: string
+  fecha_nacimiento: string
   teamIds: string[]
 }
 const EMPTY: Draft = {
-  nombre: '', apellido: '', email: '', telefono: '', fecha_nacimiento: '', direccion: '',
-  genero: '', estado_civil: '', fecha_aniversario: '', teamIds: [],
+  nombre: '', apellido: '', email: '', telefono: '', fecha_nacimiento: '', teamIds: [],
 }
 
 // «A», «A y B», «A, B y C»
@@ -124,19 +117,17 @@ const GENERIC_ERROR = TEXTOS.noSePudoGuardarConexion
 function draftFrom(m: Partial<Member>): Draft {
   return {
     nombre: m.nombre || '', apellido: m.apellido || '', email: m.email || '', telefono: m.telefono || '',
-    fecha_nacimiento: m.fecha_nacimiento || '', direccion: m.direccion || '',
-    genero: (m.genero || '') as '' | Genero, estado_civil: (m.estado_civil || '') as '' | EstadoCivil,
-    fecha_aniversario: m.fecha_aniversario || '', teamIds: [],
+    fecha_nacimiento: m.fecha_nacimiento || '', teamIds: [],
   }
 }
-const hasMoreData = (d: Draft) => !!(d.fecha_nacimiento || d.direccion || d.genero || d.estado_civil || d.fecha_aniversario)
+const hasMoreData = (d: Draft) => !!d.fecha_nacimiento
 
 // «Formulario con datos»: ¿cambió algo respecto de cómo se abrió? (en el
 // alta, la base es vacía: cualquier dato cuenta.) Mira TODOS los campos,
 // también los de «Más datos» y los equipos.
 function normalized(d: Draft) {
   return JSON.stringify([d.nombre.trim(), d.apellido.trim(), d.email.trim(), d.telefono.trim(), d.fecha_nacimiento,
-    d.direccion.trim(), d.genero, d.estado_civil, d.fecha_aniversario, [...d.teamIds].sort()])
+    [...d.teamIds].sort()])
 }
 const isDirty = (d: Draft, base: Draft) => normalized(d) !== normalized(base)
 
@@ -245,10 +236,7 @@ export default function AddPersonDialog({ mode = 'add', initial, existingEmails,
       email: draft.email,
       telefono: draft.telefono || '',
       fecha_nacimiento: draft.fecha_nacimiento || null,
-      direccion: draft.direccion || null,
-      genero: draft.genero || null,
-      estado_civil: draft.estado_civil || null,
-      fecha_aniversario: draft.fecha_aniversario || null,
+      // Dirección, género, estado civil y aniversario no se piden ni se envían: al editar, lo que ya esté guardado se conserva.
     }
     // Cambio de rol: la alerta sale ANTES de cualquier escritura. Cancelarla no
     // deja nada hecho. Ya confirmada (o en un reintento) no vuelve a preguntar.
@@ -313,7 +301,6 @@ export default function AddPersonDialog({ mode = 'add', initial, existingEmails,
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
   }
 
-  const casado = draft.estado_civil === 'casado'
 
   const dialog = createPortal(
     <div className={styles.scrim} ref={scrimRef}
@@ -425,42 +412,10 @@ export default function AddPersonDialog({ mode = 'add', initial, existingEmails,
             </button>
             <div id="apd-extra" className={`${styles.extra}${moreOpen ? ` ${styles.on}` : ''}`}>
               <div>
-                <div className={styles.g2}>
-                  <div className={styles.field}>
-                    <label htmlFor="apd-nac">Fecha de nacimiento</label>
-                    <input id="apd-nac" type="date" value={draft.fecha_nacimiento}
-                      disabled={lock} onChange={e => set('fecha_nacimiento', e.target.value)} />
-                  </div>
-                  <div className={styles.field}>
-                    <label htmlFor="apd-gen">Género</label>
-                    <select id="apd-gen" value={draft.genero}
-                      disabled={lock} onChange={e => set('genero', e.target.value as '' | Genero)}>
-                      <option value="">— Sin especificar —</option>
-                      {GENERO_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                </div>
                 <div className={styles.field}>
-                  <label htmlFor="apd-dir">Dirección</label>
-                  <input id="apd-dir" autoComplete="off" value={draft.direccion}
-                    disabled={lock} onChange={e => set('direccion', e.target.value)} />
-                </div>
-                <div className={styles.g2}>
-                  <div className={styles.field}>
-                    <label htmlFor="apd-ec">Estado civil</label>
-                    <select id="apd-ec" value={draft.estado_civil}
-                      disabled={lock} onChange={e => set('estado_civil', e.target.value as '' | EstadoCivil)}>
-                      <option value="">— Sin especificar —</option>
-                      {ESTADO_CIVIL_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  {casado && (
-                    <div className={styles.field}>
-                      <label htmlFor="apd-aniv">Fecha de aniversario</label>
-                      <input id="apd-aniv" type="date" value={draft.fecha_aniversario}
-                        disabled={lock} onChange={e => set('fecha_aniversario', e.target.value)} />
-                    </div>
-                  )}
+                  <label htmlFor="apd-nac">Fecha de nacimiento</label>
+                  <input id="apd-nac" type="date" value={draft.fecha_nacimiento}
+                    disabled={lock} onChange={e => set('fecha_nacimiento', e.target.value)} />
                 </div>
               </div>
             </div>

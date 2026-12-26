@@ -126,7 +126,7 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
   const [addingMember, setAddingMember] = useState(false)
   const [showPersonDropdown, setShowPersonDropdown] = useState(false)
   const [creatingPerson, setCreatingPerson] = useState(false)
-  const emptyNewPerson = { nombre:'', apellido:'', email:'', telefono:'', fecha_nacimiento:'', direccion:'', genero:'', estado_civil:'', fecha_aniversario:'' }
+  const emptyNewPerson = { nombre:'', apellido:'', email:'', telefono:'', fecha_nacimiento:'' }
   const [newPerson, setNewPerson] = useState(emptyNewPerson)
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
@@ -458,10 +458,6 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
       email: newPerson.email.trim(),
       telefono: newPerson.telefono.trim() || null,
       fecha_nacimiento: newPerson.fecha_nacimiento || null,
-      direccion: newPerson.direccion.trim() || null,
-      genero: newPerson.genero || null,
-      estado_civil: newPerson.estado_civil || null,
-      fecha_aniversario: newPerson.fecha_aniversario || null,
     }).select().single()
     if (error) { setErr(error.message); setSaving(false); return }
     setCreatingPerson(false); setNewPerson(emptyNewPerson)
@@ -1044,29 +1040,6 @@ export default function TeamsAdminPanel({ darkMode, onRequestNew, onMembersChang
                   <input className={styles.input} style={{width:'100%'}} type="date" value={newPerson.fecha_nacimiento}
                     onChange={e => setNewPerson({...newPerson, fecha_nacimiento: e.target.value})} />
                 </div>
-                <input className={styles.input} placeholder="Dirección" value={newPerson.direccion}
-                  onChange={e => setNewPerson({...newPerson, direccion: e.target.value})} />
-                <div style={{display:'flex',gap:8}}>
-                  <select className={styles.input} style={{flex:1}} value={newPerson.genero} onChange={e => setNewPerson({...newPerson, genero: e.target.value})}>
-                    <option value="">Género</option>
-                    <option value="femenino">Femenino</option>
-                    <option value="masculino">Masculino</option>
-                    <option value="otro">Otro</option>
-                  </select>
-                  <select className={styles.input} style={{flex:1}} value={newPerson.estado_civil} onChange={e => setNewPerson({...newPerson, estado_civil: e.target.value})}>
-                    <option value="">Estado civil</option>
-                    <option value="soltero">Soltero/a</option>
-                    <option value="casado">Casado/a</option>
-                    <option value="otro">Otro</option>
-                  </select>
-                </div>
-                {newPerson.estado_civil === 'casado' && (
-                  <div>
-                    <label style={{fontSize:11,color:'var(--ink-3)',display:'block',marginBottom:3}}>Fecha de aniversario</label>
-                    <input className={styles.input} style={{width:'100%'}} type="date" value={newPerson.fecha_aniversario}
-                      onChange={e => setNewPerson({...newPerson, fecha_aniversario: e.target.value})} />
-                  </div>
-                )}
               </div>
               {err && <p style={{color:'var(--no)',fontSize:12,marginTop:10}}>{err}</p>}
               <div style={{display:'flex',gap:8,marginTop:16}}>
