@@ -1,7 +1,7 @@
 // La apertura «Suave» del teléfono: va DENTRO del HTML (se ejecuta antes de que cargue la app) para que el dibujo empiece en el primer pintado y los datos se pidan mientras corre.
 // Solo al abrir desde cero: navegación normal (no recarga ni volver atrás), primera de la pestaña, a lo más 768 px y en una pantalla de entrada. Nunca al volver desde segundo plano (la página no se vuelve a cargar).
 // Tiempos: dibujo 560 ms (escala .86 → 1 y un giro leve que se asienta), pausa 110, entrada 620 (el logo sube 22 px y se disuelve en la primera mitad mientras el fondo se desvanece) y, a la vez, los bloques de
-// [data-bloques] suben 34 px con fundido (520 ms, 38 ms entre uno y otro). Sin datos todavía, el logo espera completo con una línea debajo. Un toque la salta. Con «reducir movimiento», solo fundido.
+// [data-bloques] suben 34 px con fundido (520 ms, 38 ms entre uno y otro). Sin datos todavía, el logo espera completo y quieto (sin barra ni otra señal) y entra apenas llegan. Un toque la salta. Con «reducir movimiento», solo fundido.
 // Si algo falla se quita la capa; el CSS la esconde igual a los 12 s. La pantalla avisa que ya tiene sus datos con lib/apertura/useAperturaLista.ts.
 // Los trazos solo DESCUBREN el logo de la app (lib/apertura/logo.ts), en una cuadrícula de 100 × 100: [camino, largo, grosor, empieza ms, dura ms].
 export const TRAZOS: readonly [string, number, number, number, number][] = [
@@ -28,7 +28,7 @@ try{
  if(ya||(nav&&nav.type!=='navigate')||d.visibilityState==='hidden'||!/^\\/(home|portal|admin|login)\\/?$/.test(location.pathname))return quitar();
  h.setAttribute('data-apertura','');h.setAttribute('data-abrio','');
  var red=matchMedia('(prefers-reduced-motion:reduce)').matches,cv=el.firstChild,c=cv.getContext('2d'),of=d.createElement('canvas'),o=of.getContext('2d');
- var r=el.getBoundingClientRect(),W=r.width,H=r.height,L=92,D=Math.min(3,window.devicePixelRatio||1),u=L/100,x0=(W-L)/2,y0=(H-L)/2;
+ var r=el.getBoundingClientRect(),W=r.width,H=r.height,L=92,D=Math.min(3,window.devicePixelRatio||1),u=L/100;
  cv.width=W*D;cv.height=H*D;of.width=of.height=Math.ceil(L*1.3*D);
  var TR=${JSON.stringify(TRAZOS)}.map(function(t){return[new Path2D(t[0]),t[1],t[2],t[3],t[4]]});
  var INTRO=560,PAUSA=110,SALIDA=red?300:620,TOPE=8000,t0=0,v=0,salta=false,img=new Image();
@@ -44,10 +44,7 @@ try{
   // El ingreso tiene su propio logo: el nuestro se va ENTERO antes de que el fondo empiece a abrirse, para que nunca se vean dos.
   if(sal>0){var ing=d.querySelector('[data-ingreso]');c.globalAlpha=1-out(cl(ing?(sal-.34)/.66:red?sal:(sal-.12)/.7));c.fillStyle='#1b1b1b';c.fillRect(0,0,W,H);dy=red?0:-22*out(cl(sal/.55));al=ing?1-cl(sal/.34):red?c.globalAlpha:1-cl(sal/.5)}
   else{c.fillStyle='#1b1b1b';c.fillRect(0,0,W,H)}
-  logo(t);c.save();c.globalAlpha=al;c.translate(W/2,H/2+dy);c.rotate(g);c.scale(e,e);c.drawImage(of,-L*.65,-L*.65,L*1.3,L*1.3);c.restore();
-  var esp=t-INTRO-240;
-  if(sal<=0&&esp>0&&!window.__ancLista){var a=cl(esp/300),y=y0+L+27,ph=(esp%1200)/1200,s=x0-L*.4+(L*1.4)*(ph<.5?2*ph*ph:1-2*(1-ph)*(1-ph)),i=Math.max(x0,s),j=Math.min(x0+L,s+L*.4);
-   c.fillStyle='rgba(255,255,255,'+.2*a+')';c.fillRect(x0,y,L,2);c.fillStyle='rgba(255,255,255,'+a+')';if(j>i)c.fillRect(i,y,j-i,2)}}
+  logo(t);c.save();c.globalAlpha=al;c.translate(W/2,H/2+dy);c.rotate(g);c.scale(e,e);c.drawImage(of,-L*.65,-L*.65,L*1.3,L*1.3);c.restore();}
  function bloques(){
   var els=[].slice.call(d.querySelectorAll('[data-bloques]>*, nav')).filter(function(x){var b=x.getBoundingClientRect();return b.height>2&&b.width>2&&b.top<innerHeight&&b.bottom>0});
   els.forEach(function(x,i){if(x.animate)x.animate([{opacity:0,translate:'0 34px'},{opacity:1,translate:'0 0'}],{duration:520,delay:90+i*38,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'})})}

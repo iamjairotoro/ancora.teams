@@ -29,4 +29,5 @@ for (const i of modulo('lib/apertura/splash.ts').IMAGENES_DE_INICIO) assert.ok(f
 console.log('  ok manifiesto e imágenes de inicio')
 for (const p of ['app/login/page.tsx', 'app/portal/_components/PortalLogin.tsx']) { const s = leer(p); assert.ok(s.includes('useAperturaLista(true)') && s.includes('data-ingreso'), p) }
 console.log('  ok las dos pantallas de ingreso avisan que están listas y piden el fundido de un solo logo')
-console.log('7 comprobaciones OK')
+assert.deepStrictEqual([...new Set(guion.match(/fillRect\([^)]*\)/g))], ['fillRect(0,0,W,H)']); console.log('  ok sin barra ni línea de carga: esperando datos solo se ven el fondo y el logo')
+console.log('8 comprobaciones OK')
