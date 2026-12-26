@@ -2,12 +2,15 @@
 // Nunca van: correos, teléfonos, direcciones, chats, tokens, letras, acordes, motivos (bloqueo de fecha, declinación), comentarios ni notas.
 // Forma: `true` = el valor tal cual (solo si no es un objeto); { … } = objeto (o lista de objetos) con esos campos; LISTA = lista de textos o números.
 export const LISTA = 'lista' as const
-export type Forma = true | typeof LISTA | { [campo: string]: Forma }
+/** Cumpleaños: se guarda solo día y mes, con el año en 0000 (las pantallas usan únicamente día y mes). El año nunca llega al teléfono. */
+export const DIA_MES = 'dia-mes' as const
+export type Forma = true | typeof LISTA | typeof DIA_MES | { [campo: string]: Forma }
 
 const simple = (v: unknown) => v === null || ['string', 'number', 'boolean'].includes(typeof v)
 
 export function recortar(valor: unknown, forma: Forma): any {
   if (forma === true) return simple(valor) ? valor : undefined
+  if (forma === DIA_MES) { const m = typeof valor === 'string' ? /^\d{4}-(\d{2})-(\d{2})/.exec(valor) : null; return m ? `0000-${m[1]}-${m[2]}` : valor === null ? null : undefined }
   if (forma === LISTA) return Array.isArray(valor) ? valor.filter(simple) : simple(valor) ? valor : undefined
   if (valor === null) return null
   if (Array.isArray(valor)) return valor.map(v => typeof v === 'string' ? ('_texto' in forma ? v : undefined) : recortar(v, forma)).filter(v => v !== undefined)
@@ -25,7 +28,7 @@ const campos = (s: string): { [c: string]: Forma } => Object.fromEntries(s.split
 
 const PERSONA = campos('id nombre apellido avatar_url')
 // Para las listas de personas: además, cumpleaños y desde cuándo tiene la app instalada (la pantalla cuenta «con la app»).
-const PERSONA_DE_LISTA = { ...PERSONA, ...campos('fecha_nacimiento instalado_pwa_at') }
+const PERSONA_DE_LISTA: Record<string, Forma> = { ...PERSONA, fecha_nacimiento: DIA_MES, instalado_pwa_at: true }
 const EQUIPO = campos('id organization_id name sort_order archived_at color created_at')
 const POSICION = campos('id organization_id team_id section_id name code default_slots sort_order archived_at created_at')
 const SERVICIO = campos('id fecha titulo hora_inicio hora_fin tipo kind lugar organization_id parent_service_id')

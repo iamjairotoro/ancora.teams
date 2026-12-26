@@ -4,13 +4,28 @@
 import { DEFAULT_ORGANIZATION_ID } from '../constants'
 import { FORMAS, recortar, type Recurso } from './listaBlanca'
 
-export const VERSION_GUARDADO = 1
+export const VERSION_GUARDADO = 2      // 2: el cumpleaños va sin año
 export const VENCE_MS = 7 * 24 * 3600 * 1000
 export const PREFIJO = 'anc-visto:'
 
 type Sobre = { v: number; t: number; u: string; o: string; d: unknown }
 
-const almacen = (): Storage | null => { try { return typeof window === 'undefined' ? null : window.localStorage } catch { return null } }
+// La primera vez que se toca el almacén en cada apertura se borra TODO lo de otra versión, también lo que ninguna pantalla vuelva a leer.
+let limpio: Storage | null = null
+function descartarViejos(a: Storage): void {
+  if (limpio === a) return
+  limpio = a
+  try {
+    for (let i = a.length - 1; i >= 0; i--) {
+      const k = a.key(i)
+      if (!k || !k.startsWith(PREFIJO)) continue
+      let v: unknown
+      try { v = (JSON.parse(a.getItem(k) || '') as Sobre).v } catch {}
+      if (v !== VERSION_GUARDADO) a.removeItem(k)
+    }
+  } catch {}
+}
+const almacen = (): Storage | null => { try { if (typeof window === 'undefined') return null; const a = window.localStorage; descartarViejos(a); return a } catch { return null } }
 export const esTelefonoParaGuardar = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 768px)').matches
 
 let dueno: string | null = null

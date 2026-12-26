@@ -41,6 +41,13 @@ correr(async () => {
     mem.set(k, '{{'); assert.equal(g.leer('sesion', 'u1'), null); assert.equal(mem.size, 0) })
   await prueba('una escritura y un 401/403 (lo que ya vaciaba la caché en memoria) también borran lo guardado', async () => {
     for (const f of [cache.invalidarCache, cache.olvidarTodo, cache.limpiarCache]) { mem.clear(); g.guardar('sesion', 'u1', ENTRADAS.sesion); f(); assert.equal(mem.size, 0) } })
+  await prueba('cumpleaños: queda día y mes; el año nunca llega al teléfono (tampoco el 29 de febrero)', async () => {
+    for (const r of ['admin', 'inicio']) { const t = recortar({ members: [{ ...persona, fecha_nacimiento: '1987-05-12' }, { id: 'p2', fecha_nacimiento: '1996-02-29' }, { id: 'p3', fecha_nacimiento: null }] }, FORMAS[r])
+      assert.deepEqual(t.members.map(m => m.fecha_nacimiento), ['0000-05-12', '0000-02-29', null]); const d = new Date(t.members[1].fecha_nacimiento + 'T12:00:00'); assert.deepEqual([d.getDate(), d.getMonth()], [29, 1]) } })
+  await prueba('lo de la versión anterior se borra entero al abrir, aunque ninguna pantalla vuelva a leerlo', async () => {
+    mem.clear(); mem.set(g.PREFIJO + 'admin', JSON.stringify({ v: 1, t: Date.now(), u: 'u1', d: { members: [{ fecha_nacimiento: '1987-05-12' }] } })); mem.set('otra-cosa', '1')
+    const antes = global.window.localStorage; global.window.localStorage = { get length() { return mem.size }, key: antes.key, getItem: antes.getItem, setItem: antes.setItem, removeItem: antes.removeItem }      // apertura nueva
+    g.leer('sesion', 'u1'); assert.deepEqual(Array.from(mem.keys()), ['otra-cosa']); global.window.localStorage = antes })
   await prueba('escritorio: no se escribe ni se lee', async () => {
     mem.clear(); telefono = false; g.guardar('sesion', 'u1', ENTRADAS.sesion); assert.equal(mem.size, 0); telefono = true; g.guardar('sesion', 'u1', ENTRADAS.sesion); telefono = false; assert.equal(g.leer('sesion', 'u1'), null); telefono = true })
   terminar()
