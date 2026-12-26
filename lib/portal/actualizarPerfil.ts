@@ -2,6 +2,7 @@
 //   · nombre es obligatorio; los textos se recortan a 200 caracteres; la fecha de nacimiento, si viene, debe ser AAAA-MM-DD válida (vacía = quitarla).
 //   · `instrumentos` SOLO se escribe si el cuerpo lo trae como lista: el Perfil ya no lo muestra ni lo manda, y guardar «Mis datos» NO debe vaciar esa columna.
 import { MSG } from '@/lib/textos/mensajes'
+import { limpiarApodo } from '@/lib/comunidad/apodo'
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -14,6 +15,8 @@ export async function actualizarPerfil(admin: SupabaseClient, memberId: string, 
   const nacimiento = str(b.fecha_nacimiento)?.trim() || null
   if (nacimiento && !esFecha(nacimiento)) return { status: 400, body: { error: 'La fecha de nacimiento no es válida' } }
   const cambios: Record<string, unknown> = { nombre, apellido: str(b.apellido), telefono: str(b.telefono), fecha_nacimiento: nacimiento }
+  // El apodo solo se escribe si viene en el cuerpo (la pantalla lo manda únicamente cuando la columna existe, SQL 071); vacío = quitarlo.
+  if (b.apodo !== undefined) cambios.apodo = limpiarApodo(b.apodo)
   if (Array.isArray(b.instrumentos)) cambios.instrumentos = b.instrumentos.filter((i: unknown): i is string => typeof i === 'string').slice(0, 30)
   const { error } = await admin.from('members').update(cambios).eq('id', memberId)
   if (error) return { status: 500, body: { error: MSG.noSePudoGuardar } }

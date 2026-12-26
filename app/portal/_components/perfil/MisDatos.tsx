@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CalendarDays, Check, X } from 'lucide-react'
 import { fechaNacimientoParaGuardar, textoFechaNacimiento } from '@/lib/portal/fechaNacimiento'
 import { TEXTOS_PERFIL_PORTAL } from '@/lib/textos/perfilPortal'
+import { limpiarApodo, MAX_APODO } from '@/lib/comunidad/apodo'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
 import type { DatosPersona } from './tipos'
 import ui from './perfil.module.css'
@@ -15,7 +16,7 @@ export default function MisDatos({ id, persona, esSesion, token, onGuardado, onC
   persona: DatosPersona
   esSesion: boolean
   token: string | null
-  onGuardado: (cambios: { nombre: string; apellido: string; telefono: string; fecha_nacimiento: string }) => void
+  onGuardado: (cambios: { nombre: string; apellido: string; telefono: string; fecha_nacimiento: string; apodo?: string | null }) => void
   /** Cierra el formulario; `guardado` = se cerró porque se guardó. */
   onCerrar: (guardado: boolean) => void
 }) {
@@ -23,6 +24,8 @@ export default function MisDatos({ id, persona, esSesion, token, onGuardado, onC
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [f, setF] = useState({ nombre: persona.nombre || '', apellido: persona.apellido || '', telefono: persona.telefono || '', fecha_nacimiento: persona.fecha_nacimiento || '' })
+  const conApodo = persona.apodo !== undefined      // sin el SQL 071 el campo no existe ni se envía
+  const [apodo, setApodo] = useState(persona.apodo || '')
   const primero = useRef<HTMLInputElement>(null)
   useEffect(() => { primero.current?.focus() }, [])
 
@@ -31,7 +34,7 @@ export default function MisDatos({ id, persona, esSesion, token, onGuardado, onC
     if (!f.nombre.trim()) { setError('El nombre es obligatorio.'); primero.current?.focus(); return }
     setGuardando(true); setError(null)
     try {
-      const datos = { ...f, fecha_nacimiento: fechaNacimientoParaGuardar(f.fecha_nacimiento) }      // sin fecha elegida: vacía, nunca «hoy»
+      const datos = { ...f, fecha_nacimiento: fechaNacimientoParaGuardar(f.fecha_nacimiento), ...(conApodo ? { apodo: limpiarApodo(apodo) } : {}) }      // sin fecha elegida: vacía, nunca «hoy»
       const cuerpo = esSesion ? datos : { token, ...datos }
       const res = await fetch(esSesion ? '/api/portal/me' : '/api/member-portal', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
       const data = await res.json().catch(() => null)
@@ -46,6 +49,7 @@ export default function MisDatos({ id, persona, esSesion, token, onGuardado, onC
     <form className={`${ui.form}${telefono ? ` ${ui.formTel}` : ''}`} id={id} onSubmit={guardar} noValidate aria-label="Editar mis datos">
       <div className={ui.campo}><label htmlFor="pf-nombre">Nombre</label><input id="pf-nombre" ref={primero} value={f.nombre} maxLength={200} autoComplete="given-name" onChange={e => setF({ ...f, nombre: e.target.value })} /></div>
       <div className={ui.campo}><label htmlFor="pf-apellido">Apellido</label><input id="pf-apellido" value={f.apellido} maxLength={200} autoComplete="family-name" onChange={e => setF({ ...f, apellido: e.target.value })} /></div>
+      {conApodo && <div className={ui.campo}><label htmlFor="pf-apodo">¿Cómo te dicen?</label><input id="pf-apodo" value={apodo} maxLength={MAX_APODO} autoComplete="nickname" onChange={e => setApodo(e.target.value)} /></div>}
       <div className={ui.campo}><label htmlFor="pf-tel">Teléfono</label><input id="pf-tel" type="tel" inputMode="tel" value={f.telefono} maxLength={200} autoComplete="tel" onChange={e => setF({ ...f, telefono: e.target.value })} /></div>
       <div className={ui.campo}><label htmlFor="pf-nac">Fecha de nacimiento</label>{telefono ? (
         // teléfono: un campo con borde que dice la fecha o «Elegir fecha»; el selector nativo va encima, invisible (vacío = vacío, nunca hoy)

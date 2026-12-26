@@ -29,5 +29,10 @@ correr(async () => {
     w = nuevo(); D.olvidarDisponibilidad(); w.error = { code: '57014' }; assert.equal(await D.hayPerfilDeComunidad(admin, 'o', 0), false)
     w.error = null; assert.equal(await D.hayPerfilDeComunidad(admin, 'o', 1), true)
     assert.equal((await D.apodosDe(admin, null)).size, 0) })
+  await prueba('«Mis datos»: el apodo solo se escribe si la pantalla lo manda; vacío lo quita', async () => {
+    const { actualizarPerfil } = require(path.join(RAIZ, 'lib/portal/actualizarPerfil.ts'))
+    const escrito = [], db = { from: () => ({ update: v => ({ eq: async () => { escrito.push(v); return { error: null } } }) }) }
+    for (const b of [{ nombre: 'A' }, { nombre: 'A', apodo: '  Pepa ' }, { nombre: 'A', apodo: '' }]) await actualizarPerfil(db, 'yo', b)
+    assert.ok(!('apodo' in escrito[0])); assert.equal(escrito[1].apodo, 'Pepa'); assert.equal(escrito[2].apodo, null) })
   terminar()
 })

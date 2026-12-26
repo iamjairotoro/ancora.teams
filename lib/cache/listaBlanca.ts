@@ -26,7 +26,7 @@ export function recortar(valor: unknown, forma: Forma): any {
 
 const campos = (s: string): { [c: string]: Forma } => Object.fromEntries(s.split(' ').map(c => [c, true as const]))
 
-const PERSONA = campos('id nombre apellido avatar_url')
+const PERSONA = campos('id nombre apellido apodo avatar_url')
 // Para las listas de personas: además, cumpleaños y desde cuándo tiene la app instalada (la pantalla cuenta «con la app»).
 const PERSONA_DE_LISTA: Record<string, Forma> = { ...PERSONA, fecha_nacimiento: DIA_MES, instalado_pwa_at: true }
 const EQUIPO = campos('id organization_id name sort_order archived_at color created_at')

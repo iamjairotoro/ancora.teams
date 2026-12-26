@@ -7,6 +7,8 @@ export interface DatosPersona {
   id?: string
   nombre?: string
   apellido?: string | null
+  /** «¿Cómo te dicen?». `undefined` = todavía no existe la columna (SQL 071): no se ofrece. */
+  apodo?: string | null
   email?: string | null
   telefono?: string | null
   fecha_nacimiento?: string | null
