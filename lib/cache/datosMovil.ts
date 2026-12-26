@@ -1,7 +1,9 @@
 // Caché de datos EN MEMORIA, solo para teléfono (stale-while-revalidate): al volver a una pantalla se pinta lo último que se vio y se pide lo nuevo por detrás.
-// Reglas: nunca en localStorage ni en disco (se pierde al recargar); la clave incluye a la persona, su organización Y su rol (un líder y un admin no comparten nada); se vacía al cerrar sesión, al cambiar de usuario y si el servidor responde 401 o 403;
+// Reglas: ESTA caché vive solo en memoria (se pierde al recargar). En el disco del teléfono solo se guarda, aparte, lo último visto de las listas, recortado a una lista blanca (lib/cache/guardado.ts y listaBlanca.ts), que se borra junto con ésta; la clave incluye a la persona, su organización Y su rol (un líder y un admin no comparten nada); se vacía al cerrar sesión, al cambiar de usuario y si el servidor responde 401 o 403;
 // y se descarta TODO apenas se guarda o se borra algo (una escritura a Supabase o a /api/ con POST, PUT, PATCH o DELETE), para que ninguna pantalla muestre datos viejos tras un cambio.
 // Una respuesta que estaba en vuelo cuando se escribió algo NO se guarda (generación): llegaría con datos anteriores al cambio. Funciones puras salvo `instalarInvalidacion`.
+
+import { borrarGuardado } from './guardado'
 
 const almacen = new Map<string, unknown>()
 let generacion = 0
@@ -30,6 +32,7 @@ export function guardarCache<T>(clave: string | null, valor: T, desde: number): 
 export function invalidarCache(): void {
   generacion++
   almacen.clear()
+  borrarGuardado()
   oyentes.forEach(f => f())
 }
 
@@ -37,7 +40,7 @@ export function invalidarCache(): void {
 export function limpiarCache(): void { invalidarCache() }
 
 /** El servidor respondió 401 o 403: se olvida todo, sin avisar a las pantallas (si volvieran a pedir, recibirían otro 401 y otro aviso, sin fin). Lo que estaba en vuelo tampoco se guarda. */
-export function olvidarTodo(): void { generacion++; almacen.clear() }
+export function olvidarTodo(): void { generacion++; almacen.clear(); borrarGuardado() }
 
 export function alCambiarCache(f: () => void): () => void { oyentes.add(f); return () => { oyentes.delete(f) } }
 

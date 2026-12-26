@@ -17,7 +17,7 @@
 // administración (admin, home) NO la pasa: usa la misma ruta, sin token, con su sesión de Google.
 'use client'
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { portalFetch } from '@/lib/portal/portalFetch'
+import { cambiarPreferencias, leerPreferencias } from '@/lib/portal/preferencias'
 
 export type ThemePref = 'system' | 'light' | 'dark'
 
@@ -91,7 +91,7 @@ export function useDarkMode(memberId?: string | null, opts?: { system?: boolean;
       if (dbTheme === 'light' || dbTheme === 'dark') setPref(dbTheme)
       else if (system && dbTheme === null) setPref('system')
     }
-    portalFetch(portalToken, '/api/portal/preferencias').then(r => r.ok ? r.json() : null).then(d => apply(d?.theme)).catch(() => {})
+    leerPreferencias(portalToken).then(d => apply(d?.theme)).catch(() => {})
     return () => { cancelled = true }
   }, [memberId, system, portalToken])
 
@@ -123,7 +123,7 @@ export function useDarkMode(memberId?: string | null, opts?: { system?: boolean;
     setPref(next)
     if (memberId) {
       const theme = next === 'system' ? null : next
-      portalFetch(portalToken, '/api/portal/preferencias', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme }) }).catch(() => {})
+      cambiarPreferencias(portalToken, { theme }).catch(() => {})
     }
   }, [memberId, portalToken])
 

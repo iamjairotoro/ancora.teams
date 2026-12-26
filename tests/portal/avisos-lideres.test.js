@@ -6,7 +6,7 @@ let n = 0; const t = (m, f) => { f(); n++; console.log('  ok', m) }
 console.log('avisos para líderes y administradores')
 t('/home: la franja va DEBAJO de la tira de días y ANTES del servicio (por una ranura de HomeAdminMovil); el escritorio (<Home/>) no cambió', () => {
   const h = leer('app/home/page.tsx'), m = leer('components/home/HomeAdminMovil.tsx')
-  assert.ok(/<HomeAdminMovil\s+orgName=\{NOMBRE_MARCA\} avisos=\{memberId \? <AvisosDelLider memberId=\{memberId\}\/> : null\}/.test(h) && /telefono \? homeMovil : <Home \{\.\.\.homeProps\} \/>/.test(h), 'solo la rama de teléfono; escritorio igual'); assert.ok(/import AvisosDelLider from '@\/app\/portal\/_components\/perfil\/AvisosDelLider'/.test(h))
+  assert.ok(/<HomeAdminMovil\s+orgName=\{NOMBRE_MARCA\} avisos=\{memberId \? <AvisosDelLider memberId=\{memberId\}\/> : null\}/.test(h) && /telefono \? <SoloLectura activo=\{deGuardado \|\| resumenAdmin\.deGuardado\}>\{homeMovil\}<\/SoloLectura> : <Home \{\.\.\.homeProps\} \/>/.test(h), 'solo la rama de teléfono; escritorio igual'); assert.ok(/import AvisosDelLider from '@\/app\/portal\/_components\/perfil\/AvisosDelLider'/.test(h))
   assert.ok(m.indexOf('<TiraDias') < m.indexOf('{p.avisos}') && m.indexOf('{p.avisos}') < m.indexOf('{carga ?? ('), 'tira de días → franja → servicio') })
 t('/admin (teléfono): la franja va bajo el título de la lista de servicios y antes de la lista; nada en escritorio', () => {
   const a = leer('app/admin/page.tsx'), l = leer('components/servicio-movil/ListaServicios.tsx')

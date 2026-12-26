@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase-server'
-import { DEFAULT_ORGANIZATION_ID } from '@/lib/constants'
-import { findMemberByEmail } from '@/lib/findMemberByEmail'
+import { destinoDeEntrada } from '@/lib/sesion/destinoDeEntrada'
 
 const NEXT_COOKIE = 'ancora-next'
 
@@ -61,24 +60,5 @@ export async function GET(req: NextRequest) {
   // permiso por su cuenta (AuthGateContext), esto solo decide A DÓNDE.
   if (next) return redirect(next)
 
-  // 1. ¿Es admin u owner de la organización, o líder de algún equipo?
-  // Antes esto mandaba solo a los admins a /admin. Ahora el destino por
-  // defecto tras el login es /home para admin Y líder — /home ya sabe
-  // distinguir entre los dos (ve todo vs. ve solo su equipo).
-  const [{ data: isOrgAdmin }, { data: isAnyTeamLeader }] = await Promise.all([
-    supabase.rpc('is_org_admin', { p_email: email, p_organization_id: DEFAULT_ORGANIZATION_ID }),
-    supabase.rpc('is_any_team_leader', { p_email: email, p_organization_id: DEFAULT_ORGANIZATION_ID }),
-  ])
-  if (isOrgAdmin || isAnyTeamLeader) return redirect('/home')
-
-  // 2. ¿Es miembro?
-  // Sin distinguir mayúsculas; si hay dos personas con ese correo no se adivina.
-  const found = await findMemberByEmail(email, supabase)
-  const member = found.status === 'found' ? { id: found.id } : null
-
-  // /portal resuelve en el servidor quién es (sesión de Google → members.email); ya no
-  // hay que buscar una invitación ni armar una URL con un id (punto 48).
-  if (member) return redirect('/portal')
-
-  return redirect('/login?error=not-member')
+  return redirect(await destinoDeEntrada(supabase, email))
 }

@@ -26,6 +26,7 @@ import SetlistLider from './SetlistLider'
 import PantallaHorario from './PantallaHorario'
 import PantallaNotas from './PantallaNotas'
 import { cuentasDelServicio, tarjetaDe } from './datosVista'
+import SoloLectura from '@/components/SoloLectura'
 import { useCarga, type Carga } from './useCarga'
 import { fechaLarga } from '@/lib/home/hoy'
 import { fechaDeFicha } from '@/lib/admin/listaServicios'
@@ -44,8 +45,9 @@ function Falla({ c, onReintentar }: { c: Carga<unknown>; onReintentar: () => voi
 }
 
 function ListaServicios({ irA }: { irA: (d: DestinoLider) => void }) {
-  const [c, recargar] = useCarga<{ servicios: ServicioDeLista[]; colorEquipo?: string | null }>('/api/lider/servicios')
+  const [c, recargar, deGuardado] = useCarga<{ servicios: ServicioDeLista[]; colorEquipo?: string | null }>('/api/lider/servicios', 'liderServicios')
   return (
+    <SoloLectura activo={deGuardado}>
     <div className={lista.raiz}>
       <div className={lista.cab}><h1 className={lista.titulo}>{TA.titulo}</h1></div>
       <Fundido>{c.estado === 'cargando' ? <EsqueletoLista seccion />
@@ -63,6 +65,7 @@ function ListaServicios({ irA }: { irA: (d: DestinoLider) => void }) {
           </>
         )}</Fundido>
     </div>
+    </SoloLectura>
   )
 }
 

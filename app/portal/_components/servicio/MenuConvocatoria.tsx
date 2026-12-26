@@ -33,7 +33,7 @@ export default function MenuConvocatoria({ onDeclinar, onQuitar, ocupado }: { on
 
   return (
     <div className={ui.menuCaja} ref={caja} onKeyDown={tecla}>
-      <button ref={boton} type="button" className={ui.mas} aria-label="Más acciones de tu convocatoria" aria-haspopup="menu" aria-expanded={abierto} disabled={ocupado} onClick={() => setAbierto(v => !v)}>
+      <button ref={boton} type="button" className={ui.mas} data-guarda aria-label="Más acciones de tu convocatoria" aria-haspopup="menu" aria-expanded={abierto} disabled={ocupado} onClick={() => setAbierto(v => !v)}>
         <MoreHorizontal size={20} aria-hidden="true" />
       </button>
       {abierto && (

@@ -25,7 +25,7 @@ import { TEXTOS } from '@/lib/textos/comun'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MoreHorizontal, Pencil, FileText, Music, Image as ImageIcon, Link as LinkIcon } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { portalFetch } from '@/lib/portal/portalFetch'
+import { cambiarPreferencias, leerPreferencias } from '@/lib/portal/preferencias'
 import type { Song, Service, TeamTool, ChartPrefs } from '@/lib/types'
 import { SongList, type SongRow, type SongFilter } from './SongList'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
@@ -175,13 +175,13 @@ export default function CancionesPanel({ songs, onRefreshSongs, memberId, servic
   useEffect(() => {
     if (!memberId) return
     // Punto 50 (paso 0a): por /api/portal/preferencias con la sesión de Google; `members` ya no se lee ni se escribe desde el navegador con la llave pública.
-    portalFetch(null, '/api/portal/preferencias').then(r => r.ok ? r.json() : null).then(d => { if (d?.chart) setPrefs(prev => ({ ...prev, ...d.chart })) }).catch(() => {})
+    leerPreferencias(null).then(d => { if (d?.chart) setPrefs(prev => ({ ...prev, ...d.chart })) }).catch(() => {})
   }, [memberId])
   function updatePrefs(patch: Partial<ChartPrefs>) {
     setPrefs(prev => {
       const next = { ...prev, ...patch }
       // solo viaja lo que cambió (fuente, tamaño, interlineado, modo escenario): el servidor lo mezcla con lo guardado
-      if (memberId) portalFetch(null, '/api/portal/preferencias', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chart: patch }) }).catch(() => {})
+      if (memberId) cambiarPreferencias(null, { chart: patch }).catch(() => {})
       return next
     })
   }

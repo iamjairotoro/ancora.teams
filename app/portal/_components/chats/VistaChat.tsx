@@ -68,7 +68,7 @@ export default function VistaChat({ avatar, titulo, subtitulo, sinAcceso, mensaj
       </div>
       {!sinAcceso && <div className={ui.compositor}>
         <input className={ui.campo} value={texto} maxLength={2000} onChange={e => onTexto(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) onEnviar() }} placeholder="Escribe un mensaje..." aria-label="Escribe un mensaje" enterKeyHint="send" />
-        <button type="button" className={ui.enviar} onClick={onEnviar} disabled={!texto.trim() || enviando} aria-label="Enviar mensaje"><ArrowUp size={20} aria-hidden="true" /></button>
+        <button type="button" className={ui.enviar} data-guarda onClick={onEnviar} disabled={!texto.trim() || enviando} aria-label="Enviar mensaje"><ArrowUp size={20} aria-hidden="true" /></button>
       </div>}
     </div>
   )

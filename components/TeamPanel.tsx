@@ -4,6 +4,7 @@
    «agregar a un equipo». La antigua «vista de perfil» (?profile=) se retiró en
    el punto 46: lo que hacía vive en la ficha, en Equipos o se descartó (ver
    README). */
+import { leer } from '@/lib/cache/guardado'
 import { confirmar } from '@/lib/ventanas/ventanas'
 import ErrorDeCarga from './ErrorDeCarga'
 import { fallaEsencial } from '@/lib/admin/cargaConError'
@@ -49,11 +50,13 @@ export default function TeamPanel({ members, onRefresh, onRequestNew, onMembersC
   const { open: abrirFicha } = usePersonDrawer()
   const [consulta, setConsulta] = useState('')
 
-  const [teams, setTeams] = useState<Team[]>([])
-  const [teamsStatus, setTeamsStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [positions, setPositions] = useState<TeamPosition[]>([])
-  const [teamMembers, setTeamMembers] = useState<FlatTeamMember[]>([])
-  const [memberPositions, setMemberPositions] = useState<FlatLink[]>([])
+  // Teléfono: mientras llegan las membresías, las de la última vez (lib/cache/guardado.ts); sin esto la lista guardada diría «Sin equipo» a todos.
+  const [previo] = useState(() => leer<{ teams?: Team[]; positions?: TeamPosition[]; teamMembers?: FlatTeamMember[]; teamMemberPositions?: FlatLink[] }>('admin'))
+  const [teams, setTeams] = useState<Team[]>(previo?.teams ?? [])
+  const [teamsStatus, setTeamsStatus] = useState<'loading' | 'ready' | 'error'>(previo?.teams ? 'ready' : 'loading')
+  const [positions, setPositions] = useState<TeamPosition[]>(previo?.positions ?? [])
+  const [teamMembers, setTeamMembers] = useState<FlatTeamMember[]>(previo?.teamMembers ?? [])
+  const [memberPositions, setMemberPositions] = useState<FlatLink[]>(previo?.teamMemberPositions ?? [])
   // Posiciones por persona, agrupadas por equipo: un solo recorrido de las
   // listas que ya se cargan, sin consultas por fila.
   const positionIndex = useMemo(

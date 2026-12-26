@@ -34,7 +34,7 @@ function Fila({ c, tono, favorita, telefono, onAbrir, onFavorita }: { c: Cancion
           <span className={ui.txt}><span className={ui.nombre}>{c.nombre}</span>{sub ? <span className={ui.artista}>{sub}</span> : null}</span>
           {tono ? <span className={ui.acorde}>{tono}</span> : null}
         </button>
-        <button type="button" className={ui.fav} aria-pressed={favorita} aria-label={`${favorita ? 'Quitar de favoritas' : 'Marcar como favorita'}: ${c.nombre}`} onClick={onFavorita}>
+        <button type="button" className={ui.fav} data-guarda aria-pressed={favorita} aria-label={`${favorita ? 'Quitar de favoritas' : 'Marcar como favorita'}: ${c.nombre}`} onClick={onFavorita}>
           <Heart size={19} aria-hidden="true" fill={favorita ? 'currentColor' : 'none'} />
         </button>
       </li>
@@ -48,7 +48,7 @@ function Fila({ c, tono, favorita, telefono, onAbrir, onFavorita }: { c: Cancion
         <span className={ui.tono}>{tonoVisto(tono)}</span>
         <span className={ui.bpm}>{c.bpm ? `${c.bpm} bpm` : ''}</span>
       </button>
-      <button type="button" className={ui.fav} aria-pressed={favorita} aria-label={`${favorita ? 'Quitar de favoritas' : 'Marcar como favorita'}: ${c.nombre}`} onClick={onFavorita}>
+      <button type="button" className={ui.fav} data-guarda aria-pressed={favorita} aria-label={`${favorita ? 'Quitar de favoritas' : 'Marcar como favorita'}: ${c.nombre}`} onClick={onFavorita}>
         <Heart size={20} aria-hidden="true" fill={favorita ? 'currentColor' : 'none'} />
       </button>
     </li>

@@ -73,7 +73,7 @@ export default function HomeAdminMovil(p: HomeAdminMovilProps) {
   const eventoDe = (f: FilaServicio): EventoDia => ({ servicioId: f.servicioId, equipoId: f.equipos[0]?.teamId ?? null, nombre: f.nombre, estado: f.estado, estadoAmbar: false, extras: f.ambar, detalle: [f.horario, f.equipos.length > 0 ? TT.equipos(f.equipos.map(e => e.nombre).join(', ')) : ''].filter(Boolean).join(' · ') })
   const carga = p.error ? <div className={ui.vacio}><ErrorDeCarga compacto titulo="No se pudo cargar el resumen" cuerpo={p.error} onReintentar={p.onReintentar} /></div> : p.cargando || !p.servicios ? <EsqueletoLista filas={2} /> : null
   return (
-    <div className={ui.pantalla}>
+    <div className={ui.pantalla} data-bloques="">
       <TiraDias hoy={p.hoy} diaInicial={p.diaInicial} titulo={TT.tituloAdmin} ayuda={TT.ayudaAdmin}
         cabecera={controles => (
           <div className={ui.cab}>

@@ -1,15 +1,21 @@
 'use client'
+import { useAperturaLista } from '@/lib/apertura/useAperturaLista'
 import ui from './login.module.css'
 import acceso from '@/app/portal/_components/acceso/acceso.module.css'
 import { NOMBRE_MARCA, NOMBRE_ORG } from '@/lib/organizacion'
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { borrarGuardado } from '@/lib/cache/guardado'
 
 function LoginContent() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const searchParams = useSearchParams()
+
+  // En la pantalla de ingreso no hay nadie: lo «último visto» guardado en el teléfono se borra.
+  useEffect(() => { borrarGuardado() }, [])
+  useAperturaLista(true)
 
   useEffect(() => {
     if (searchParams.get('error') === 'not-member') {
@@ -43,7 +49,7 @@ function LoginContent() {
       {/* Velo oscuro en degradado sobre la foto: más sombra donde va el texto (marca al centro, botón y ayuda abajo). Contraste medido en tests/e2e-menus/login-contraste.js */}
       <div className={ui.velo} aria-hidden="true"/>
       {/* Mismo diseño que la entrada del portal (PortalLogin): sin tarjeta, marca centrada, botón píldora abajo. Estilos reutilizados de acceso.module.css */}
-      <div className={`${acceso.entrada} ${ui.contenido}`}>
+      <div className={`${acceso.entrada} ${ui.contenido}`} data-ingreso="">
         <div className={acceso.centro}>
           <div className={acceso.marca}>
             <img className={acceso.marcaLogo} src="/logo-icon-cream.png" alt="Áncora" />

@@ -1,6 +1,7 @@
 // /portal SIN id (punto 48): quién es la persona lo decide el SERVIDOR
 // (lib/auth/portalIdentity.ts): sesión de Google con un correo del equipo, o la sesión
 // opaca que deja el enlace de acceso (/portal/acceso/<token>). Nada viaja en la URL.
+import { Suspense } from 'react'
 import PortalApp from './_components/PortalApp'
 import PortalLogin from './_components/PortalLogin'
 import { resolvePortalIdentity } from '@/lib/auth/portalIdentity'
@@ -16,11 +17,16 @@ const NOTICES: Record<string, string> = {
   error: 'No pudimos verificar el enlace. Intenta de nuevo en un momento.',
 }
 
-export default async function PortalPage({ searchParams }: { searchParams: { enlace?: string } }) {
+// La carcasa (con la animación de apertura) sale de inmediato; lo de la persona se manda cuando el servidor termina de comprobar quién es. La comprobación es la misma y no se muestra nada antes de ella.
+export default function PortalPage({ searchParams }: { searchParams: { enlace?: string } }) {
+  return <Suspense fallback={null}><Portal searchParams={searchParams} /></Suspense>
+}
+
+async function Portal({ searchParams }: { searchParams: { enlace?: string } }) {
   let identity = null
   let unavailable = false
   try { identity = await resolvePortalIdentity() } catch { unavailable = true }
-  if (identity) return <PortalApp token={null} />
+  if (identity) return <PortalApp token={null} persona={identity.memberId} />
 
   let notice: string | null = null
   if (unavailable) {

@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Bell, ChevronRight, LogOut } from 'lucide-react'
 import { cargarSupabase, precargarEnReposo, precargarSupabase } from '@/lib/supabaseBajoDemanda'
 import { portalFetch } from '@/lib/portal/portalFetch'
+import { borrarGuardado } from '@/lib/cache/guardado'
 import { avisar } from '@/lib/ventanas/ventanas'
 import type { ThemePref } from '@/lib/useDarkMode'
 import AparienciaControl from '../AparienciaControl'
@@ -36,7 +37,7 @@ function FilaNotificaciones({ push }: { push: ControlPush }) {
   if (push.esIOS && !push.instalada) return info(<>Para recibir notificaciones en iPhone, agrega esta app a tu pantalla de inicio: toca <b>Compartir</b> (el cuadrado con la flecha) en Safari y luego <b>«Agregar a pantalla de inicio»</b>.</>)
   return (
     <>
-      <button type="button" role="switch" aria-checked={push.activadas} aria-labelledby={t} aria-describedby={d} className={ui.fila} disabled={push.cargando} onClick={push.alternar}>
+      <button type="button" data-guarda role="switch" aria-checked={push.activadas} aria-labelledby={t} aria-describedby={d} className={ui.fila} disabled={push.cargando} onClick={push.alternar}>
         {Icono}
         <span className={ui.txt}><span className={ui.t} id={t}>Notificaciones</span><span className={ui.s} id={d}>Convocatorias y recordatorios</span></span>
         <span className={ui.sw}>{push.activadas ? 'Activadas' : 'Desactivadas'}<span className={ui.pista} aria-hidden="true"><span className={ui.perilla} /></span></span>
@@ -72,6 +73,7 @@ export default function Perfil({ token, esSesion, persona, equipos, themePref, o
     // Primero se quita la suscripción de avisos de ESTE dispositivo (necesita la sesión todavía abierta); no se espera más de 4 s ni se frena el cierre si falla.
     await conLimite(quitarSuscripcionDeEsteDispositivo(token), 4000)
     // Cierra la sesión del enlace de acceso (cookie + fila) y también la de Google.
+    borrarGuardado()
     await portalFetch(token, '/api/portal/salir', { method: 'POST' }).catch(() => {})
     try { await (await cargarSupabase()).auth.signOut() }
     catch { await avisar('No se pudo cerrar la sesión. Revisa tu conexión e intenta de nuevo.'); return }      // sin conexión el cliente no se pudo bajar: se queda aquí, sin dejar la sesión de Google a medias

@@ -3,6 +3,7 @@
 // una línea que lleva a Servicios; la tarjeta destacada «Tu próximo servicio» (el siguiente que AÚN NO TERMINÓ, con la hora de Chile; una caja por equipo); «Lo que viene» (los dos siguientes, con «Acepto» / «No puedo»
 // dentro si hay una convocatoria pendiente); y «Cumpleaños de tus equipos» (solo quienes comparten equipo contigo; día y mes, nunca el año). Favoritos y «Bloquear fecha» ya no están aquí (viven en Canciones y en
 // Servicios → Disponibilidad). Toda la lógica de fechas es pura: lib/portal/inicio.ts.
+import { ACTUALIZANDO, useEsperaDeGuardado } from '@/components/SoloLectura'
 import { ChevronRight } from 'lucide-react'
 import { TeamMono, teamColorProps } from '@/components/TeamColor'
 import { IndicadorEstado, vistaDeEntrada, type ControladorConvocatorias, type EntradaConvocatoria, type VistaEstado } from '../convocatorias'
@@ -60,6 +61,7 @@ function Destacado({ g, ahora, onAbrir }: { g: GrupoServicio<EntradaInicioPortal
 }
 
 function Siguiente({ g, conv, onAbrir, onIrServicios }: { g: GrupoServicio<EntradaInicioPortal>; conv: ControladorConvocatorias; onAbrir: (servicioId: string, equipoId?: string | null) => void; onIrServicios: () => void }) {
+  const espera = useEsperaDeGuardado(), actualizando = espera === 'actualizando'
   const s = g.service, b = bloqueFecha(s.fecha), varias = g.entradas.length > 1, e = g.entradas[0]
   const v = vistaDeEntrada(e), pendiente = !varias && v === 'pendiente' && !e.cerrada
   const titulo = varias ? g.entradas.map(x => x.team?.name).filter(Boolean).join(' · ') : (e.team?.name ?? (s.tipo === 'ensayo' ? 'Ensayo' : s.titulo || 'Servicio'))
@@ -82,8 +84,8 @@ function Siguiente({ g, conv, onAbrir, onIrServicios }: { g: GrupoServicio<Entra
       {pendiente && (
         <>
           <div className={ui.acciones}>
-            <button type="button" className={ui.acepto} disabled={conv.ocupado} onClick={() => conv.responder(e, 'si')} aria-label={`Acepto${e.team ? ' en ' + e.team.name : ''}`}>Acepto</button>
-            <button type="button" className={ui.noPuedo} disabled={conv.ocupado} onClick={() => conv.responder(e, 'no')} aria-label={`No puedo${e.team ? ' en ' + e.team.name : ''}`}>No puedo</button>
+            <button type="button" className={ui.acepto} data-guarda disabled={conv.ocupado || !!espera} onClick={() => conv.responder(e, 'si')} aria-label={actualizando ? ACTUALIZANDO : `Acepto${e.team ? ' en ' + e.team.name : ''}`}>{actualizando ? ACTUALIZANDO : 'Acepto'}</button>
+            <button type="button" className={ui.noPuedo} data-guarda disabled={conv.ocupado || !!espera} onClick={() => conv.responder(e, 'no')} aria-label={actualizando ? ACTUALIZANDO : `No puedo${e.team ? ' en ' + e.team.name : ''}`}>{actualizando ? ACTUALIZANDO : 'No puedo'}</button>
           </div>
           {conv.errorRespuesta && <p role="alert" className={ui.errorAcc}>{conv.errorRespuesta}</p>}
         </>

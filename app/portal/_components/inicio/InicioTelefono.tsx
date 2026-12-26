@@ -68,7 +68,7 @@ export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, 
   const semana = semanaDe(hoy).map(d => d.fecha)
   const cumples = cumpleanosDeLaSemana(cumpleanos, semana)
   return (
-    <div className={ui.pantalla}>
+    <div className={ui.pantalla} data-bloques="">
       <h1 className={ui.soloLector}>{T.tituloUsuario}</h1>      {/* «Inicio» ya no se ve; el título de la pantalla es el saludo. Queda para lectores de pantalla. */}
       <TiraDias hoy={hoy} titulo={TT.tituloUsuario} ayuda={TT.ayudaUsuario}
         cabecera={controles => (
