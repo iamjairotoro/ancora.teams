@@ -4,15 +4,15 @@ const RAIZ = path.resolve(__dirname, '..', '..'), leer = p => fs.readFileSync(pa
 const modulo = p => { const m = { exports: {} }; new Function('module', 'exports', ts.transpileModule(leer(p), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(m, m.exports); return m.exports }
 const G = modulo('lib/apertura/guion.ts'), guion = G.guionApertura(modulo('lib/apertura/logo.ts').LOGO_APERTURA)
 
-function correr({ telefono = true, ruta = '/home', tipo = 'navigate', abierta = false, oculta = false, sinLienzo = false } = {}) {
+function correr({ telefono = true, ruta = '/home', tipo = 'navigate', abierta = false, oculta = false, sinLienzo = false, cookie = '' } = {}) {
   const atributos = new Set(), memoria = new Map(abierta ? [['anc-abierta', '1']] : []), estado = { capa: true }
   const el = { firstChild: { getContext: () => { if (sinLienzo) throw new Error('sin lienzo'); return {} } }, getBoundingClientRect: () => ({ width: 390, height: 844 }), addEventListener() {}, parentNode: { removeChild() { estado.capa = false } }, style: {} }
-  const documento = { documentElement: { setAttribute: a => atributos.add(a), removeAttribute: a => atributos.delete(a) }, getElementById: () => el, createElement: () => ({ getContext: () => ({}) }), addEventListener() {}, querySelector: () => null, visibilityState: oculta ? 'hidden' : 'visible' }
+  const documento = { cookie, documentElement: { setAttribute: a => atributos.add(a), removeAttribute: a => atributos.delete(a) }, getElementById: () => el, createElement: () => ({ getContext: () => ({}) }), addEventListener() {}, querySelector: () => null, visibilityState: oculta ? 'hidden' : 'visible' }
   const window = {}
   new Function('window', 'document', 'matchMedia', 'performance', 'sessionStorage', 'location', 'Image', 'Path2D', 'addEventListener', 'requestAnimationFrame', 'setTimeout', guion)(
     window, documento, q => ({ matches: q.includes('max-width') ? telefono : false }), { getEntriesByType: () => [{ type: tipo }], now: () => 0 },
     { getItem: k => memoria.get(k) ?? null, setItem: (k, v) => memoria.set(k, v) }, { pathname: ruta }, function () {}, function () {}, () => {}, () => {}, () => {})
-  return { capa: estado.capa, atributos, memoria }
+  return { capa: estado.capa, atributos, memoria, cookie: documento.cookie }
 }
 for (const ruta of ['/home', '/portal', '/admin', '/login']) assert.ok(correr({ ruta }).capa, ruta)
 console.log('  ok al abrir desde cero en las pantallas de entrada se muestra')
@@ -30,4 +30,10 @@ console.log('  ok manifiesto e imágenes de inicio')
 for (const p of ['app/login/page.tsx', 'app/portal/_components/PortalLogin.tsx']) { const s = leer(p); assert.ok(s.includes('useAperturaLista(true)') && s.includes('data-ingreso'), p) }
 console.log('  ok las dos pantallas de ingreso avisan que están listas y piden el fundido de un solo logo')
 assert.deepStrictEqual([...new Set(guion.match(/fillRect\([^)]*\)/g))], ['fillRect(0,0,W,H)']); console.log('  ok sin barra ni línea de carga: esperando datos solo se ven el fondo y el logo')
-console.log('8 comprobaciones OK')
+const vuelta = correr({ abierta: true, cookie: 'x=1; anc-entro=1' })
+assert.ok(vuelta.capa && /^anc-entro=; Max-Age=0/.test(vuelta.cookie), 'al volver de Google se muestra y la marca se borra')
+for (const caso of [{ abierta: true, cookie: 'x-anc-entro=1' }, { telefono: false, cookie: 'anc-entro=1' }, { tipo: 'reload', cookie: 'anc-entro=1' }]) assert.ok(!correr(caso).capa, JSON.stringify(caso))
+const cb = leer('app/auth/callback/route.ts')
+assert.ok(cb.includes("res.cookies.set(ENTRO_COOKIE, '1'") && cb.includes('return entrar(next)') && cb.includes('return entrar(await destinoDeEntrada(') && !/entrar\('\/login'\)/.test(cb))
+console.log('  ok al volver de iniciar sesión la apertura se ve una vez, aunque la pestaña ya se hubiera abierto')
+console.log('9 comprobaciones OK')

@@ -1,5 +1,5 @@
 // La apertura «Suave» del teléfono: va DENTRO del HTML (se ejecuta antes de que cargue la app) para que el dibujo empiece en el primer pintado y los datos se pidan mientras corre.
-// Solo al abrir desde cero: navegación normal (no recarga ni volver atrás), primera de la pestaña, a lo más 768 px y en una pantalla de entrada. Nunca al volver desde segundo plano (la página no se vuelve a cargar).
+// Solo al abrir desde cero y al volver de iniciar sesión (cookie anc-entro de app/auth/callback): navegación normal (no recarga ni volver atrás), primera de la pestaña o recién entrado, a lo más 768 px y en una pantalla de entrada. Nunca al volver desde segundo plano (la página no se vuelve a cargar).
 // Tiempos: dibujo 560 ms (escala .86 → 1 y un giro leve que se asienta), pausa 110, entrada 620 (el logo sube 22 px y se disuelve en la primera mitad mientras el fondo se desvanece) y, a la vez, los bloques de
 // [data-bloques] suben 34 px con fundido (520 ms, 38 ms entre uno y otro). Sin datos todavía, el logo espera completo y quieto (sin barra ni otra señal) y entra apenas llegan. Un toque la salta. Con «reducir movimiento», solo fundido.
 // Si algo falla se quita la capa; el CSS la esconde igual a los 12 s. La pantalla avisa que ya tiene sus datos con lib/apertura/useAperturaLista.ts.
@@ -25,7 +25,8 @@ function soltar(){if(d.querySelector('[data-arranque]'))setTimeout(soltar,200);e
 try{
  if(!el||!matchMedia('(max-width:768px)').matches)return quitar();
  var nav=performance.getEntriesByType('navigation')[0],ya=sessionStorage.getItem('anc-abierta');sessionStorage.setItem('anc-abierta','1');
- if(ya||(nav&&nav.type!=='navigate')||d.visibilityState==='hidden'||!/^\\/(home|portal|admin|login)\\/?$/.test(location.pathname))return quitar();
+ var entro=/(^|; )anc-entro=1/.test(d.cookie);if(entro)d.cookie='anc-entro=; Max-Age=0; path=/';
+ if((ya&&!entro)||(nav&&nav.type!=='navigate')||d.visibilityState==='hidden'||!/^\\/(home|portal|admin|login)\\/?$/.test(location.pathname))return quitar();
  h.setAttribute('data-apertura','');h.setAttribute('data-abrio','');
  var red=matchMedia('(prefers-reduced-motion:reduce)').matches,cv=el.firstChild,c=cv.getContext('2d'),of=d.createElement('canvas'),o=of.getContext('2d');
  var r=el.getBoundingClientRect(),W=r.width,H=r.height,L=92,D=Math.min(3,window.devicePixelRatio||1),u=L/100;

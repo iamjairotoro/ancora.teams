@@ -1,35 +1,9 @@
-/* Pantalla de arranque (teléfono): «Se dibuja», sin texto. Medidas en rem. El fondo y los colores salen SOLO de la configuración del sistema (prefers-color-scheme), no de la preferencia guardada en la app: así están desde el primer pintado y
-   no parpadean. Fondo = el de la app (claro --anc-bg #FAFAFA, oscuro --anc-bg #1E1E1E de app/ancora-tokens-v5.css; una prueba los compara). Colores del logo (solo de esta pantalla): anillo dorado claro #A8842F (3,35:1 sobre #FAFAFA) y oscuro
-   #D6B872; marca verde #3A4C3A en claro y #A9C4AC en oscuro. La marca es el PNG original (/logo-icon-green.png, 400×400) usado como máscara y coloreado con --marca; el anillo es un trazo SVG. Desde 769 px no existe.
-   Fases (data-fase, las pone lib/useArranque.ts): espera = solo el fondo · visible = logo animado · saliendo = fundido de salida (--anc-dur-fast). Línea de tiempo del ciclo (5,4 s, se repite mientras dure la carga): 0–1,6 s el anillo se traza;
-   0,65–1,95 s la marca se revela de izquierda a derecha; queda completa hasta los 4,75 s y se desvanece con opacity. */
+/* Pantalla de carga (teléfono). Fondo y logo son los de la apertura (lib/apertura/guion.ts): #1b1b1b y el logo blanco de 92 px centrado en toda la pantalla, para que el paso de una a otra no se note.
+   No depende del tema. Fases (data-fase, las pone lib/useArranque.ts): visible · saliendo = fundido de salida (--anc-dur-fast). Desde 769 px no existe. */
 .raiz{ display:none; }
 @media (max-width:768px){
-  .raiz{ --fondo:#FAFAFA; --anillo:#A8842F; --marca:#3A4C3A; --marco:6rem;
-    position:fixed; inset:0; z-index:var(--z-arranque); display:flex; align-items:center; justify-content:center; box-sizing:border-box;
-    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    background:var(--fondo); }
+  .raiz{ position:fixed; inset:0; z-index:var(--z-arranque); display:flex; align-items:center; justify-content:center; background:#1b1b1b; }
   .raiz[data-fase="saliendo"]{ opacity:0; pointer-events:none; transition:opacity var(--anc-dur-fast) var(--ease-out); }
 }
-@media (max-width:768px) and (prefers-color-scheme:dark){
-  .raiz{ --fondo:#1E1E1E; --anillo:#D6B872; --marca:#A9C4AC; }
-}
 .soloLector{ position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0, 0, 0, 0); white-space:nowrap; border:0; }
-.marco{ position:relative; width:var(--marco, 6rem); height:var(--marco, 6rem); opacity:0; }
-.raiz[data-fase="visible"] .marco, .raiz[data-fase="saliendo"] .marco{ opacity:1; }
-.anillo{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
-.anillo path{ fill:none; stroke:var(--anillo); stroke-width:2.8; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:0; }
-.revela{ position:absolute; inset:0; overflow:hidden; }
-.marca{ position:absolute; left:50%; top:50%; width:3.5rem; height:3.5rem; margin:-1.75rem 0 0 -1.75rem; background:var(--marca);
-  -webkit-mask:url(/logo-icon-green.png) center / contain no-repeat; mask:url(/logo-icon-green.png) center / contain no-repeat; }
-@media (max-width:768px) and (prefers-reduced-motion:no-preference){
-  .raiz[data-fase="visible"] .marco, .raiz[data-fase="saliendo"] .marco{ animation:arranqueCiclo 5.4s linear infinite; }
-  /* excepción: trazo SVG, no se puede con transform (stroke-dashoffset); es lo único que no es transform ni opacity */
-  .raiz[data-fase="visible"] .anillo path, .raiz[data-fase="saliendo"] .anillo path{ animation:arranqueTraza 5.4s linear infinite; }
-  .raiz[data-fase="visible"] .revela, .raiz[data-fase="saliendo"] .revela{ animation:arranqueRevelaA 5.4s linear infinite; }
-  .raiz[data-fase="visible"] .marca, .raiz[data-fase="saliendo"] .marca{ animation:arranqueRevelaB 5.4s linear infinite; }
-}
-@keyframes arranqueCiclo{ 0%, 88%{ opacity:1; } 97%, 100%{ opacity:0; } }
-@keyframes arranqueTraza{ 0%{ stroke-dashoffset:1; animation-timing-function:cubic-bezier(.5, 0, .2, 1); } 30%, 100%{ stroke-dashoffset:0; } }
-@keyframes arranqueRevelaA{ 0%, 12%{ transform:translateX(calc(var(--marco) * -1)); animation-timing-function:var(--anc-ease-drawer); } 36%, 100%{ transform:none; } }
-@keyframes arranqueRevelaB{ 0%, 12%{ transform:translateX(var(--marco)); animation-timing-function:var(--anc-ease-drawer); } 36%, 100%{ transform:none; } }
+.logo{ width:92px; height:92px; }
