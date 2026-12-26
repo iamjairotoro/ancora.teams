@@ -9,3 +9,9 @@
 .seguir{ width:100%; min-height:max(48px, 3rem); justify-content:center; }
 .sinGuardar{ min-height:44px; border:0; background:none; font:inherit; font-size:var(--fs-1rem); color:var(--anc-ink-2); text-decoration:underline; cursor:pointer; }
 .capa input{ font-size:16px; }      /* Safari hace zoom al tocar campos menores */
+/* Objetivos de 44 px: ganan a las medidas generales de formularios y botones. */
+.capa form input:not([type="file"]){ min-height:44px; }
+.capa .hoja button{ min-height:44px; }
+.capa .hoja .fotoBt{ width:auto; justify-content:center; }
+.capa .hoja .seguir{ min-height:max(48px, 3rem); justify-content:center; }
+.capa .hoja .fecha, .capa .hoja .fecha input{ min-height:44px; }

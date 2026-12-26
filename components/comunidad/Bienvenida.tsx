@@ -109,7 +109,7 @@ function Formulario({ inicial, onListo }: { inicial: Datos; onListo: () => void 
         {campo('nombre', T.nombre, { autoComplete: 'given-name', required: true, maxLength: 200 })}
         {campo('apellido', T.apellido, { autoComplete: 'family-name', required: true, maxLength: 200 })}
         <div className={perfil.campo}><label htmlFor="bv-nac">{T.nacimiento}</label>
-          <div className={perfil.fechaCaja}>
+          <div className={`${perfil.fechaCaja} ${ui.fecha}`}>
             <span className={`${perfil.fechaTxt}${f.fecha_nacimiento ? '' : ` ${perfil.fechaVacia}`}`} aria-hidden="true">{textoFechaNacimiento(f.fecha_nacimiento)}</span><CalendarDays size={20} aria-hidden="true" className={perfil.fechaIcono} />
             <input id="bv-nac" data-campo="fecha_nacimiento" className={perfil.fechaInput} type="date" required value={f.fecha_nacimiento} autoComplete="bday" aria-invalid={error?.campo === 'fecha_nacimiento' || undefined} onChange={e => setF({ ...f, fecha_nacimiento: e.target.value })} />
           </div>
