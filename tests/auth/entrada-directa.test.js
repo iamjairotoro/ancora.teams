@@ -35,6 +35,6 @@ correr(async () => {
   await prueba('«/» y /auth/callback comparten la regla, la página no se guarda y el inicio de sesión sigue igual', async () => {
     const p = fuente('app/page.tsx'), c = fuente('app/auth/callback/route.ts')
     assert.ok(p.includes("export const dynamic = 'force-dynamic'") && p.includes('destinoDeEntrada') && !p.includes('/auth/callback\''))
-    assert.ok(c.includes('destinoDeEntrada(supabase, email)') && c.includes('exchangeCodeForSession(code)') && c.includes('if (next) return redirect(next)')) })
+    assert.ok(c.includes('destinoDeEntrada(supabase, email)') && c.includes('exchangeCodeForSession(code)') && c.includes('if (next) return entrar(next)')) })
   terminar()
 })

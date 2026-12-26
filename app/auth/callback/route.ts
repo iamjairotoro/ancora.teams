@@ -3,6 +3,8 @@ import { createServerSupabase } from '@/lib/supabase-server'
 import { destinoDeEntrada } from '@/lib/sesion/destinoDeEntrada'
 
 const NEXT_COOKIE = 'ancora-next'
+// Marca de «acabo de entrar»: la lee y la borra la apertura del teléfono (lib/apertura/guion.ts) en la primera pantalla después de Google.
+const ENTRO_COOKIE = 'anc-entro'
 
 // Primer segmento permitido para "next" — no alcanza con que sea una ruta
 // relativa: tiene que ser una de las secciones reales de la app. Así un
@@ -55,10 +57,16 @@ export async function GET(req: NextRequest) {
 
   const email = user.email
 
+  function entrar(path: string) {
+    const res = redirect(path)
+    res.cookies.set(ENTRO_COOKIE, '1', { path: '/', maxAge: 60, sameSite: 'lax' })
+    return res
+  }
+
   // Un enlace directo (ej. /admin?tab=canciones) manda su propio destino,
   // sin importar el rol — la pantalla de destino vuelve a chequear el
   // permiso por su cuenta (AuthGateContext), esto solo decide A DÓNDE.
-  if (next) return redirect(next)
+  if (next) return entrar(next)
 
-  return redirect(await destinoDeEntrada(supabase, email))
+  return entrar(await destinoDeEntrada(supabase, email))
 }
