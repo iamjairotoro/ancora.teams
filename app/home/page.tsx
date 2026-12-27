@@ -181,7 +181,6 @@ function HomePageInner() {
   const [volunteerLoad, setVolunteerLoad] = useState<VolunteerLoad[]>([])
   const telefono = useMediaQuery('(max-width: 768px)')
   useMemoriaMovil(telefono === true && gate.status === 'ready')
-  const comunidad = useComunidad(telefono === true && gate.status === 'ready')
 
   // true una vez que loadBase() resolvió (services/members/etc ya están).
   // Antes de eso, Home no sabe si hay próximo servicio, si "nadie más
@@ -541,6 +540,8 @@ function HomePageInner() {
   // «Hoy» en teléfono. ADMINISTRADOR: el resumen del servidor (todos los próximos, por servicio y equipo; la ruta exige administrador). LÍDER: la ruta no es para él, así que se arma con el MISMO cálculo puro
   // (lib/admin/resumenServicios) sobre los datos que este Home ya carga (el próximo servicio y el siguiente).
   const resumenAdmin = useResumenServicios(viewerIsAdmin && telefono === true, gate.status === 'ready' ? gate.email : null, () => tomarResumen(usuarioRef.current))
+  // «Comunidad» se pide a la vez que lo demás del Inicio y la pantalla la espera (con tope).
+  const comunidad = useComunidad(telefono === true && allowed, { recurso: 'comunidadInicio' }, baseLoaded && !(viewerIsAdmin && resumenAdmin.cargando))
   // Teléfono: con el Home ya cargado se precargan los destinos del menú, y tocar uno muestra al instante su título y su esqueleto (lib/salidaInmediata.ts).
   usePrecarga(telefono === true && allowed && baseLoaded ? (viewerIsAdmin ? ITEMS_MENU.filter(i => i.key !== 'home').map(i => `/admin?tab=${i.key}`) : ITEMS_MENU_LIDER.filter(i => i.key !== 'home').map(i => i.href)) : [])
   const { saliendo, salir, quedarse } = useSalidaInmediata()
@@ -647,7 +648,7 @@ function HomePageInner() {
   // resolvió (idle/loading). Si ya resolvió y no está permitido, no está
   // "verificando" nada — está por redirigir — así que ahí el esqueleto
   // queda vacío, sin ese texto.
-  useAperturaLista(gate.status === 'ready' && (!allowed || !!baseError || (baseLoaded && !(viewerIsAdmin && resumenAdmin.cargando))))
+  useAperturaLista(gate.status === 'ready' && (!allowed || !!baseError || (baseLoaded && !(viewerIsAdmin && resumenAdmin.cargando) && comunidad.listo)))
   if (gate.status !== 'ready' || !allowed) {
     const verifying = gate.status === 'idle' || gate.status === 'loading'
     const noAccess = gate.status === 'ready' && !allowed
@@ -742,7 +743,7 @@ function HomePageInner() {
   const destino = saliendo ? (viewerIsAdmin ? ITEMS_MENU : ITEMS_MENU_LIDER).find(i => i.label === saliendo)?.key ?? 'home' : 'home'      // la misma clave que usa la pantalla que llega: el fundido sigue, no se repite
   const homeMovil = <EntradaPestana clave={destino}>{saliendo ? <PantallaDeSalida titulo={saliendo} /> : (
     <HomeAdminMovil
-      orgName={NOMBRE_MARCA} avisos={memberId ? <AvisosDelLider memberId={memberId}/> : null} hoy={hoyEnSantiago()} servicios={viewerIsAdmin ? resumenAdmin.servicios : resumenLider} cargando={viewerIsAdmin ? resumenAdmin.cargando : !baseLoaded} actualizando={viewerIsAdmin ? resumenAdmin.actualizando : false} error={viewerIsAdmin ? resumenAdmin.error : (baseError ?? null)}
+      orgName={NOMBRE_MARCA} avisos={memberId ? <AvisosDelLider memberId={memberId}/> : null} hoy={hoyEnSantiago()} servicios={viewerIsAdmin ? resumenAdmin.servicios : resumenLider} cargando={!comunidad.listo || (viewerIsAdmin ? resumenAdmin.cargando : !baseLoaded)} actualizando={viewerIsAdmin ? resumenAdmin.actualizando : false} error={viewerIsAdmin ? resumenAdmin.error : (baseError ?? null)}
       onReintentar={viewerIsAdmin ? resumenAdmin.recargar : loadBase} viewer={viewer} equipos={teams.map(t => ({ id: t.id, name: t.name, color: t.color ?? null }))} personasPorEquipo={personasPorEquipo}
       cumples={cumplesMovil} comunidad={bloqueComunidad}
       quienBloqueo={fecha => quienBloqueo({ filas: dateBlocks, fecha, viewer, personas: members, equipos: teams.map(t => ({ id: t.id, name: t.name })), equiposDe: viewerIsAdmin ? (m: string) => teamMembersFlat.filter(tm => tm.member_id === m).map(tm => tm.team_id) : undefined })}

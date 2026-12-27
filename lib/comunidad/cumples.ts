@@ -41,6 +41,7 @@ export async function comunidadDe(admin: SupabaseClient, me: string, orgId: stri
   const hoy = hoyEnSantiago(ahora)
   const semana = proximosCumpleanos(personas, hoy, { ventana: 6, limite: personas.length })
   const deHoy = semana.filter(c => c.enDias === 0)
+  const equipos = primerEquipo(admin, orgId, deHoy.map(c => c.id))      // a la vez que los saludos
   let filas: { id: string; cumpleanero_id: string; autor_id: string; texto: string }[] = []
   if (deHoy.length) {
     const { data, error } = await admin.from('cumple_saludos').select('id, cumpleanero_id, autor_id, texto, creado_at')
@@ -48,7 +49,7 @@ export async function comunidadDe(admin: SupabaseClient, me: string, orgId: stri
     if (error) throw new Error('cumple_saludos: ' + error.message)
     filas = (data || []) as typeof filas
   }
-  const equipoDe = await primerEquipo(admin, orgId, deHoy.map(c => c.id))
+  const equipoDe = await equipos
   const saludo = (f: typeof filas[number]): Saludo => ({ id: f.id, autor: corto(f.autor_id), texto: f.texto, mio: f.autor_id === me, puedeBorrar: f.autor_id === me || moderaTodo })
   return {
     disponible: true,

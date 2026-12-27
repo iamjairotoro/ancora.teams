@@ -24,6 +24,7 @@ export const TEXTOS_COMUNIDAD = {
   enviando: 'Enviando…',
   darGracias: 'Dar las gracias',
   editarGracias: 'Editar mi agradecimiento',
+  cargandoSaludos: 'Cargando saludos…',
   sinSaludos: 'Aquí verás los saludos que te dejen.',
   dijoGracias: (n: string) => `${n} agradece`,
   borrar: 'Borrar',

@@ -26,6 +26,7 @@ import { extraerIdYoutube, urlAbrirEnYoutube } from '@/lib/youtube'
 import { HojaDeConvocatoria, useConvocatorias } from './convocatorias'
 import { convocatoriasDelServicio } from '@/lib/portal/doble'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
+import { useComunidad } from '@/components/comunidad/useComunidad'
 import { Servicios, type EntradaServicioPortal, type SegmentoServicios } from './servicios'
 import { Inicio } from './inicio'
 import { BotonModo } from '@/components/modo'
@@ -77,7 +78,6 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
     return 'home'
   })
   const [loading, setLoading] = useState(true)
-  useAperturaLista(!loading)
   const [avisoRecarga, setAvisoRecarga] = useState(false)      // la recarga en segundo plano (foco/visibilidad) falló y ya hay datos en pantalla: aviso discreto, no el bloque de error. Se apaga solo al recargar con éxito.
   const secuencia = useRef(0)                                 // una respuesta vieja (que llega después de otra recarga más nueva) no enciende ni apaga el aviso
   const hayDatos = useRef(false)                              // ya hubo una carga completa: desde ahí una recarga fallida avisa en vez de reemplazar la pantalla
@@ -286,6 +286,10 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
   useEffect(()=>{loadData()},[loadData])
   // Punto 52: responder, «Aceptar aquí en su lugar» y «Quitar mi confirmación» (piezas reutilizables de ./convocatorias).
   const telefonoYa = useTelefonoYa()      // teléfono: «Confirmo» avisa con una ventana si eso declina otra convocatoria (lib/portal/doble.ts); el escritorio confirma directo
+  // «Comunidad» se pide a la vez que la agenda y el Inicio la espera (con tope). Por el enlace de una invitación (con token) no se ven saludos: queda la fila de cumpleaños de sus equipos.
+  const comunidad = useComunidad(telefonoYa && token===null && tab==='home', { recurso: 'comunidadPortal', quien: persona }, !loading)
+  const esperando = loading || !comunidad.listo
+  useAperturaLista(!esperando)
   // Pestaña cuyo contenido se dibuja (M6). El menú y la lente siguen a `tab` al instante; en teléfono la pantalla nueva se dibuja un poco después, como trabajo que se puede interrumpir: la lente y los toques no esperan a que una pantalla pesada (Inicio, con la tira de días)
   // termine de montarse y, si se toca otra pestaña a medio dibujar, ese dibujo se descarta y gana el último toque. En escritorio y en estado de reposo `tabC === tab`.
   const tabDiferida = useDeferredValue(tab)
@@ -537,7 +541,7 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
   useEffect(()=>{ if(personaAnterior.current&&personaAnterior.current!==personaId) limpiarCache(); personaAnterior.current=personaId },[personaId])
   const claveCancion=telefonoYa&&cancionId?claveDeCache(personaId,member?.organization_id??DEFAULT_ORGANIZATION_ID,'portal',recursoCancion(cancionId)):null
 
-  if(loading) return(
+  if(esperando) return(
     <><div className={`portal-root ${ui.cargando}`}><div className={ui.giro} role="status" aria-label="Cargando"/></div><PantallaArranque key="arranque" activa /></>
   )
 
@@ -578,7 +582,7 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
 
       {/* ── INICIO (punto 54, commit 7): componente suelto, ver ./inicio ── */}
       {tabC==='home'&&(errorCarga==='agenda'?bloqueError('No se pudo cargar tu agenda. '+TEXTOS.revisaConexion):(
-        <Inicio avisos={avisos.tipo&&<InvitacionAvisos tipo={avisos.tipo} fase={avisos.fase} onActivar={avisos.activar} onAhoraNo={avisos.ahoraNo} onEntendido={avisos.entendido}/>} nombre={comoLeDicen(member)} administracion={administracion} entradas={services} conv={conv} cumpleanos={cumpleanos}
+        <Inicio comunidad={comunidad} avisos={avisos.tipo&&<InvitacionAvisos tipo={avisos.tipo} fase={avisos.fase} onActivar={avisos.activar} onAhoraNo={avisos.ahoraNo} onEntendido={avisos.entendido}/>} nombre={comoLeDicen(member)} administracion={administracion} entradas={services} conv={conv} cumpleanos={cumpleanos}
           onAbrirServicio={(id,eq)=>abrirServicio(id,eq,'home')} onIrServicios={()=>{setSegServicios('convocatorias');setTab('servicios')}}
           equipos={equipos} favoritas={libraryAccess?fichasFavoritas(allSongs,favoriteIds):null} favoritasCargando={esperandoFavoritas} bloqueos={bloqueos} token={token} onFilasBloqueos={f=>setBloqueos(p=>({...p,filas:f(p.filas)}))} onRecargarBloqueos={cargarBloqueos}
           onAbrirCancion={id=>{const c=allSongs.find(x=>x.id===id); if(c) abrirCancion(c)}} onVerFavoritas={()=>{setSegmentoCanciones('favoritas');setTab('canciones')}}/>

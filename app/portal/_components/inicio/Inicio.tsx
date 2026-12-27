@@ -15,7 +15,7 @@ import { BotonModo } from '@/components/modo'
 import { botonDelPortal, type AdministracionDeModo } from '@/lib/modo'
 import { useAhora } from './useAhora'
 import BloqueComunidad from '@/components/comunidad/BloqueComunidad'
-import { useComunidad } from '@/components/comunidad/useComunidad'
+import type { useComunidad } from '@/components/comunidad/useComunidad'
 import InicioTelefono, { type EquipoDeLaPersona } from './InicioTelefono'
 import type { BloqueosDelPortal } from './PanelDiaUsuario'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
@@ -96,7 +96,7 @@ function Siguiente({ g, conv, onAbrir, onIrServicios }: { g: GrupoServicio<Entra
   )
 }
 
-export default function Inicio({ nombre, administracion, entradas, conv, cumpleanos, onAbrirServicio, onIrServicios, equipos = [], favoritas = null, favoritasCargando = false, bloqueos, token = null, onFilasBloqueos, onRecargarBloqueos, onAbrirCancion, onVerFavoritas, avisos }: {
+export default function Inicio({ nombre, administracion, entradas, conv, cumpleanos, onAbrirServicio, onIrServicios, equipos = [], favoritas = null, favoritasCargando = false, bloqueos, token = null, onFilasBloqueos, onRecargarBloqueos, onAbrirCancion, onVerFavoritas, avisos, comunidad }: {
   /** La invitación a activar los avisos (franja): va debajo de la tira de días, antes de lo demás. Solo se dibuja en teléfono. */
   avisos?: React.ReactNode
   nombre: string
@@ -119,15 +119,15 @@ export default function Inicio({ nombre, administracion, entradas, conv, cumplea
   onRecargarBloqueos?: () => Promise<unknown> | void
   onAbrirCancion?: (id: string) => void
   onVerFavoritas?: () => void
+  /** Solo teléfono: lo de «Comunidad», que PortalApp pide a la vez que la agenda. Sin darlo, la fila de cumpleaños de siempre. */
+  comunidad?: ReturnType<typeof useComunidad>
 }) {
   const telefono = useTelefonoYa()
-  // Por el enlace de una invitación (con token) no se ven saludos: queda la fila de cumpleaños de sus equipos.
-  const comunidad = useComunidad(!!telefono && !token)
   const ahora = useAhora(), hoy = hoyEnSantiago(ahora)
   const { destacado, siguientes } = proximosServicios(entradas, ahora)
   const sinResponder = porResponder(entradas, ahora)
   const puntos = puntosPorFecha(entradas)
-  if (telefono) return <InicioTelefono comunidad={comunidad.estado === 'si' ? <BloqueComunidad datos={comunidad.datos} hoy={hoy} onCambio={comunidad.recargar} /> : comunidad.estado === 'cargando' ? null : undefined} nombre={nombre} entradas={entradas} cumpleanos={cumpleanos} equipos={equipos} favoritas={favoritas} favoritasCargando={favoritasCargando} bloqueos={bloqueos ?? BLOQUEOS_VACIOS} token={token} onFilasBloqueos={onFilasBloqueos ?? (() => {})} onRecargarBloqueos={onRecargarBloqueos ?? (() => {})} onAbrirServicio={onAbrirServicio} onIrServicios={onIrServicios} onAbrirCancion={onAbrirCancion ?? (() => {})} onVerFavoritas={onVerFavoritas ?? (() => {})} avisos={avisos} />
+  if (telefono) return <InicioTelefono comunidad={comunidad?.estado === 'si' ? <BloqueComunidad datos={comunidad.datos} hoy={hoy} onCambio={comunidad.recargar} /> : comunidad?.estado === 'cargando' ? null : undefined} nombre={nombre} entradas={entradas} cumpleanos={cumpleanos} equipos={equipos} favoritas={favoritas} favoritasCargando={favoritasCargando} bloqueos={bloqueos ?? BLOQUEOS_VACIOS} token={token} onFilasBloqueos={onFilasBloqueos ?? (() => {})} onRecargarBloqueos={onRecargarBloqueos ?? (() => {})} onAbrirServicio={onAbrirServicio} onIrServicios={onIrServicios} onAbrirCancion={onAbrirCancion ?? (() => {})} onVerFavoritas={onVerFavoritas ?? (() => {})} avisos={avisos} />
   return (
     <div className={ui.pantalla}>
       <div className={ui.cab}>

@@ -16,7 +16,7 @@ const MARCA = 'ancCumple'
 const A_LA_VISTA = 3
 const enviarA = (method: string, body: unknown) => fetch('/api/portal/comunidad', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
-export default function PantallaCumple({ para, hoy, onCambio, onCerrar }: { para: CumpleHoy; hoy: string; onCambio: () => Promise<void>; onCerrar: () => void }) {
+export default function PantallaCumple({ para, hoy, cargando = false, onCambio, onCerrar }: { /** Aún se muestra lo guardado: los saludos están por llegar. */ cargando?: boolean; para: CumpleHoy; hoy: string; onCambio: () => Promise<void>; onCerrar: () => void }) {
   const mio = para.soyYo
   const previo = mio ? para.gracias : para.saludos.find(s => s.mio) ?? null
   const [texto, setTexto] = useState(previo?.texto || '')
@@ -52,7 +52,7 @@ export default function PantallaCumple({ para, hoy, onCambio, onCerrar }: { para
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault()
-    if (enviando) return
+    if (enviando || cargando) return
     if (!texto.trim()) { campo.current?.focus(); return }      // con el campo vacío, «Enviar» lleva a escribir
     setEnviando(true); setError('')
     try {
@@ -93,7 +93,7 @@ export default function PantallaCumple({ para, hoy, onCambio, onCerrar }: { para
         <div className={ui.cabeza}>
           <PersonAvatar className={`${ui.avatar}${para.color ? '' : ` ${ui.avatarNeutro}`}`} url={para.foto} initials={para.iniciales} {...teamColorProps(para.color)} />
           <h1 id={idTitulo}>{mio ? T.tuDia(para.nombre) : T.estaDeCumple(para.nombre)}</h1>
-          <p>{mio ? T.tuComunidad(para.saludos.length) : [fecha, para.equipo].filter(Boolean).join(' · ')}</p>
+          <p>{mio ? T.tuComunidad(para.cuantos ?? para.saludos.length) : [fecha, para.equipo].filter(Boolean).join(' · ')}</p>
         </div>
         {(vistos.length > 0 || para.gracias) && (
           <ul className={ui.saludos}>
@@ -102,7 +102,8 @@ export default function PantallaCumple({ para, hoy, onCambio, onCerrar }: { para
             {mio && para.gracias && tarjeta(para.gracias, T.dijoGracias(para.gracias.autor))}
           </ul>
         )}
-        {mio && para.saludos.length === 0 && <p className={ui.vacio}>{T.sinSaludos}</p>}
+        {cargando && <p className={ui.vacio} role="status">{T.cargandoSaludos}</p>}
+        {mio && !cargando && para.saludos.length === 0 && <p className={ui.vacio}>{T.sinSaludos}</p>}
         {vistos.length < para.saludos.length && <button type="button" className={ui.mas} onClick={() => setTodos(true)}>{T.masSaludos(para.saludos.length - vistos.length)}</button>}
       </div>
       {conCampo ? (
@@ -112,7 +113,7 @@ export default function PantallaCumple({ para, hoy, onCambio, onCerrar }: { para
           {error && <p className={ui.error} role="alert">{error}</p>}
           <div className={ui.fila}>
             <input ref={campo} id={idCampo} className={ui.campo} value={texto} maxLength={MAX_SALUDO} placeholder={mio ? T.escribeGracias : T.escribePara(para.nombre)} enterKeyHint="send" autoComplete="off" autoFocus={mio} onChange={e => setTexto(e.target.value)} />
-            <button type="submit" className={ui.enviar} disabled={enviando || (!!previo && texto.trim() === previo.texto)}>{enviando ? T.enviando : previo ? T.guardar : T.enviar}</button>
+            <button type="submit" className={ui.enviar} disabled={enviando || cargando || (!!previo && texto.trim() === previo.texto)}>{enviando ? T.enviando : previo ? T.guardar : T.enviar}</button>
           </div>
         </form>
       ) : para.saludos.length > 0 && (

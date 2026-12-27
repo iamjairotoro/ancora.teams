@@ -50,6 +50,6 @@ correr(async () => {
   await prueba('sin el SQL 072: «no disponible», sin escribir; sin identidad 401; el enlace de invitación nunca se acepta ni lo pide el Inicio', async () => {
     reiniciar(); w.sql = false; assert.deepEqual(await ver(), { disponible: false }); assert.equal((await saludar(CUMPLE, 'x')).status, 503); assert.equal(w.saludos.length, 0)
     reiniciar(); w.yo = null; assert.equal((await ruta.GET(req())).status, 401); assert.equal((await saludar(CUMPLE, 'x')).status, 401); assert.equal((await borrar(id(100))).status, 401)
-    assert.ok(w.opciones.every(o => o === undefined)); assert.match(fs.readFileSync(path.join(RAIZ, 'app/portal/_components/inicio/Inicio.tsx'), 'utf8'), /useComunidad\(!!telefono && !token\)/) })
+    assert.ok(w.opciones.every(o => o === undefined)); assert.match(fs.readFileSync(path.join(RAIZ, 'app/portal/_components/PortalApp.tsx'), 'utf8'), /useComunidad\(telefonoYa && token===null && tab==='home'/) })
   terminar()
 })

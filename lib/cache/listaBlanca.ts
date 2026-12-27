@@ -45,6 +45,8 @@ const CANCION = campos('id nombre artista tono_original bpm compas duracion_min'
 const EQUIPO_CORTO = campos('id name color')
 const BANDA_PORTAL = { ...campos('member_id posicion teamId teamName teamColor seccion seccionOrden posOrden estado'), member: campos('nombre apellido avatar_url') }
 
+const COMUNIDAD: Forma = { dia: true, hoy: campos('id nombre iniciales equipo color foto soyYo cuantos'), proximos: campos('id nombre dia mes enDias') }
+
 export const FORMAS = {
   /** Quién es y qué roles tiene (sin correo). */
   sesion: campos('memberId isOrgAdmin isOrgOwner isAnyTeamLeader') as Forma,
@@ -73,6 +75,9 @@ export const FORMAS = {
     teamMembers: campos('id member_id team_id is_leader'), teamMemberPositions: campos('team_member_id team_position_id'), tools: campos('id team_id tool_type label sort_order hidden_at'),
     roles: campos('person_id role'),
   } as Forma,
+  /** «Comunidad» del Inicio, para que salga junto con lo demás. Sin los saludos: solo cuántos son. `dia`: solo sirve ese día. */
+  comunidadInicio: COMUNIDAD,
+  comunidadPortal: COMUNIDAD,
   /** Portal del músico. */
   portal: {
     member: { ...PERSONA, organization_id: true, instalado_pwa_at: true },

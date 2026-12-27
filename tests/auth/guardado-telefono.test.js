@@ -24,7 +24,13 @@ const ENTRADAS = {
   portal: { member: persona, services: [{ service: svc, invitation: inv, banda: [{ member_id: 'p1', member: persona, posicion: 'Voz' }], setlist: [{ id: 'bl', notas: 'SEC_nota', tono: 'G', song: cancion, lead: { nombre: 'Ana', email: 'SEC_correo@x.test' } }], cronograma: [{ texto: 'SEC_nota' }] }], songs: [cancion], chats: 'SEC_chat' },
 }
 
+const comu = { dia: '2027-01-01', hoy: [{ id: 'p1', nombre: 'Ana', iniciales: 'AB', equipo: 'E', color: 'rosa', foto: null, soyYo: false, cuantos: 2, saludos: [{ id: 's', autor: 'Beto', texto: 'SEC_chat' }], gracias: { texto: 'SEC_comentario' }, fecha_nacimiento: 'SEC_nota' }], proximos: [{ id: 'p2', nombre: 'Caro', dia: 3, mes: 1, enDias: 2, telefono: 'SEC_tel' }] }
+ENTRADAS.comunidadInicio = ENTRADAS.comunidadPortal = comu
+
 correr(async () => {
+  await prueba('«Comunidad»: se guarda lo de la tarjeta y cuántos saludos hay, con su día; nunca el texto de un saludo', async () => {
+    const t = recortar(comu, FORMAS.comunidadPortal)
+    assert.equal(t.dia, '2027-01-01'); assert.equal(t.hoy[0].cuantos, 2); assert.ok(!('saludos' in t.hoy[0]) && !('gracias' in t.hoy[0])); assert.deepEqual(t.proximos[0], { id: 'p2', nombre: 'Caro', dia: 3, mes: 1, enDias: 2 }) })
   await prueba('lista blanca: en ningún recurso queda un dato que no esté listado (correos, teléfonos, tokens, letras, acordes, motivos, comentarios, notas, chats)', async () => {
     assert.deepEqual(Object.keys(ENTRADAS).sort(), Object.keys(FORMAS).sort(), 'cada recurso tiene su caso')
     for (const [r, x] of Object.entries(ENTRADAS)) { const t = JSON.stringify(recortar(x, FORMAS[r])); for (const s of SECRETOS) assert.ok(!t.includes(s), r + ' deja pasar ' + s) } })

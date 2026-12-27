@@ -24,7 +24,7 @@ export default function BloqueComunidad({ datos, hoy, onCambio }: { datos: Comun
       {datos.hoy.map(c => (
         <article key={c.id} className={ui.tarjeta}>
           <PersonAvatar className={`${ui.av}${c.color ? '' : ` ${ui.avNeutro}`}`} url={c.foto} initials={c.iniciales} {...teamColorProps(c.color)} />
-          <p className={ui.quien}><b>{c.soyYo ? T.tuDia(c.nombre) : T.cumple(c.nombre)}</b><span>{T.detalle(c.equipo, c.saludos.length)}</span></p>
+          <p className={ui.quien}><b>{c.soyYo ? T.tuDia(c.nombre) : T.cumple(c.nombre)}</b><span>{T.detalle(c.equipo, c.cuantos ?? c.saludos.length)}</span></p>
           <button type="button" className={ui.pildora} onClick={() => setAbierto(c.id)} aria-label={c.soyYo ? T.verTuyos : T.saludarA(c.nombre)}>{c.soyYo ? T.ver : T.saludar}</button>
         </article>
       ))}
@@ -33,7 +33,7 @@ export default function BloqueComunidad({ datos, hoy, onCambio }: { datos: Comun
           {datos.proximos.map(c => { const b = bloqueFecha(masDias(hoy, c.enDias)); return b ? <FilaInformativa key={c.id} fecha={{ diaSemana: b.dow, dia: String(b.dia), mes: b.mes }} titulo={c.nombre} detalle={T.proximo} /> : null })}
         </ul>
       )}
-      {persona && <PantallaCumple key={persona.id} para={persona} hoy={hoy} onCambio={onCambio} onCerrar={() => setAbierto(null)} />}
+      {persona && <PantallaCumple key={`${persona.id}${datos.guardado ? '·guardado' : ''}`} para={persona} hoy={hoy} cargando={!!datos.guardado} onCambio={onCambio} onCerrar={() => setAbierto(null)} />}
     </section>
   )
 }
