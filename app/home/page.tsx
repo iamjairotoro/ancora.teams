@@ -143,7 +143,8 @@ function HomePageInner() {
   const puerta = useRef(gate.status); puerta.current = gate.status
   useEffect(() => { if (puerta.current !== 'ready' && puerta.current !== 'denied' && window.matchMedia('(max-width: 768px)').matches) adelantarHome() }, [])
   useEffect(() => { if (puerta.current !== 'ready' && puerta.current !== 'denied' && window.matchMedia('(max-width: 768px)').matches) adelantarComunidad() }, [])
-  useEffect(() => { if (gate.status === 'denied' || (gate.status === 'ready' && !allowed)) { descartarAdelanto(); descartarComunidad() } }, [gate.status, allowed])
+  useEffect(() => { if (gate.status === 'denied' || (gate.status === 'ready' && !allowed)) descartarAdelanto() }, [gate.status, allowed])
+  useEffect(() => { if (gate.status === 'denied' || (gate.status === 'ready' && !allowed)) descartarComunidad() }, [gate.status, allowed])
   const { darkMode, themePref, setThemePref } = useDarkMode(memberId, { system: true })
 
   const [members, setMembers] = useState<Member[]>([])
