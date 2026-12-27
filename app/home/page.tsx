@@ -744,7 +744,7 @@ function HomePageInner() {
     <HomeAdminMovil
       orgName={NOMBRE_MARCA} avisos={memberId ? <AvisosDelLider memberId={memberId}/> : null} hoy={hoyEnSantiago()} servicios={viewerIsAdmin ? resumenAdmin.servicios : resumenLider} cargando={viewerIsAdmin ? resumenAdmin.cargando : !baseLoaded} actualizando={viewerIsAdmin ? resumenAdmin.actualizando : false} error={viewerIsAdmin ? resumenAdmin.error : (baseError ?? null)}
       onReintentar={viewerIsAdmin ? resumenAdmin.recargar : loadBase} viewer={viewer} equipos={teams.map(t => ({ id: t.id, name: t.name, color: t.color ?? null }))} personasPorEquipo={personasPorEquipo}
-      personas={miembrosVisibles.map(m => ({ instaladaApp: !!m.instalado_pwa_at }))} cumples={cumplesMovil} comunidad={bloqueComunidad}
+      cumples={cumplesMovil} comunidad={bloqueComunidad}
       quienBloqueo={fecha => quienBloqueo({ filas: dateBlocks, fecha, viewer, personas: members, equipos: teams.map(t => ({ id: t.id, name: t.name })), equiposDe: viewerIsAdmin ? (m: string) => teamMembersFlat.filter(tm => tm.member_id === m).map(tm => tm.team_id) : undefined })}
       fechasConBloqueo={fechasConBloqueoVisible(dateBlocks, viewer)}
       {...(puedeAbrirAdministracion(viewer) ? {

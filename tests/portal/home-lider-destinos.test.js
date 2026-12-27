@@ -11,7 +11,7 @@ const { puedeAbrirAdministracion } = require(resolver(path.join(RAIZ, 'lib/home/
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1')
 const eq = (teamId, nombre, o = {}) => ({ teamId, nombre, color: 'cobalto', asignados: 2, convocados: 3, confirmados: 1, rechazos: 0, sinResponder: 2, vacantes: 1, grupos: { confirmados: 1, porResponder: 0, sinNotificar: 0, noVienen: 1 }, estado: 'convocado', ...o })
 const servicios = [{ id: 's1', fecha: '2026-10-25', titulo: 'Servicio Ancora', horaInicio: '10:00:00', horaFin: '14:00:00', tipo: 'servicio', terminado: false, equipos: [eq('t1', 'Alabanza'), eq('t2', 'Producción')] }, { id: 's2', fecha: '2026-11-01', titulo: 'Servicio Ancora', horaInicio: '10:00:00', horaFin: '14:00:00', tipo: 'servicio', terminado: false, equipos: [eq('t1', 'Alabanza')] }]
-const base = { orgName: 'Iglesia', hoy: '2026-10-21', servicios, cargando: false, error: null, onReintentar() {}, equipos: [{ id: 't1', name: 'Alabanza', color: 'cobalto' }, { id: 't2', name: 'Producción', color: 'cobalto' }], personasPorEquipo: { t1: 5, t2: 3 }, personas: [{ instaladaApp: true }], cumples: [], quienBloqueo: () => [], fechasConBloqueo: new Set() }
+const base = { orgName: 'Iglesia', hoy: '2026-10-21', servicios, cargando: false, error: null, onReintentar() {}, equipos: [{ id: 't1', name: 'Alabanza', color: 'cobalto' }, { id: 't2', name: 'Producción', color: 'cobalto' }], personasPorEquipo: { t1: 5, t2: 3 }, cumples: [], quienBloqueo: () => [], fechasConBloqueo: new Set() }
 const destinos = { onAbrirServicio() {}, onVerServicios() {}, onVerPersonas() {}, onAbrirEquipo() {} }
 const dibujar = (viewer, extra) => renderToStaticMarkup(React.createElement(Home, { ...base, viewer, ...extra }))
 
@@ -24,7 +24,7 @@ correr(async () => {
     const h = dibujar({ kind: 'leader', teamIds: new Set(['t1']) }, {})
     for (const x of ['Abrir servicio', 'Ver personas', 'Ver todos']) assert.ok(!h.includes(x), 'no debe haber ' + x)
     assert.ok(!/<button type="button" class="tarjeta"/.test(h) && /class="tarjeta estatica"/.test(h), 'tarjetas estáticas'); assert.ok(!/<button[^>]*class="abrir"/.test(h), 'la ficha y las filas no son botones'); const dom = dibujar({ kind: 'leader', teamIds: new Set(['t1']) }, { hoy: '2026-10-25' }); assert.ok(!dom.includes('Abrir servicio') && dom.includes('Servicio Ancora'), 'un día con servicio se ve, pero no abre nada')
-    assert.ok(h.includes('Alabanza')); assert.ok(h.includes('Voluntarios') && h.includes('Después')); assert.ok(!h.includes('Producción'), 'un líder solo ve su equipo') })
+    assert.ok(h.includes('Alabanza')); assert.ok(h.includes('Después')); assert.ok(!h.includes('Producción'), 'un líder solo ve su equipo') })
   await prueba('la tarjeta del próximo servicio se toca entera: UN solo botón (teclado y lector de pantalla) con su nombre, su descripción (estado y gente de cada equipo) y la «›»; sin destino no hay botón ni «›»', async () => {
     const FS = require(path.join(RAIZ, 'components/servicio-movil/FichaServicio.tsx')).default, ficha = o => renderToStaticMarkup(React.createElement(FS, { grande: true, fecha: { diaSemana: 'dom', dia: '25', mes: 'oct' }, nombre: 'Servicio', ariaLabel: 'Servicio, domingo 25', chips: 'Convocado', cuadritos: '2 confirmados', ...o }))
     const con = ficha({ flecha: true, onAbrir() {} }), id = con.match(/aria-describedby="([^"]+)"/)[1]; assert.equal((con.match(/<button/g) || []).length, 1); assert.ok(con.includes('lucide-chevron-right') && con.includes('aria-label="Servicio, domingo 25"')); assert.ok(new RegExp(`id="${id}"[^>]*>Convocado2 confirmados<`).test(con), 'la descripción es el estado y la gente')
@@ -38,9 +38,8 @@ correr(async () => {
     const a = dibujar({ kind: 'admin' }, destinos), l = dibujar({ kind: 'leader', teamIds: new Set(['t1']) }, {})
     for (const h of [a, l]) { assert.ok(/class="personas">\d+<small>personas?<\/small>/.test(h), 'queda el número grande con «personas»'); assert.ok(!/class="tarjetaT">\d+ personas?</.test(h), 'sin la línea repetida «N personas»'); assert.ok(h.includes('Próximo:'), 'queda la línea de cobertura') }
     assert.ok(!/<button type="button" class="tarjeta"/.test(l), 'un líder no abre /admin') })
-  await prueba('las tres cajas («Equipos», «Voluntarios citados», «Con la app») no salen en el Inicio del administrador; las del líder se quedan', async () => {
-    const a = dibujar({ kind: 'admin' }, destinos), l = dibujar({ kind: 'leader', teamIds: new Set(['t1']) }, {})
-    assert.ok(!a.includes('class="cifras"') && !a.includes('Voluntarios citados') && !a.includes('Con la app'), 'el administrador no las ve'); assert.ok(a.includes('class="equipos"'), 'las tarjetas por equipo siguen')
-    assert.equal((l.match(/class="cifra"/g) || []).length, 3); assert.ok(l.includes('Voluntarios citados') && l.includes('Con la app')) })
+  await prueba('las tres cajas («Equipos», «Voluntarios citados», «Con la app») no salen en el Inicio: ni al administrador ni al líder', async () => {
+    for (const h of [dibujar({ kind: 'admin' }, destinos), dibujar({ kind: 'leader', teamIds: new Set(['t1']) }, {})]) {
+      assert.ok(!h.includes('class="cifra') && !h.includes('Voluntarios citados') && !h.includes('Con la app')); assert.ok(h.includes('class="equipos"'), 'las tarjetas por equipo siguen') } })
   terminar()
 })

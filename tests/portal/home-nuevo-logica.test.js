@@ -1,4 +1,4 @@
-// Lógica de los Home de teléfono rediseñados (bloque A3 · paso 1): calendario semana/mes, marcas, cifras del admin, favoritos y cumpleaños de la semana. PURAS. Correr: `node tests/portal/home-nuevo-logica.test.js`.
+// Lógica de los Home de teléfono rediseñados (bloque A3 · paso 1): calendario semana/mes, marcas, conteos del Home, favoritos y cumpleaños de la semana. PURAS. Correr: `node tests/portal/home-nuevo-logica.test.js`.
 const { assert, prueba, terminar, correr, resolver, RAIZ } = require('./_banco')
 const path = require('path'), fs = require('fs')
 const real = n => require(resolver(path.join(RAIZ, n)))
@@ -31,14 +31,11 @@ correr(async () => {
     assert.equal(C.servicioDelDia(undefined), null); assert.equal(C.servicioDelDia([{ tipo: 'bloqueado', color: null }]), null); assert.deepEqual(C.servicioDelDia([{ tipo: 'ensayo', color: null, servicioId: 'e1', equipoId: 't1' }]), { servicioId: 'e1', equipoId: 't1' })
     assert.equal(C.marcasVisibles(Array.from({ length: 5 }, () => ({ tipo: 'servicio', color: null }))).length, 3) })
 
-  console.log('cifras del admin')
+  console.log('conteos del Home')
   const lista = [sv('hoyEnsayo', '2026-10-22', [eq('t1', 'Alabanza', { convocados: 9 })], { tipo: 'ensayo' }), sv('p', '2026-10-25', [eq('t1', 'Alabanza', { color: 'rosa', asignados: 2, vacantes: 3, convocados: 5, confirmados: 1, grupos: { confirmados: 1, porResponder: 1, sinNotificar: 0, noVienen: 0 } }), eq('t2', 'Producción', { color: 'cobalto', asignados: 3, vacantes: 0, convocados: 3, confirmados: 0 })]), sv('q', '2026-11-01', [eq('t1', 'Alabanza', { estado: 'sin-convocar', vacantes: 3 })]), sv('r', '2026-11-08', [])]
   await prueba('el próximo servicio es el primero que no terminó y no es ensayo; barras de cobertura 2/5 y 3/3; «Voluntarios Citados» = 5 + 3 = 8; un líder ve solo lo suyo', async () => {
-    const p = A.proximoServicio(lista, ADMIN); assert.equal(p.id, 'p'); assert.deepEqual(A.coberturaDe(p, ADMIN).map(c => [c.inicial, c.cubiertos, c.cupos]), [['A', 2, 5], ['P', 3, 3]]); assert.equal(A.voluntariosCitados(p, ADMIN), 8)
-    assert.equal(A.voluntariosCitados(p, LIDER(['t2'])), 3); assert.deepEqual(A.coberturaDe(p, LIDER(['t2'])).map(c => c.nombre), ['Producción']); assert.equal(A.proximoServicio(lista, LIDER(['t9'])).id, 'r', 'un servicio sin equipos todavía lo ve cualquiera'); assert.equal(A.proximoServicio([sv('t', '2026-10-01', [], { terminado: true })], ADMIN), null) })
-  await prueba('las tres cifras: equipos, citados y «con la app» = personas con la app instalada sobre todas las que ve (no cuenta avisos push)', async () => {
-    const c = A.cifrasAdmin({ proximo: A.proximoServicio(lista, ADMIN), v: ADMIN, equipos: 4, personas: [{ instaladaApp: true }, { instaladaApp: false }, { instaladaApp: true }, { instaladaApp: false }] }); assert.deepEqual(c, { equipos: 4, citados: 8, conApp: 2, deTotal: 4 })
-    assert.deepEqual(A.cifrasAdmin({ proximo: null, v: ADMIN, equipos: 0, personas: [] }), { equipos: 0, citados: 0, conApp: 0, deTotal: 0 }) })
+    const p = A.proximoServicio(lista, ADMIN); assert.equal(p.id, 'p'); assert.deepEqual(A.coberturaDe(p, ADMIN).map(c => [c.inicial, c.cubiertos, c.cupos]), [['A', 2, 5], ['P', 3, 3]])
+    assert.deepEqual(A.coberturaDe(p, LIDER(['t2'])).map(c => c.nombre), ['Producción']); assert.equal(A.proximoServicio(lista, LIDER(['t9'])).id, 'r', 'un servicio sin equipos todavía lo ve cualquiera'); assert.equal(A.proximoServicio([sv('t', '2026-10-01', [], { terminado: true })], ADMIN), null) })
   await prueba('tarjetas por equipo: personas, cubiertos y confirmados del próximo; un equipo que no participa dice «sin asignar»; un líder, solo sus equipos', async () => {
     const equipos = [{ id: 't1', name: 'Alabanza', color: 'rosa' }, { id: 't2', name: 'Producción', color: 'cobalto' }, { id: 't3', name: 'Montaje', color: 'verde' }], p = A.proximoServicio(lista, ADMIN)
     const t = A.tarjetasDeEquipo({ equipos, personasPorEquipo: { t1: 12, t2: 8 }, proximo: p, v: ADMIN }); assert.deepEqual(t.map(x => [x.inicial, x.personas, x.cubiertos, x.cupos, x.confirmados]), [['A', 12, 2, 5, 1], ['P', 8, 3, 3, 0], ['M', 0, null, null, null]])

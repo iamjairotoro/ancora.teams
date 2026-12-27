@@ -1,12 +1,12 @@
 'use client'
 // El Home del admin (y del líder) en TELÉFONO (mockup Home-Admin-A). De arriba hacia abajo: organización y «Home»; la tira de días (prototipo docs/mockups/index.html) con el servicio de cada día y, en su tarjeta, quién bloqueó esa fecha (el líder, solo su equipo); la ficha grande del próximo servicio con
-// su estado, la cobertura por equipo (2/5, con el número escrito) y la «›» de que toda la tarjeta abre el servicio; tres cifras (Equipos, Voluntarios citados, Con la app), solo para el líder; una tarjeta por equipo; «Después» (los siguientes, como filas de la lista de Servicios) y, si hay
-// alguno esa semana, una fila discreta de cumpleaños. Un líder ve todo recortado a sus equipos (citados, cobertura, tarjetas, puntos). Solo conteos: ningún porcentaje de una persona. La lógica es lib/home/* (puras, con pruebas).
+// su estado, la cobertura por equipo (2/5, con el número escrito) y la «›» de que toda la tarjeta abre el servicio; una tarjeta por equipo; «Después» (los siguientes, como filas de la lista de Servicios) y, si hay
+// alguno esa semana, una fila discreta de cumpleaños. Un líder ve todo recortado a sus equipos (cobertura, tarjetas, puntos). Solo conteos: ningún porcentaje de una persona. La lógica es lib/home/* (puras, con pruebas).
 import { Fragment } from 'react'
 import { ChevronRight, Music } from 'lucide-react'
 import Fundido from '@/components/movil/Fundido'
 import type { ServicioResumen } from '@/lib/admin/resumenServicios'
-import { cifrasAdmin, coberturaDe, despues, proximoServicio, segmentosDe, tarjetasDeEquipo } from '@/lib/home/cifrasAdmin'
+import { coberturaDe, despues, proximoServicio, segmentosDe, tarjetasDeEquipo } from '@/lib/home/cifrasAdmin'
 import { semanaDe } from '@/lib/home/calendario'
 import { accionesDelDia, puntoDelDia, type QuienBloqueo } from '@/lib/home/tira'
 import { filasHistorial, filasProximas, type FilaServicio } from '@/lib/admin/listaServicios'
@@ -14,7 +14,7 @@ import { cumpleanosDeLaSemana, type Cumple } from '@/lib/portal/cumpleanos'
 import { bloqueFecha } from '@/lib/portal/inicio'
 import { diasHasta } from '@/lib/portal/fechas'
 import { enDiasTexto, abrirFila } from '@/lib/textos/servicio'
-import { TEXTOS_HOME_NUEVO as T, TEXTO_SEGMENTO, conLaAppDe, confirmadosN, proximoCubiertos } from '@/lib/textos/homeNuevo'
+import { TEXTOS_HOME_NUEVO as T, TEXTO_SEGMENTO, confirmadosN, proximoCubiertos } from '@/lib/textos/homeNuevo'
 import { TEXTOS_TIRA as TT } from '@/lib/textos/tiraDias'
 import type { Viewer } from '@/lib/teamBlocks'
 import ErrorDeCarga from '../ErrorDeCarga'
@@ -46,7 +46,6 @@ export interface HomeAdminMovilProps {
   viewer: Viewer
   equipos: { id: string; name: string; color: string | null }[]
   personasPorEquipo: Record<string, number>
-  personas: { instaladaApp: boolean }[]
   cumples: Cumple[]
   /** Quién bloqueó esa fecha, ya recortado a lo que quien mira puede ver (un líder, solo su equipo; lib/home/tira.ts → quienBloqueo). */
   quienBloqueo: (fecha: string) => QuienBloqueo[]
@@ -66,7 +65,6 @@ export default function HomeAdminMovil(p: HomeAdminMovilProps) {
   const proximo = proximoServicio(sv, p.viewer)
   const fila = proximo ? filasProximas(sv, p.viewer).find(f => f.servicioId === proximo.id) ?? null : null
   const cobertura = proximo ? coberturaDe(proximo, p.viewer) : []
-  const cifras = cifrasAdmin({ proximo, v: p.viewer, equipos: p.equipos.filter(e => p.viewer.kind === 'admin' || p.viewer.teamIds.has(e.id)).length, personas: p.personas })
   const tarjetas = tarjetasDeEquipo({ equipos: p.equipos, personasPorEquipo: p.personasPorEquipo, proximo, v: p.viewer })
   const siguientes = despues(sv, p.viewer, proximo)
   const semana = semanaDe(p.hoy).map(d => d.fecha), cumples = cumpleanosDeLaSemana(p.cumples, semana)
@@ -115,15 +113,6 @@ export default function HomeAdminMovil(p: HomeAdminMovilProps) {
           ) : <p className={ui.vacio}>{T.sinProximoServicio} {T.sinProximoServicioAyuda}</p>}
 
           {p.comunidad}
-
-          {/* Las tres cifras son solo del líder: al administrador no le sirven y se quitaron de su Inicio. */}
-          {p.viewer.kind === 'leader' && (
-            <ul className={ui.cifras}>
-              <li className={ui.cifra}><span className={ui.cifraN}>{cifras.equipos}</span><span className={ui.cifraT}>{T.equipos}</span></li>
-              <li className={ui.cifra}><span className={ui.cifraN}>{cifras.citados}</span><span className={ui.cifraT}>{T.voluntariosCitados}</span></li>
-              <li className={ui.cifra}><span className={ui.cifraN}>{cifras.conApp}</span><span className={ui.cifraT}>{T.conLaApp} {conLaAppDe(cifras.deTotal)}</span></li>
-            </ul>
-          )}
 
           {p.onCanciones && (
             <button type="button" className={ui.canciones} onClick={p.onCanciones}>

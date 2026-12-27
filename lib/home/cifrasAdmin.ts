@@ -1,5 +1,5 @@
-// Las cifras del Home del admin en teléfono (mockup Home-Admin-A), armadas del resumen de servicios por equipo (lib/admin/resumenServicios.ts). PURAS. Solo conteos: nunca un porcentaje de una persona.
-// Un líder ve todo recortado a sus equipos (citados, cobertura, tarjetas).
+// Los conteos del Home de teléfono (mockup Home-Admin-A), armadas del resumen de servicios por equipo (lib/admin/resumenServicios.ts). PURAS. Solo conteos: nunca un porcentaje de una persona.
+// Un líder ve todo recortado a sus equipos (cobertura, tarjetas).
 import type { EquipoDeServicio, ServicioResumen } from '@/lib/admin/resumenServicios'
 import type { GruposDeEquipo } from '@/lib/admin/estadoEquipoServicio'
 import { equiposVisiblesDelResumen } from '@/lib/admin/equiposDelResumen'
@@ -24,15 +24,6 @@ export function segmentosDe(c: Pick<Cobertura, 'grupos' | 'vacantes'>): { clave:
   const g = c.grupos, todos: { clave: ClaveSegmento; n: number }[] = [
     { clave: 'confirmados', n: g.confirmados }, { clave: 'sinConfirmar', n: g.sinConfirmar ?? 0 }, { clave: 'porResponder', n: g.porResponder }, { clave: 'sinNotificar', n: g.sinNotificar }, { clave: 'noVienen', n: g.noVienen }, { clave: 'vacios', n: c.vacantes }]
   return todos.filter(s => s.n > 0)
-}
-
-/** «Voluntarios citados»: la suma de las personas convocadas (invitación enviada) por cada equipo para ese servicio. Quien está en dos equipos cuenta dos veces. */
-export const voluntariosCitados = (s: ServicioResumen, v: Viewer): number => equiposVisiblesDelResumen(s.equipos, v).reduce((n, e) => n + e.convocados, 0)
-
-export interface CifrasAdmin { equipos: number; citados: number; conApp: number; deTotal: number }
-/** Las tres cifras: equipos (los que ve), voluntarios citados del próximo servicio y «con la app» = personas con la app instalada (instalado_pwa_at) sobre todas las personas que ve. */
-export function cifrasAdmin(a: { proximo: ServicioResumen | null; v: Viewer; equipos: number; personas: { instaladaApp: boolean }[] }): CifrasAdmin {
-  return { equipos: a.equipos, citados: a.proximo ? voluntariosCitados(a.proximo, a.v) : 0, conApp: a.personas.filter(p => p.instaladaApp).length, deTotal: a.personas.length }
 }
 
 export interface TarjetaEquipo { teamId: string; nombre: string; color: string | null; inicial: string; personas: number; /** del próximo servicio; null si el equipo no participa */ cubiertos: number | null; cupos: number | null; confirmados: number | null }

@@ -29,8 +29,6 @@ export const TEXTOS_HOME_NUEVO = {
   // admin
   tituloAdmin: 'Inicio',
   equipos: 'Equipos',
-  voluntariosCitados: 'Voluntarios citados',
-  conLaApp: 'Con la app',
   verPersonas: 'Ver personas',
   canciones: 'Canciones',
   cancionesAyuda: 'Crear, editar y publicar',
@@ -38,7 +36,6 @@ export const TEXTOS_HOME_NUEVO = {
   sinProximoServicio: 'Todavía no hay un próximo servicio.',
   sinProximoServicioAyuda: 'Cuando crees un servicio nuevo, va a aparecer aquí.',
 } as const
-export const conLaAppDe = (total: number): string => `de ${total}`
 export const confirmadosN = (n: number): string => `${n} ${plural(n, 'confirmado', 'confirmados')}`
 /** Los textos de la barra de un equipo: «2 confirmados», «2 por responder», «1 sin notificar», «1 no viene», «3 sin cubrir». Las mismas palabras que el estado de cada persona en la pantalla del equipo. */
 export const TEXTO_SEGMENTO = {
