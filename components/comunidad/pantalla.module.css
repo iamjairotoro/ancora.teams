@@ -1,12 +1,12 @@
 /* La pantalla completa de un cumpleaños (diseno-comunidad, pantallas 2 y 3). Medidas en px del diseño; colores por tokens. Encima del menú y de las hojas, como «Queremos conocerte». */
-.capa{ position:fixed; inset:0; z-index:var(--z-ventana); display:flex; flex-direction:column; box-sizing:border-box; background:var(--anc-bg); color:var(--anc-com-tinta); outline:none; animation:entra 160ms ease-out; }
+.capa{ position:fixed; inset:0; z-index:var(--z-ventana); display:flex; flex-direction:column; box-sizing:border-box; background:var(--anc-bg); color:var(--anc-com-tinta); line-height:normal; outline:none; animation:entra 160ms ease-out; }
 @keyframes entra{ from{ opacity:0; } }
 .capa > *{ box-sizing:border-box; width:100%; max-width:30rem; margin-inline:auto; padding-inline:16px; }
 .arriba{ flex:none; padding-top:calc(env(safe-area-inset-top, 0px) + 20px); }
 .volver{ display:inline-flex; align-items:center; gap:2px; min-height:44px; min-width:44px; margin-left:-4px; padding:0; border:0; background:none; color:var(--anc-com-enlace); font:inherit; font-size:15px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .cuerpo{ flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; gap:14px; padding-top:14px; padding-bottom:14px; }
 .cabeza{ display:flex; flex-direction:column; align-items:center; gap:8px; padding:8px 0 4px; text-align:center; }
-.cabeza h1{ margin:0; font-size:22px; line-height:1.3; font-weight:700; overflow-wrap:anywhere; }
+.cabeza h1{ margin:0; font-size:22px; line-height:normal; font-weight:700; overflow-wrap:anywhere; }
 .cabeza p{ margin:0; font-size:14px; color:var(--anc-com-tenue); }
 .avatar{ flex:none; display:grid; place-items:center; width:84px; height:84px; overflow:hidden; border-radius:50%; background:var(--anc-team-a); color:var(--anc-com-avatar-tinta); font-size:28px; font-weight:700; }
 .avatarNeutro{ background:var(--anc-com-tenue); color:var(--anc-com-tarjeta); }
@@ -14,7 +14,7 @@
 .saludo{ display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px; padding:12px 14px; border:1px solid var(--anc-com-borde); border-radius:16px; background:var(--anc-com-tarjeta); }
 .dicho{ flex:1; min-width:0; overflow-wrap:anywhere; }
 .dicho b{ display:block; font-size:13px; font-weight:700; }
-.dicho p{ margin:0; font-size:14px; line-height:1.4; white-space:pre-wrap; }
+.dicho p{ margin:0; font-size:14px; white-space:pre-wrap; }
 .papelera{ flex:none; display:grid; place-items:center; width:44px; height:44px; margin:-8px -10px -8px 0; border:0; background:none; color:var(--anc-com-tenue); cursor:pointer; }
 .confirmar{ flex-basis:100%; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; font-size:13px; color:var(--anc-com-tenue); }
 .texto, .peligro{ min-width:44px; min-height:44px; padding:0 8px; border:0; background:none; font:inherit; font-size:14px; font-weight:600; color:var(--anc-com-tenue); cursor:pointer; }

@@ -4,7 +4,7 @@
 .tarjeta{ display:flex; align-items:center; gap:12px; box-sizing:border-box; padding:14px; border:1px solid var(--anc-com-cumple-borde); border-radius:18px; background:var(--anc-com-cumple); color:var(--anc-com-tinta); }
 .av{ flex:none; display:grid; place-items:center; width:46px; height:46px; overflow:hidden; border-radius:50%; background:var(--anc-team-a); color:var(--anc-com-avatar-tinta); font-size:16px; font-weight:700; }
 .avNeutro{ background:var(--anc-com-tenue); color:var(--anc-com-tarjeta); }
-.quien{ flex:1; display:flex; flex-direction:column; margin:0; min-width:0; overflow-wrap:anywhere; line-height:1.3; }
+.quien{ flex:1; display:flex; flex-direction:column; margin:0; min-width:0; overflow-wrap:anywhere; line-height:normal; }
 .quien b{ font-size:15px; font-weight:700; }
 .quien span{ font-size:13px; color:var(--anc-com-cumple-tinta); }
 .pildora{ flex:none; display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 16px; border:0; border-radius:22px; background:var(--anc-com-boton); color:var(--anc-com-boton-tinta); font:inherit; font-size:14px; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent; }

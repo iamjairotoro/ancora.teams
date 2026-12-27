@@ -1,8 +1,8 @@
 /* «Queremos conocerte» (solo se dibuja en teléfono), como la pantalla 4 de diseno-comunidad: medidas en px del diseño; colores por tokens. La capa de las ventanas: sobre el menú y las hojas, bajo la apertura. */
-.capa{ position:fixed; inset:0; z-index:var(--z-ventana); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; background:var(--anc-bg); color:var(--anc-com-tinta); outline:none; }
+.capa{ position:fixed; inset:0; z-index:var(--z-ventana); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; background:var(--anc-bg); color:var(--anc-com-tinta); line-height:normal; outline:none; }
 .hoja{ box-sizing:border-box; display:flex; flex-direction:column; gap:13px; min-height:100%; max-width:30rem; margin:0 auto; padding:calc(env(safe-area-inset-top, 0px) + 32px) 20px calc(env(safe-area-inset-bottom, 0px) + 24px); }
 .hoja > *{ flex:none; }
-.titulo{ margin:0 0 6px; font-size:24px; line-height:1.25; font-weight:700; }
+.titulo{ margin:0 0 6px; font-size:24px; font-weight:700; }
 .bajada{ margin:0; font-size:14px; color:var(--anc-com-tenue); }
 .campo{ display:flex; flex-direction:column; gap:5px; min-width:0; }
 .campo label{ font-size:13px; color:var(--anc-com-tenue); }
