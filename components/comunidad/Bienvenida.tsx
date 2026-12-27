@@ -3,14 +3,11 @@
 // (o no se puede saber), no dibuja nada. Al guardar avisa con el evento `anc:perfil` para que la pantalla de abajo vuelva a leer el nombre, el apodo y la foto.
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { CalendarDays, Camera, Check } from 'lucide-react'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
 import { validarBienvenida, type CampoBienvenida } from '@/lib/comunidad/bienvenida'
 import { MAX_APODO } from '@/lib/comunidad/apodo'
-import { textoFechaNacimiento } from '@/lib/portal/fechaNacimiento'
 import { TEXTOS } from '@/lib/textos/comun'
 import { TEXTOS_BIENVENIDA as T } from '@/lib/textos/bienvenida'
-import perfil from '@/app/portal/_components/perfil/perfil.module.css'
 import ui from './bienvenida.module.css'
 
 export const EVENTO_PERFIL = 'anc:perfil'
@@ -93,31 +90,36 @@ function Formulario({ inicial, onListo }: { inicial: Datos; onListo: () => void 
   }
 
   const campo = (id: 'nombre' | 'apellido' | 'apodo' | 'telefono', etiqueta: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <div className={perfil.campo}><label htmlFor={`bv-${id}`}>{etiqueta}</label>
+    <div className={ui.campo}><label htmlFor={`bv-${id}`}>{etiqueta}</label>
       <input id={`bv-${id}`} data-campo={id} value={f[id]} aria-invalid={error?.campo === id || undefined} onChange={e => setF({ ...f, [id]: e.target.value })} {...extra} /></div>
   )
 
+  const fecha = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f.fecha_nacimiento)
   return (
     <div className={ui.capa} role="dialog" aria-modal="true" aria-labelledby="bv-titulo" tabIndex={-1} ref={caja} onKeyDown={atrapar}>
-      <form className={`${perfil.form} ${perfil.formTel} ${ui.hoja}`} onSubmit={guardar} noValidate>
-        <h1 className={ui.titulo} id="bv-titulo">{T.titulo}</h1>
-        <div className={ui.foto}>
-          <span className={ui.circulo} aria-hidden="true">{f.avatar_url ? <img src={f.avatar_url} alt="" /> : <Camera size={24} />}</span>
-          <button type="button" className={`anc-bt anc-bt--s ${ui.fotoBt}`} disabled={subiendo || guardando} onClick={() => archivo.current?.click()}><span className="anc-bt__txt">{subiendo ? T.subiendo : f.avatar_url ? T.cambiarFoto : T.agregarFoto}</span></button>
-          <input ref={archivo} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={elegirFoto} />
+      <form className={ui.hoja} onSubmit={guardar} noValidate>
+        <div>
+          <h1 className={ui.titulo} id="bv-titulo">{T.titulo}</h1>
+          <p className={ui.bajada}>{T.bajada}</p>
         </div>
         {campo('nombre', T.nombre, { autoComplete: 'given-name', required: true, maxLength: 200 })}
         {campo('apellido', T.apellido, { autoComplete: 'family-name', required: true, maxLength: 200 })}
-        <div className={perfil.campo}><label htmlFor="bv-nac">{T.nacimiento}</label>
-          <div className={`${perfil.fechaCaja} ${ui.fecha}`}>
-            <span className={`${perfil.fechaTxt}${f.fecha_nacimiento ? '' : ` ${perfil.fechaVacia}`}`} aria-hidden="true">{textoFechaNacimiento(f.fecha_nacimiento)}</span><CalendarDays size={20} aria-hidden="true" className={perfil.fechaIcono} />
-            <input id="bv-nac" data-campo="fecha_nacimiento" className={perfil.fechaInput} type="date" required value={f.fecha_nacimiento} autoComplete="bday" aria-invalid={error?.campo === 'fecha_nacimiento' || undefined} onChange={e => setF({ ...f, fecha_nacimiento: e.target.value })} />
+        {campo('apodo', T.apodo, { autoComplete: 'nickname', maxLength: MAX_APODO })}
+        <div className={ui.campo}><label htmlFor="bv-nac">{T.nacimiento}</label>
+          {/* El selector de fecha del teléfono va encima, invisible; lo escrito se muestra como en el diseño (día / mes / año). */}
+          <div className={ui.fecha}>
+            <span className={fecha ? undefined : ui.vacia} aria-hidden="true">{fecha ? `${fecha[3]} / ${fecha[2]} / ${fecha[1]}` : T.fechaVacia}</span>
+            <input id="bv-nac" data-campo="fecha_nacimiento" type="date" required value={f.fecha_nacimiento} autoComplete="bday" aria-invalid={error?.campo === 'fecha_nacimiento' || undefined} onChange={e => setF({ ...f, fecha_nacimiento: e.target.value })} />
           </div>
         </div>
-        {campo('apodo', T.apodo, { autoComplete: 'nickname', maxLength: MAX_APODO })}
-        {campo('telefono', T.telefono, { type: 'tel', inputMode: 'tel', autoComplete: 'tel', maxLength: 30 })}
-        {error && <p className={perfil.err} role="alert" style={{ padding: 0 }}>{error.texto}</p>}
-        <button type="submit" className={`anc-bt anc-bt--p ${ui.seguir}`} disabled={guardando || subiendo}><Check className="anc-bt__ico" aria-hidden="true" /><span className="anc-bt__txt">{guardando ? T.guardando : T.continuar}</span></button>
+        {campo('telefono', T.telefono, { type: 'tel', inputMode: 'tel', autoComplete: 'tel', maxLength: 30, placeholder: '+56 9' })}
+        <button type="button" className={ui.foto} disabled={subiendo || guardando} onClick={() => archivo.current?.click()}>
+          {f.avatar_url && <img src={f.avatar_url} alt="" />}{subiendo ? T.subiendo : f.avatar_url ? T.cambiarFoto : T.agregarFoto}
+        </button>
+        <input ref={archivo} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={elegirFoto} />
+        {error && <p className={ui.error} role="alert">{error.texto}</p>}
+        <div className={ui.hueco} />
+        <button type="submit" className={ui.entrar} disabled={guardando || subiendo}>{guardando ? T.guardando : T.entrar}</button>
         {/* Si guardar falla dos veces, se puede entrar igual: volverá a preguntar la próxima vez. */}
         {fallos >= 2 && <button type="button" className={ui.sinGuardar} onClick={onListo}>{T.entrarSinGuardar}</button>}
       </form>
