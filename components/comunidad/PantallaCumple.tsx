@@ -25,7 +25,7 @@ export default function PantallaCumple({ para, hoy, onCambio, onCerrar }: { para
   const [borrando, setBorrando] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
-  const capa = useRef<HTMLDivElement>(null), idTitulo = useId(), idCampo = useId()
+  const capa = useRef<HTMLDivElement>(null), campo = useRef<HTMLInputElement>(null), idTitulo = useId(), idCampo = useId()
   const cierra = useRef(onCerrar); cierra.current = onCerrar
   useTecladoPantalla(capa)
 
@@ -52,7 +52,8 @@ export default function PantallaCumple({ para, hoy, onCambio, onCerrar }: { para
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault()
-    if (enviando || !texto.trim()) return
+    if (enviando) return
+    if (!texto.trim()) { campo.current?.focus(); return }      // con el campo vacío, «Enviar» lleva a escribir
     setEnviando(true); setError('')
     try {
       const r = await enviarA('POST', { para: para.id, texto })
@@ -110,8 +111,8 @@ export default function PantallaCumple({ para, hoy, onCambio, onCerrar }: { para
           <label className={ui.rotulo} htmlFor={idCampo}>{mio ? T.hojaGracias : T.hojaSaludo}</label>
           {error && <p className={ui.error} role="alert">{error}</p>}
           <div className={ui.fila}>
-            <input id={idCampo} className={ui.campo} value={texto} maxLength={MAX_SALUDO} placeholder={mio ? T.escribeGracias : T.escribePara(para.nombre)} enterKeyHint="send" autoComplete="off" autoFocus={mio} onChange={e => setTexto(e.target.value)} />
-            <button type="submit" className={ui.enviar} disabled={enviando || !texto.trim() || texto.trim() === previo?.texto}>{enviando ? T.enviando : previo ? T.guardar : T.enviar}</button>
+            <input ref={campo} id={idCampo} className={ui.campo} value={texto} maxLength={MAX_SALUDO} placeholder={mio ? T.escribeGracias : T.escribePara(para.nombre)} enterKeyHint="send" autoComplete="off" autoFocus={mio} onChange={e => setTexto(e.target.value)} />
+            <button type="submit" className={ui.enviar} disabled={enviando || (!!previo && texto.trim() === previo.texto)}>{enviando ? T.enviando : previo ? T.guardar : T.enviar}</button>
           </div>
         </form>
       ) : para.saludos.length > 0 && (
