@@ -19,7 +19,7 @@ const TABLES = [
   'song_favorites', 'song_section_variants', 'song_sections', 'songs', 'team_admins', 'team_member_positions',
   'team_members', 'team_positions', 'team_sections', 'team_tools', 'teams', 'tool_templates',
 ]
-const OPCIONALES = ['song_text_backups'] // se copian si existen; que falten no es un error
+const OPCIONALES = ['song_text_backups', 'cumple_saludos'] // se copian si existen; que falten no es un error (cumple_saludos: hasta correr el SQL 072)
 const PAGE_SIZE = 1000
 const INTENTOS = 3 // si alguien guarda algo justo mientras se lee la tabla, el conteo no cuadra: se vuelve a leer entera
 const ESPERA_MS = 60000

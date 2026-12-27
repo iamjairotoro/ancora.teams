@@ -100,7 +100,7 @@ correr(async () => {
     const leer = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? leer(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [fs.readFileSync(path.join(d, e.name), 'utf8')] : []))
     const usadas = ['app', 'lib', 'components'].flatMap(d => leer(path.join(RAIZ, d))).flatMap(s => Array.from(s.matchAll(/\.from\('([a-z_]+)'\)/g), m => m[1]))
     const creadas = fs.readdirSync(path.join(RAIZ, 'migrations')).filter(f => f.endsWith('.sql')).flatMap(f => Array.from(fs.readFileSync(path.join(RAIZ, 'migrations', f), 'utf8').replace(/--.*/g, '').matchAll(/create table (?:if not exists )?(?:public\.)?([a-z_]+)/gi), m => m[1]))
-    const faltan = Array.from(new Set([...usadas, ...creadas])).filter(t => !LISTA.includes(t) && t !== 'song_text_backups'); assert.deepEqual(faltan, []) })
+    const faltan = Array.from(new Set([...usadas, ...creadas])).filter(t => !LISTA.includes(t) && !['song_text_backups', 'cumple_saludos'].includes(t)); assert.deepEqual(faltan, []); assert.match(fuente, /const OPCIONALES = \[[^\]]*'cumple_saludos'/) })
 
   servidor.close(); for (const d of temporales) fs.rmSync(d, { recursive: true, force: true })
   terminar()
