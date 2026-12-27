@@ -141,7 +141,8 @@ function HomePageInner() {
   // Teléfono: si la sesión aún no está confirmada, los datos se piden ya, en paralelo con ella (lib/home/adelanto.ts). Nada se dibuja hasta que la puerta confirme sesión y rol; sin permiso, se descarta.
   const usuarioRef = useRef<string | null>(null); usuarioRef.current = gate.status === 'ready' ? gate.userId : null
   const puerta = useRef(gate.status); puerta.current = gate.status
-  useEffect(() => { if (puerta.current !== 'ready' && puerta.current !== 'denied' && window.matchMedia('(max-width: 768px)').matches) { adelantarHome(); adelantarComunidad() } }, [])
+  useEffect(() => { if (puerta.current !== 'ready' && puerta.current !== 'denied' && window.matchMedia('(max-width: 768px)').matches) adelantarHome() }, [])
+  useEffect(() => { if (puerta.current !== 'ready' && puerta.current !== 'denied' && window.matchMedia('(max-width: 768px)').matches) adelantarComunidad() }, [])
   useEffect(() => { if (gate.status === 'denied' || (gate.status === 'ready' && !allowed)) { descartarAdelanto(); descartarComunidad() } }, [gate.status, allowed])
   const { darkMode, themePref, setThemePref } = useDarkMode(memberId, { system: true })
 
