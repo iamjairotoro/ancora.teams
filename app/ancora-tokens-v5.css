@@ -347,3 +347,23 @@
 @media (max-width:768px){
   :root[data-theme="dark"]{ --anc-ficha-letra-bg:var(--anc-campo-foco); --anc-ficha-letra-fg:var(--anc-on-accent); }
 }
+
+/* ════════════ «COMUNIDAD» y «Queremos conocerte» (diseno-comunidad) ════════════
+   En claro, los colores del diseño tal cual; en oscuro, la misma disposición con los oscuros de la app. */
+:root{
+  --anc-com-tinta:#1A1A1A; --anc-com-tenue:#5F5F5F; --anc-com-tarjeta:#FFFFFF; --anc-com-borde:#E5E5E5; --anc-com-pildora:#DCDCDC; --anc-com-control:#CFCFCF; --anc-com-guion:#BDBDBD; --anc-com-foto:#444444;
+  --anc-com-enlace:#3B47B5; --anc-com-avatar-tinta:#FFFFFF; --anc-com-boton:#1A1A1A; --anc-com-boton-tinta:#FFFFFF;
+  --anc-com-cumple:#FFF4E8; --anc-com-cumple-borde:#F3DCC0; --anc-com-cumple-tinta:#6A5538;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --anc-com-tinta:#F5F5F5; --anc-com-tenue:#A3A3A3; --anc-com-tarjeta:#2C2C2C; --anc-com-borde:rgba(255,255,255,.12); --anc-com-pildora:rgba(255,255,255,.18); --anc-com-control:#787878; --anc-com-guion:#787878; --anc-com-foto:#D4D4D4;
+    --anc-com-enlace:#8DA2FB; --anc-com-boton:#F5F5F5; --anc-com-boton-tinta:#1E1E1E;
+    --anc-com-cumple:#33291D; --anc-com-cumple-borde:#5A4528; --anc-com-cumple-tinta:#D9C29C;
+  }
+}
+:root[data-theme="dark"]{
+  --anc-com-tinta:#F5F5F5; --anc-com-tenue:#A3A3A3; --anc-com-tarjeta:#2C2C2C; --anc-com-borde:rgba(255,255,255,.12); --anc-com-pildora:rgba(255,255,255,.18); --anc-com-control:#787878; --anc-com-guion:#787878; --anc-com-foto:#D4D4D4;
+  --anc-com-enlace:#8DA2FB; --anc-com-boton:#F5F5F5; --anc-com-boton-tinta:#1E1E1E;
+  --anc-com-cumple:#33291D; --anc-com-cumple-borde:#5A4528; --anc-com-cumple-tinta:#D9C29C;
+}

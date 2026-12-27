@@ -1,16 +1,24 @@
-// Textos de «Comunidad»: cumpleaños y saludos.
+// Textos de «Comunidad»: cumpleaños y saludos (diseno-comunidad).
+const saludos = (n: number) => (n === 1 ? '1 saludo' : `${n} saludos`)
+
 export const TEXTOS_COMUNIDAD = {
   titulo: 'Comunidad',
-  cumpleHoy: 'Hoy está de cumpleaños',
+  volver: 'Inicio',
+  cumple: (n: string) => `Hoy cumple ${n}`,
   tuDia: (n: string) => `¡Feliz cumpleaños, ${n}!`,
+  /** «Alabanza · 6 saludos» bajo el nombre de la tarjeta. */
+  detalle: (equipo: string | null, n: number) => [equipo, n === 0 ? 'Aún sin saludos' : saludos(n)].filter(Boolean).join(' · '),
+  estaDeCumple: (n: string) => `${n} está de cumpleaños`,
+  tuComunidad: (n: number) => (n === 0 ? 'Aún no tienes saludos' : `Tu comunidad te dejó ${saludos(n)}`),
+  masSaludos: (n: number) => (n === 1 ? 'y 1 saludo más' : `y ${n} saludos más`),
   saludar: 'Saludar',
-  editarSaludo: 'Editar mi saludo',
+  ver: 'Ver',
   saludarA: (n: string) => `Saludar a ${n}`,
-  para: (n: string) => `Para ${n}`,
+  verTuyos: 'Ver tus saludos',
   hojaSaludo: 'Tu saludo · todos pueden verlo',
   hojaGracias: 'Tu agradecimiento · todos pueden verlo',
-  campoSaludo: 'Tu saludo',
-  campoGracias: 'Tu agradecimiento',
+  escribePara: (n: string) => `Escribe algo para ${n}`,
+  escribeGracias: 'Escribe tu agradecimiento',
   enviar: 'Enviar',
   guardar: 'Guardar',
   enviando: 'Enviando…',
