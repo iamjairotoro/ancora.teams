@@ -21,6 +21,12 @@ const CARGANDO: EstadoComunidad = { estado: 'cargando', datos: null }, NO: Estad
 // En memoria, para volver a Inicio sin parpadeo: solo vale para la misma persona y el mismo día.
 let ultimo: { de: string; v: EstadoComunidad } | null = null
 
+const pedir = () => fetch('/api/portal/comunidad', { cache: 'no-store' })
+// /home pide sus datos antes de saber quién es (adelantarHome): «Comunidad» sale en ese mismo momento, o llegaría una vuelta de red después.
+let adelantada: Promise<Response | null> | null = null
+export function adelantarComunidad(): void { adelantada ??= pedir().catch(() => null) }
+export function descartarComunidad(): void { adelantada = null }
+
 export function useComunidad(activo: boolean, recuerdo: Recuerdo, restoListo: boolean): EstadoComunidad & { listo: boolean; recargar: () => Promise<void> } {
   const { recurso, quien } = recuerdo
   const de = () => `${recurso}|${quien ?? ''}|${hoyEnSantiago()}`
@@ -36,7 +42,8 @@ export function useComunidad(activo: boolean, recuerdo: Recuerdo, restoListo: bo
   const recargar = useCallback(async () => {
     const clave = de()
     try {
-      const r = await fetch('/api/portal/comunidad', { cache: 'no-store' }), d = r.ok ? await r.json() : null
+      const previa = adelantada; adelantada = null
+      const r = (previa && await previa) || await pedir(), d = r.ok ? await r.json() : null
       ultimo = { de: clave, v: d?.disponible ? { estado: 'si', datos: d } : NO }
       if (d?.disponible) guardar(recurso, quien, { ...d, dia: hoyEnSantiago(), hoy: (d.hoy as Comunidad['hoy']).map(c => ({ ...c, cuantos: c.saludos.length })) })
     } catch { if (sabido().estado === 'cargando') ultimo = { de: clave, v: NO } }      // sin conexión se conserva lo último

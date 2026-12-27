@@ -48,7 +48,7 @@ import { relativeSince } from '@/lib/relativeTime'
 import { blocksWindow, dayBlocks, type TeamBlockRow, type Viewer } from '@/lib/teamBlocks'
 import HomeAdminMovil from '@/components/home/HomeAdminMovil'
 import BloqueComunidad from '@/components/comunidad/BloqueComunidad'
-import { useComunidad } from '@/components/comunidad/useComunidad'
+import { adelantarComunidad, descartarComunidad, useComunidad } from '@/components/comunidad/useComunidad'
 import { fechasConBloqueoVisible, quienBloqueo } from '@/lib/home/tira'
 import { puedeAbrirAdministracion } from '@/lib/home/cifrasAdmin'
 import { useResumenServicios } from '@/components/home/useResumenServicios'
@@ -141,8 +141,8 @@ function HomePageInner() {
   // Teléfono: si la sesión aún no está confirmada, los datos se piden ya, en paralelo con ella (lib/home/adelanto.ts). Nada se dibuja hasta que la puerta confirme sesión y rol; sin permiso, se descarta.
   const usuarioRef = useRef<string | null>(null); usuarioRef.current = gate.status === 'ready' ? gate.userId : null
   const puerta = useRef(gate.status); puerta.current = gate.status
-  useEffect(() => { if (puerta.current !== 'ready' && puerta.current !== 'denied' && window.matchMedia('(max-width: 768px)').matches) adelantarHome() }, [])
-  useEffect(() => { if (gate.status === 'denied' || (gate.status === 'ready' && !allowed)) descartarAdelanto() }, [gate.status, allowed])
+  useEffect(() => { if (puerta.current !== 'ready' && puerta.current !== 'denied' && window.matchMedia('(max-width: 768px)').matches) { adelantarHome(); adelantarComunidad() } }, [])
+  useEffect(() => { if (gate.status === 'denied' || (gate.status === 'ready' && !allowed)) { descartarAdelanto(); descartarComunidad() } }, [gate.status, allowed])
   const { darkMode, themePref, setThemePref } = useDarkMode(memberId, { system: true })
 
   const [members, setMembers] = useState<Member[]>([])
