@@ -582,7 +582,7 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
 
       {/* ── INICIO (punto 54, commit 7): componente suelto, ver ./inicio ── */}
       {tabC==='home'&&(errorCarga==='agenda'?bloqueError('No se pudo cargar tu agenda. '+TEXTOS.revisaConexion):(
-        <Inicio comunidad={comunidad} avisos={avisos.tipo&&<InvitacionAvisos tipo={avisos.tipo} fase={avisos.fase} onActivar={avisos.activar} onAhoraNo={avisos.ahoraNo} onEntendido={avisos.entendido}/>} nombre={comoLeDicen(member)} administracion={administracion} entradas={services} conv={conv} cumpleanos={cumpleanos}
+        <Inicio avisos={avisos.tipo&&<InvitacionAvisos tipo={avisos.tipo} fase={avisos.fase} onActivar={avisos.activar} onAhoraNo={avisos.ahoraNo} onEntendido={avisos.entendido}/>} nombre={comoLeDicen(member)} comunidad={comunidad} administracion={administracion} entradas={services} conv={conv} cumpleanos={cumpleanos}
           onAbrirServicio={(id,eq)=>abrirServicio(id,eq,'home')} onIrServicios={()=>{setSegServicios('convocatorias');setTab('servicios')}}
           equipos={equipos} favoritas={libraryAccess?fichasFavoritas(allSongs,favoriteIds):null} favoritasCargando={esperandoFavoritas} bloqueos={bloqueos} token={token} onFilasBloqueos={f=>setBloqueos(p=>({...p,filas:f(p.filas)}))} onRecargarBloqueos={cargarBloqueos}
           onAbrirCancion={id=>{const c=allSongs.find(x=>x.id===id); if(c) abrirCancion(c)}} onVerFavoritas={()=>{setSegmentoCanciones('favoritas');setTab('canciones')}}/>
