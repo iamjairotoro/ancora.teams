@@ -37,9 +37,11 @@ function EsqueletoFavoritas() {
   )
 }
 
-export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, favoritas, favoritasCargando = false, bloqueos, token, onFilasBloqueos, onRecargarBloqueos, onAbrirServicio, onIrServicios, onAbrirCancion, onVerFavoritas, avisos }: {
+export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, favoritas, favoritasCargando = false, bloqueos, token, onFilasBloqueos, onRecargarBloqueos, onAbrirServicio, onIrServicios, onAbrirCancion, onVerFavoritas, avisos, comunidad }: {
   /** La franja de «Activa los avisos» (o nada): justo debajo de la tira de días; el espaciado lo pone el «gap» de la pantalla, igual que entre las demás tarjetas. */
   avisos?: React.ReactNode
+  /** El bloque «Comunidad»: sin definir = la fila de cumpleaños de siempre; null = aún no se sabe (no se dibuja ninguna); si viene, la reemplaza. */
+  comunidad?: React.ReactNode
   nombre: string
   entradas: EntradaInicioPortal[]
   cumpleanos: Cumple[]
@@ -91,6 +93,8 @@ export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, 
         <ul className={ui.lista}>{filas.map((f, i) => <FichaPortal key={f.servicioId} f={f} grande={i === 0} onAbrir={x => onAbrirServicio(x.servicioId, x.equipoId)} />)}</ul>
       )}
 
+      {comunidad}
+
       {favoritas && (
         <>
           <div className={ui.seccionFila}><h2 className={ui.seccion}>{T.favoritos}</h2><button type="button" className={ui.enlace} onClick={onVerFavoritas}>{T.verTodas}</button></div>
@@ -111,7 +115,7 @@ export default function InicioTelefono({ nombre, entradas, cumpleanos, equipos, 
         </>
       )}
 
-      {cumples.length > 0 && (
+      {comunidad === undefined && cumples.length > 0 && (
         <>
           <h2 className={ui.seccion}>{T.cumpleanos}</h2>
           <ul className={ui.lista}>

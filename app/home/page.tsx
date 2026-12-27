@@ -47,6 +47,8 @@ import { buildHistoryRaw, servedServiceCount } from '@/lib/personHistory'
 import { relativeSince } from '@/lib/relativeTime'
 import { blocksWindow, dayBlocks, type TeamBlockRow, type Viewer } from '@/lib/teamBlocks'
 import HomeAdminMovil from '@/components/home/HomeAdminMovil'
+import BloqueComunidad from '@/components/comunidad/BloqueComunidad'
+import { useComunidad } from '@/components/comunidad/useComunidad'
 import { fechasConBloqueoVisible, quienBloqueo } from '@/lib/home/tira'
 import { puedeAbrirAdministracion } from '@/lib/home/cifrasAdmin'
 import { useResumenServicios } from '@/components/home/useResumenServicios'
@@ -179,6 +181,7 @@ function HomePageInner() {
   const [volunteerLoad, setVolunteerLoad] = useState<VolunteerLoad[]>([])
   const telefono = useMediaQuery('(max-width: 768px)')
   useMemoriaMovil(telefono === true && gate.status === 'ready')
+  const comunidad = useComunidad(telefono === true && gate.status === 'ready')
 
   // true una vez que loadBase() resolvió (services/members/etc ya están).
   // Antes de eso, Home no sabe si hay próximo servicio, si "nadie más
@@ -733,6 +736,7 @@ function HomePageInner() {
   }
 
   // ── Teléfono: lo que necesita HomeAdminMovil, armado SOLO con lo que ya está calculado arriba (nada nuevo que consultar) ──
+  const bloqueComunidad = comunidad.estado === 'si' ? <BloqueComunidad datos={comunidad.datos} hoy={hoyEnSantiago()} onCambio={comunidad.recargar} /> : comunidad.estado === 'cargando' ? null : undefined
   const cumplesMovil = proximosCumpleanos(miembrosVisibles.map(m => ({ id: m.id, nombre: comoLeDicen(m), apellido: m.apodo ? null : m.apellido, avatar_url: m.avatar_url, fecha_nacimiento: m.fecha_nacimiento })), hoyEnSantiago(), { limite: 5, ventana: 30 })
   const abrirServicios = (servicioId?: string, teamId?: string) => router.push(urlServicioAdmin(servicioId, teamId))
   const destino = saliendo ? (viewerIsAdmin ? ITEMS_MENU : ITEMS_MENU_LIDER).find(i => i.label === saliendo)?.key ?? 'home' : 'home'      // la misma clave que usa la pantalla que llega: el fundido sigue, no se repite
@@ -740,7 +744,7 @@ function HomePageInner() {
     <HomeAdminMovil
       orgName={NOMBRE_MARCA} avisos={memberId ? <AvisosDelLider memberId={memberId}/> : null} hoy={hoyEnSantiago()} servicios={viewerIsAdmin ? resumenAdmin.servicios : resumenLider} cargando={viewerIsAdmin ? resumenAdmin.cargando : !baseLoaded} actualizando={viewerIsAdmin ? resumenAdmin.actualizando : false} error={viewerIsAdmin ? resumenAdmin.error : (baseError ?? null)}
       onReintentar={viewerIsAdmin ? resumenAdmin.recargar : loadBase} viewer={viewer} equipos={teams.map(t => ({ id: t.id, name: t.name, color: t.color ?? null }))} personasPorEquipo={personasPorEquipo}
-      personas={miembrosVisibles.map(m => ({ instaladaApp: !!m.instalado_pwa_at }))} cumples={cumplesMovil}
+      personas={miembrosVisibles.map(m => ({ instaladaApp: !!m.instalado_pwa_at }))} cumples={cumplesMovil} comunidad={bloqueComunidad}
       quienBloqueo={fecha => quienBloqueo({ filas: dateBlocks, fecha, viewer, personas: members, equipos: teams.map(t => ({ id: t.id, name: t.name })), equiposDe: viewerIsAdmin ? (m: string) => teamMembersFlat.filter(tm => tm.member_id === m).map(tm => tm.team_id) : undefined })}
       fechasConBloqueo={fechasConBloqueoVisible(dateBlocks, viewer)}
       {...(puedeAbrirAdministracion(viewer) ? {

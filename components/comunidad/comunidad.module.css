@@ -1,0 +1,29 @@
+/* «Comunidad» en los Inicios de teléfono: tarjetas como las demás del Inicio. Solo rem y tokens --anc-*. */
+.bloque{ display:flex; flex-direction:column; gap:0.75rem; }
+.titulo{ margin:0.25rem 0.25rem -0.375rem; font-size:var(--fs-p8125rem); font-weight:var(--w-fuerte); color:var(--anc-ink-3); }
+.tarjeta{ display:flex; flex-direction:column; gap:0.75rem; padding:1rem; border-radius:1.375rem; background:var(--anc-panel); box-shadow:var(--anc-e1); color:var(--anc-ink); }
+.cabeza{ display:flex; align-items:center; gap:0.75rem; }
+.av{ flex:none; width:3rem; height:3rem; }
+.avChico{ flex:none; width:2rem; height:2rem; font-size:var(--fs-p8125rem); }
+.quien{ display:flex; flex-direction:column; margin:0; min-width:0; overflow-wrap:anywhere; font-size:var(--fs-1rem); line-height:1.35; }
+.quien span{ font-size:var(--fs-p8125rem); color:var(--anc-ink-3); }
+.saludos{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:0.625rem; }
+.saludo{ display:flex; flex-wrap:wrap; align-items:flex-start; gap:0.625rem; }
+.dicho{ flex:1; display:flex; flex-direction:column; margin:0; min-width:0; overflow-wrap:anywhere; white-space:pre-wrap; font-size:var(--fs-p875rem); line-height:1.45; }
+.papelera{ flex:none; width:max(44px, 2.75rem); height:max(44px, 2.75rem); margin:-0.625rem -0.625rem 0 0; display:grid; place-items:center; border:0; background:none; color:var(--anc-ink-3); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.confirmar{ flex-basis:100%; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:0.75rem; font-size:var(--fs-p875rem); color:var(--anc-ink-2); }
+.enlace, .enlacePeligro{ min-height:max(44px, 2.75rem); min-width:44px; padding:0 0.5rem; border:0; background:none; font:inherit; font-weight:var(--w-boton); color:var(--anc-ink-2); cursor:pointer; }
+.enlacePeligro{ color:var(--anc-no); }
+.rotulo{ margin:0 0 -0.375rem; font-size:var(--fs-p8125rem); color:var(--anc-ink-3); }
+.vacio{ margin:0; font-size:var(--fs-p875rem); color:var(--anc-ink-3); }
+.bloque .boton{ width:100%; min-height:max(44px, 2.75rem); justify-content:center; }
+.lista{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:0.75rem; }
+.form{ display:flex; flex-direction:column; gap:0.75rem; }
+.para{ margin:0; font-size:var(--fs-p875rem); color:var(--anc-ink-3); }
+.rapidas{ display:flex; flex-wrap:wrap; gap:0.5rem; }
+.rapida{ min-height:max(44px, 2.75rem); padding:0 1rem; border:0; border-radius:999px; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-size:var(--fs-p875rem); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.rapida[aria-pressed="true"]{ background:var(--anc-ink); color:var(--anc-bg); }
+.campo{ box-sizing:border-box; width:100%; min-height:5.5rem; padding:0.75rem; border:1px solid var(--anc-ring); border-radius:0.875rem; background:var(--anc-sunk); color:var(--anc-ink); font:inherit; font-size:16px; resize:vertical; }
+.error{ margin:0; font-size:var(--fs-p875rem); color:var(--anc-no); }
+.form .enviar{ width:100%; min-height:max(48px, 3rem); justify-content:center; }
+.papelera:focus-visible, .rapida:focus-visible, .enlace:focus-visible, .enlacePeligro:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }

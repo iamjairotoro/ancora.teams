@@ -29,3 +29,14 @@ export async function apodosDe(admin: SupabaseClient, organizationId: string | n
   } catch {}
   return out
 }
+
+// ¿Está corrido el SQL 072 (saludos)? Misma regla: solo «la tabla no existe» cuenta como que falta; se vuelve a preguntar cada minuto.
+let saludos: { si: boolean; hasta: number } | null = null
+export function olvidarSaludos() { saludos = null }
+export async function haySaludos(admin: SupabaseClient, ahora = Date.now()): Promise<boolean> {
+  if (saludos && saludos.hasta > ahora) return saludos.si
+  const { error } = await admin.from('cumple_saludos').select('id').limit(1)
+  if (error && !['42P01', 'PGRST205'].includes((error as { code?: string }).code || '')) return false
+  saludos = { si: !error, hasta: ahora + 60_000 }
+  return !error
+}

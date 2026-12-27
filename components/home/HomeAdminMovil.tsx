@@ -32,6 +32,8 @@ const COLOR_SEGMENTO = { confirmados: ui.segConfirmados, sinConfirmar: ui.segSin
 export interface HomeAdminMovilProps {
   /** La franja de «Activa los avisos» (o nada): debajo de la tira de días, antes del servicio de la semana. */
   avisos?: React.ReactNode
+  /** El bloque «Comunidad»: sin definir = la fila de cumpleaños de siempre; null = aún no se sabe (no se dibuja ninguna); si viene, la reemplaza. */
+  comunidad?: React.ReactNode
   orgName: string
   hoy: string
   /** Solo para pruebas: el día que arranca elegido en la tira (en la app, ninguno). */
@@ -112,6 +114,8 @@ export default function HomeAdminMovil(p: HomeAdminMovilProps) {
             </ul>
           ) : <p className={ui.vacio}>{T.sinProximoServicio} {T.sinProximoServicioAyuda}</p>}
 
+          {p.comunidad}
+
           <ul className={ui.cifras}>
             <li className={ui.cifra}><span className={ui.cifraN}>{cifras.equipos}</span><span className={ui.cifraT}>{T.equipos}</span></li>
             <li className={ui.cifra}><span className={ui.cifraN}>{cifras.citados}</span><span className={ui.cifraT}>{T.voluntariosCitados}</span></li>
@@ -153,7 +157,7 @@ export default function HomeAdminMovil(p: HomeAdminMovilProps) {
             </>
           )}
 
-          {cumples.length > 0 && (
+          {p.comunidad === undefined && cumples.length > 0 && (
             <>
               <h2 className={ui.seccion}>{T.cumpleanos}</h2>
               <ul className={ui.lista}>
