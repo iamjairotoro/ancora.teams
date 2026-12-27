@@ -28,6 +28,8 @@ export default function PantallaCumple({ para, hoy, cargando = false, onCambio, 
   const capa = useRef<HTMLDivElement>(null), campo = useRef<HTMLInputElement>(null), idTitulo = useId(), idCampo = useId()
   const cierra = useRef(onCerrar); cierra.current = onCerrar
   useTecladoPantalla(capa)
+  // Abierta sobre lo guardado: al llegar los saludos, el mío aparece en el campo (sin pisar lo que ya se esté escribiendo).
+  useEffect(() => { if (!cargando && previo) setTexto(t => t || previo.texto) }, [cargando])      // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const antes = document.body.style.overflow; document.body.style.overflow = 'hidden'

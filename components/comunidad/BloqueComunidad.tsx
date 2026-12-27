@@ -33,7 +33,7 @@ export default function BloqueComunidad({ datos, hoy, onCambio }: { datos: Comun
           {datos.proximos.map(c => { const b = bloqueFecha(masDias(hoy, c.enDias)); return b ? <FilaInformativa key={c.id} fecha={{ diaSemana: b.dow, dia: String(b.dia), mes: b.mes }} titulo={c.nombre} detalle={T.proximo} /> : null })}
         </ul>
       )}
-      {persona && <PantallaCumple key={`${persona.id}${datos.guardado ? '·guardado' : ''}`} para={persona} hoy={hoy} cargando={!!datos.guardado} onCambio={onCambio} onCerrar={() => setAbierto(null)} />}
+      {persona && <PantallaCumple key={persona.id} para={persona} hoy={hoy} cargando={!!datos.guardado} onCambio={onCambio} onCerrar={() => setAbierto(null)} />}
     </section>
   )
 }
