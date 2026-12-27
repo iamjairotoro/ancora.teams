@@ -1,6 +1,6 @@
 'use client'
 // El Home del admin (y del líder) en TELÉFONO (mockup Home-Admin-A). De arriba hacia abajo: organización y «Home»; la tira de días (prototipo docs/mockups/index.html) con el servicio de cada día y, en su tarjeta, quién bloqueó esa fecha (el líder, solo su equipo); la ficha grande del próximo servicio con
-// su estado, la cobertura por equipo (2/5, con el número escrito) y la «›» de que toda la tarjeta abre el servicio; tres cifras (Equipos, Voluntarios citados, Con la app); una tarjeta por equipo; «Después» (los siguientes, como filas de la lista de Servicios) y, si hay
+// su estado, la cobertura por equipo (2/5, con el número escrito) y la «›» de que toda la tarjeta abre el servicio; tres cifras (Equipos, Voluntarios citados, Con la app), solo para el líder; una tarjeta por equipo; «Después» (los siguientes, como filas de la lista de Servicios) y, si hay
 // alguno esa semana, una fila discreta de cumpleaños. Un líder ve todo recortado a sus equipos (citados, cobertura, tarjetas, puntos). Solo conteos: ningún porcentaje de una persona. La lógica es lib/home/* (puras, con pruebas).
 import { Fragment } from 'react'
 import { ChevronRight, Music } from 'lucide-react'
@@ -116,11 +116,14 @@ export default function HomeAdminMovil(p: HomeAdminMovilProps) {
 
           {p.comunidad}
 
-          <ul className={ui.cifras}>
-            <li className={ui.cifra}><span className={ui.cifraN}>{cifras.equipos}</span><span className={ui.cifraT}>{T.equipos}</span></li>
-            <li className={ui.cifra}><span className={ui.cifraN}>{cifras.citados}</span><span className={ui.cifraT}>{T.voluntariosCitados}</span></li>
-            <li className={ui.cifra}><span className={ui.cifraN}>{cifras.conApp}</span><span className={ui.cifraT}>{T.conLaApp} {conLaAppDe(cifras.deTotal)}</span></li>
-          </ul>
+          {/* Las tres cifras son solo del líder: al administrador no le sirven y se quitaron de su Inicio. */}
+          {p.viewer.kind === 'leader' && (
+            <ul className={ui.cifras}>
+              <li className={ui.cifra}><span className={ui.cifraN}>{cifras.equipos}</span><span className={ui.cifraT}>{T.equipos}</span></li>
+              <li className={ui.cifra}><span className={ui.cifraN}>{cifras.citados}</span><span className={ui.cifraT}>{T.voluntariosCitados}</span></li>
+              <li className={ui.cifra}><span className={ui.cifraN}>{cifras.conApp}</span><span className={ui.cifraT}>{T.conLaApp} {conLaAppDe(cifras.deTotal)}</span></li>
+            </ul>
+          )}
 
           {p.onCanciones && (
             <button type="button" className={ui.canciones} onClick={p.onCanciones}>

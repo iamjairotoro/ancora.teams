@@ -29,7 +29,7 @@ correr(async () => {
     const FS = require(path.join(RAIZ, 'components/servicio-movil/FichaServicio.tsx')).default, ficha = o => renderToStaticMarkup(React.createElement(FS, { grande: true, fecha: { diaSemana: 'dom', dia: '25', mes: 'oct' }, nombre: 'Servicio', ariaLabel: 'Servicio, domingo 25', chips: 'Convocado', cuadritos: '2 confirmados', ...o }))
     const con = ficha({ flecha: true, onAbrir() {} }), id = con.match(/aria-describedby="([^"]+)"/)[1]; assert.equal((con.match(/<button/g) || []).length, 1); assert.ok(con.includes('lucide-chevron-right') && con.includes('aria-label="Servicio, domingo 25"')); assert.ok(new RegExp(`id="${id}"[^>]*>Convocado2 confirmados<`).test(con), 'la descripción es el estado y la gente')
     const sin = ficha({ flecha: true }); assert.ok(!sin.includes('<button') && !sin.includes('lucide-chevron-right')); const lista = ficha({ onAbrir() {} }); assert.ok(!lista.includes('lucide-chevron-right') && !lista.includes('describedby'), 'la ficha grande de las listas de Servicios y del portal no cambia')
-    const h = dibujar({ kind: 'admin' }, destinos), i = h.indexOf('ficha grande'), tarjeta = h.slice(i, h.indexOf('class="cifras"', i)); assert.ok(i > 0); assert.equal((tarjeta.match(/<button/g) || []).length, 1); assert.ok(tarjeta.includes('lucide-chevron-right')) })
+    const h = dibujar({ kind: 'admin' }, destinos), i = h.indexOf('ficha grande'), tarjeta = h.slice(i, h.indexOf('class="seccionFila"', i)); assert.ok(i > 0); assert.equal((tarjeta.match(/<button/g) || []).length, 1); assert.ok(tarjeta.includes('lucide-chevron-right')) })
   await prueba('la página solo pasa los destinos si puedeAbrirAdministracion(viewer): un líder no recibe ninguno', async () => {
     const p = leer('app/home/page.tsx'); assert.ok(/\{\.\.\.\(puedeAbrirAdministracion\(viewer\) \? \{\s*onAbrirServicio:/.test(p)); assert.ok(/onVerPersonas: \(\) => router\.push\('\/admin\?tab=personas&vista=equipos'\), onAbrirEquipo:/.test(p)); assert.ok(!/<HomeAdminMovil[^>]*onVerPersonas=/.test(p), 'ningún destino fijo') })
   await prueba('la tarjeta de un equipo lleva a Personas > Equipos con ESE equipo abierto (?vista=equipos&team=<id>), la tarjeta no repite «N personas» abajo, y el líder sigue sin enlace', async () => {
@@ -38,5 +38,9 @@ correr(async () => {
     const a = dibujar({ kind: 'admin' }, destinos), l = dibujar({ kind: 'leader', teamIds: new Set(['t1']) }, {})
     for (const h of [a, l]) { assert.ok(/class="personas">\d+<small>personas?<\/small>/.test(h), 'queda el número grande con «personas»'); assert.ok(!/class="tarjetaT">\d+ personas?</.test(h), 'sin la línea repetida «N personas»'); assert.ok(h.includes('Próximo:'), 'queda la línea de cobertura') }
     assert.ok(!/<button type="button" class="tarjeta"/.test(l), 'un líder no abre /admin') })
+  await prueba('las tres cajas («Equipos», «Voluntarios citados», «Con la app») no salen en el Inicio del administrador; las del líder se quedan', async () => {
+    const a = dibujar({ kind: 'admin' }, destinos), l = dibujar({ kind: 'leader', teamIds: new Set(['t1']) }, {})
+    assert.ok(!a.includes('class="cifras"') && !a.includes('Voluntarios citados') && !a.includes('Con la app'), 'el administrador no las ve'); assert.ok(a.includes('class="equipos"'), 'las tarjetas por equipo siguen')
+    assert.equal((l.match(/class="cifra"/g) || []).length, 3); assert.ok(l.includes('Voluntarios citados') && l.includes('Con la app')) })
   terminar()
 })
