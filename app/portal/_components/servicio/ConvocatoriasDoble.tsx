@@ -6,6 +6,8 @@ import { Info } from 'lucide-react'
 import { AccionesConvocatoria, AvisoCerrada, vistaDeEntrada, type ControladorConvocatorias } from '../convocatorias'
 import { teamColorProps, TeamMono } from '@/components/TeamColor'
 import { TEXTOS_DOBLE as T } from '@/lib/textos/doble'
+import { posicionActualizada } from '@/lib/convocatoriaEstado'
+import { POSICION_ACTUALIZADA } from '@/lib/textos/posicion'
 import { aCambiarDesde, quedaAlgunaPorResponder } from '@/lib/portal/doble'
 import type { EntradaServicioDetalle } from './Servicio'
 import ui from './doble.module.css'
@@ -25,9 +27,9 @@ export default function ConvocatoriasDoble({ entradas, c }: { entradas: EntradaS
             </div>
           )
           return (
-            <li key={e.invitation?.id ?? e.team?.id ?? nombre} className={`${ui.tarjeta}${vista === 'confirmado' || vista === 'cambio-de-rol' ? ` ${ui.ok}` : vista === 'otro-equipo' || vista === 'rechazo' ? ` ${ui.apagada}` : ''}`} {...teamColorProps(e.team?.color)}>
+            <li key={e.invitation?.id ?? e.team?.id ?? nombre} className={`${ui.tarjeta}${vista === 'confirmado' ? ` ${ui.ok}` : vista === 'otro-equipo' || vista === 'rechazo' ? ` ${ui.apagada}` : ''}`} {...teamColorProps(e.team?.color)}>
               {vista === 'confirmado' && cab(<span className={ui.okEstado}><span className={ui.okCirculo} aria-hidden="true">✓</span>{T.confirmado}</span>)}
-              {vista === 'cambio-de-rol' && <>{cab(<span className={`${ui.estado} ${ui.sinResponder}`}>!</span>)}<p className={ui.nota}>Tu rol cambió — aún no confirmas</p></>}
+              {posicionActualizada(e) && <p className={ui.nota}>{POSICION_ACTUALIZADA}</p>}
               {vista === 'pendiente' && <>{cab(<span className={`${ui.estado} ${ui.sinResponder}`}>{e.cerrada ? 'No respondiste' : T.sinResponder}</span>)}{e.cerrada ? <div className={ui.acciones}><AvisoCerrada sobreHero /></div> : <div className={ui.acciones}><AccionesConvocatoria entrada={e} c={c} sobreHero /></div>}</>}
               {vista === 'otro-equipo' && <>{cab(null)}<p className={ui.nota}>{T.declinadaAuto}</p>{aCambiarDesde(e, entradas) && <div className={ui.acciones}><button type="button" className={ui.cambiar} data-guarda disabled={c.ocupado} onClick={() => c.pedirCambiar(e)} aria-label={`Cambiar a ${nombre}`}>{T.cambiar}</button></div>}</>}
               {vista === 'rechazo' && <>{cab(null)}<p className={ui.nota}>{T.rechazo}</p>{!e.cerrada && <div className={ui.acciones}><AccionesConvocatoria entrada={e} c={c} sobreHero /></div>}</>}

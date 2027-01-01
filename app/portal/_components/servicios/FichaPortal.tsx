@@ -7,6 +7,7 @@ import type { FilaPortal } from '@/lib/portal/listaServicios'
 import { diasHasta } from '@/lib/portal/fechas'
 import { enDiasTexto } from '@/lib/textos/servicio'
 import { TEXTOS_SERVICIOS_PORTAL as T, abrirServicioPortal } from '@/lib/textos/serviciosPortal'
+import { POSICION_ACTUALIZADA } from '@/lib/textos/posicion'
 import type { ReactNode } from 'react'
 
 export default function FichaPortal({ f, grande, onAbrir, despues }: { f: FilaPortal; grande: boolean; onAbrir: (f: FilaPortal) => void; despues?: ReactNode }) {
@@ -14,8 +15,8 @@ export default function FichaPortal({ f, grande, onAbrir, despues }: { f: FilaPo
   const abrir = () => onAbrir(f)
   return (
     <FichaServicio grande={grande} fecha={f} nombre={f.nombre} horario={f.horario} color={f.color} enDias={grande ? enDiasTexto(diasHasta(f.fecha)) : null}
-      ariaLabel={abrirServicioPortal(f.nombre, f.cuando, f.estado)} onAbrir={abrir}
-      cuadritos={<Cuadritos items={items} mas={mas} />} chips={<Chips chips={[{ texto: f.estado, ambar: f.ambar }]} />}
+      ariaLabel={abrirServicioPortal(f.nombre, f.cuando, f.actualizada ? `${f.estado}, ${POSICION_ACTUALIZADA}` : f.estado)} onAbrir={abrir}
+      cuadritos={<Cuadritos items={items} mas={mas} />} chips={<Chips chips={[{ texto: f.estado, ambar: f.ambar }, ...(f.actualizada ? [{ texto: POSICION_ACTUALIZADA, ambar: true }] : [])]} />}
       pie={grande && (f.posicion || f.responder) ? <>{f.posicion && <PosicionDe texto={T.tuPosicion} valor={f.posicion} />}{f.responder && <BotonResponder texto={T.responder} onClick={abrir} />}</> : undefined}
       despues={despues} />
   )

@@ -6,7 +6,6 @@ export const TEXTOS_SERVICIOS_PORTAL = {
   revisandoBloqueos: 'revisando tus bloqueos…',
   vacio: 'No hay servicios programados próximamente.',
   porResponder: 'Por responder',
-  rolCambio: 'Tu rol cambió',
   noRespondiste: 'No respondiste',
   confirmada: 'Confirmada',
   dijisteQueNo: 'Dijiste que no puedes',

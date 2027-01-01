@@ -11,7 +11,7 @@ import { activoVisible, pendienteAlElegir, duracionPendiente } from '@/lib/porta
 import './portal-nav-medidas.css'
 import ui from './portal-nav.module.css'
 
-export interface PortalNavItem { key: string; label: string; icon: LucideIcon; hasDot?: boolean }
+export interface PortalNavItem { key: string; label: string; icon: LucideIcon; hasDot?: boolean; dotTexto?: string }
 
 type Rect = { x: number; y: number; w: number; h: number }
 const MS = 300
@@ -233,12 +233,13 @@ export default function PortalNav({ items, active, onSelect, navegaPorRuta, hidd
             <button key={it.key} type="button" className={`${ui.it}${on ? ` ${ui.on}` : ''}`}
               ref={el => { if (el) itemRefs.current.set(it.key, el); else itemRefs.current.delete(it.key) }}
               onClick={() => elegir(it.key)} aria-current={on ? 'page' : undefined}
-              aria-label={it.hasDot ? `${it.label}, hay mensajes sin leer` : undefined}>
+              aria-label={it.hasDot ? `${it.label}, ${it.dotTexto ?? 'hay mensajes sin leer'}` : undefined}>
               <span className={ui.ic} data-ic="">
                 <it.icon size={24} strokeWidth={1.5} aria-hidden="true" />
                 {it.hasDot && <span className={ui.dot} aria-hidden="true" />}
               </span>
               <span className={ui.lb}>{it.label}</span>
+              {it.hasDot && it.dotTexto && <span className={ui.dotPc} aria-hidden="true" />}
             </button>
           )
         })}

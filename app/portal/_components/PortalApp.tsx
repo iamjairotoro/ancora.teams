@@ -18,6 +18,8 @@ import { borrarGuardado, guardar, leer } from '@/lib/cache/guardado'
 import PortalStatusFade from './PortalStatusFade'
 import PortalBarraSuperior from './PortalBarraSuperior'
 import ui from './portal.module.css'
+import { posicionActualizada } from '@/lib/convocatoriaEstado'
+import { POSICION_ACTUALIZADA_MENU } from '@/lib/textos/posicion'
 import PortalNav, { type PortalNavItem } from './PortalNav'
 import CancionPortal from './CancionPortal'
 import ReproductorFlotante, { type EstadoAudio, type ReproductorHandle } from './ReproductorFlotante'
@@ -307,6 +309,22 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
   // El tono de la canción abierta en el SETLIST de este servicio (service_blocks.tono); sin él, la hoja se lee en el tono original.
   const tonoDeLaCancionEnElServicio:string|null = ((entradaServicio as any)?.setlist as any[]|undefined)?.find((b:any)=>b?.tipo==='cancion'&&(b.song_id===cancionId||b.song?.id===cancionId))?.tono ?? null
   const abribles = useMemo<ReadonlySet<string>>(()=>cancionesCargando&&allSongs.length===0?cancionesDeLosServicios(services as any[]):new Set(allSongs.map(x=>x.id)),[allSongs,cancionesCargando,services])
+  // Cambio de posición en un equipo donde ya confirmó: «Posición actualizada» en la tarjeta y un punto en «Servicios» hasta que abra ese servicio. Al abrirlo se guarda en el servidor; la etiqueta sigue dentro del servicio y se va al salir.
+  const posicionNueva = useMemo(()=>services.some(x=>x.service.id!==servicioId&&posicionActualizada(x)),[services,servicioId])
+  const novedadAbierta = servicioId&&!deGuardado&&services.some(x=>x.service.id===servicioId&&posicionActualizada(x)) ? servicioId : null
+  const servicioAbierto = useRef<string|null>(null); servicioAbierto.current = servicioId
+  const posicionesVistas = useRef(new Set<string>())
+  const apagarVistas = useCallback(()=>{
+    const v=posicionesVistas.current; if(!v.size) return
+    posicionesVistas.current=new Set()
+    setServices(p=>p.map(x=>v.has(x.service.id)&&x.invitation?{...x,invitation:{...x.invitation,needs_reassignment_confirm:false}}:x))
+  },[])
+  useEffect(()=>{
+    if(!novedadAbierta) return
+    portalFetch(token,'/api/portal/posicion-vista',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({servicio:novedadAbierta})})
+      .then(r=>{ if(!r.ok) return; posicionesVistas.current.add(novedadAbierta); if(servicioAbierto.current!==novedadAbierta) apagarVistas() }).catch(()=>{})
+  },[novedadAbierta,token,apagarVistas])
+  useEffect(()=>{ if(!servicioId) apagarVistas() },[servicioId,apagarVistas])
   const tabAnterior = useRef<Tab|null>(null)
   const cancionAnterior = useRef<string|null>(null)
   // (a) Un enlace o una recarga con ?cancion=… (o el botón adelante) llevan a la pestaña Canciones.
@@ -548,7 +566,7 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
   // Menú: cuatro ítems sin acceso a la biblioteca (punto 59) y cinco con ella. Orden del punto 53.
   const navItems:PortalNavItem[]=[
     {key:'home',label:'Inicio',icon:Home},
-    {key:'servicios',label:'Servicios',icon:ClipboardList},
+    {key:'servicios',label:'Servicios',icon:ClipboardList,hasDot:posicionNueva,dotTexto:POSICION_ACTUALIZADA_MENU},
     ...(libraryAccess?[{key:'canciones',label:'Canciones',icon:Music}]:[]),
     {key:'chats',label:'Chats',icon:MessageCircle,hasDot:unreadChatIds.size>0},
     {key:'perfil',label:'Perfil',icon:User},

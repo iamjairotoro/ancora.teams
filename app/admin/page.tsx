@@ -60,6 +60,7 @@ import type { AvisoConvocatoria, ResultadoDestinatario } from '@/lib/convocatori
 import { juntarResultados } from '@/lib/problemasCorreo'
 import { soloPublicadas } from '@/lib/publicada'
 import Presente from '@/components/Presente'
+import { anotarCambioDePosicion } from '@/lib/posicion/avisarCambio'
 import { limpiarAvisosAntesDeSalir } from '@/lib/push/dispositivo'
 import AvisosDelLider from '@/app/portal/_components/perfil/AvisosDelLider'
 
@@ -655,10 +656,12 @@ function AdminPageInner() {
       const updated = { ...(existing||{ id:`temp-${posId}-${slotIndex}`, service_id:selectedService.id, team_position_id:posId, slot_index:slotIndex }), member_id: memberId||undefined, member }
       return [...prev.filter(b=>!(b.team_position_id===posId && b.slot_index===slotIndex)), updated as any]
     })
-    await supabase.from('banda_assignments').upsert(
+    const servicioId = selectedService.id, antes = bandaItems.find(b=>b.team_position_id===posId && (b.slot_index??1)===slotIndex)?.member_id
+    const { error: errorAsignar } = await supabase.from('banda_assignments').upsert(
       {service_id:selectedService.id,team_position_id:posId,member_id:memberId||null,slot_index:slotIndex},
       {onConflict:'service_id,team_position_id,slot_index'}
     )
+    if(!errorAsignar) anotarCambioDePosicion(servicioId, [antes, memberId])      // a quien ya confirmó se le avisa una sola vez, al terminar de ajustar
     loadService(selectedService)
   }
 

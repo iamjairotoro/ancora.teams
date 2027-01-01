@@ -1,11 +1,13 @@
 // Etapa A de seguridad: el navegador responde por el ID de la convocatoria y ya no recibe su token. La identidad es la REAL (requirePortalIdentity: sesión de Google, enlace de acceso o cabecera x-portal-token) y la
 // convocatoria tiene que ser de la persona identificada: con un id ajeno, de otra organización o sin sesión no se escribe nada. Correr: `node tests/portal/responder-por-id.test.js`
-const { assert, db, ID, S, from, stubs, mundo, me, mp, prueba, terminar, correr, resolver, RAIZ } = require('./_banco')
+const { assert, db, estado, ID, S, from, stubs, mundo, me, mp, prueba, terminar, correr, resolver, RAIZ } = require('./_banco')
 const path = require('path'), fs = require('fs')
 const real = n => require(resolver(path.join(RAIZ, n)))
 let correo = null, cookie = null; const rpcs = []
 // La base: lee del mundo de prueba y `responder_convocatoria` escribe como la de verdad (vuelve a comprobar que la convocatoria sea de la persona).
-const rpc = async (f, a) => { rpcs.push({ f, a }); const i = db.invitations.find(x => x.id === a.p_invitacion_id && x.member_id === a.p_member_id)
+let choca = false      // true: la base dice que ya hay otra confirmada ese día
+const rpc = async (f, a) => { rpcs.push({ f, a }); if (choca && f === 'responder_convocatoria') return { data: { resultado: 'conflicto', equipo: 'Otro', invitacion_en_conflicto: MIA2 }, error: null }; if (f === 'aceptar_aqui_en_su_lugar') { db.invitations.find(x => x.id === a.p_invitacion_id).status = 'confirmado'; return { data: { resultado: 'ok', desplazadas: [MIA2] }, error: null } }
+  const i = db.invitations.find(x => x.id === a.p_invitacion_id && x.member_id === a.p_member_id)
   if (!i) return { data: { resultado: 'no_existe' }, error: null }; i.status = a.p_respuesta === 'si' ? 'confirmado' : 'declinado'; return { data: { resultado: 'ok', desplazadas: [] }, error: null } }
 stubs['@/lib/supabase/admin'] = { createAdminSupabase: () => ({ from, rpc }) }
 stubs['@/lib/supabase-server'] = { createServerSupabase: () => ({ auth: { getUser: async () => ({ data: { user: correo ? { email: correo } : null } }) } }) }
@@ -67,6 +69,12 @@ correr(async () => {
     for (const f of ['app', 'components', 'lib'].flatMap(archivos)) { const s = leer(f); if (!/@\/lib\/supabase'|supabaseBajoDemanda|^'use client'/m.test(s)) continue
       for (const m of s.matchAll(/from\('invitations'\)\s*\.select\(([^)]*)/g)) assert.ok(!/['"`]\*|token/.test(m[1]), `${f}: ${m[1]}`) }
     assert.ok(!/token|\*/.test(real('lib/admin/columnasInvitacion').COLUMNAS_INVITACION_ADMIN)) })
+  await prueba('pasó de un equipo a otro: si la confirmada del equipo anterior ya no tiene posición, «Confirmo» basta con un toque; si todavía tiene una, pregunta como siempre', async () => {
+    const armar = conPosicion => { preparar(); correo = 'ana@ejemplo.test'; choca = true; Object.assign(db.invitations[1], { service_id: S(1), team_id: ID.TT, status: 'confirmado' }); const delTT = db.team_positions.find(p => p.team_id === ID.TT).id
+      db.banda_assignments = db.banda_assignments.filter(b => !(b.service_id === S(1) && b.member_id === ID.ME && db.team_positions.find(p => p.id === b.team_position_id)?.team_id === ID.TT)); if (conPosicion) db.banda_assignments.push({ id: 'bt', service_id: S(1), member_id: ID.ME, team_position_id: delTT, slot_index: 1 }) }
+    try { armar(false); assert.equal((await pedir({ invitacion: MIA, respuesta: 'si' })).status, 200); assert.deepEqual(rpcs.map(r => r.f), ['responder_convocatoria', 'aceptar_aqui_en_su_lugar']); assert.deepEqual(rpcs[1].a, { p_member_id: ID.ME, p_invitacion_id: MIA })
+      armar(true); assert.equal((await pedir({ invitacion: MIA, respuesta: 'si' })).status, 409); assert.deepEqual(rpcs.map(r => r.f), ['responder_convocatoria']); assert.equal(db.invitations[0].status, 'pendiente')
+      armar(false); estado.fallan.add('banda_assignments'); assert.equal((await pedir({ invitacion: MIA, respuesta: 'si' })).status, 409, 'ante la duda, pregunta') } finally { choca = false; estado.fallan.clear() } })
   terminar()
 })
 // La sesión del enlace de acceso (cookie) con su enlace embebido: el emulador del banco no conoce esa relación, así que se simula aquí la fila ya unida.

@@ -7,7 +7,8 @@ import { ChevronLeft, Lock } from 'lucide-react'
 import Segmentado from '../segmentado/Segmentado'
 import { AccionesConvocatoria, IndicadorEstado, vistaDeEntrada, type EntradaConvocatoria, type ControladorConvocatorias, type VistaEstado } from '../convocatorias'
 import { teamColorProps } from '@/components/TeamColor'
-import { textoDeclinadaPersona } from '@/lib/convocatoriaEstado'
+import { posicionActualizada, textoDeclinadaPersona } from '@/lib/convocatoriaEstado'
+import { POSICION_ACTUALIZADA } from '@/lib/textos/posicion'
 import { agruparEquipo, type BandaPortal, type Vacante } from '@/lib/portal/equipoServicio'
 import { diasHasta, fechaConDia, textoRelativo } from '@/lib/portal/fechas'
 import { horarioTexto } from '@/lib/portal/agruparServicios'
@@ -33,12 +34,11 @@ export type EntradaServicioDetalle = EntradaConvocatoria & {
   herramientas?: HerramientaPortal[]
 }
 
-const CLASE_PUNTO: Record<VistaEstado, string> = { confirmado: ui.pOk, pendiente: ui.pPe, 'cambio-de-rol': ui.pRol, rechazo: ui.pNo, 'otro-equipo': ui.pOtro }
+const CLASE_PUNTO: Record<VistaEstado, string> = { confirmado: ui.pOk, pendiente: ui.pPe, rechazo: ui.pNo, 'otro-equipo': ui.pOtro }
 
 function textoDelEstado(e: EntradaConvocatoria, vista: VistaEstado): string {
   switch (vista) {
     case 'confirmado': return 'Confirmado'
-    case 'cambio-de-rol': return 'Tu rol cambió — aún no confirmas'
     case 'rechazo': return 'Dijiste que no puedes'
     case 'otro-equipo': return textoDeclinadaPersona(e.reemplazadaPor?.name)
     default: return e.cerrada ? 'No respondiste' : 'Sin responder'
@@ -104,17 +104,17 @@ export default function Servicio({ token, entrada: entradaElegida, entradas, yoI
               <>
                 <div className={ui.rol}>
                   <div className={ui.rolIzq}>
-                    <span className={ui.rolEt}>Tu rol</span>
+                    <span className={ui.rolEt}>Tu rol{posicionActualizada(entrada) && ` · ${POSICION_ACTUALIZADA}`}</span>
                     <span className={ui.pildoras}>
                       {entrada.posiciones.length > 0 ? entrada.posiciones.map(p => <span key={p} className={ui.pildora}>{p}</span>) : <span className={ui.pildora}>{esEnsayo ? 'Convocado al ensayo' : 'Sin posición'}</span>}
                     </span>
                   </div>
                   <span className={ui.estado}>
-                    <span className={`${ui.punto} ${CLASE_PUNTO[vista]}`} aria-hidden="true">{vista === 'confirmado' ? '✓' : vista === 'cambio-de-rol' ? '!' : ''}</span>
+                    <span className={`${ui.punto} ${CLASE_PUNTO[vista]}`} aria-hidden="true">{vista === 'confirmado' ? '✓' : ''}</span>
                     {textoDelEstado(entrada, vista)}
                   </span>
                 </div>
-                {(vista !== 'confirmado' || entrada.cerrada) && vista !== 'cambio-de-rol' && <div className={ui.acciones}><AccionesConvocatoria entrada={entrada} c={conv} sobreHero /></div>}
+                {(vista !== 'confirmado' || entrada.cerrada) && <div className={ui.acciones}><AccionesConvocatoria entrada={entrada} c={conv} sobreHero /></div>}
                 {conv.errorRespuesta && vista === 'pendiente' && <p role="alert" className={ui.error}>{conv.errorRespuesta}</p>}
               </>
             )}

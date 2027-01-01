@@ -168,9 +168,6 @@ export default function AdminServiceView({
   function getMemberInvStatus(memberId:string|undefined, teamId:string) {
     return getMemberInv(memberId, teamId)?.status||null
   }
-  function getMemberNeedsReassign(memberId:string|undefined, teamId:string) {
-    return !!getMemberInv(memberId, teamId)?.needs_reassignment_confirm
-  }
   // Confirmado/rechazado/pendiente/por-invitar, contando solo a quienes
   // tienen una posición de ESTE equipo asignada — cada equipo manda sus
   // propias convocatorias desde su pestaña.
@@ -193,8 +190,7 @@ export default function AdminServiceView({
       newToInvite: Array.from(teamMemberIds).filter(id=>!invitedIds.has(id)).length,
     }
   }
-  function statusDotClass(status:string, needsReassign?:boolean) {
-    if (needsReassign) return styles.slotStatusPending
+  function statusDotClass(status:string) {
     if (status==='confirmado') return styles.slotStatusOk
     if (status==='declinado') return styles.slotStatusNo
     return styles.slotStatusPending
@@ -285,7 +281,7 @@ export default function AdminServiceView({
                 </div>
               </div>
               {asignados.map(({slotIndex,asig})=>{
-                const status=getMemberInvStatus(asig?.member_id, section.teamId), needsReassign=getMemberNeedsReassign(asig?.member_id, section.teamId)
+                const status=getMemberInvStatus(asig?.member_id, section.teamId)
                 const slotKey = `${pos.id}-${slotIndex}`
                 const inv = getMemberInv(asig?.member_id, section.teamId)
                 const otroEquipo = esDeOtroEquipo(inv)
@@ -320,7 +316,7 @@ export default function AdminServiceView({
                     {blockedDot(asig?.member_id,section.teamId)}
                     {otroEquipo
                       ? <><span className={styles.slotElse}>{aceptoEnTexto(inv)}</span><span className={styles.slotStatusElse} aria-hidden="true"/></>
-                      : status && <span className={`${styles.slotStatus} ${statusDotClass(status,needsReassign)}`} title={needsReassign?'Su rol cambió — necesita reconfirmar':undefined}/>}
+                      : status && <span className={`${styles.slotStatus} ${statusDotClass(status)}`}/>}
                   </div>
                   </div>
                 )

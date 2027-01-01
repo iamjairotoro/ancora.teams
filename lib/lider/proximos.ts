@@ -39,7 +39,7 @@ export function mensajeProximos(p: ProximosDe): string {
 }
 
 /** «Servicios próximos» de UNA POSICIÓN: lo que impide archivarla (/api/lider/posiciones, acción «archivar»). Mismo criterio de «abierto» que proximosDe. Cuenta las asignaciones de alguien en esa posición y las convocatorias del equipo
- *  cuya «foto» de posiciones confirmadas (invitations.confirmed_position_ids) la incluye. Solo LEE. */
+ *  cuya «foto» de posiciones confirmadas (invitations.confirmed_position_ids) la incluye y sigue al día (si luego lo movieron, mandan las asignaciones). Solo LEE. */
 export async function proximosDePosicion(admin: any, organizationId: string, posicionId: string, teamId: string): Promise<ProximosDe | 'error'> {
   const sv = await admin.from('services').select('id, fecha, titulo').eq('organization_id', organizationId).gte('fecha', hoyEnSantiago()).order('fecha', { ascending: true })
   if (sv.error) return 'error'
@@ -49,11 +49,11 @@ export async function proximosDePosicion(admin: any, organizationId: string, pos
   const ids = abiertos.map(s => s.id as string)
   const [bda, inv] = await Promise.all([
     admin.from('banda_assignments').select('service_id, member_id').eq('team_position_id', posicionId).in('service_id', ids),
-    admin.from('invitations').select('service_id, confirmed_position_ids').eq('team_id', teamId).in('service_id', ids),
+    admin.from('invitations').select('service_id, confirmed_position_ids, needs_reassignment_confirm').eq('team_id', teamId).in('service_id', ids),
   ])
   if (bda.error || inv.error) return 'error'
   const asig = ((bda.data || []) as any[]).filter(r => r.member_id)
-  const conv = ((inv.data || []) as any[]).filter(r => Array.isArray(r.confirmed_position_ids) && r.confirmed_position_ids.includes(posicionId))
+  const conv = ((inv.data || []) as any[]).filter(r => !r.needs_reassignment_confirm && Array.isArray(r.confirmed_position_ids) && r.confirmed_position_ids.includes(posicionId))
   const involucrados = new Set<string>([...asig.map(r => r.service_id as string), ...conv.map(r => r.service_id as string)])
   return { asignaciones: asig.length, convocatorias: conv.length, servicios: abiertos.filter(s => involucrados.has(s.id)).map(s => ({ id: s.id, fecha: s.fecha, titulo: tituloSinFecha(s.titulo) })) }
 }

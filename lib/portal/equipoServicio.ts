@@ -70,7 +70,7 @@ export function armarEquipoDelServicio(o: {
       member_id: f.member_id, member: m ? { nombre: m.nombre ?? null, apellido: m.apellido ?? null, avatar_url: m.avatar_url ?? null } : null,
       posicion: tp?.name || f.posicion || '—', teamId, teamName: eq?.name || '', teamColor: eq?.color ?? null,
       seccion: sec?.name || null, seccionOrden: sec ? (sec.sort_order ?? 0) : SIN_SECCION, posOrden: tp?.sort_order ?? 0,
-      estado: i?.status === 'confirmado' && !i.needs_reassignment_confirm ? 'confirmo' : 'sin-confirmar',
+      estado: i?.status === 'confirmado' ? 'confirmo' : 'sin-confirmar',
     })
   }
 

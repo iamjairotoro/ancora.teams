@@ -21,6 +21,7 @@ export const CORREO = {
   sinConexionReinvitar: 'No hay conexión: no se pudo reinvitar.',
   dominioNoRecibe: (dominio: string) => `«${dominio}» no recibe correo. Revisa la dirección.`,
   dominioNoExiste: (dominio: string) => `«${dominio}» no existe. Revisa la dirección de correo.`,
+  sigueConfirmado: (nombre: string) => `${nombre} ya confirmó y sigue confirmado: no hace falta que responda de nuevo.`,
   reinvitadoSinCorreo: (motivo: string) => `Se reinició la invitación, pero el correo no se pudo enviar: ${motivo}`,
 } as const
 

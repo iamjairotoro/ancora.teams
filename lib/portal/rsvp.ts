@@ -38,6 +38,18 @@ export async function applyRsvpPorId(admin: SupabaseClient, memberId: string, in
   return responder(admin, respuesta, comentario, () => admin.from('invitations').select('id, member_id, sent_at').eq('id', invitacion).eq('member_id', memberId).maybeSingle())
 }
 
+/** ¿Las OTRAS convocatorias confirmadas de ese día quedaron todas sin posición? Ante cualquier duda o error, no: se pregunta como siempre. */
+async function soloChocaConVacias(admin: SupabaseClient, memberId: string, invitacionId: string): Promise<boolean> {
+  const mias = await admin.from('invitations').select('id, service_id, team_id, status, service:services(fecha, tipo)').eq('member_id', memberId)
+  if (mias.error) return false
+  const uno = (x: any) => (Array.isArray(x) ? x[0] : x), filas = (mias.data || []) as any[], fecha = uno(filas.find(i => i.id === invitacionId)?.service)?.fecha
+  const otras = filas.filter(i => i.id !== invitacionId && i.status === 'confirmado' && i.team_id && uno(i.service)?.fecha === fecha && uno(i.service)?.tipo !== 'ensayo')
+  if (!fecha || !otras.length) return false
+  const bda = await admin.from('banda_assignments').select('service_id, team_position:team_positions(team_id)').eq('member_id', memberId).in('service_id', Array.from(new Set(otras.map(i => i.service_id))))
+  if (bda.error) return false
+  return otras.every(i => !((bda.data || []) as any[]).some(a => a.service_id === i.service_id && uno(a.team_position)?.team_id === i.team_id))
+}
+
 async function responder(admin: SupabaseClient, respuesta: unknown, comentario: unknown, buscar: () => PromiseLike<{ data: any; error?: unknown }>): Promise<RsvpResult> {
   if (respuesta !== 'si' && respuesta !== 'no') return { status: 'invalid', error: MSG.respuestaNoValida }
   if (comentario != null && typeof comentario !== 'string') return { status: 'invalid', error: 'Comentario no válido' }
@@ -56,7 +68,13 @@ async function responder(admin: SupabaseClient, respuesta: unknown, comentario: 
   if (error || !data || typeof data !== 'object') return { status: 'error' }
   switch ((data as { resultado?: string }).resultado) {
     case 'ok': return { status: 'ok', desplazadas: Array.isArray((data as any).desplazadas) ? (data as any).desplazadas.length : 0 }
-    case 'conflicto': return { status: 'conflict', equipo: (data as any).equipo ?? null, invitacion: (data as any).invitacion_en_conflicto ?? null }
+    case 'conflicto':
+      // Pasó de un equipo a otro: la confirmada del equipo anterior ya no tiene ninguna posición, así que no hay nada que dejar. Aceptar la nueva basta con un toque.
+      if (respuesta === 'si' && await soloChocaConVacias(admin, inv.member_id, inv.id)) {
+        const r = await admin.rpc('aceptar_aqui_en_su_lugar', { p_member_id: inv.member_id, p_invitacion_id: inv.id })
+        if (!r.error && (r.data as any)?.resultado === 'ok') return { status: 'ok', desplazadas: Array.isArray((r.data as any).desplazadas) ? (r.data as any).desplazadas.length : 0 }
+      }
+      return { status: 'conflict', equipo: (data as any).equipo ?? null, invitacion: (data as any).invitacion_en_conflicto ?? null }
     case 'no_existe': return { status: 'not-found' }
     case 'no_enviada': return { status: 'not-sent' }
     case 'cerrada': return { status: 'closed' }

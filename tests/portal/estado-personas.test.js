@@ -18,8 +18,8 @@ const texto = h => h.match(/class="cobTexto">(.*?)<\/li>/)[1].replace(/<[^>]+>/g
 
 correr(async () => {
   console.log('11 · la barra del equipo')
-  await prueba('cada persona cae en UN grupo, el mismo que dice su estado en la pantalla del equipo; quien cambió de posición vuelve a responder; quien aceptó en otro equipo no viene con este', () => {
-    const DEL_ESTADO = { 'por-notificar': 'sinNotificar', confirmado: 'confirmados', 'sin-responder': 'porResponder', reconfirmar: 'porResponder', rechazo: 'noVienen', 'otro-equipo': 'noVienen' }
+  await prueba('cada persona cae en UN grupo, el mismo que dice su estado en la pantalla del equipo; quien cambió de posición sigue confirmado; quien aceptó en otro equipo no viene con este', () => {
+    const DEL_ESTADO = { 'por-notificar': 'sinNotificar', confirmado: 'confirmados', 'sin-responder': 'porResponder', rechazo: 'noVienen', 'otro-equipo': 'noVienen' }
     assert.equal(grupoDePersona(undefined), 'sinNotificar')
     for (const status of ['pendiente', 'confirmado', 'declinado']) for (const sent_at of [null, 'x']) for (const declined_reason of [null, 'conflict']) for (const needs_reassignment_confirm of [false, true]) {
       const i = { member_id: 'm', status, sent_at, declined_reason, needs_reassignment_confirm }; assert.equal(grupoDePersona(i), DEL_ESTADO[estadoDePersona(i, { verRechazos: true })], JSON.stringify(i)) } })

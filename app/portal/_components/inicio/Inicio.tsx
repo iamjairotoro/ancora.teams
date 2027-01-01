@@ -18,6 +18,8 @@ import BloqueComunidad from '@/components/comunidad/BloqueComunidad'
 import type { useComunidad } from '@/components/comunidad/useComunidad'
 import InicioTelefono, { type EquipoDeLaPersona } from './InicioTelefono'
 import type { BloqueosDelPortal } from './PanelDiaUsuario'
+import { posicionActualizada } from '@/lib/convocatoriaEstado'
+import { POSICION_ACTUALIZADA } from '@/lib/textos/posicion'
 import { useTelefonoYa } from '@/lib/useTelefonoYa'
 import type { FichaFavorita } from '@/lib/home/favoritos'
 import ui from './inicio.module.css'
@@ -25,8 +27,8 @@ import ui from './inicio.module.css'
 const BLOQUEOS_VACIOS: BloqueosDelPortal = { filas: [], equipos: [], estado: 'cargando' }
 export type EntradaInicioPortal = EntradaConvocatoria & { service: EntradaConvocatoria['service'] & { lugar?: string } }
 
-const CLASE_PUNTO: Partial<Record<VistaEstado, string>> = { confirmado: ui.ppOk, pendiente: ui.ppPe, 'cambio-de-rol': ui.ppRol }
-const textoEstado = (v: VistaEstado | null) => (v === 'confirmado' ? 'Confirmado' : v === 'cambio-de-rol' ? 'Tu rol cambió' : 'Sin responder')
+const CLASE_PUNTO: Partial<Record<VistaEstado, string>> = { confirmado: ui.ppOk, pendiente: ui.ppPe }
+const textoEstado = (v: VistaEstado | null) => (v === 'confirmado' ? 'Confirmado' : 'Sin responder')
 const iniciales = (c: { nombre?: string | null; apellido?: string | null }) => `${c.nombre?.[0] ?? ''}${c.apellido?.[0] ?? ''}`.toLocaleUpperCase('es') || '?'
 
 function Destacado({ g, ahora, onAbrir }: { g: GrupoServicio<EntradaInicioPortal>; ahora: Date; onAbrir: (servicioId: string, equipoId?: string | null) => void }) {
@@ -47,7 +49,7 @@ function Destacado({ g, ahora, onAbrir }: { g: GrupoServicio<EntradaInicioPortal
               <div className={ui.cajaFila}>
                 {e.team && <TeamMono name={e.team.name} color={e.team.color} />}
                 <span className={ui.cajaTxt}><b>{e.team?.name ?? (esEnsayo ? 'Ensayo' : s.titulo || 'Servicio')}</b>{pos && <span>{pos}</span>}</span>
-                <span className={ui.estado}><span className={`${ui.pp} ${(v && CLASE_PUNTO[v]) || ''}`} aria-hidden="true">{v === 'confirmado' ? '✓' : v === 'cambio-de-rol' ? '!' : ''}</span>{textoEstado(v)}</span>
+                <span className={ui.estado}><span className={`${ui.pp} ${(v && CLASE_PUNTO[v]) || ''}`} aria-hidden="true">{v === 'confirmado' ? '✓' : ''}</span>{textoEstado(v)}{posicionActualizada(e) && ` · ${POSICION_ACTUALIZADA}`}</span>
               </div>
             </div>
           )
@@ -69,7 +71,7 @@ function Siguiente({ g, conv, onAbrir, onIrServicios }: { g: GrupoServicio<Entra
   const titulo = varias ? g.entradas.map(x => x.team?.name).filter(Boolean).join(' · ') : (e.team?.name ?? (s.tipo === 'ensayo' ? 'Ensayo' : s.titulo || 'Servicio'))
   const pos = varias ? `${g.entradas.length} equipos` : e.posiciones.join(' · ')
   const horario = [horarioTexto(s.hora_inicio, s.hora_fin), s.lugar || null].filter(Boolean).join(' · ')
-  const estado = varias ? (g.entradas.some(x => vistaDeEntrada(x) === 'pendiente') ? 'Hay convocatorias sin responder' : 'Confirmado') : textoEstado(v)
+  const estado = varias ? (g.entradas.some(x => vistaDeEntrada(x) === 'pendiente') ? 'Hay convocatorias sin responder' : 'Confirmado') : `${textoEstado(v)}${posicionActualizada(e) ? ` · ${POSICION_ACTUALIZADA}` : ''}`
   const abrir = () => (varias ? onIrServicios() : onAbrir(s.id, e.team?.id))
   return (
     <li className={ui.item} {...(!varias && e.team ? teamColorProps(e.team.color) : {})}>

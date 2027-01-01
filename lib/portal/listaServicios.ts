@@ -2,7 +2,7 @@
 // y UN estado (el que más importa: «Por responder» pesa más que «Confirmada»). Las notas del día (cruce de equipos) y el aviso de día bloqueado se cuelgan de la primera fila de ese día. PURAS, sin datos ni servidor.
 // Una convocatoria SIN equipo solo cuenta si es de un ensayo (las de ensayo no llevan equipo): no trae cuadritos ni color. En un servicio normal se sigue exigiendo el equipo.
 // Reglas: nunca un porcentaje individual y nunca quién rechazó: solo TU respuesta.
-import { estadoConvocatoria, textoDeclinadaPersona, type EstadoConvocatoria } from '@/lib/convocatoriaEstado'
+import { estadoConvocatoria, posicionActualizada, textoDeclinadaPersona, type EstadoConvocatoria } from '@/lib/convocatoriaEstado'
 import { agruparPorDia, horarioTexto, type NotaDia } from '@/lib/portal/agruparServicios'
 import { nombreDeServicio } from '@/lib/admin/nombreDeServicio'
 import { MESES_CORTOS } from '@/lib/home/formato'
@@ -31,6 +31,8 @@ export interface FilaPortal {
   estado: string
   /** Pide una respuesta de la persona (ámbar). */
   ambar: boolean
+  /** Le cambiaron la posición después de confirmar y aún no abre el servicio: etiqueta «Posición actualizada». */
+  actualizada: boolean
   /** Hay una convocatoria sin responder y todavía abierta: la ficha grande lleva el botón «Responder». */
   responder: boolean
   /** Tiene al menos una convocatoria (de equipo, o de ensayo): el día bloqueado dice «Aun así tienes convocatorias». */
@@ -49,15 +51,14 @@ const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', '
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const minutos = (h?: string | null): number => { const m = /^(\d{1,2}):(\d{2})/.exec(h || ''); return m ? +m[1] * 60 + +m[2] : 600 }
 
-type Vista = EstadoConvocatoria | 'cambio-de-rol'
-const vistaDe = (e: EntradaFila): Vista | null => { const est = estadoConvocatoria(e.invitation); return est === 'confirmado' && e.invitation?.needs_reassignment_confirm ? 'cambio-de-rol' : est }
-/** Qué convocatoria manda en la fila: la que pide respuesta, luego el cambio de rol, la confirmada, y el resto. */
-const PESO: Record<Vista, number> = { pendiente: 0, 'cambio-de-rol': 1, confirmado: 2, rechazo: 3, 'otro-equipo': 4 }
+type Vista = EstadoConvocatoria
+const vistaDe = (e: EntradaFila): Vista | null => estadoConvocatoria(e.invitation)
+/** Qué convocatoria manda en la fila: la que pide respuesta, luego la confirmada, y el resto. */
+const PESO: Record<Vista, number> = { pendiente: 0, confirmado: 1, rechazo: 2, 'otro-equipo': 3 }
 
 function estadoDe(e: EntradaFila, vista: Vista | null, esEnsayo: boolean): { texto: string; ambar: boolean } {
   switch (vista) {
     case 'pendiente': return e.cerrada ? { texto: T.noRespondiste, ambar: false } : { texto: T.porResponder, ambar: true }
-    case 'cambio-de-rol': return { texto: T.rolCambio, ambar: true }
     case 'confirmado': return { texto: T.confirmada, ambar: false }
     case 'rechazo': return { texto: T.dijisteQueNo, ambar: false }
     case 'otro-equipo': return { texto: textoDeclinadaPersona(e.reemplazadaPor?.name), ambar: false }
@@ -88,7 +89,7 @@ export function filasDeServicios(entradas: EntradaFila[], bloqueados: ReadonlySe
     return {
       servicioId: s.id, fecha: s.fecha, diaSemana: DIAS_CORTOS[dow], dia: String(d), mes: MESES_CORTOS[m - 1], cuando: `${DIAS[dow]} ${d} de ${MESES[m - 1]}`,
       nombre: nombreDeServicio({ titulo: s.titulo ?? '', tipo: s.tipo === 'ensayo' ? 'ensayo' : 'servicio' }), horario: (horarioTexto(s.hora_inicio, s.hora_fin) ?? '').replace(' — ', ' – '),
-      equipos, estado: est.texto, ambar: est.ambar, convocado: !!rep, responder: !!rep && rep.v === 'pendiente' && !rep.e.cerrada,
+      equipos, estado: est.texto, ambar: est.ambar, actualizada: delServicio.some(posicionActualizada), convocado: !!rep, responder: !!rep && rep.v === 'pendiente' && !rep.e.cerrada,
       posicion: Array.from(new Set((pendientes.length ? pendientes : rep ? [rep] : []).flatMap(x => x.e.posiciones ?? []))).join(' · '), equipoId: rep?.e.team?.id ?? null, color: rep?.e.team?.color ?? null,
       nota: null as NotaDia | null, bloqueado: false, inicio: minutos(s.hora_inicio),
     }

@@ -3,6 +3,8 @@
 // el estado en palabras, sus posiciones y las acciones que corresponden. Referencia: docs/mockup-musico-v2.html (Servicios) y
 // docs/mockup-disponibilidad-equipos.html (sección 3). Reutilizable: el punto 54 puede colocarla en otras pantallas.
 import { TeamMono, TeamStripe, teamColorProps } from '@/components/TeamColor'
+import { posicionActualizada } from '@/lib/convocatoriaEstado'
+import { POSICION_ACTUALIZADA } from '@/lib/textos/posicion'
 import AccionesConvocatoria from './AccionesConvocatoria'
 import { IndicadorEstado, textoEstado, vistaDeEntrada } from './estado'
 import type { EntradaConvocatoria } from './tipos'
@@ -36,7 +38,7 @@ export default function TarjetaConvocatoria({ entrada, c, onAbrir, cabecera }: {
           </div>
           <TeamMono name={entrada.team.name} color={entrada.team.color} />
         </div>
-        <p className={ui.estado}>{textoEstado(entrada)}</p>
+        <p className={ui.estado}>{textoEstado(entrada)}{posicionActualizada(entrada) && ` · ${POSICION_ACTUALIZADA}`}</p>
         {vista === 'pendiente' && posiciones.length > 1 && <p className={ui.nota}>Aceptar cubre tus {posiciones.length} posiciones en este equipo.</p>}
         {c.errorRespuesta && vista === 'pendiente' && <p role="alert" className={ui.error}>{c.errorRespuesta}</p>}
         <div className={ui.pie}>

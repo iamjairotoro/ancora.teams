@@ -53,6 +53,9 @@
 /* aviso de no leídos: arriba a la derecha del ícono. Un punto con anillo del color de la barra (se separa de la píldora y del vidrio); la forma + el aria-label dicen lo mismo que el color */
 .dot{ position:absolute; top:var(--nav-badge-y); right:var(--nav-badge-x); width:var(--nav-badge); height:var(--nav-badge); border-radius:50%; background:var(--nav-badge-bg);
   box-shadow:0 0 0 2px var(--anc-panel-solid); }
+/* en el computador la barra no lleva íconos: el aviso con texto propio (posición actualizada) va junto a la etiqueta */
+.dotPc{ display:none; }
+@media (min-width:769px){ .dotPc{ display:block; position:absolute; top:0.375rem; right:0.5rem; width:var(--nav-badge); height:var(--nav-badge); border-radius:50%; background:var(--nav-badge-bg); } }
 
 .brand, .me, .der{ display:none; }
 

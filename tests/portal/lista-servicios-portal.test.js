@@ -17,10 +17,13 @@ correr(async () => {
   await prueba('el estado que manda: «Por responder» (ámbar, con «Responder» y «Tu posición») pesa más que «Confirmada»; abre el equipo de esa convocatoria y toma su color', async () => {
     const s = svc('s1', '2026-10-25'), f = filasDeServicios([e(s, eq('t2', 'Producción', 'ambar'), 'confirmado', { pos: ['Cámara'] }), e(s, eq('t1', 'Alabanza', 'cobalto'), 'pendiente', { pos: ['Voces', 'Teclado'] })])[0]
     assert.deepEqual([f.estado, f.ambar, f.responder, f.posicion, f.equipoId, f.color], ['Por responder', true, true, 'Voces · Teclado', 't1', 'cobalto']) })
-  await prueba('los demás estados son tuyos y en texto: Confirmada, Tu rol cambió (ámbar), No respondiste (cerrada, sin «Responder»), Dijiste que no puedes, Declinada · aceptaste en X', async () => {
+  await prueba('los demás estados son tuyos y en texto: Confirmada (con «Posición actualizada» si se la cambiaron), No respondiste (cerrada, sin «Responder»), Dijiste que no puedes, Declinada · aceptaste en X', async () => {
     const s = svc('s1', '2026-10-25'), un = (st, o) => filasDeServicios([e(s, eq('t1', 'Alabanza'), st, o)])[0]
     assert.deepEqual([un('confirmado').estado, un('confirmado').ambar, un('confirmado').responder], ['Confirmada', false, false])
-    assert.deepEqual([un('confirmado', { rol: true }).estado, un('confirmado', { rol: true }).ambar], ['Tu rol cambió', true])
+    const ver = (st, o) => { const f = un(st, o); return [f.estado, f.ambar, f.responder, f.actualizada] }
+    assert.deepEqual(ver('confirmado', { rol: true, pos: ['Bajo'] }), ['Confirmada', false, false, true], 'le cambiaron la posición: sigue confirmada, con etiqueta')
+    assert.deepEqual(ver('confirmado', { rol: true }), ['Confirmada', false, false, false], 'quedó sin posición en el equipo: no hay posición nueva que contar')
+    assert.deepEqual([ver('pendiente', { rol: true, pos: ['Bajo'] })[3], ver('declinado', { rol: true, pos: ['Bajo'] })[3]], [false, false], 'pendiente y «no puedo» no cambian')
     assert.deepEqual([un('pendiente', { cerrada: true }).estado, un('pendiente', { cerrada: true }).responder], ['No respondiste', false])
     assert.equal(un('declinado').estado, 'Dijiste que no puedes'); assert.equal(un('declinado', { motivo: 'conflict', otro: { id: 't2', name: 'Producción' } }).estado, 'Declinada · aceptaste en Producción') })
   await prueba('sin convocatoria: «Nominación pendiente» si el admin aún no envió la nómina; «No convocado» si ya la envió o es un ensayo; sin cuadritos ni «Responder»', async () => {

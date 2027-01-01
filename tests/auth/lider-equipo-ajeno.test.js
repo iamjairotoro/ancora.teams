@@ -50,7 +50,7 @@ const verInicio = async (c, ahora = '2026-10-29T12:00:00') => { correo = c; cons
 const grupos = (b, teamId, sv = 'proximo') => resumenServicios({ services: b.services.filter(s => s.id === b[sv].servicioId), invitations: b[sv].invitaciones, assignments: b[sv].banda, positions: b.teamPositions, slots: b[sv].slots, teams: b.teams })[0].equipos.find(e => e.teamId === teamId)
 const texto = e => segmentosDe(e).map(s => TEXTO_SEGMENTO[s.clave](s.n)).join(' · ')
 const vista = (b, nombre) => Object.fromEntries(D.posicionesVista(b.equipos.find(e => e.nombre === nombre)).flatMap(p => p.personas.map(x => [x.nombre, x.estadoTexto])))
-const NO_CONFIRMAN = NOMBRES.filter(n => n !== 'Confirma')
+const NO_CONFIRMAN = NOMBRES.filter(n => n !== 'Confirma' && n !== 'Cambio')
 // Otra causa para cada persona sin confirmar (la siguiente de la lista).
 const rotarCausas = eq => { for (const s of [S1, S2]) { db.invitations = db.invitations.filter(i => !(i.service_id === s && i.team_id === eq && NO_CONFIRMAN.some(n => i.member_id === id(eq, n))))
   NO_CONFIRMAN.forEach((n, k) => { const c = CASOS[NO_CONFIRMAN[(k + 1) % NO_CONFIRMAN.length]]; if (c) db.invitations.push({ id: `rot-${s}-${n}`, service_id: s, member_id: id(eq, n), team_id: eq, declined_reason: null, superseded_by: null, ...c }) }) } }
@@ -60,34 +60,34 @@ correr(async () => {
   try {
     console.log('administrador')
     await prueba('cada caso cae en su grupo, en los dos equipos, y el texto lo dice', async () => { mundo()
-      const b = await verInicio('dani@e.test'); for (const t of ['a', 'b']) { const e = grupos(b, t); assert.deepEqual(e.grupos, { confirmados: 1, porResponder: 2, sinNotificar: 2, noVienen: 2 }, t); assert.equal(texto(e), '1 confirmado · 2 por responder · 2 sin notificar · 2 no vienen · 1 sin cubrir') }
+      const b = await verInicio('dani@e.test'); for (const t of ['a', 'b']) { const e = grupos(b, t); assert.deepEqual(e.grupos, { confirmados: 2, porResponder: 1, sinNotificar: 2, noVienen: 2 }, t); assert.equal(texto(e), '2 confirmados · 1 por responder · 2 sin notificar · 2 no vienen · 1 sin cubrir') }
       assert.ok(!('personas' in b.proximo) && !('convocados' in b.ventana) && b.proximo.invitaciones.every(i => !('resultado' in i)), 'al administrador no se le recorta nada') })
 
     console.log('líder, SU equipo')
     await prueba('Inicio: los mismos grupos y el mismo texto que ve el administrador, en el próximo servicio y en el siguiente', async () => { mundo()
-      const l = await verInicio('ana@e.test'), a = await verInicio('dani@e.test'); for (const sv of ['proximo', 'segundo']) { assert.deepEqual(grupos(l, 'a', sv), grupos(a, 'a', sv)); assert.equal(texto(grupos(l, 'a', sv)), '1 confirmado · 2 por responder · 2 sin notificar · 2 no vienen · 1 sin cubrir') } })
-    await prueba('la lista del equipo: quien cambió de posición dice «Por responder» y no cuenta como confirmado; cada palabra es la del administrador, y la cuenta de la lista es la de la barra', async () => { mundo()
+      const l = await verInicio('ana@e.test'), a = await verInicio('dani@e.test'); for (const sv of ['proximo', 'segundo']) { assert.deepEqual(grupos(l, 'a', sv), grupos(a, 'a', sv)); assert.equal(texto(grupos(l, 'a', sv)), '2 confirmados · 1 por responder · 2 sin notificar · 2 no vienen · 1 sin cubrir') } })
+    await prueba('la lista del equipo: quien cambió de posición sigue «Confirmado» y cuenta como tal; cada palabra es la del administrador, y la cuenta de la lista es la de la barra', async () => { mundo()
       const b = await verServicio('ana@e.test'), v = vista(b, 'Alabanza'), P = { confirmados: 'Confirmado', porResponder: 'Por responder', sinNotificar: 'Sin notificar', noVienen: 'No viene' }
-      assert.deepEqual(v, { Confirma: 'Confirmado', Pendiente: 'Por responder', Declina: 'No viene', SinFila: 'Sin notificar', SinEnviar: 'Sin notificar', Cambio: 'Por responder', OtroEquipo: 'No viene' })
-      for (const n of NOMBRES) assert.equal(v[n], P[grupoDePersona(CASOS[n] ?? undefined)], n); assert.equal(D.cuentasDe(b.equipos.find(e => e.tuEquipo)).confirmados, 1)
-      const hoja = b.equipos.find(e => e.tuEquipo).posiciones.flatMap(p => p.slots).find(s => s.persona?.nombre === 'Cambio').persona; assert.deepEqual(hoja, { id: 'a-Cambio', nombre: 'Cambio', apellido: '', estado: 'sin-responder', notificada: true }, 'la hoja de la posición lee el mismo estado; el dato crudo no viaja') })
-    await prueba('cuando esa persona vuelve a confirmar, pasa a «Confirmado» en los dos lugares', async () => { mundo()
+      assert.deepEqual(v, { Confirma: 'Confirmado', Pendiente: 'Por responder', Declina: 'No viene', SinFila: 'Sin notificar', SinEnviar: 'Sin notificar', Cambio: 'Confirmado', OtroEquipo: 'No viene' })
+      for (const n of NOMBRES) assert.equal(v[n], P[grupoDePersona(CASOS[n] ?? undefined)], n); assert.equal(D.cuentasDe(b.equipos.find(e => e.tuEquipo)).confirmados, 2)
+      const hoja = b.equipos.find(e => e.tuEquipo).posiciones.flatMap(p => p.slots).find(s => s.persona?.nombre === 'Cambio').persona; assert.deepEqual(hoja, { id: 'a-Cambio', nombre: 'Cambio', apellido: '', estado: 'confirmo', notificada: true }, 'la hoja de la posición lee el mismo estado; el dato crudo no viaja') })
+    await prueba('cuando esa persona ya vio el cambio, sigue «Confirmado» en los dos lugares', async () => { mundo()
       for (const i of db.invitations) if (i.member_id === 'a-Cambio') i.needs_reassignment_confirm = false
       assert.equal(vista(await verServicio('ana@e.test'), 'Alabanza').Cambio, 'Confirmado'); assert.equal(grupos(await verInicio('ana@e.test'), 'a').grupos.confirmados, 2) })
 
     console.log('líder, equipo que NO lidera')
     await prueba('la pantalla: solo «Confirmado» o «Sin confirmar», con punto gris; en los dos sentidos', async () => { mundo()
       for (const [c, ajeno] of [['ana@e.test', 'Producción'], ['beto@e.test', 'Alabanza']]) { const b = await verServicio(c), v = vista(b, ajeno); assert.equal(v.Confirma, 'Confirmado'); for (const n of NO_CONFIRMAN) assert.equal(v[n], 'Sin confirmar', n)
-        for (const p of D.posicionesVista(b.equipos.find(e => e.nombre === ajeno))) for (const x of p.personas) assert.equal(x.estado, x.nombre === 'Confirma' ? 'confirmado' : 'sin-confirmar') } })
-    await prueba('la barra y el texto de Inicio dicen «1 confirmado · 6 sin confirmar», en el próximo servicio y en el siguiente', async () => { mundo()
-      const b = await verInicio('ana@e.test'); for (const sv of ['proximo', 'segundo']) { b[sv].slots = db.service_position_slots.filter(s => s.service_id === b[sv].servicioId); assert.equal(texto(grupos(b, 'b', sv)), '1 confirmado · 6 sin confirmar · 1 sin cubrir') } })
+        for (const p of D.posicionesVista(b.equipos.find(e => e.nombre === ajeno))) for (const x of p.personas) assert.equal(x.estado, ['Confirma', 'Cambio'].includes(x.nombre) ? 'confirmado' : 'sin-confirmar') } })
+    await prueba('la barra y el texto de Inicio dicen «2 confirmados · 5 sin confirmar», en el próximo servicio y en el siguiente', async () => { mundo()
+      const b = await verInicio('ana@e.test'); for (const sv of ['proximo', 'segundo']) { b[sv].slots = db.service_position_slots.filter(s => s.service_id === b[sv].servicioId); assert.equal(texto(grupos(b, 'b', sv)), '2 confirmados · 5 sin confirmar · 1 sin cubrir') } })
     await prueba('RESPUESTA de /api/lider/servicio: cambiar la causa de quien no confirmó no cambia ni un byte del equipo ajeno', async () => { mundo()
       const antes = JSON.stringify((await verServicio('ana@e.test')).equipos.find(e => !e.tuEquipo)); rotarCausas('b'); assert.equal(JSON.stringify((await verServicio('ana@e.test')).equipos.find(e => !e.tuEquipo)), antes); assert.ok(!/reassignment|declin|sent_at|notificada|pendiente|conflict/.test(antes)) })
     await prueba('RESPUESTA de /api/lider/inicio: las filas ajenas traen exactamente persona, equipo, servicio y resultado; cambiar la causa no cambia ni un byte; el motivo, la fecha de envío y el cambio de posición no salen', async () => { mundo()
       const ajenas = b => ['proximo', 'segundo'].flatMap(k => b[k].invitaciones.filter(i => i.team_id !== 'a')), b = await verInicio('ana@e.test'), f = ajenas(b)
       assert.equal(f.length, 15, 'una por persona asignada en cada servicio, más la convocatoria a la que apunta «aceptó en otro equipo»')
       for (const i of f) assert.deepEqual(Object.keys(i).sort(), i.id ? ['id', 'member_id', 'resultado', 'service_id', 'team_id'] : ['member_id', 'resultado', 'service_id', 'team_id'])
-      assert.deepEqual(f.filter(i => i.id).map(i => i.id), [`inv-${S1}-b-extra`]); assert.deepEqual([...new Set(f.filter(i => i.resultado === 'confirmo').map(i => i.member_id))].sort(), ['a-OtroEquipo', 'b-Confirma'])
+      assert.deepEqual(f.filter(i => i.id).map(i => i.id), [`inv-${S1}-b-extra`]); assert.deepEqual([...new Set(f.filter(i => i.resultado === 'confirmo').map(i => i.member_id))].sort(), ['a-OtroEquipo', 'b-Cambio', 'b-Confirma'])
       rotarCausas('b'); assert.equal(JSON.stringify(ajenas(await verInicio('ana@e.test'))), JSON.stringify(f))
       mundo(); for (const i of db.invitations) if (i.team_id === 'a') i.declined_reason = null; const t = JSON.stringify(await verInicio('ana@e.test')); assert.ok(!t.includes(MOTIVO) && !t.includes('conflict'), 'ningún motivo de otro equipo, tampoco en la ventana de tres meses')
       const v = (await verInicio('ana@e.test')).ventana.invitaciones.filter(i => i.team_id !== 'a'); assert.ok(v.length > 0); for (const i of v) { assert.deepEqual(Object.keys(i).sort(), ['member_id', 'service_id', 'status', 'team_id']); assert.equal(i.status, 'confirmado'); assert.ok(i.member_id.startsWith('a-')) } })

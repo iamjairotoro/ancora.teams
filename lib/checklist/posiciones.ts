@@ -1,9 +1,9 @@
 // Checklist de un equipo en un servicio, DIVIDIDO POR POSICIÓN (lógica pura: sin acceso a datos ni a servidor; la usan las rutas de servidor y la pantalla, y se prueba aparte).
 // Reglas acordadas:
 //  · Cada ítem pertenece a una posición de la nómina de ESE servicio (o a «General», sin posición: solo el líder lo ve). Quien tiene la posición ese día Y la confirmó ve y marca sus ítems; no ve las demás.
-//  · «Tiene la posición» = su convocatoria de ese equipo está confirmada y la posición está en lo que confirmó (`confirmed_position_ids`, la foto de 037a) y sigue en la nómina. Si la nómina cambia después de confirmar, los ítems
-//    SIGUEN A LA POSICIÓN (no a la persona) y lo ya marcado se conserva con quién y cuándo. La posición nueva queda «Pendiente de confirmar» hasta que la persona confirme.
-//  · Una convocatoria confirmada sin foto (`null`, heredada) cuenta con todas sus posiciones actuales del equipo. Convocada sin responder: el líder ve «Pendiente de confirmar» y los ítems solo el líder. Declinada, o vacante: «Sin persona».
+//  · «Tiene la posición» = su convocatoria de ese equipo está confirmada y la posición es suya hoy en la nómina. Si la nómina cambia después de confirmar, los ítems
+//    SIGUEN A LA POSICIÓN (no a la persona) y lo ya marcado se conserva con quién y cuándo. La posición nueva ya es suya: sigue confirmada y no vuelve a responder.
+//  · Convocada sin responder: el líder ve «Pendiente de confirmar» y los ítems solo el líder. Declinada, o vacante: «Sin persona».
 //  · El líder (el servidor verifica que lo es de ESE equipo) ve todo y puede marcar cualquier ítem; el músico solo los suyos.
 //  · Las plantillas guardan por POSICIÓN (no por persona). Al aplicarlas, lo de una posición que ese día no existe NO se aplica y se devuelve aparte para avisar al líder.
 
@@ -28,14 +28,12 @@ export function puedeVerEquipo(memberId: string, teamId: string, cs: Convocatori
   return convocatoriasDe(memberId, teamId, cs).some(c => c.status === 'confirmado')
 }
 
-/** Las posiciones (ids) de ESTA persona que ve y marca: las que tiene hoy en la nómina Y están en lo que confirmó. */
+/** Las posiciones (ids) de ESTA persona que ve y marca: con la convocatoria confirmada, todas las que tiene hoy en la nómina (cambiar de posición en el equipo no quita la confirmación). */
 export function posicionesConfirmadasDe(memberId: string, teamId: string, nomina: FilaNomina[], cs: Convocatoria[]): string[] {
   const confirmadas = convocatoriasDe(memberId, teamId, cs).filter(c => c.status === 'confirmado')
   if (confirmadas.length === 0) return []
   const actuales = unicos(nomina.filter(f => f.memberId === memberId).map(f => f.positionId))
-  if (confirmadas.some(c => c.confirmedPositionIds === null)) return actuales
-  const foto = new Set(confirmadas.flatMap(c => c.confirmedPositionIds ?? []))
-  return actuales.filter(p => foto.has(p))
+  return actuales
 }
 
 export interface EstadoDePosicion { positionId: string; estado: EstadoPosicion; confirmadas: string[]; pendientes: string[] }

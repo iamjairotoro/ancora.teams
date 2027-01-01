@@ -86,7 +86,6 @@ export const TEXTOS_SERVICIO = {
   confirmado: 'Confirmado',
   porResponder: 'Por responder',
   noViene: 'No viene',
-  reconfirmar: 'Su rol cambió: necesita reconfirmar',
   bloqueoFecha: 'Bloqueó esta fecha',
   verPersona: 'Ver persona',
   aceptaronEnOtroEquipo: 'Aceptaron en otro equipo',
@@ -175,7 +174,7 @@ export const posicionN = (nombre: string, slot: number): string => `${nombre} ${
 export const faltaCupo = (nombre: string, slot: number): string => `Falta ${nombre} ${slot}`
 /** El texto del estado de una persona asignada (el de «Aceptó en {equipo}» lo arma quien conoce el equipo). Sirve también de etiqueta de lectura del punto de color: el estado nunca depende solo del color. */
 export const TEXTO_ESTADO_PERSONA = {
-  'por-notificar': TEXTOS_SERVICIO.sinNotificar, confirmado: TEXTOS_SERVICIO.confirmado, 'sin-responder': TEXTOS_SERVICIO.porResponder, rechazo: TEXTOS_SERVICIO.noViene, 'otro-equipo': '', reconfirmar: TEXTOS_SERVICIO.reconfirmar,
+  'por-notificar': TEXTOS_SERVICIO.sinNotificar, confirmado: TEXTOS_SERVICIO.confirmado, 'sin-responder': TEXTOS_SERVICIO.porResponder, rechazo: TEXTOS_SERVICIO.noViene, 'otro-equipo': '',
 } as const
 
 /** Todas las personas que tienen esa posición en su perfil ya están en ella (no queda a quién asignar). */

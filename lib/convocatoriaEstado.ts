@@ -4,6 +4,10 @@
 // Una sola regla para el portal, Home, el historial de la persona, la nómina y EnsayoPanel: ningún lugar compara `status === 'declinado'` por su cuenta.
 // Sin acceso a datos ni a servidor.
 
+/** Confirmó y después le cambiaron la posición DENTRO del mismo equipo: sigue confirmado; solo se le cuenta («Posición actualizada») hasta que abra el servicio. La marca la pone la base (037b: las posiciones de hoy no son las que vio). */
+export const posicionActualizada = (e: { invitation?: { status?: string | null; needs_reassignment_confirm?: boolean | null } | null; posiciones?: readonly string[] | null } | null | undefined): boolean =>
+  e?.invitation?.status === 'confirmado' && !!e.invitation.needs_reassignment_confirm && !!e.posiciones?.length
+
 export interface InvEstado { status?: string | null; declined_reason?: string | null }
 
 export type EstadoConvocatoria = 'confirmado' | 'pendiente' | 'rechazo' | 'otro-equipo'
@@ -23,9 +27,9 @@ export function estadoConvocatoria(i: InvEstado | null | undefined): EstadoConvo
   return 'pendiente'
 }
 
-/** Lo ÚNICO que se dice de una persona a quien no lidera su equipo: confirmó (y sigue en pie) o está sin confirmar. Quien confirmó y luego cambió de posición tiene que volver a responder: sin confirmar. */
+/** Lo ÚNICO que se dice de una persona a quien no lidera su equipo: confirmó o está sin confirmar. Cambiar de posición dentro del equipo no quita la confirmación. */
 export type ResultadoAjeno = 'confirmo' | 'sin-confirmar'
-export const resultadoAjeno = (i: (InvEstado & { needs_reassignment_confirm?: boolean | null }) | null | undefined): ResultadoAjeno => (i?.status === 'confirmado' && !i.needs_reassignment_confirm ? 'confirmo' : 'sin-confirmar')
+export const resultadoAjeno = (i: InvEstado | null | undefined): ResultadoAjeno => (i?.status === 'confirmado' ? 'confirmo' : 'sin-confirmar')
 
 /** «Aceptó en Producción»; sin nombre (el enlace se perdió), «Aceptó en otro equipo». */
 export const textoAceptoEn = (equipo?: string | null): string => (equipo?.trim() ? `Aceptó en ${equipo.trim()}` : 'Aceptó en otro equipo')

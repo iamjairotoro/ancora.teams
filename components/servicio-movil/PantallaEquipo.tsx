@@ -62,7 +62,7 @@ export default function PantallaEquipo({ p, seccion, estado, fichaDe, onAbrirHer
           const prob = ficha.estado !== 'otro-equipo' ? problemaDeCorreo({ email: m?.email, estadoGuardado: inv?.email_status, errorGuardado: inv?.email_error, ultimo: resultadoDe(p.resultadosCorreo, v.memberId, teamId) }) : null
           return {
             clave: v.clave, iniciales: v.iniciales, nombre: v.nombre, bloqueo: ficha.bloqueo, estado: VISTA[ficha.estado] ?? 'pendiente',
-            estadoTexto: ficha.estado === 'reconfirmar' ? T.porResponder : ficha.texto,      // le cambiaron la posición y tiene que volver a responder; el detalle («Su rol cambió…») está en la hoja de la posición
+            estadoTexto: ficha.texto,
             extra: prob ? <span className={ui.posCorreo}><ProblemaCorreo nombre={m?.nombre || v.nombre} problema={prob} reintentando={p.reintentandoId === v.memberId} onReintentar={() => p.reintentarCorreo(v.memberId, teamId)} /></span> : undefined,
           }
         }),

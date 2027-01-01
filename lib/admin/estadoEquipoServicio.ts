@@ -33,13 +33,13 @@ export interface GruposDeEquipo { confirmados: number; porResponder: number; sin
   /** Solo en un equipo que quien mira no lidera: todo lo que no es «confirmado», sin decir por qué. */
   sinConfirmar?: number }
 /** En qué grupo cae una persona asignada, según su convocatoria de este equipo: la misma lectura que el estado de la pantalla del equipo (lib/admin/servicioMovil.ts → estadoDePersona).
- *  Quien confirmó y luego cambió de posición (`needs_reassignment_confirm`) tiene que volver a responder; quien aceptó en otro equipo que se cruza no viene con ESTE. */
+ *  Quien confirmó y luego cambió de posición en el equipo sigue confirmado; quien aceptó en otro equipo que se cruza no viene con ESTE. */
 export function grupoDePersona(i: InvitacionDeEquipo | undefined): keyof GruposDeEquipo {
   if (i?.resultado) return i.resultado === 'confirmo' ? 'confirmados' : 'sinConfirmar'
   if (!i || !i.sent_at) return 'sinNotificar'
   const est = estadoConvocatoria(i)
   if (esDeOtroEquipo(i) || est === 'rechazo') return 'noVienen'
-  return est === 'confirmado' && !i.needs_reassignment_confirm ? 'confirmados' : 'porResponder'
+  return est === 'confirmado' ? 'confirmados' : 'porResponder'
 }
 
 export interface EstadoEquipoServicio {

@@ -56,13 +56,12 @@ export function alcanceNotificar(viewer: Viewer, secciones: SeccionEquipo[], est
   return visibles.length === 1 ? { teamId: visibles[0].teamId, nuevos } : null
 }
 
-export type EstadoPersona = 'por-notificar' | 'confirmado' | 'sin-responder' | 'rechazo' | 'otro-equipo' | 'reconfirmar'
+export type EstadoPersona = 'por-notificar' | 'confirmado' | 'sin-responder' | 'rechazo' | 'otro-equipo'
 /** Cómo se lee una persona asignada. `verRechazos: false` (quien no tiene por qué saberlo) NUNCA recibe «rechazo»: queda «sin responder». */
 export function estadoDePersona(inv: Invitation | undefined, opciones: { verRechazos: boolean }): EstadoPersona {
   if (!inv || !inv.sent_at) return 'por-notificar'
   if (esDeOtroEquipo(inv)) return 'otro-equipo'
-  if (inv.status === 'declinado') return opciones.verRechazos ? 'rechazo' : 'sin-responder'      // antes que «reconfirmar»: a quien le cambiaron la posición y después declinó no hay nada que esperarle
-  if (inv.needs_reassignment_confirm) return 'reconfirmar'
+  if (inv.status === 'declinado') return opciones.verRechazos ? 'rechazo' : 'sin-responder'
   if (inv.status === 'confirmado') return 'confirmado'
   return 'sin-responder'
 }

@@ -41,6 +41,11 @@ export async function POST(req: NextRequest) {
   const teamName = (delEquipo[0] ? equipoDePosicion(delEquipo[0])?.teamName : '') || ''
   if (!posiciones.length) return NextResponse.json({ error: 'Este músico ya no tiene ninguna posición asignada en este servicio en ese equipo' }, { status: 400 })
 
+  // Quien ya confirmó en este equipo sigue confirmado aunque le cambien la posición: no se le vuelve a pedir la respuesta (se entera por /api/posicion-aviso).
+  const actual = await supabase.from('invitations').select('status').eq('service_id', serviceId).eq('member_id', memberId).eq('team_id', teamId).maybeSingle()
+  if (actual.error) return NextResponse.json({ error: MSG.servicioNoDisponible }, { status: 503 })
+  if (actual.data?.status === 'confirmado') return NextResponse.json({ message: CORREO.sigueConfirmado(member.nombre) })
+
   const { data: updatedInv, error: updErr } = await supabase
     .from('invitations')
     .update({

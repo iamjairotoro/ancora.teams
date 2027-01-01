@@ -21,6 +21,8 @@ import { TIPO_DE_HERRAMIENTA, cuentasDe, nombreDeTipo, posicionesVista, resumenD
 import HojaPosicionLider from './HojaPosicionLider'
 import ui from './lider-movil.module.css'
 import Presente from '@/components/Presente'
+import { anotarCambioDePosicion } from '@/lib/posicion/avisarCambio'
+import type { PosicionPropia } from '@/lib/lider/servicioLider'
 
 export type Vista = 'checklist' | 'horario' | 'notas' | 'equipo' | 'orden'
 const NOMBRE_TIPO: Record<TipoHerramienta, string> = { checklist: TE.tipoChecklist, schedule: TE.tipoHorario, notes: TE.tipoNotas }
@@ -51,7 +53,8 @@ export default function EquipoPropio({ equipo, servicioId, fecha, subtitulo, cer
   const [enviando, setEnviando] = useState(false)
   const tiene = new Set(equipo.herramientas.map(h => h.tipo)), faltan = TIPOS_HERRAMIENTA.filter(t => herramientaActiva(t) && !tiene.has(t))
   usePrecargaChecklist(servicioId, herramientaActiva('checklist') ? equipo.herramientas.filter(h => h.tipo === 'checklist').map(h => h.id) : [])      // que al tocar «Checklist» ya esté
-  const hacer = async (r: ReturnType<typeof enviar>) => { setOcupado(true); setError(null); const x = await r; setOcupado(false); if (x.ok) onCambio(); else { setError(x.error); onCambio() } }
+  const hacer = async (r: ReturnType<typeof enviar>) => { setOcupado(true); setError(null); const x = await r; setOcupado(false); if (x.ok) onCambio(); else { setError(x.error); onCambio() }; return x.ok }
+  const asignar = async (pos: PosicionPropia, slot: number, persona: string | null) => { const antes = pos.slots.find(x => x.slot === slot)?.persona?.id; if (await hacer(enviar('asignar', { servicio: servicioId, posicion: pos.id, slot, persona }))) anotarCambioDePosicion(servicioId, [antes, persona]) }      // a quien ya confirmó se le avisa una sola vez, al terminar de ajustar
   const c = cuentasDe(equipo)
   // «Notificar a N nuevos»: solo a este equipo. Los errores del servidor se dicen en palabras (403 sin permiso, 409 convocatoria cerrada); nunca el texto técnico.
   const notificar = async () => {
@@ -88,8 +91,8 @@ export default function EquipoPropio({ equipo, servicioId, fecha, subtitulo, cer
       <Presente abierta={hojaNotif}>{() => <HojaConfirmarNotificar nuevos={equipo.nuevos} onCerrar={() => setHojaNotif(false)} onConfirmar={notificar} />}</Presente>
       <Presente abierta={!!posicion} valor={posicion}>{posicion => posicion && <HojaPosicionLider posicion={posicion} equipo={equipo.nombre} fecha={fechaCorta(fecha).split(' ').slice(1).join(' ') || fecha} integrantes={equipo.integrantes} cerrado={cerrado} ocupado={ocupado} onCerrar={() => setAbierta(null)}
         onCupos={n => hacer(enviar('cupos', { servicio: servicioId, posicion: posicion.id, cupos: n }))}
-        onElegir={(slot, persona) => hacer(enviar('asignar', { servicio: servicioId, posicion: posicion.id, slot, persona }))}
-        onQuitar={slot => hacer(enviar('asignar', { servicio: servicioId, posicion: posicion.id, slot, persona: null }))} />}</Presente>
+        onElegir={(slot, persona) => asignar(posicion, slot, persona)}
+        onQuitar={slot => asignar(posicion, slot, null)} />}</Presente>
       <Presente abierta={hojaHerr}>{() => <HojaHerramienta faltan={faltan} onCerrar={() => setHojaHerr(false)} onElegir={tipo => hacer(enviar('herramientas', { accion: 'agregar', equipo: equipo.id, tipo }))} />}</Presente>
     </>
   )

@@ -34,7 +34,7 @@ correr(async () => {
     assert.deepEqual(v.posiciones.map(p => p.nombre), ['Sonido', 'Proyección']); assert.ok(!textos(v).includes('Encender luces'))
     for (const item of ITEMS.filter(i => i.positionId === SON.id || i.positionId === PRO.id)) assert.ok(C.puedeMarcar({ rol: 'musico', memberId: ANA, teamId: TEAM_A, positionIdDelItem: item.positionId, nomina, convocatorias: convs }), item.texto)
     assert.ok(!C.puedeMarcar({ rol: 'musico', memberId: ANA, teamId: TEAM_A, positionIdDelItem: LUC.id, nomina, convocatorias: convs }), 'no puede marcar la tercera')
-    const solo1 = C.vistaDelMusico(ANA, entrada(nomina, [conv(ANA, TEAM_A, 'confirmado', [SON.id])])); assert.deepEqual(ids(solo1), [SON.id], 'confirmó solo una: ve solo esa'); assert.equal(C.vistaDelLider(entrada(nomina, [conv(ANA, TEAM_A, 'confirmado', [SON.id])])).posiciones.find(p => p.positionId === PRO.id).estado, 'pendiente', 'la otra queda «Pendiente de confirmar» para el líder') })
+    const solo1 = C.vistaDelMusico(ANA, entrada(nomina, [conv(ANA, TEAM_A, 'confirmado', [SON.id])])); assert.deepEqual(ids(solo1).sort(), [SON.id, PRO.id].sort(), 'le sumaron una después de confirmar: ve las dos'); assert.equal(C.vistaDelLider(entrada(nomina, [conv(ANA, TEAM_A, 'confirmado', [SON.id])])).posiciones.find(p => p.positionId === PRO.id).estado, 'confirmada', 'la que le sumaron también cuenta confirmada para el líder') })
   await prueba('«Cambiar» de equipo: ANTES ve el checklist del equipo A; DESPUÉS (A declinada por conflicto, B confirmada) deja de ver el de A y ve el de B', async () => {
     const POS_B = [{ id: 'p-voz', nombre: 'Voz principal', orden: 1 }], NOMINA_B = [{ memberId: ANA, positionId: 'p-voz' }]
     const GB = [g('gb', 'p-voz', 'Antes del servicio')], IB = [it('b1', 'p-voz', 'gb', 'Calentar la voz'), it('b2', 'p-voz', 'gb', 'Revisar el tono', 2)]
@@ -56,13 +56,13 @@ correr(async () => {
   await prueba('posición sin persona (vacante): solo el líder, con el estado «sin-persona»; el músico de otra posición no la ve', async () => {
     const l = C.vistaDelLider(entrada(NOMINA, CONVS)); const luces = l.posiciones.find(p => p.positionId === LUC.id); assert.equal(luces.estado, 'sin-persona'); assert.equal(luces.total, 2); assert.equal(luces.listos, 0)
     for (const m of [ANA, BETO]) assert.ok(!ids(C.vistaDelMusico(m, entrada(NOMINA, CONVS))).includes(LUC.id)) })
-  await prueba('posición que cambia DESPUÉS de confirmar: los ítems siguen a la posición, lo marcado se conserva (quién y cuándo) y la posición nueva queda pendiente', async () => {
+  await prueba('posición que cambia DESPUÉS de confirmar: los ítems siguen a la posición, lo marcado se conserva (quién y cuándo) y la posición nueva ya es suya', async () => {
     const reasignada = [{ memberId: ANA, positionId: LUC.id }, { memberId: BETO, positionId: PRO.id }, { memberId: null, positionId: SON.id }]   // Ana pasó de Sonido a Luces; su foto sigue diciendo Sonido
-    const v = C.vistaDelMusico(ANA, entrada(reasignada, CONVS)); assert.deepEqual(ids(v), [], 'confirmó Sonido pero ya no la tiene; Luces aún no la confirma: no ve ítems de ninguna')
+    const v = C.vistaDelMusico(ANA, entrada(reasignada, CONVS)); assert.deepEqual(ids(v), [LUC.id], 'pasó de Sonido a Luces: sigue confirmada y ve los ítems de Luces, no los de Sonido')
     const l = C.vistaDelLider(entrada(reasignada, CONVS)); const son = l.posiciones.find(p => p.positionId === SON.id), luc = l.posiciones.find(p => p.positionId === LUC.id)
-    assert.equal(son.estado, 'sin-persona'); assert.deepEqual(luc.pendientes, [ANA]); assert.equal(luc.estado, 'pendiente')
+    assert.equal(son.estado, 'sin-persona'); assert.deepEqual(luc.confirmadas, [ANA]); assert.equal(luc.estado, 'confirmada')
     const marcado = son.grupos.flatMap(x => x.items).find(i => i.id === 'i2'); assert.equal(marcado.checked, true); assert.equal(marcado.checkedBy, ANA); assert.equal(marcado.checkedAt, '2026-11-01T10:30:00Z', 'lo ya marcado se conserva con quién y cuándo')
-    const reconfirma = [conv(ANA, TEAM_A, 'confirmado', [LUC.id]), conv(BETO, TEAM_A, 'confirmado', [PRO.id])]; assert.deepEqual(ids(C.vistaDelMusico(ANA, entrada(reasignada, reconfirma))), [LUC.id], 'al reconfirmar ve los ítems de la posición nueva') })
+    const reconfirma = [conv(ANA, TEAM_A, 'confirmado', [LUC.id]), conv(BETO, TEAM_A, 'confirmado', [PRO.id])]; assert.deepEqual(ids(C.vistaDelMusico(ANA, entrada(reasignada, reconfirma))), [LUC.id], 'con la foto al día ve lo mismo') })
   await prueba('convocatoria confirmada sin foto (heredada, null): cuenta con todas sus posiciones actuales del equipo', async () => {
     const v = C.vistaDelMusico(ANA, entrada(NOMINA, [conv(ANA, TEAM_A, 'confirmado', null)])); assert.deepEqual(ids(v), [SON.id]) })
   await prueba('quién puede marcar: el líder cualquier ítem (también «General»); el músico solo los de su posición, nunca «General»; marcar guarda quién y cuándo y desmarcar lo borra', async () => {

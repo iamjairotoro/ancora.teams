@@ -70,8 +70,11 @@ correr(async () => {
     preparar(); assert.equal((await reasig.POST(req({ memberId: ID.AJ.member, serviceId: S1, teamId: ID.TA }))).status, 403); assert.equal((await reasig.POST(req({ memberId: ID.ME, serviceId: S1, teamId: ID.AJ.team }))).status, 403); sinEfectos()
     assert.equal((await reasig.POST(req({ memberId: 'x', serviceId: S1, teamId: ID.TA }))).status, 400); assert.equal((await reasig.POST(req(null))).status, 400); assert.equal((await reasig.POST(req({ memberId: ID.ME }))).status, 400); sinEfectos() })
   await prueba('camino correcto: el administrador reinvita a alguien de su organización (reinicia la invitación, manda correo y push)', async () => {
-    preparar(); db.members.find(m => m.id === ID.ME).email = 'ana@ejemplo.test'
+    preparar(); db.members.find(m => m.id === ID.ME).email = 'ana@ejemplo.test'; db.invitations.find(i => i.service_id === S1 && i.member_id === ID.ME).status = 'declinado'
     const r = await reasig.POST(req({ memberId: ID.ME, serviceId: S1, teamId: ID.TA })); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.ok(/reinvit/.test(r.body.message), r.body.message)
     assert.ok(estado.escrituras.some(e => e.tabla === 'invitations' && e.op === 'update' && e.valor.status === 'pendiente')); assert.equal(correos.length, 1); assert.equal(pushes.length, 1) })
+  await prueba('quien YA confirmó sigue confirmado: reinvitar no lo devuelve a pendiente ni le manda nada', async () => {
+    preparar(); const i = db.invitations.find(i => i.service_id === S1 && i.member_id === ID.ME); i.status = 'confirmado'
+    const r = await reasig.POST(req({ memberId: ID.ME, serviceId: S1, teamId: ID.TA })); assert.equal(r.status, 200); assert.ok(/sigue confirmado/.test(r.body.message)); assert.equal(i.status, 'confirmado'); sinEfectos() })
   terminar()
 })

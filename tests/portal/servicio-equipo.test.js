@@ -34,7 +34,7 @@ t('confirmó / sin confirmar; quien declinó no aparece y su posición pasa a fa
 t('sin convocatoria, o con el rol cambiado, cuenta como «sin confirmar»; los cupos pedidos mandan; las posiciones de equipos que no están en el servicio no faltan', () => {
   const r = armarEquipoDelServicio({ filas: filas.slice(0, 3), posiciones: [...POS, { id: 'x', name: 'Luces', team_id: 'Z', sort_order: 1, section: null, teams: { name: 'Otro', color: null } }], cupos: [{ team_position_id: 'p-voz1', slots_needed: 2 }],
     invitaciones: [inv('ana', 'A', 'confirmado', { needs_reassignment_confirm: true })] })
-  assert.deepEqual(r.banda.map(b => b.estado), ['sin-confirmar', 'sin-confirmar', 'sin-confirmar'])
+  assert.deepEqual(r.banda.map(b => b.estado), ['confirmo', 'confirmo', 'sin-confirmar'], 'cambiar de posición en el equipo no quita la confirmación')
   assert.deepEqual(r.vacantes.map(v => v.posicion).sort(), ['Batería', 'Voz 1'], 'Voz 1 pide 2 cupos y hay 1; Luces es de otro equipo; Sonido no tiene a nadie en este servicio (su equipo no está)') })
 t('un servicio con la persona sin posición en un equipo archivado o fila heredada (sin id) no rompe', () => {
   const r = armarEquipoDelServicio({ filas: [{ member_id: 'ana', posicion: 'Guitarra vieja', member: { nombre: 'Ana' }, team_position: null }], posiciones: [], cupos: [], invitaciones: [] })

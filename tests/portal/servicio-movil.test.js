@@ -28,10 +28,10 @@ correr(async () => {
     assert.equal(M.puedeVerRechazos(ADMIN, 'a'), true); assert.equal(M.puedeVerRechazos(LIDER(['a']), 'a'), true); assert.equal(M.puedeVerRechazos(LIDER(['a']), 'b'), false)
     for (const verRechazos of [true, false]) for (const status of ['pendiente', 'confirmado', 'declinado']) for (const razon of [null, 'conflict']) for (const sent_at of [null, 'x']) for (const reasig of [false, true]) {
       const e = M.estadoDePersona(inv('m', 'a', { status, declined_reason: razon, sent_at, needs_reassignment_confirm: reasig }), { verRechazos }); if (!verRechazos) assert.notEqual(e, 'rechazo') } })
-  await prueba('el estado de una persona: por notificar, otro equipo (no es un rechazo), reconfirmar, confirmó, sin responder', async () => {
+  await prueba('el estado de una persona: por notificar, otro equipo (no es un rechazo), confirmó (también si le cambiaron la posición), sin responder', async () => {
     const o = { verRechazos: true }
     assert.equal(M.estadoDePersona(undefined, o), 'por-notificar'); assert.equal(M.estadoDePersona(inv('m', 'a', { sent_at: null }), o), 'por-notificar')
-    assert.equal(M.estadoDePersona(inv('m', 'a', { status: 'declinado', declined_reason: 'conflict' }), o), 'otro-equipo'); assert.equal(M.estadoDePersona(inv('m', 'a', { needs_reassignment_confirm: true, status: 'confirmado' }), o), 'reconfirmar')
+    assert.equal(M.estadoDePersona(inv('m', 'a', { status: 'declinado', declined_reason: 'conflict' }), o), 'otro-equipo'); assert.equal(M.estadoDePersona(inv('m', 'a', { needs_reassignment_confirm: true, status: 'confirmado' }), o), 'confirmado', 'cambiar de posición en el equipo no quita la confirmación')
     assert.equal(M.estadoDePersona(inv('m', 'a', { status: 'confirmado' }), o), 'confirmado'); assert.equal(M.estadoDePersona(inv('m', 'a'), o), 'sin-responder') })
   await prueba('«Notificar a N nuevos» de la cabecera: el administrador, a todos; un líder, solo a SU equipo y con SUS nuevos; si lidera varios, la cabecera no lo ofrece', async () => {
     const todos = [sec('a', ['p1']), sec('b', ['p2'])], est = new Map([['a', { nuevos: 2 }], ['b', { nuevos: 3 }]])
@@ -129,7 +129,7 @@ correr(async () => {
     const f = M.fichaDePersona({ inv: inv('m', 'a', { status: 'confirmado' }), verRechazos: true, bloqueados: new Set(['m']), memberId: 'm', aceptoEn: 'Aceptó en Producción' }); assert.deepEqual(f, { estado: 'confirmado', texto: 'Confirmado', bloqueo: true })
     assert.equal(M.fichaDePersona({ inv: inv('m', 'a', { status: 'declinado', declined_reason: 'conflict' }), verRechazos: true, bloqueados: new Set(), memberId: 'm', aceptoEn: 'Aceptó en Producción' }).texto, 'Aceptó en Producción')
     assert.equal(M.fichaDePersona({ inv: inv('m', 'a', { status: 'declinado' }), verRechazos: false, bloqueados: new Set(), memberId: 'm', aceptoEn: '' }).texto, 'Por responder', 'quien no puede ver los rechazos no los recibe')
-    assert.ok(/aria-hidden="true" \/>\{v\.estadoTexto\}/.test(leer('components/servicio-movil/VistaEquipo.tsx')) && /'reconfirmar' \? T\.porResponder : ficha\.texto/.test(leer('components/servicio-movil/PantallaEquipo.tsx'))); assert.ok(/role="img" aria-label=\{f\.ficha\.texto\}/.test(leer('components/servicio-movil/HojasEquipo.tsx'))) })
+    assert.ok(/aria-hidden="true" \/>\{v\.estadoTexto\}/.test(leer('components/servicio-movil/VistaEquipo.tsx')) && /estadoTexto: ficha\.texto,/.test(leer('components/servicio-movil/PantallaEquipo.tsx'))); assert.ok(/role="img" aria-label=\{f\.ficha\.texto\}/.test(leer('components/servicio-movil/HojasEquipo.tsx'))) })
   await prueba('la hoja de posición: sin nadie abre en la lista de personas (Equipo-H); con gente, en sus personas con «Falta {posición} N» y «Asignar» (Equipo-G); stepper con − y + desactivados en el mínimo y en el tope; «Listo» cierra', async () => {
     const h = leer('components/servicio-movil/HojasEquipo.tsx')
     assert.ok(/posicion\.asignadas === 0 \? \{ tipo: 'lista', slot: posicion\.libres\[0\] \?\? 1 \} : \{ tipo: 'personas' \}/.test(h)); assert.ok(/disabled=\{posicion\.cupos <= posicion\.minimo\}/.test(h)); assert.ok(/disabled=\{posicion\.cupos >= posicion\.maximo\}/.test(h))
