@@ -8,7 +8,7 @@ Module._resolveFilename = function (req, ...r) { return req.startsWith('@/') ? o
 const { filtrarCanciones, normalizar } = require(path.join(RAIZ, 'lib/portal/filtrarCanciones.ts'))
 const { fechaConDia } = require(path.join(RAIZ, 'lib/portal/fechas.ts'))
 const { servicioTerminado, instanteEnSantiago } = require(path.join(RAIZ, 'lib/servicioTerminado.ts'))
-const { cancionesDelProximoServicio } = require(path.join(RAIZ, 'lib/portal/cancionesDelServicio.ts'))
+const { cancionesDelProximoServicio, tonoEnElServicio } = require(path.join(RAIZ, 'lib/portal/cancionesDelServicio.ts'))
 
 let n = 0; const t = (m, f) => { f(); n++; console.log('  ok', m) }
 const Z = s => new Date(s)
@@ -65,4 +65,11 @@ t('una canción que no está en el catálogo se arma con lo que trae el orden; s
   const raro = [{ tipo: 'cancion', orden: 1, song_id: 'zzz', song: { id: 'zzz', nombre: 'Solo en el orden', artista: 'Q', tono_original: 'D' } }, { tipo: 'cancion', orden: 2, song_id: 'qqq' }]
   assert.deepEqual(cancionesDelProximoServicio([ent('1', '2026-11-08', 'confirmado', raro)], cat, AHORA).items.map(i => [i.cancion.nombre, i.tono]), [['Solo en el orden', 'D']])
   assert.equal(cancionesDelProximoServicio([ent('B', '2026-11-08', 'confirmado', sl, { hora_inicio: '16:00:00', hora_fin: '18:00:00' }), ent('A', '2026-11-08', 'confirmado', sl, { hora_inicio: '10:00:00', hora_fin: '12:00:00' })], cat, AHORA).servicioId, 'A') })
+t('el tono con que se abre la canción es el de la fila: el de ESE servicio; sin tono elegido, sin servicio o de otro servicio → null (se lee en el original); con dos equipos, vale el orden de la convocatoria confirmada', () => {
+  const es = [ent('1', '2026-11-08', 'pendiente', null), ent('1', '2026-11-08', 'confirmado'), ent('2', '2026-11-08', 'confirmado', [{ tipo: 'cancion', orden: 1, song: { id: 'a', nombre: 'Awake' }, tono: 'D' }])]
+  assert.deepEqual([['1', 'a'], ['2', 'a'], ['1', 'b'], ['1', 'zzz'], ['9', 'a'], [null, 'a'], ['1', null]].map(x => tonoEnElServicio(es, ...x)), ['G', 'D', null, null, null, null, null]) })
+t('en pantalla: solo «Del domingo» abre con el tono de su servicio; «Todas», «Favoritas» y el Inicio, en el original; la URL lo guarda para la recarga y lo suelta al cerrar o dentro de un servicio', () => {
+  const app = fs.readFileSync(path.join(RAIZ, 'app/portal/_components/PortalApp.tsx'), 'utf8'), url = fs.readFileSync(path.join(RAIZ, 'app/portal/_components/usePortalUrl.ts'), 'utf8')
+  assert.ok(app.includes("onAbrir={c=>abrirCancion(c,segmentoCanciones==='domingo'?delDomingo?.servicioId??null:null)}") && app.includes('if(c) abrirCancion(c)}}')); assert.equal(app.split('tonoServicio={tonoDeLaCancionEnElServicio}').length, 3)
+  assert.ok(app.includes('tonoEnElServicio(services as any[], servicioId??tonoDe, cancionId)')); assert.ok(url.includes("if (v.tonoDe && !v.servicio) q.set('tono', v.tonoDe)") && url.split('cancion: null, tonoDe: null').length === 4) })
 console.log(`\n${n} comprobaciones OK`)

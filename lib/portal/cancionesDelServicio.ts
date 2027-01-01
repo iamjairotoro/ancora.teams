@@ -12,6 +12,13 @@ export interface EntradaConOrden {
   invitation?: { status?: string | null } | null
   setlist?: BloqueDeOrden[] | null
 }
+/** El tono elegido para una canción en UN servicio (service_blocks.tono). Mira todas las convocatorias de la persona a ese servicio: el orden solo viene en la que confirmó. Sin tono elegido, null (se lee en el original). */
+export function tonoEnElServicio(entradas: EntradaConOrden[], servicioId: string | null, cancionId: string | null): string | null {
+  if (!servicioId || !cancionId) return null
+  for (const e of entradas) if (e.service.id === servicioId) for (const b of e.setlist || []) if (b.tipo === 'cancion' && (b.song_id === cancionId || b.song?.id === cancionId) && b.tono?.trim()) return b.tono
+  return null
+}
+
 export interface FilaDelDomingo<C extends CancionBase> { cancion: C; tono: string | null }
 export interface DelDomingo<C extends CancionBase> { servicioId: string; fecha: string; titulo: string | null; equipo: string | null; items: FilaDelDomingo<C>[] }
 

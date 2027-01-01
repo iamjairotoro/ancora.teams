@@ -48,7 +48,7 @@ import Canciones, { type Segmento } from './canciones/Canciones'
 import { usePortalUrl } from './usePortalUrl'
 import Chats, { type ServicioChat } from './chats/Chats'
 import { Servicio, type PanelServicio } from './servicio'
-import { cancionesDelProximoServicio } from '@/lib/portal/cancionesDelServicio'
+import { cancionesDelProximoServicio, tonoEnElServicio } from '@/lib/portal/cancionesDelServicio'
 import { convocatoriaCerrada } from '@/lib/convocatoriaCerrada'
 import { entraAlChat } from '@/lib/portal/accesoChat'
 import { TEXTOS_CHAT } from '@/lib/textos/chat'
@@ -110,7 +110,7 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
   const [textoCanciones, setTextoCanciones] = useState('')
   // Pantalla de canción (punto 55): la fila de la lista la abre; el menú se esconde mientras se lee hacia abajo. La canción abierta vive en la URL (?cancion=<id>, punto 54, commit 2).
   // Lo abierto vive en la URL (punto 54, commits 2 y 5): ?servicio=<id>&equipo=<id> y ?cancion=<id> (ver ./usePortalUrl).
-  const { servicioId, equipoId, cancionId, chatId, abrirServicio:abrirServicioEnUrl, abrirCancion:abrirCancionEnUrl, abrirChat, cerrarServicio, cerrarCancion, cerrarChat, limpiarCancion:limpiarUrl, limpiarServicio, limpiarChat } = usePortalUrl()
+  const { servicioId, equipoId, cancionId, tonoDe, chatId, abrirServicio:abrirServicioEnUrl, abrirCancion:abrirCancionEnUrl, abrirChat, cerrarServicio, cerrarCancion, cerrarChat, limpiarCancion:limpiarUrl, limpiarServicio, limpiarChat } = usePortalUrl()
   const [panelServicio, setPanelServicio] = useState<PanelServicio | null>(null)   // null = la pestaña con la que abre el equipo (lib/portal/panelesServicio.ts)
   const [navHideSong, setNavHideSong] = useState(false)
   // De dónde se abrió la canción: el «volver» regresa ahí (la lista de Canciones o las favoritas del Inicio) y la lista recupera su posición.
@@ -120,7 +120,8 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
   // Reproductor flotante del archivo de audio (punto 55, paso 5): UNO solo para todo el portal; sigue sonando al cambiar de pestaña.
   const playerRef = useRef<ReproductorHandle>(null)
   const [audioActivo, setAudioActivo] = useState<EstadoAudio|null>(null)
-  function abrirCancion(song:Song){ songOrigen.current='canciones'; scrollLista.current=window.scrollY; setTab('canciones'); abrirCancionEnUrl(song.id) }
+  // `servicio`: solo desde «Del domingo»; la canción se lee en el tono de ese servicio. Desde «Todas», «Favoritas» y el Inicio, en el original.
+  function abrirCancion(song:Song, servicio:string|null=null){ songOrigen.current='canciones'; scrollLista.current=window.scrollY; setTab('canciones'); abrirCancionEnUrl(song.id,servicio) }
   // Una canción abierta desde el Orden de un servicio: la URL conserva el servicio y «Volver» regresa a él.
   function abrirCancionDeServicio(id:string){ songOrigen.current='servicio'; scrollLista.current=window.scrollY; abrirCancionEnUrl(id) }
   function volverDeCancion(){ cerrarCancion() }
@@ -306,8 +307,8 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
   const openSong:Song|null = libraryAccess&&cancionId&&(tabC==='canciones'||(tabC==='servicios'&&!!servicioId)) ? (allSongs.find(x=>x.id===cancionId)??null) : null
   // El servicio abierto (?servicio=…&equipo=…): la tarjeta de ESE equipo; sin equipo (o uno que no existe), la primera del servicio.
   const entradaServicio = servicioId ? (services.find(x=>x.service.id===servicioId&&equipoId&&x.team?.id===equipoId) ?? services.find(x=>x.service.id===servicioId) ?? entradasServicios.find(x=>x.service.id===servicioId) ?? null) : null
-  // El tono de la canción abierta en el SETLIST de este servicio (service_blocks.tono); sin él, la hoja se lee en el tono original.
-  const tonoDeLaCancionEnElServicio:string|null = ((entradaServicio as any)?.setlist as any[]|undefined)?.find((b:any)=>b?.tipo==='cancion'&&(b.song_id===cancionId||b.song?.id===cancionId))?.tono ?? null
+  // El tono de la canción abierta en el SETLIST del servicio (service_blocks.tono): el servicio abierto o, desde «Del domingo», el que trae la URL. Sin él, la hoja se lee en el tono original.
+  const tonoDeLaCancionEnElServicio:string|null = tonoEnElServicio(services as any[], servicioId??tonoDe, cancionId)
   const abribles = useMemo<ReadonlySet<string>>(()=>cancionesCargando&&allSongs.length===0?cancionesDeLosServicios(services as any[]):new Set(allSongs.map(x=>x.id)),[allSongs,cancionesCargando,services])
   // Cambio de posición en un equipo donde ya confirmó: «Posición actualizada» en la tarjeta y un punto en «Servicios» hasta que abra ese servicio. Al abrirlo se guarda en el servidor; la etiqueta sigue dentro del servicio y se va al salir.
   const posicionNueva = useMemo(()=>services.some(x=>x.service.id!==servicioId&&posicionActualizada(x)),[services,servicioId])
@@ -609,10 +610,10 @@ export default function PortalApp({ token, persona }: { token: string | null; pe
       {/* ── CANCIONES (punto 54, commit 2): la canción abierta vive en la URL (?cancion=<id>); la lista es el componente ./canciones ── */}
       {tabC==='canciones'&&libraryAccess&&(openSong?(
         <CancionPortal claveMemoria={claveCancion} token={token} song={openSong} onVolver={volverDeCancion} onOcultarMenu={setNavHideSong}
-          audioActivo={audioActivo} onReproducirAudio={p=>playerRef.current?.reproducir(p)}/>
+          audioActivo={audioActivo} onReproducirAudio={p=>playerRef.current?.reproducir(p)} tonoServicio={tonoDeLaCancionEnElServicio}/>
       ):cancionId&&esperandoCanciones?<EsqueletoLista seccion/>:cancionId&&!loading?null:errorCarga?bloqueError(errorCarga==='canciones'?'No se pudieron cargar las canciones. '+TEXTOS.revisaConexion:'No se pudo cargar tu agenda. '+TEXTOS.revisaConexion):(
         <Canciones cargando={esperandoCanciones||(segmentoCanciones==='favoritas'&&esperandoFavoritas)} catalogo={allSongs} favoritas={favoriteIds} delDomingo={delDomingo} segmento={segmentoCanciones} onSegmento={setSegmentoCanciones}
-          texto={textoCanciones} onTexto={setTextoCanciones} onAbrir={c=>abrirCancion(c)} onFavorita={toggleFavorite}/>
+          texto={textoCanciones} onTexto={setTextoCanciones} onAbrir={c=>abrirCancion(c,segmentoCanciones==='domingo'?delDomingo?.servicioId??null:null)} onFavorita={toggleFavorite}/>
       ))}
 
       {/* ── SERVICIOS (punto 54, commits 3 a 5): la lista agrupada por día (./servicios) y, con ?servicio=… en la URL, la pantalla del servicio (./servicio). Una canción abierta desde su Orden vive en la misma URL. ── */}
