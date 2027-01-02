@@ -27,6 +27,8 @@ button.cab:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:-2px;
 .pasoBtn:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:-2px; }
 .error{ margin:0; padding:0.5rem 0.875rem; color:var(--anc-no); font-size:var(--fs-p875rem); }
 .campo{ box-sizing:border-box; width:100%; min-height:max(44px, 2.75rem); padding:0.5rem 0.75rem; border:1px solid var(--anc-rule); border-radius:0.75rem; background:var(--anc-panel); color:var(--anc-ink); font:inherit; font-size:var(--fs-1rem); }
+.campoConEtiqueta{ display:block; margin:0 0 0.75rem; }
+.campoConEtiqueta > span{ display:block; margin:0 0 0.25rem 0.25rem; font-size:var(--fs-p8125rem); color:var(--anc-ink-2); }
 .campoArea{ min-height:10rem; resize:vertical; }
 .fila2{ display:flex; gap:0.5rem; }
 .horaCampo{ flex:0 0 5.5rem; }

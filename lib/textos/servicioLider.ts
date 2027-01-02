@@ -92,6 +92,7 @@ export const ERRORES_LIDER = {
   personaNoEsDelEquipo: 'Esa persona no pertenece a tu equipo.',
   posicionArchivada: 'Esa posición ya no está activa.',
   datosPersonaInvalidos: 'Revisa el nombre (hasta 60 caracteres) y el correo.',
+  nombrePersonaInvalido: 'Revisa los datos: el nombre es obligatorio (hasta 60 caracteres) y el apodo tiene hasta 30.',
   personaNoSePuedeAgregar: 'No se pudo agregar a esa persona. Pide a quien administra que la agregue.',
   equipoLleno: 'Tu equipo ya tiene el máximo de personas.',
   topeDiarioPersonas: 'Hoy ya creaste varias personas nuevas. Para seguir, inténtalo mañana o pide a quien administra que las agregue.',
@@ -152,6 +153,12 @@ export const TEXTOS_PERSONAS_LIDER = {
   tu: 'Tú',
   soloLectura: 'Solo lectura',
   cerrarFicha: 'Cerrar',
+  editarNombre: 'Editar nombre',
+  editarNombreAyuda: 'Así lo verán todos en la app. El correo y los permisos solo los cambia quien administra.',
+  campoApodo: 'Apodo (opcional)',
+  guardarNombre: 'Guardar',
+  guardandoNombre: 'Guardando…',
+  noSePudoLeerNombre: 'No se pudieron leer los datos. Cierra e inténtalo de nuevo.',
 } as const
 export const confirmarQuitarDelEquipo = (nombre: string, equipo: string): string => `¿Quitar a ${nombre} de ${equipo}? Seguirá en la organización y conserva sus datos.`
 export const aVerPersona = (nombre: string): string => `Ver a ${nombre}`

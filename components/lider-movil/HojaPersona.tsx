@@ -1,6 +1,6 @@
 'use client'
-// La ficha de una persona de SU equipo (hoja desde abajo): teléfono y correo (solo se muestran, no se editan), sus posiciones en el equipo (se activan y desactivan) y «Quitar del equipo». No cambia líderes ni datos de
-// la persona (eso es de quien administra). No escribe nada por sí sola: avisa al padre (PersonasEquipoPropio), que escribe por /api/lider/equipo.
+// La ficha de una persona de SU equipo (hoja desde abajo): teléfono y correo (solo se muestran, no se editan), sus posiciones en el equipo (se activan y desactivan), «Editar nombre» (HojaNombrePersona: nombre, apellido y apodo) y
+// «Quitar del equipo». No cambia líderes, correo ni permisos (eso es de quien administra). No escribe nada por sí sola: avisa al padre (PersonasEquipoPropio), que escribe por /api/lider/equipo.
 import { useId } from 'react'
 import HojaBase from '../admin-movil/HojaBase'
 import hoja from '@/app/portal/_components/disponibilidad/hoja.module.css'
@@ -10,9 +10,9 @@ import { TEXTOS_PERSONAS_LIDER as TP } from '@/lib/textos/servicioLider'
 import { X } from 'lucide-react'
 import ui from './lider-movil.module.css'
 
-export default function HojaPersona({ equipo, persona, ocupado, onPosiciones, onQuitar, onCerrar }: {
+export default function HojaPersona({ equipo, persona, ocupado, onPosiciones, onEditarNombre, onQuitar, onCerrar }: {
   equipo: EquipoPersonasPropio; persona: PersonaPropiaDeEquipo; ocupado: boolean
-  onPosiciones: (posiciones: string[]) => void; onQuitar: () => void; onCerrar: () => void
+  onPosiciones: (posiciones: string[]) => void; onEditarNombre: () => void; onQuitar: () => void; onCerrar: () => void
 }) {
   const id = useId()
   const nombre = `${persona.nombre} ${persona.apellido}`.trim()
@@ -27,6 +27,7 @@ export default function HojaPersona({ equipo, persona, ocupado, onPosiciones, on
             <li className={ui.dato}><span className={ui.datoEtiqueta}>{TP.telefono}</span>{persona.telefono ? <a className={ui.enlace} href={`tel:${persona.telefono.replace(/[^\d+]/g, '')}`}>{persona.telefono}</a> : <span className={ui.sinDato}>{TP.sinTelefono}</span>}</li>
             <li className={ui.dato}><span className={ui.datoEtiqueta}>{TP.correo}</span>{persona.email ? <a className={ui.enlace} href={`mailto:${persona.email}`}>{persona.email}</a> : <span className={ui.sinDato}>{TP.sinCorreo}</span>}</li>
           </ul>
+          <ul className={pantallas.listaHoja}><li><button type="button" className={pantallas.filaHoja} disabled={ocupado} onClick={() => cerrar(onEditarNombre)}>{TP.editarNombre}</button></li></ul>
           <p className={ui.seccion}>{TP.posiciones}</p>
           {equipo.catalogo.length === 0 ? <p className={ui.nota}>{TP.sinPosicionesEnElEquipo}</p> : (
             <div className={ui.chips}>

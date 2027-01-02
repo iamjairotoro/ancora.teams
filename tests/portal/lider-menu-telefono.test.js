@@ -41,7 +41,7 @@ correr(async () => {
     assert.ok(!/lib\/lider\/cliente|enviar\(|fetch\(/.test(ajeno), 'EquipoAjeno no escribe ni pide nada'); assert.ok(!/\bon[A-Z]\w*\??:\s*\(/.test(ajeno), 'ninguna prop de acción'); assert.ok(/\{ equipo, subtitulo \}: \{ readonly equipo: Datos; readonly subtitulo: string \}/.test(ajeno))
     const lista = sinComentarios(fuente('components/lider-movil/ServiciosLider.tsx')); assert.ok(/<EquipoAjeno equipo=\{equipo\} subtitulo=\{subtitulo\} \/>/.test(lista)); assert.ok(!/lib\/lider\/cliente/.test(lista))
     const importan = fs.readdirSync(path.join(RAIZ, 'components/lider-movil')).filter(f => /\.tsx?$/.test(f) && /lib\/lider\/cliente/.test(sinComentarios(fuente('components/lider-movil/' + f)))).sort()
-    assert.deepEqual(importan, ['EquipoPropio.tsx', 'GestionarEquipoLider.tsx', 'PantallaHorario.tsx', 'PantallaNotas.tsx', 'quitarHerramienta.ts', 'useEscrituraEquipo.ts'])
+    assert.deepEqual(importan, ['EquipoPropio.tsx', 'GestionarEquipoLider.tsx', 'HojaNombrePersona.tsx', 'PantallaHorario.tsx', 'PantallaNotas.tsx', 'quitarHerramienta.ts', 'useEscrituraEquipo.ts'])
     const cli = sinComentarios(fuente('lib/lider/cliente.ts')); assert.ok(/`\/api\/lider\/\$\{ruta\}`/.test(cli) && !/\/api\/admin|\/api\/send|\/api\/reassign/.test(cli))
   })
   await prueba('sin «Notificar» ni «Asignar personas» para otros equipos, y la pantalla del líder tampoco ofrece quitar herramientas, cambiar líderes ni roles', async () => {
@@ -58,7 +58,7 @@ correr(async () => {
     const lista = sinComentarios(fuente('components/lider-movil/PersonasLider.tsx')); assert.ok(!/lib\/lider\/cliente|enviar\(/.test(lista), 'la pantalla no escribe: escribe solo PersonasEquipoPropio')
     const todos = fs.readdirSync(path.join(RAIZ, 'components/lider-movil')).filter(f => /\.tsx?$/.test(f)).map(f => sinComentarios(fuente('components/lider-movil/' + f))).join('\n')
     assert.ok(!/avatar_url|avatarUrl|<img\b|fecha_nacimiento/.test(todos), 'nunca la foto ni el nacimiento en la pantalla del líder')
-    const personas = ['PersonasLider', 'PersonasEquipoPropio', 'PersonasEquipoAjeno', 'HojaPersona', 'HojaAgregarPersona'].map(n => sinComentarios(fuente(`components/lider-movil/${n}.tsx`))).join('\n')
+    const personas = ['PersonasLider', 'PersonasEquipoPropio', 'PersonasEquipoAjeno', 'HojaPersona', 'HojaNombrePersona', 'HojaAgregarPersona'].map(n => sinComentarios(fuente(`components/lider-movil/${n}.tsx`))).join('\n')
     assert.ok(!/is_leader|team_admins|organization_members|setTeamLeader|crear persona|Nueva persona|nuevaPersona/i.test(personas.replace(/esLider/g, '')), 'ni líderes, ni roles, ni personas nuevas')
     assert.ok(!/type="(tel|email)"[^>]*onChange|<input[^>]*(telefono|correo)/i.test(personas), 'el teléfono y el correo solo se muestran')
   })
