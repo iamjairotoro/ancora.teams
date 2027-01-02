@@ -1,7 +1,7 @@
 /* Tira de partes, insignia de sección y cabecera de la lectura (etapa C3a). Solo tokens --anc-* (más los colores de partes.module.css). Zonas táctiles de 44 px. */
 /* La tira queda FIJA arriba mientras se lee (sticky respecto de la ventana: el contenido pasa por debajo), justo debajo de la zona segura (--safe-top; la franja sólida de la barra de estado, capa 19, cubre lo de arriba).
    Fondo del tema y una línea sutil debajo, para que el texto que pasa no se cruce con los círculos. Capa 18: bajo el menú (20), el reproductor (29), los menús y las hojas (≥ 29). Su alto lo comparte con las secciones (--tira-alto, en partes.module.css). */
-.tiraCaja{ position:sticky; top:var(--safe-top, 0px); z-index:18; margin:0 0 0.875rem; background:var(--anc-bg); box-shadow:0 0.0625rem 0 var(--anc-ring); }
+.tiraCaja{ position:sticky; top:calc(var(--safe-top, 0px) + var(--tira-arriba, 0px)); z-index:18; margin:0 0 0.875rem; background:var(--anc-bg); box-shadow:0 0.0625rem 0 var(--anc-ring); }
 .tira{ display:flex; gap:0.5rem; margin:0; padding:0.5rem 0.375rem 0.5rem 2px; list-style:none; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
 .tira::-webkit-scrollbar{ display:none; }
 .tira li{ flex:none; position:relative; }

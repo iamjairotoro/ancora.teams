@@ -2,6 +2,9 @@
    (.back, .ptitle, .aaP, .card, .g-letra). La hoja de letra la dibuja components/canciones/LyricSheet.tsx con sus propias clases
    `.anc .anc-sheet…` (songs.css): por eso todo esto va dentro de un contenedor `.anc`. Zonas táctiles de 44 px como mínimo. */
 .wrap{ padding-bottom:0.5rem; }
+/* Computador y tableta: el menú flota arriba; la tira de partes de la lectura se pega debajo de él, o al borde cuando se esconde al bajar. El salto a una parte siempre deja el sitio del menú. */
+@media (min-width:769px){ .wrap{ --tira-arriba:4.75rem; --tira-salto:4.75rem; } .wrap[data-sin-menu]{ --tira-arriba:0px; }
+  .lectura{ max-width:720px; margin:0 auto; } }      /* la barra, el título y la tira, del mismo ancho que la hoja (.anc-sheet) */
 .back{ display:inline-flex; align-items:center; gap:2px; min-height:max(44px, 2.75rem); margin:0 0 2px -0.375rem; padding:0 0.625rem 0 2px; border:0; background:none;
   color:var(--anc-ink-2); font:inherit; font-size:var(--fs-p8125rem); font-weight:var(--w-fuerte); cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .back:focus-visible, .aaBtn:focus-visible, .retry:focus-visible, .lk:focus-visible{ outline:2px solid var(--anc-ink); outline-offset:2px; }

@@ -17,7 +17,8 @@ const TOKENS = leer('app/globals.css')
 ;(async () => {
   await prueba('la tira queda FIJA arriba: sticky, pegada a la zona segura (--safe-top) y con una capa por debajo del menú, el reproductor, los menús y las hojas', () => {
     const r = regla(CSS_TIRA, '.tiraCaja')
-    assert.ok(/position:\s*sticky/.test(r), 'sticky'); assert.ok(/top:\s*var\(--safe-top,\s*0px\)/.test(r), 'se pega debajo de la zona segura, no a 0')
+    assert.ok(/position:\s*sticky/.test(r), 'sticky'); assert.ok(/top:\s*calc\(var\(--safe-top, 0px\) \+ var\(--tira-arriba, 0px\)\)/.test(r), 'se pega debajo de la zona segura, no a 0; en el computador, también debajo del menú')
+    assert.ok(/@media \(min-width:769px\)\{ \.wrap\{ --tira-arriba:4\.75rem; --tira-salto:4\.75rem; \} \.wrap\[data-sin-menu\]\{ --tira-arriba:0px; \}/.test(leer('app/portal/_components/cancion-portal.module.css')), 'en teléfono vale 0'); assert.ok(/scroll-margin-top:calc\(var\(--safe-top, 0px\) \+ var\(--tira-salto, 0px\) \+ var\(--tira-alto/.test(CSS_HOJA), 'al saltar a una parte en el computador, el menú no la tapa')
     const z = Number((r.match(/z-index:\s*(\d+)/) || [])[1]), capas = Object.fromEntries([...TOKENS.matchAll(/--z-([a-z]+):\s*(\d+)/g)].map(m => [m[1], Number(m[2])]))
     assert.ok(z > 0 && z < capas.nav && z < capas.player && z < capas.scrim && z < capas.sheet, `capa ${z}: bajo el menú (${capas.nav}), el reproductor (${capas.player}), el velo (${capas.scrim}) y las hojas (${capas.sheet})`)
     assert.ok(capas.player >= 29, 'el menú «Saltar a sección» usa la capa 29 (BarraCancion): la tira queda por debajo')

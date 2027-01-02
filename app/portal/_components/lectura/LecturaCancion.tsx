@@ -1,6 +1,6 @@
 'use client'
 // La pantalla de lectura con acordes del músico (etapa C3a): barra superior, cabecera, tira de partes y, debajo, la hoja con acordes que ya existía (HojaAcordes, en su versión «c3»: insignia por sección, sin la cabecera de C1).
-// Solo se monta cuando hay hoja con acordes en teléfono (la regla de CancionPortal): el resto de canciones sigue con la hoja de letra de siempre. No guarda nada por su cuenta: usa las mismas preferencias de C1.
+// Solo se monta cuando hay hoja con acordes (la regla de CancionPortal), en teléfono y en computador: el resto de canciones sigue con la hoja de letra de siempre. No guarda nada por su cuenta: usa las mismas preferencias de C1.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import HojaAcordes from '@/components/canciones/HojaAcordes'
 import CabeceraCancion from '@/components/canciones/lectura/CabeceraCancion'

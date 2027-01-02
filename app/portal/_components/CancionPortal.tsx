@@ -70,6 +70,7 @@ export default function CancionPortal({ token, song, onVolver, etiquetaVolver = 
   const [aaAbierto, setAaAbierto] = useState(false)
   const telefono = useTelefonoYa()
   const idActual = useRef(song.id)
+  const caja = useRef<HTMLDivElement>(null)
 
   const mostrar = useCallback((d: DatosCancion) => {
     setHoja(d.song); setAcordes(d.acordes ?? null); setAdjuntos(Array.isArray(d.adjuntos) ? d.adjuntos : []); setAudios(Array.isArray(d.audios) ? d.audios : []); setErrorAdjuntos(!!d.adjuntosError); setEstado('listo')
@@ -97,7 +98,7 @@ export default function CancionPortal({ token, song, onVolver, etiquetaVolver = 
       const y = window.scrollY, d = y - ultimo
       if (Math.abs(d) < 8) return
       const quiere = y > 80 && d > 0
-      if (quiere !== oculto) { oculto = quiere; onOcultarMenu(quiere) }
+      if (quiere !== oculto) { oculto = quiere; caja.current?.toggleAttribute('data-sin-menu', quiere); onOcultarMenu(quiere) }      // en el computador el menú va arriba: la tira de partes se pega debajo de él o, si se escondió, al borde
       ultimo = y
     }
     window.addEventListener('scroll', alDesplazar, { passive: true })
@@ -105,9 +106,8 @@ export default function CancionPortal({ token, song, onVolver, etiquetaVolver = 
   }, [onOcultarMenu])
 
   const tieneLetra = !!hoja?.letra?.trim()
-  // La hoja con acordes es solo de teléfono (≤ 768 px): escritorio y tableta siguen con la hoja de letra de siempre, aunque la canción ya esté en formato 2 (el escritorio va en la etapa D).
-  const verAcordes = !!acordes && telefono
-  const nueva = estado === 'listo' && !!hoja && verAcordes
+  // La hoja con acordes se ve igual en teléfono, tableta y computador: mismo tono, transposición y preferencias. Sin `acordes` (canción en formato 1), la hoja de letra de siempre.
+  const nueva = estado === 'listo' && !!hoja && !!acordes
   const vars = { '--anc-letra-font': prefs.fontFamily, '--anc-letra-size': `calc(${prefs.textScale}rem / var(--esc, 1))`, '--anc-letra-lh': prefs.lineHeightWide ? 1.9 : 1.55 } as React.CSSProperties
   // El enlace de YouTube (songs.link_spotify) ya no es un botón: vive en la tarjeta de Audio. Si no es de YouTube, no se muestra.
   const enlaces = [
@@ -117,11 +117,11 @@ export default function CancionPortal({ token, song, onVolver, etiquetaVolver = 
 
   return (
     <div className="anc" data-sin-toque="">
-      <div className={ui.wrap}>
+      <div className={ui.wrap} ref={caja}>
         <Fundido>{nueva && acordes && hoja ? (
           // Lectura con acordes (C3): barra, cabecera, tira de partes y la hoja de siempre. Cualquier otra canción conserva la pantalla de letra de abajo, sin cambios.
-          <LecturaCancion token={token} hoja={hoja} artista={song.artista} bpm={song.bpm} acordes={acordes} actualizando={actualizando} tonoServicio={tonoServicio} tipografia={{ prefs, elegir, errPrefs }}
-            etiquetaVolver={etiquetaVolver} onVolver={onVolver} onAdjuntos={() => setAdjAbiertos(true)} />
+          <div className={ui.lectura}><LecturaCancion token={token} hoja={hoja} artista={song.artista} bpm={song.bpm} acordes={acordes} actualizando={actualizando} tonoServicio={tonoServicio} tipografia={{ prefs, elegir, errPrefs }}
+            etiquetaVolver={etiquetaVolver} onVolver={onVolver} onAdjuntos={() => setAdjAbiertos(true)} /></div>
         ) : telefono && estado === 'cargando' ? (
           // Teléfono, esperando la canción: el marco de la lectura en gris. La pantalla «Letra» de abajo ya no se dibuja un momento para después cambiarse por la lectura con acordes.
           <LecturaEsqueleto nombre={song.nombre} artista={song.artista} bpm={song.bpm} etiquetaVolver={etiquetaVolver} onVolver={onVolver} />
